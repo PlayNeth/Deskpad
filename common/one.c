@@ -52,10 +52,11 @@ int one_event(XEvent *e)
 	return 1;
 }
 
-size_t one_paths(int argc, char **argv, char *buf, size_t size)
+char *one_paths(int argc, char **argv, size_t *n)
 {
-	size_t n = 0;
-	for (int i = 1; i < argc; i++) {
+	char *buf = calloc(1, 1);
+	*n = 0;
+	for (int i = 1; buf && i < argc; i++) {
 		char real[PATH_MAX], cwd[PATH_MAX];
 		const char *p = argv[i];
 		if (!strcmp(p, "--"))
@@ -65,10 +66,12 @@ size_t one_paths(int argc, char **argv, char *buf, size_t size)
 		else if (p[0] != '/' && !strstr(p, "://") && getcwd(cwd, sizeof cwd))   /* (made absolute here, where it was meant) */
 			snprintf(real, sizeof real, "%.2000s/%.2000s", cwd, p), p = real;
 		size_t l = strlen(p) + 1;
-		if (n + l > size)
+		char *more = realloc(buf, *n + l);
+		if (!more)
 			break;
-		memcpy(buf + n, p, l);
-		n += l;
+		buf = more;
+		memcpy(buf + *n, p, l);
+		*n += l;
 	}
-	return n;
+	return buf;
 }

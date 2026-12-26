@@ -1463,8 +1463,11 @@ int player_main(int argc, char **argv)
 		return 1;
 	}
 	dpy = ui_display();
-	char files[65536];
-	if (one_send("_DESKPAD_MEDIA", "_DESKPAD_MEDIA_ADD", files, one_paths(argc, argv, files, sizeof files), files_sent))
+	size_t nfiles;
+	char *files = one_paths(argc, argv, &nfiles);
+	int sent = one_send("_DESKPAD_MEDIA", "_DESKPAD_MEDIA_ADD", files, nfiles, files_sent);
+	free(files);
+	if (sent)
 		return 0;
 	load_settings();
 	for (int i = 1; i < argc; i++)

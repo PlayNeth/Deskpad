@@ -312,12 +312,17 @@ static void unsaved_gone(UiWindow *uw)
 	unsaved.win = NULL;
 }
 
+int ui_asking_save(void)
+{
+	if (unsaved.win)
+		XRaiseWindow(ui_dpy, unsaved.win->xwin);
+	return unsaved.win != NULL;
+}
+
 int ui_ask_save(UiWindow *owner, const char *title, const char *text, void (*cb)(int answer, void *arg), void *arg)
 {
-	if (unsaved.win) {
-		XRaiseWindow(ui_dpy, unsaved.win->xwin);
+	if (ui_asking_save())
 		return 0;
-	}
 	const char *const label[3] = {_("Save"), _("Don't Save"), _("Cancel")};
 	void (*const clicked[3])(Widget *) = {unsaved_save, unsaved_dont, unsaved_cancel};
 	int bw = 75, tw = ui_text_w(text, 0);   /* (all as wide as the longest caption needs) */

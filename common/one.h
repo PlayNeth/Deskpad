@@ -12,7 +12,8 @@
 int one_send(const char *name, const char *prop, const char *data, size_t n, void (*got)(const char *data, size_t n));
 int one_event(XEvent *e);   /* (from the event hook: 1 when it was something sent here) */
 
-/* the files of a command line, whole paths ("--" left out, addresses as they are), each ending in a NUL: how many bytes */
-size_t one_paths(int argc, char **argv, char *buf, size_t size);
+/* the files of a command line, whole paths ("--" left out, addresses as they are), each ending in a NUL: malloc'd, n bytes
+   (NULL: no memory for them) */
+char *one_paths(int argc, char **argv, size_t *n);
 
 #endif

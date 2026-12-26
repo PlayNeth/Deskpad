@@ -12,6 +12,7 @@
 #include "clip.h"
 #include "config.h"
 #include "i18n.h"
+#include "one.h"
 #include "proof.h"
 #include "util.h"
 
@@ -29,8 +30,6 @@
 Win *wins, *last_used, *menu_win;
 struct NotepadSettings cfg = {"DejaVu Sans Mono", 0, 0, 11, 100, 0, 1, 1, 0};
 static BFont *text_font, *text_bold, *text_italic;
-static Atom a_open;
-static Window ipc;
 int quitting;
 int session_dirty = 1;   /* (something changed since the tabs were last kept) */
 
@@ -135,64 +134,12 @@ void doc_show(Win *w, Doc *d)
 
 /* ---------- Save changes? (Save, Don't Save, Cancel) ---------- */
 
-static UiWindow *ask_win;
-static void (*ask_cb)(int answer, void *arg);   /* 1 save, 0 don't, -1 cancel */
-static void *ask_arg;
-
-static void ask_answer(int a)
+static void ask(Win *w, Doc *d, void (*cb)(int answer, void *arg))
 {
-	void (*cb)(int, void *) = ask_cb;
-	void *arg = ask_arg;
-	ask_cb = NULL;
-	if (ask_win)
-		ui_close(ask_win);
-	if (cb)
-		cb(a, arg);
-}
-
-static void ask_save(Widget *w) { (void)w; ask_answer(1); }
-static void ask_dont(Widget *w) { (void)w; ask_answer(0); }
-static void ask_cancel(Widget *w) { (void)w; ask_answer(-1); }
-
-static void ask_gone(UiWindow *uw)
-{
-	(void)uw;
-	ask_win = NULL;
-	if (ask_cb)   /* (closed with its own button: Cancel) */
-		ask_answer(-1);
-}
-
-static void ask(Win *w, Doc *d, void (*cb)(int answer, void *arg), void *arg)
-{
-	if (ask_win) {   /* (one question at a time) */
-		XRaiseWindow(ui_display(), ask_win->xwin);
-		return;
-	}
 	char name[300], t[600];
 	doc_name(d, name, sizeof name);
 	snprintf(t, sizeof t, _("Do you want to save changes to %s?"), name);
-	ask_cb = cb, ask_arg = arg;
-	BFont *f = ui_font(0);
-	int tw = font_width(f, t, -1), W = tw + 40 > 340 ? tw + 40 : 340;
-	if (W > 640)
-		W = 640;
-	ask_win = ui_window(_("Notepad"), W, 110, 1);
-	if (!ask_win)
-		return;
-	ask_win->on_destroy = ask_gone;
-	Widget *l = ui_add(ask_win, UI_LABEL, 20, 18, W - 40, 34, t);
-	(void)l;
-	int bx = W - 3 * 81 - 10;
-	Widget *s = ui_add(ask_win, UI_BUTTON, bx, 70, 75, 23, _("Save"));
-	s->is_default = 1;
-	s->on_change = ask_save;
-	Widget *n = ui_add(ask_win, UI_BUTTON, bx + 81, 70, 75, 23, _("Don't Save"));
-	n->on_change = ask_dont;
-	Widget *c = ui_add(ask_win, UI_BUTTON, bx + 162, 70, 75, 23, _("Cancel"));
-	c->is_cancel = 1;
-	c->on_change = ask_cancel;
-	XSetTransientForHint(ui_display(), ask_win->xwin, w->uw->xwin);
-	ui_show(ask_win);
+	ui_ask_save(w->uw, _("Notepad"), t, cb, NULL);
 }
 
 /* ---------- closing ---------- */
@@ -260,13 +207,11 @@ void tab_close(Win *w, Doc *d)
 	if (!d)
 		return;
 	if (text_modified(d->text)) {
-		if (ask_win) {   /* (one question at a time: its answer is for the document it named) */
-			XRaiseWindow(ui_display(), ask_win->xwin);
+		if (ui_asking_save())   /* (one question at a time: its answer is for the document it named) */
 			return;
-		}
 		doc_show(w, d);
 		closing_win = w, closing_doc = d;
-		ask(w, d, tab_answered, NULL);
+		ask(w, d, tab_answered);
 		return;
 	}
 	tab_remove(w, d);
@@ -337,16 +282,15 @@ static void win_answered(int a, void *arg)
 
 static void win_close_next(Win *w)
 {
-	if (ask_win) {
+	if (ui_asking_save()) {
 		exiting = 0;
-		XRaiseWindow(ui_display(), ask_win->xwin);
 		return;
 	}
 	for (Doc *d = w->docs; d; d = d->next)
 		if (text_modified(d->text) && !d->dropped) {
 			doc_show(w, d);
 			closing_win = w, closing_doc = d;
-			ask(w, d, win_answered, NULL);
+			ask(w, d, win_answered);
 			return;
 		}
 	win_destroy(w);
@@ -355,7 +299,7 @@ static void win_close_next(Win *w)
 void win_close(UiWindow *uw)
 {
 	Win *w = win_of(uw);
-	if (!w || ask_win)
+	if (!w || ui_asking_save())
 		return;
 	if (cfg.restore && !wins->next && !session_save()) {   /* (the last one: its tabs kept as they are) */
 		win_destroy(w);
@@ -368,7 +312,7 @@ void win_close(UiWindow *uw)
 
 void win_close_asked(UiWindow *uw)   /* (this one alone, though Exit was begun and given up before) */
 {
-	if (!ask_win)
+	if (!ui_asking_save())
 		exiting = 0;
 	win_close(uw);
 }
@@ -425,25 +369,12 @@ void win_save_settings(void)
 
 /* ---------- one Notepad: files sent to the one running ---------- */
 
-static int ipc_event(XEvent *e)
+/* paths, each ending in a NUL; "\x01" alone: a new window */
+static void files_sent(const char *p, size_t n)
 {
-	if (clip_event(e) || dev_event(e))
-		return 1;
-	if (e->type != PropertyNotify || e->xproperty.window != ipc || e->xproperty.atom != a_open ||
-	    e->xproperty.state != PropertyNewValue)
-		return 0;
-	Display *dpy = ui_display();
-	Atom type;
-	int fmt;
-	unsigned long n, after;
-	unsigned char *p = NULL;
-	if (XGetWindowProperty(dpy, ipc, a_open, 0, 1 << 20, True, AnyPropertyType, &type, &fmt, &n, &after, &p) != Success ||
-	    !p)
-		return 1;
-	/* paths, each ending in a NUL; "\x01" alone: a new window */
 	Win *w = last_used ? last_used : wins;
-	for (unsigned long i = 0; i < n;) {
-		const char *s = (const char *)p + i;
+	for (size_t i = 0; i < n;) {
+		const char *s = p + i;
 		size_t l = strnlen(s, n - i);
 		if (!strcmp(s, "\x01"))
 			w = win_new();
@@ -451,50 +382,14 @@ static int ipc_event(XEvent *e)
 			open_path(w, s);
 		i += l + 1;
 	}
-	XFree(p);
 	w = last_used ? last_used : w;   /* (a file open already: the window it's in) */
-	if (w) {
-		XMapRaised(dpy, w->uw->xwin);
-		XEvent ev = {0};
-		ev.xclient.type = ClientMessage;
-		ev.xclient.window = w->uw->xwin;
-		ev.xclient.message_type = XInternAtom(dpy, "_NET_ACTIVE_WINDOW", False);
-		ev.xclient.format = 32;
-		ev.xclient.data.l[0] = 2;
-		XSendEvent(dpy, DefaultRootWindow(dpy), False, SubstructureRedirectMask | SubstructureNotifyMask, &ev);
-	}
-	return 1;
+	if (w)
+		ui_to_front(w->uw);
 }
 
-/* the files (or a new window) to the Notepad running; 0 when there was one */
-static int send_to_running(int argc, char **argv)
+static int hook(XEvent *e)
 {
-	Display *dpy = ui_display();
-	Atom me = XInternAtom(dpy, "_DESKPAD_NOTEPAD", False);
-	a_open = XInternAtom(dpy, "_DESKPAD_NOTEPAD_OPEN", False);
-	Window owner = XGetSelectionOwner(dpy, me);
-	if (owner == None) {
-		XSetWindowAttributes a = {.event_mask = PropertyChangeMask};
-		ipc = XCreateWindow(dpy, DefaultRootWindow(dpy), -10, -10, 1, 1, 0, 0, InputOnly, CopyFromParent, CWEventMask, &a);
-		XSetSelectionOwner(dpy, me, ipc, CurrentTime);
-		return -1;
-	}
-	char buf[65536];
-	size_t n = 0;
-	if (argc <= 1)
-		buf[n++] = '\x01', buf[n++] = 0;
-	for (int i = 1; i < argc; i++) {
-		char real[PATH_MAX];
-		path_whole(argv[i], real);
-		size_t l = strlen(real) + 1;
-		if (n + l > sizeof buf)
-			break;
-		memcpy(buf + n, real, l);
-		n += l;
-	}
-	XChangeProperty(dpy, owner, a_open, XA_STRING, 8, PropModeAppend, (unsigned char *)buf, (int)n);
-	XSync(dpy, False);
-	return 0;
+	return clip_event(e) || dev_event(e) || one_event(e);
 }
 
 /* ---------- a window ---------- */
@@ -575,21 +470,26 @@ int main(int argc, char **argv)
 		fprintf(stderr, "deskpad-notepad: can't open the display\n");
 		return 1;
 	}
-	if (send_to_running(argc, argv) == 0)
+	size_t nfiles;
+	char *files = one_paths(argc, argv, &nfiles);
+	if (one_send("_DESKPAD_NOTEPAD", "_DESKPAD_NOTEPAD_OPEN", nfiles ? files : "\x01", nfiles ? nfiles : 2, files_sent)) {
+		free(files);
 		return 0;
+	}
 	load_settings();
 	proof_start(cfg.proof, proof_news, proof_kept);
 	dev_load_settings();
 	clip_init(ui_display());
-	ui_event_hook(ipc_event);
+	ui_event_hook(hook);
 	font_reload();
 	if (cfg.restore)
 		session_restore();
 	if (!wins)
 		win_new();
 	Win *w = last_used ? last_used : wins;
-	for (int i = 1; i < argc; i++)
-		open_path(w, argv[i]);
+	for (size_t i = 0; i < nfiles; i += strlen(files + i) + 1)
+		open_path(w, files + i);
+	free(files);
 	ui_timer(30000, session_tick, NULL);
 	ui_run();
 	quitting = 1;

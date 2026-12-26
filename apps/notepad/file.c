@@ -23,11 +23,6 @@
 
 #define MAX_FILE ((size_t)512 << 20)
 
-/* code page 1252's 0x80..0x9f (0: unused there; Latin-1's control characters then) */
-static const uint16_t cp1252[32] = {0x20ac, 0, 0x201a, 0x0192, 0x201e, 0x2026, 0x2020, 0x2021, 0x02c6, 0x2030, 0x0160,
-                                    0x2039, 0x0152, 0, 0x017d, 0, 0, 0x2018, 0x2019, 0x201c, 0x201d, 0x2022, 0x2013,
-                                    0x2014, 0x02dc, 0x2122, 0x0161, 0x203a, 0x0153, 0, 0x017e, 0x0178};
-
 const char *eol_name(int eol)
 {
 	return eol == EOL_CRLF ? "Windows (CRLF)" : eol == EOL_CR ? "Macintosh (CR)" : "Unix (LF)";
@@ -190,9 +185,7 @@ static size_t to_utf8(const unsigned char *raw, size_t skip, size_t n, int e, ch
 			else   /* (half a character at the end: shown, not left out) */
 				cp = 0xfffd, i = n;
 		} else if (e == ENC_ANSI) {
-			cp = raw[i++];
-			if (cp >= 0x80 && cp < 0xa0 && cp1252[cp - 0x80])
-				cp = cp1252[cp - 0x80];
+			cp = cp1252(raw[i++]);
 		} else if (e == ENC_LATIN1 || e == ENC_ASCII) {   /* (ASCII's bytes past 127 aren't its: read as Latin-1) */
 			cp = raw[i++];
 		} else {   /* (valid UTF-8: the bytes as they are) */
@@ -279,10 +272,10 @@ static int one_byte(unsigned u, int enc)
 	if (u < 0x80 || (u >= 0xa0 && u < 0x100))
 		return (int)u;
 	if (u < 0xa0)   /* (a byte 1252 has no character for: read as that number, and written back as it was) */
-		return cp1252[u - 0x80] ? -1 : (int)u;
-	for (int q = 0; q < 32; q++)
-		if (cp1252[q] == u)
-			return 0x80 + q;
+		return cp1252((unsigned char)u) == u ? (int)u : -1;
+	for (int q = 0x80; q < 0xa0; q++)
+		if (cp1252((unsigned char)q) == u)
+			return q;
 	return -1;
 }
 
