@@ -12,14 +12,12 @@
 #include "sys.h"
 #include "util.h"
 
-#include <errno.h>
 #include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
 #include <sys/stat.h>
-#include <sys/wait.h>
 #include <unistd.h>
 
 void explorer_launch(char *const argv[], const char *dir) { sys_spawn_in(argv, dir, NULL, NULL); }

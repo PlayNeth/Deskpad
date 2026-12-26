@@ -1,14 +1,13 @@
 /* The file dialog: renaming in place, New Folder, deleting to the Trash, and picking: opening, saving, the menus
  * and the keys. */
 #define _GNU_SOURCE   /* (renameat2) */
-#include "trash.h"
 #include "browse_internal.h"
 #include "config.h"
 #include "i18n.h"
+#include "trash.h"
 #include "util.h"
 
 #include <X11/keysym.h>
-#include <ctype.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <limits.h>
@@ -17,7 +16,6 @@
 #include <string.h>
 #include <strings.h>
 #include <sys/stat.h>
-#include <time.h>
 #include <unistd.h>
 
 /* ---------- inline rename, new folder, and delete to Trash ---------- */

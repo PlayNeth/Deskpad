@@ -573,6 +573,10 @@ int ora_save(const char *path, CompImage *ci, char *err, size_t errn)
 	snprintf(tmp, sizeof tmp, "%s.~ora%d", target, (int)getpid());
 	struct stat st;
 	int had = stat(target, &st) == 0;
+	if (had && access(target, W_OK) != 0) {   /* (read only: not to be replaced by another either) */
+		set_err(err, errn, strerror(errno));
+		return -1;
+	}
 	mode_t mode = had ? st.st_mode & 07777 : 0666;
 	int fd = open(tmp, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, mode);
 	if (fd < 0) {

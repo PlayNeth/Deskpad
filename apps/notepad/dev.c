@@ -5,9 +5,9 @@
  * devdlg.c), run through the shell in the file's folder; what they print that names a file, a line and a column is
  * a place to go to (double-click, F4), and marks that line in its margin. The panels' dividers can be dragged. */
 #define _GNU_SOURCE
-#include "trash.h"
 #include "notepad.h"
 #include "browse.h"
+#include "trash.h"
 #include "config.h"
 #include "i18n.h"
 #include "sys.h"

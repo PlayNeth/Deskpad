@@ -201,8 +201,7 @@ static void summary(void)
 	Display *d = ui_display();
 	int rel = VendorRelease(d);
 	int ours = strstr(ServerVendor(d), "X.Org") || strcasestr(ServerVendor(d), "XLibre");   /* (they number it alike) */
-	if (ours && rel >= 12100000)   /* (X.Org's version in one number, as xdpyinfo reads
-	                                                             it: 12101011 is 21.1.11) */
+	if (ours && rel >= 12100000)   /* (the version in one number, as xdpyinfo reads it: 12101011 is 21.1.11) */
 		row(c, _("Display Server"), "%s %d.%d.%d", ServerVendor(d), rel / 100000 % 100, rel / 1000 % 100, rel % 1000);
 	else if (ours)
 		row(c, _("Display Server"), "%s %d.%d.%d", ServerVendor(d), rel / 10000000, rel / 100000 % 100, rel / 1000 % 100);

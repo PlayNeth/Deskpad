@@ -9,7 +9,6 @@
 #include <limits.h>
 #include <string.h>
 
-
 extern UiWindow *win;
 extern Widget *view, *panel, *status;
 extern const Source *src;                /* (NULL: nothing's open) */

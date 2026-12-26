@@ -363,7 +363,7 @@ int save_open(Saving *s, const char *path)
 		if (!link)
 			snprintf(s->path, sizeof s->path, "%s", path);
 		snprintf(s->tmp, sizeof s->tmp, "%s.%d.new", s->path, (int)getpid());
-		if ((s->f = fopen(s->tmp, "w")) || !link)
+		if ((s->f = fopen(s->tmp, "we")) || !link)
 			break;
 	}
 	struct stat st;

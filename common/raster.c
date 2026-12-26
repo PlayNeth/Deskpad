@@ -14,7 +14,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-
 /* ---------- pictures ---------- */
 
 int img_alloc(Image *im, int w, int h)

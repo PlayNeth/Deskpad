@@ -8,7 +8,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-
 enum { W = 580, H = 474, LIST_W = 440, SET_W = 182, SET_H = 17 };
 
 static UiWindow *box;

@@ -1,7 +1,7 @@
 /* What's deleted, put in the Recycle Bin: freedesktop.org's Trash, the user's own or that of the disk it's on. */
 #define _GNU_SOURCE
-#include "config.h"
 #include "trash.h"
+#include "config.h"
 #include "util.h"
 
 #include <errno.h>

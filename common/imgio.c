@@ -376,7 +376,8 @@ int imgio_save(const char *path, const Image *im, int quality, char *err, size_t
 	int had = stat(target, &st0) == 0;
 	int ret = -1, e = 0;
 	if (had && access(target, W_OK) != 0) {   /* (read only: not to be replaced by another either) */
-		set_err(err, errn, _("The file couldn't be written"), AVERROR(errno));
+		e = AVERROR(errno);
+		set_err(err, errn, _("The file couldn't be written"), e);
 		av_packet_free(&pkt);
 		return -1;
 	}

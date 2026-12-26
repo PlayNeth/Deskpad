@@ -1309,6 +1309,10 @@ static int write_file(const char *path, const uint8_t *b, size_t n, char *err, s
 	snprintf(tmp, sizeof tmp, "%s.~psd%d", target, (int)getpid());
 	struct stat st;
 	int had = stat(target, &st) == 0;
+	if (had && access(target, W_OK) != 0) {   /* (read only: not to be replaced by another either) */
+		snprintf(err, errn, "%s", strerror(errno));
+		return -1;
+	}
 	mode_t mode = had ? st.st_mode & 07777 : 0666;
 	int fd = open(tmp, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, mode);
 	if (fd < 0 && errno == EACCES) {   /* (a folder we can't write in, a file we can: written in place) */

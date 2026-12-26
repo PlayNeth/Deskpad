@@ -14,13 +14,13 @@
 #include "util.h"
 #include "version.h"
 
+#include <errno.h>
 #include <X11/Xatom.h>
 #include <X11/extensions/shape.h>
 #include <ctype.h>
 #ifdef __SSE2__
 #include <emmintrin.h>
 #endif
-#include <errno.h>
 #include <signal.h>
 #include <stddef.h>
 #include <stdio.h>

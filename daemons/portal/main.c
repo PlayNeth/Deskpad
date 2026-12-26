@@ -10,7 +10,6 @@
 #include <X11/Xutil.h>
 #include <X11/cursorfont.h>
 #include <X11/keysym.h>
-#include <ctype.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <png.h>
