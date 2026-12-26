@@ -74,6 +74,8 @@ void img_fill_rect(Image *im, int x, int y, int w, int h, uint32_t c)
 void img_blit(Image *im, const Image *src, int x, int y, long key)
 {
 	int x0 = imax(x, 0), y0 = imax(y, 0), x1 = imin(x + src->w, im->w), y1 = imin(y + src->h, im->h);
+	if (x1 <= x0)
+		return;
 	for (int r = y0; r < y1; r++) {
 		uint32_t *d = im->px + (size_t)r * (size_t)im->w;
 		const uint32_t *s = src->px + (size_t)(r - y) * (size_t)src->w - x;
