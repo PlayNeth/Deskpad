@@ -433,7 +433,9 @@ const char *apps_file(const char *id)
 
 const MenuItem *apps_programs(int *n)
 {
-	if (!scanned || dirty) {   /* (changes are noticed by inotify: nothing to check here) */
+	/* (changes are noticed by inotify: nothing to check here; while a menu's open, its search asking, it shows what's in
+	   the list there is, which stays until it's closed: apps_tick) */
+	if (!scanned || (dirty && !menu_is_open())) {
 		scanned = 1;
 		dirty = 0;
 		rescan_at = -1;
