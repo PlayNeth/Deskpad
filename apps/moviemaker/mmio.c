@@ -605,6 +605,18 @@ void mm_frame_free(MmFrame *f)
 	}
 }
 
+int mm_scale(const uint32_t *src, int sw, int sh, uint32_t *dst, int dw, int dh)
+{
+	struct SwsContext *c = sws_getContext(sw, sh, AV_PIX_FMT_BGRA, dw, dh, AV_PIX_FMT_BGRA, SWS_BICUBIC, NULL, NULL, NULL);
+	if (!c)
+		return -1;
+	const uint8_t *sp[4] = {(const uint8_t *)src};
+	uint8_t *dp[4] = {(uint8_t *)dst};
+	int sl[4] = {sw * 4}, dl[4] = {dw * 4}, r = sws_scale(c, sp, sl, 0, sh, dp, dl);
+	sws_freeContext(c);
+	return r == dh ? 0 : -1;
+}
+
 MmFrame *mm_frame(MmMedia *m, double t, int maxw, int maxh)
 {
 	if (!m || !m->info.has_video)

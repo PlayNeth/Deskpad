@@ -249,9 +249,10 @@ static void paint_event(Renderer *r, const Event *e, double t, double track_leve
 		return;
 	}
 	/* (Pan/Crop: the picture asked for z times as big, and the part around its middle that's the size it would have
-	   fitted at cut out, so it's as sharp as the file allows; then its effects) */
-	int zw = (int)lround(w * z), zh = (int)lround(h * z);
-	zw = zw > 8192 ? 8192 : zw, zh = zh > 8192 ? 8192 : zh;
+	   fitted at cut out, so it's as sharp as the file allows; then its effects. Never bigger than 8192, which a 4K
+	   project's would be: asked for smaller then, and the part made bigger) */
+	double big = fmax(w, h) * z, less = big > 8192 ? 8192 / big : 1;
+	int zw = (int)lround(w * z * less), zh = (int)lround(h * z * less);
 	MmFrame *f = mm_frame(o->m, e->offset + (t - e->start), zw, zh);
 	if (!f)
 		return;
@@ -263,6 +264,13 @@ static void paint_event(Renderer *r, const Event *e, double t, double track_leve
 	if (part) {
 		for (int y = 0; y < vh; y++)
 			memcpy(part + (size_t)y * (size_t)vw, f->px + (size_t)(y0 + y) * (size_t)f->w + x0, sizeof *part * (size_t)vw);
+		int bw = (int)lround(vw / less), bh = (int)lround(vh / less);
+		uint32_t *bigger = less < 1 ? malloc(sizeof *bigger * (size_t)bw * (size_t)bh) : NULL;
+		if (bigger && mm_scale(part, vw, vh, bigger, bw, bh) == 0) {
+			free(part);
+			part = bigger, vw = bw, vh = bh;
+		} else
+			free(bigger);
 		fx_apply(e, part, vw, vh, h / 1080.0);
 		over(out, w, h, part, vw, vh, (w - vw) / 2 + shift_x, (h - vh) / 2, a, clip);
 		free(part);

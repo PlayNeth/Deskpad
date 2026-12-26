@@ -47,6 +47,8 @@ typedef struct {
    The frame is the caller's: mm_frame_free. */
 MmFrame *mm_frame(MmMedia *m, double t, int maxw, int maxh);
 void mm_frame_free(MmFrame *f);
+/* a picture (such pixels as a frame's) made another size, into dst: 0, -1 on an error */
+int mm_scale(const uint32_t *src, int sw, int sh, uint32_t *dst, int dw, int dh);
 
 /* n frames of sound (MM_RATE, MM_CHANNELS, interleaved float) from time t: the sound's own start taken into
    account, silence where the file has none (before its start, past its end, no audio stream). Reading on from
