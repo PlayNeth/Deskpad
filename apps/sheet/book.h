@@ -372,6 +372,7 @@ int cond_elsewhere(const Book *b, const Cond *c, int slot);   /* (it reads anoth
 /* ---- eval.c ---- */
 int val_compare(const Book *b, Val x, Val y);            /* (as < and > have it) */
 extern const unsigned short windows_high[32];            /* (the letters that Windows' code page 1252 has from 0x80 to 0x9f) */
+double months_on(double day, double n, int end);         /* (a day so many months on, or that month's last one) */
 uint32_t val_folded(Book *b, uint32_t s);                /* (a text's number, the same for those only their capitals tell apart) */
 
 /* ---- formula.c ---- */

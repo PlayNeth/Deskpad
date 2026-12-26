@@ -993,7 +993,7 @@ static Val texts(Book *b, int f, const Item *q, int n)
 static int leap(int y) { return (y % 4 == 0 && y % 100) || y % 400 == 0; }
 static int days_in(int y, int m) { return m == 2 ? 28 + leap(y) : m == 4 || m == 6 || m == 9 || m == 11 ? 30 : 31; }
 
-static double months_on(double day, double n, int end)
+double months_on(double day, double n, int end)
 {
 	int y, m, d, t;
 	date_parts(day, &y, &m, &d, &t, &t, &t);

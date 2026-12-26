@@ -550,6 +550,22 @@ static int in_series(const char *t, int n, char *out, size_t max)
 	return 0;
 }
 
+/* dates that are the same day of months so many apart, or the last ones of them: how many; 0: they aren't */
+static int months_apart(const Cell *k, int n, int *end)
+{
+	double off = book->date1904;
+	int y, m, d, y2, m2, t, i;
+	date_parts(k[0].v.d + off, &y, &m, &d, &t, &t, &t), date_parts(k[1].v.d + off, &y2, &m2, &d, &t, &t, &t);
+	int step = (y2 - y) * 12 + m2 - m;
+	for (*end = 0; step && *end < 2; ++*end) {
+		for (i = 0; i < n && k[i].v.d + off == months_on(k[0].v.d + off, (double)i * step, *end); i++)
+			;
+		if (i == n)
+			return step;
+	}
+	return 0;
+}
+
 /* one row or column of it: n cells there, `many` to make after them (back: before) */
 static void fill_line(int gr, int gc, int n, int many, int down, int back)
 {
@@ -577,6 +593,7 @@ static void fill_line(int gr, int gc, int n, int many, int down, int back)
 			on &= fabs(k[i].v.d - k[i - 1].v.d - stepv) < 1e-9 * (1 + fabs(stepv));
 	} else if (nums && date)
 		stepv = 1;
+	int end = 0, months = nums && date && n > 1 ? months_apart(k, n, &end) : 0;
 	for (int j = 0, far = 1; far <= many; far++) {
 		int past = back ? -far : n - 1 + far, r = down ? gr + past : gr, c = down ? gc : gc + past;
 		if (down && left_out(r))
@@ -589,7 +606,7 @@ static void fill_line(int gr, int gc, int n, int many, int down, int back)
 			double v = k[back ? 0 : n - 1].v.d + (back ? -j : j) * stepv, near = round(v * 1e9) / 1e9;
 			if (!on)   /* (from the line itself, unless they're all on it) */
 				v = near = mean + stepv * (to - (n - 1) / 2.0);
-			o.v = val_num(fabs(v) < 1e6 && fabs(stepv) > 1e-6 ? near : v);
+			o.v = val_num(months ? months_on(k[0].v.d + book->date1904, (double)to * months, end) - book->date1904 : fabs(v) < 1e6 && fabs(stepv) > 1e-6 ? near : v);
 		} else if (o.v.t == T_STR && !o.f && book->slen[o.v.s] < 200) {
 			const char *s = book->str[o.v.s];
 			size_t l = strlen(s), d = l;
