@@ -186,7 +186,11 @@ static int load(const char *path, const void *data, size_t len, Image *out, char
 		}
 		fc->pb = io;
 	}
-	if ((r = avformat_open_input(&fc, data ? NULL : path, NULL, NULL)) < 0) {
+	AVDictionary *as_named = NULL;   /* ("img%02d.png" is that file, not the first of a numbered series) */
+	av_dict_set(&as_named, "pattern_type", "none", 0);
+	r = avformat_open_input(&fc, data ? NULL : path, NULL, &as_named);
+	av_dict_free(&as_named);
+	if (r < 0) {
 		set_err(err, errn, data ? _("This is not a picture.") : path, r);
 		goto done;
 	}
