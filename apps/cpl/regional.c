@@ -194,6 +194,11 @@ static void read_system(Vars *out)
 
 /* ---------- the combos and the samples ---------- */
 
+static Vars had;                     /* (what's set, as it was read) */
+/* what's neither the language's nor the formats', in the order of all_vars: LC_COLLATE, LC_CTYPE, LC_ADDRESS... kept as it
+   was (LANGUAGE and LC_MESSAGES would win over the language chosen: they go) */
+static int kept(int i) { return i >= 7 && strcmp(all_vars[i], "LC_MESSAGES") && *had.v[i]; }
+
 static Loc shown[MAX_LOCALES + 1];   /* (the combos' entries: the installed ones, and the current one if it isn't) */
 static int nshown;
 
@@ -311,6 +316,7 @@ static void load_scope(void)
 			v = s;
 		}
 	}
+	had = v;
 	fill_all(&v);
 	show_samples();
 	show_note();
@@ -355,8 +361,8 @@ static void apply(UiWindow *uw)
 		return;
 	if (all_r->value) {
 		sd_bus_message *m = bus_new_call(LD, "SetLocale");
-		char vals[NFMT + 1][96];
-		const char *strv[NFMT + 2];
+		char vals[NALL][96];
+		const char *strv[NALL + 1];
 		int n = 0;
 		snprintf(vals[n], sizeof vals[n], "LANG=%s", lang);
 		strv[n] = vals[n];
@@ -366,6 +372,12 @@ static void apply(UiWindow *uw)
 			strv[n] = vals[n];
 			n++;
 		}
+		for (int i = 0; i < NALL; i++)
+			if (kept(i)) {
+				snprintf(vals[n], sizeof vals[n], "%s=%s", all_vars[i], had.v[i]);
+				strv[n] = vals[n];
+				n++;
+			}
 		strv[n] = NULL;
 		if (!m || sd_bus_message_append_strv(m, (char **)strv) < 0 || sd_bus_message_append(m, "b", 1) < 0 ||
 		    bus_send_async(m, system_done, NULL) != 0) {
@@ -375,11 +387,14 @@ static void apply(UiWindow *uw)
 			return;
 		}
 	} else {
-		char body[1024], path[1100];
+		char body[2048], path[1100];
 		int len = snprintf(body, sizeof body, "# Your language and formats (Control Panel > Regional Options). Read when "
 		                   "you log in.\nLANG=%s\n", lang);
 		for (int i = 0; *fmt && i < NFMT; i++)
 			len += snprintf(body + len, sizeof body - (size_t)len, "%s=%s\n", format_vars[i], fmt);
+		for (int i = 0; i < NALL; i++)
+			if (kept(i))
+				len += snprintf(body + len, sizeof body - (size_t)len, "%s=%s\n", all_vars[i], had.v[i]);
 		user_conf(path, sizeof path);
 		int bad = sys_write_file(path, body) < 0;
 		config_user_file(path, sizeof path, "environment.d/90-deskpad-locale.conf");   /* (programs systemd starts) */
