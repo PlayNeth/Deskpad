@@ -1553,7 +1553,7 @@ static Item table_lookup(Book *b, int f, const Item *q, int n)
 		return value(e);
 	if (a < 1)
 		return ERR(E_VALUE);
-	if ((int)a > (down ? wide(&q[1]) : high(&q[1])))
+	if (trunc(a) > (down ? wide(&q[1]) : high(&q[1])))
 		return ERR(E_REF);
 	int i = look(b, q[0].v, &q[1], down, c != 0, 0, 0);
 	return i < 0 ? ERR(E_NA) : value(down ? at(b, &q[1], i, (int)a - 1) : at(b, &q[1], (int)a - 1, i));
