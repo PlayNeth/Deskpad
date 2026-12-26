@@ -39,7 +39,7 @@ typedef struct { char *path, *name; } Threat;
 typedef struct { char id[40], *threat, *path; time_t when; unsigned mode; } Held;
 
 static UiWindow *win;
-static Widget *tabs, *banner, *r_kind[3], *scan_btn, *l_defs, *l_last, *l_note;
+static Widget *tabs, *banner, *r_kind[3], *scan_btn, *l_defs, *l_last;
 static Widget *u_info, *u_btn, *u_log;
 static Widget *h_list, *h_restore, *h_remove, *h_clear;
 /* ClamAV, as found */
@@ -640,6 +640,18 @@ static void results_open(void)
 	ui_show(rw);
 }
 
+/* what went wrong, and the end of what the tool said of it */
+static void failed(const char *what, const char *out)
+{
+	char t[900];
+	size_t n = strlen(out);
+	while (n && (out[n - 1] == '\n' || out[n - 1] == ' '))
+		n--;
+	size_t from = n > 400 ? n - 400 : 0;
+	snprintf(t, sizeof t, "%s\n\n%.*s", what, (int)(n - from), out + from);
+	ui_message(_("Security Center"), t);
+}
+
 static void scan_done(int ok, const char *out, void *arg)
 {
 	(void)ok, (void)arg;
@@ -654,13 +666,7 @@ static void scan_done(int ok, const char *out, void *arg)
 	/* (0: nothing found; 1: something found; 2: files it couldn't read, others' among them, or it couldn't scan at all;
 	   anything else: that) */
 	if (!cancelled && status != 0 && status != 1 && !(status == 2 && scan_ended) && !nthreats) {
-		char t[900];
-		size_t n = strlen(out);
-		while (n && (out[n - 1] == '\n' || out[n - 1] == ' '))
-			n--;
-		size_t from = n > 400 ? n - 400 : 0;
-		snprintf(t, sizeof t, "%s\n\n%.*s", _("The scan couldn't be done."), (int)(n - from), out + from);
-		ui_message(_("Security Center"), t);
+		failed(_("The scan couldn't be done."), out);
 		refresh();
 		return;
 	}
@@ -851,14 +857,8 @@ static void update_done(int ok, const char *out, void *arg)
 	if (ok)
 		ui_set_text(u_log, _("The virus definitions are up to date."));
 	else if (!cancelled) {
-		char t[900];
-		size_t n = strlen(out);
-		while (n && (out[n - 1] == '\n' || out[n - 1] == ' '))
-			n--;
-		size_t from = n > 400 ? n - 400 : 0;
-		snprintf(t, sizeof t, "%s\n\n%.*s", _("The virus definitions couldn't be updated."), (int)(n - from), out + from);
 		ui_set_text(u_log, _("The update didn't finish."));
-		ui_message(_("Security Center"), t);
+		failed(_("The virus definitions couldn't be updated."), out);
 	}
 	refresh();
 }
@@ -1139,7 +1139,7 @@ int main(int argc, char **argv)
 	on(ui_add(win, UI_GROUP, px, py + 200, pw, 150, _("Status")), P_HOME);
 	l_defs = on(ui_add(win, UI_LABEL, px + 14, py + 222, pw - 28, 32, ""), P_HOME);
 	l_last = on(ui_add(win, UI_LABEL, px + 14, py + 258, pw - 28, 32, ""), P_HOME);
-	l_note = on(ui_add(win, UI_LABEL, px + 14, py + 298, pw - 28, 44,
+	on(ui_add(win, UI_LABEL, px + 14, py + 298, pw - 28, 44,
 	                   _("Files are scanned when you ask for it, here or with Scan for Viruses in a file's menu: "
 	                     "they aren't watched as they're opened.")), P_HOME);
 	/* Update */
@@ -1167,7 +1167,6 @@ int main(int argc, char **argv)
 	h_remove->on_change = h_remove_clicked;
 	h_clear = on(ui_add(win, UI_BUTTON, px + pw - 100, by, 100, 23, _("Remove All")), P_HISTORY);
 	h_clear->on_change = h_clear_clicked;
-	(void)l_note;
 	ui_show(win);
 	refresh();
 	if (argc > 2 && !strcmp(argv[1], "--scan"))
