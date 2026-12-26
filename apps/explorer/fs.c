@@ -630,6 +630,15 @@ int fs_trash(const char *path)
 		return -1;
 	const char *base = strrchr(path, '/');
 	base = base ? base + 1 : path;
+	char abs[4096], esc[12288], date[32], pdir[4096], rdir[4096];
+	snprintf(pdir, sizeof pdir, "%.*s", (int)(base - path), path);
+	if (!*pdir)
+		snprintf(pdir, sizeof pdir, ".");
+	struct stat pst;
+	if (stat(pdir, &pst) == 0 && stat(files, &hst) == 0 && pst.st_dev == hst.st_dev && pst.st_ino == hst.st_ino) {
+		snprintf(last_trashed, sizeof last_trashed, "%s", path);
+		return 0;   /* (it's there already, with its record) */
+	}
 	/* a free name in both folders: the .trashinfo is made first, exclusively, to claim it */
 	char name[1024], ipath[5400], fpath[5400];
 	int fd = -1;
@@ -650,10 +659,6 @@ int fs_trash(const char *path)
 		return -1;
 	/* its own absolute path: the folder it's in resolved, then its name (a link is the link, not where it
 	 * points) */
-	char abs[4096], esc[12288], date[32], pdir[4096], rdir[4096];
-	snprintf(pdir, sizeof pdir, "%.*s", (int)(base - path), path);
-	if (!*pdir)
-		snprintf(pdir, sizeof pdir, ".");
 	if (!realpath(pdir, rdir) || snprintf(abs, sizeof abs, "%s/%s", strcmp(rdir, "/") ? rdir : "", base) >= (int)sizeof abs) {
 		close(fd);
 		unlink(ipath);

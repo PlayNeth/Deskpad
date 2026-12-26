@@ -68,7 +68,7 @@ void undo_begin(int kind)
 void undo_add(const char *from, const char *to)
 {
 	Undo *u = &pending;
-	if (!building || !to)
+	if (!building || !to || (from && !strcmp(from, to)))   /* (it stayed where it was: nothing to take back) */
 		return;
 	char **f = realloc(u->from, (size_t)(u->n + 1) * sizeof *f);
 	if (f)
