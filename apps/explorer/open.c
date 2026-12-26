@@ -305,8 +305,7 @@ static int jar_is(const char *path, const char *type)
 static int elf_exec_is(const char *path)
 {
 	/* (skip shared libraries: libfoo.so / libfoo.so.1) */
-	const char *b = strrchr(path, '/');
-	b = b ? b + 1 : path;
+	const char *b = path_name(path);
 	size_t n = strlen(b);
 	if ((n > 3 && !strcmp(b + n - 3, ".so")) || strstr(b, ".so."))
 		return 0;

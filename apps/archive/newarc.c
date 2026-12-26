@@ -133,7 +133,7 @@ static void nd_browse(Widget *w)
 		snprintf(names[i], sizeof names[i], _("%s archive (*%s)"), formats[nd_fmt[i]].name, formats[nd_fmt[i]].ext);
 		types[i] = names[i], ext[i] = formats[nd_fmt[i]].ext;
 	}
-	file_save_as(nd, nd_path->text, base_of(nd_path->text), types, ext, nd_nfmt, nd_format->value, nd_saved);
+	file_save_as(nd, nd_path->text, path_name(nd_path->text), types, ext, nd_nfmt, nd_format->value, nd_saved);
 }
 
 static void nd_gone(UiWindow *uw)
@@ -200,7 +200,7 @@ static void create_run(int yes, void *arg)
 	if (nd)
 		ui_close(nd);   /* (after the job's begun: started from Explorer, closing it with nothing going on ends here) */
 	char text[PATH_MAX + 100];
-	snprintf(text, sizeof text, _("Making %s..."), base_of(nd_out));
+	snprintf(text, sizeof text, _("Making %s..."), path_name(nd_out));
 	progress_open(win, _("New Archive"), text, nd_count, simple_cancel);
 	if (win)
 		update_ui();
@@ -217,7 +217,7 @@ static void nd_ok(Widget *w)
 		snprintf(nd_out, sizeof nd_out, "%s%s", home, t + 1);
 	else
 		snprintf(nd_out, sizeof nd_out, "%s", t);
-	if (nd_out[0] != '/' || !*base_of(nd_out)) {
+	if (nd_out[0] != '/' || !*path_name(nd_out)) {
 		ui_message(_("New Archive"), _("Type the whole path of the archive to make, from / on."));
 		return;
 	}
@@ -239,7 +239,7 @@ static void nd_ok(Widget *w)
 	struct stat st;
 	if (stat(nd_out, &st) == 0) {
 		char q[PATH_MAX + 100];
-		snprintf(q, sizeof q, _("%s already exists.\nDo you want to replace it?"), base_of(nd_out));
+		snprintf(q, sizeof q, _("%s already exists.\nDo you want to replace it?"), path_name(nd_out));
 		ui_confirm(_("New Archive"), q, "dialog-warning", _("Yes"), _("No"), create_run, NULL);
 		return;
 	}
@@ -291,11 +291,11 @@ void new_dialog(char *const *paths, int n)
 		if (nd_n == 1) {
 			struct stat st;
 			if (stat(nd_in[0], &st) == 0 && S_ISDIR(st.st_mode))
-				snprintf(stem, sizeof stem, "%s", base_of(nd_in[0]));
+				snprintf(stem, sizeof stem, "%s", path_name(nd_in[0]));
 			else
-				arc_strip_ext(base_of(nd_in[0]), stem, sizeof stem);
+				arc_strip_ext(path_name(nd_in[0]), stem, sizeof stem);
 		} else
-			snprintf(stem, sizeof stem, "%.255s", strcmp(dir, "/") ? base_of(dir) : "archive");
+			snprintf(stem, sizeof stem, "%.255s", strcmp(dir, "/") ? path_name(dir) : "archive");
 		snprintf(out, sizeof out, "%s/%s%s", strcmp(dir, "/") ? dir : "", stem, formats[nd_fmt[0]].ext);
 	} else {
 		char docs[PATH_MAX];

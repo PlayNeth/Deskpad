@@ -1,5 +1,6 @@
 /* What the Explorer window does to files: cut, copy and paste, delete, new folders and files, renaming in place. */
 #include "window.h"
+#include "util.h"
 
 #include <dirent.h>
 #include <errno.h>
@@ -268,8 +269,7 @@ void new_file(const char *tmpl)
 		return;
 	char want[NAME_MAX + 1], name[NAME_MAX + 1];
 	if (tmpl) {
-		const char *b = strrchr(tmpl, '/');
-		snprintf(want, sizeof want, "%s", b ? b + 1 : tmpl);
+		snprintf(want, sizeof want, "%s", path_name(tmpl));
 	} else
 		snprintf(want, sizeof want, "%s.txt", _("New Text Document"));
 	if (fs_new_file(cwd, want, tmpl, name, sizeof name) != 0) {
@@ -417,8 +417,7 @@ static void end_rename(int commit)
 	snprintf(want, sizeof want, "%s", rename_edit->text);
 	if (win->focus == rename_edit)
 		win->focus = list;
-	const char *old = strrchr(rename_path, '/');
-	old = old ? old + 1 : rename_path;
+	const char *old = path_name(rename_path);
 	if (commit && *want && strcmp(want, old)) {
 		char to[PATH_MAX];
 		int dl = (int)(old - rename_path);

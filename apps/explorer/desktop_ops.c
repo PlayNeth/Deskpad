@@ -2,6 +2,7 @@
 #include "desktop_internal.h"
 #include "evsound.h"
 #include "browse.h"
+#include "util.h"
 
 #include <errno.h>
 #include <limits.h>
@@ -512,8 +513,7 @@ void desk_new_file(const char *tmpl)
 {
 	char want[NAME_MAX + 1], name[NAME_MAX + 1];
 	if (tmpl) {
-		const char *b = strrchr(tmpl, '/');
-		snprintf(want, sizeof want, "%s", b ? b + 1 : tmpl);
+		snprintf(want, sizeof want, "%s", path_name(tmpl));
 	} else
 		snprintf(want, sizeof want, "%s.txt", _("New Text Document"));
 	if (fs_new_file(desk_dir, want, tmpl, name, sizeof name) != 0) {

@@ -245,8 +245,7 @@ void fs_describe(const char *path, int is_dir, Entry *e)
 		e->kind = K_FOLDER;
 		return;
 	}
-	const char *base = strrchr(path, '/');
-	base = base ? base + 1 : path;
+	const char *base = path_name(path);
 	const char *type = type_of_name(base);
 	const TypeInfo *t = type ? type_info(type) : NULL;
 	e->type = type ? type : "application/octet-stream";
@@ -628,8 +627,7 @@ int fs_trash(const char *path)
 	snprintf(info, sizeof info, "%s/info", trash);
 	if (config_make_dirs(files, 0700, 0700) || config_make_dirs(info, 0700, 0700))
 		return -1;
-	const char *base = strrchr(path, '/');
-	base = base ? base + 1 : path;
+	const char *base = path_name(path);
 	char abs[4096], esc[12288], date[32], pdir[4096], rdir[4096];
 	snprintf(pdir, sizeof pdir, "%.*s", (int)(base - path), path);
 	if (!*pdir)
@@ -1367,8 +1365,7 @@ static int copy_tree(const char *src, const char *dst)
 	struct stat st;
 	if (lstat(src, &st) != 0)
 		return -1;
-	const char *name = strrchr(src, '/');
-	name = name ? name + 1 : src;
+	const char *name = path_name(src);
 	int gvfs = on_gvfs_dir(dst);   /* (only writing there needs gio: reading through FUSE works) */
 	if (S_ISREG(st.st_mode))
 		return gvfs ? gio_copy_file(src, dst, &st, name) : copy_file(src, dst, &st, name);
@@ -1489,8 +1486,7 @@ static int merge_tree(const char *src, const char *dst, int move)
 /* where an item goes (dest), by what's to be done with it; 0 when it's left where it is */
 static int dest_of(const char *path, const char *dir, int move, int act, char *dest, size_t n)
 {
-	const char *base = strrchr(path, '/');
-	base = base ? base + 1 : path;
+	const char *base = path_name(path);
 	char src_dir[4096], name[1024];
 	snprintf(src_dir, sizeof src_dir, "%.*s", (int)(base - path - 1), path);
 	if (act == XF_SKIP || (move && !strcmp(src_dir, dir)))

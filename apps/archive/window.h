@@ -4,6 +4,7 @@
 #define DESKPAD_ARCHIVE_WINDOW_H
 
 #include "archive.h"
+#include "util.h"
 
 typedef struct {
 	char *name;
@@ -29,7 +30,6 @@ extern int xd_accepted;
 extern UiWindow *nd;
 
 /* main.c */
-const char *base_of(const char *path);
 void rm_rf(const char *path);
 const char *cache_dir(void);
 void quit(void);

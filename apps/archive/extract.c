@@ -161,7 +161,7 @@ static void ex_done(int ok, const char *out, void *arg)
 			return;
 		}
 		char t[PATH_MAX + 100];
-		snprintf(t, sizeof t, _("%s couldn't be extracted."), base_of(arc.file));
+		snprintf(t, sizeof t, _("%s couldn't be extracted."), path_name(arc.file));
 		tool_error(_("Extract"), t, out);
 		ex_finish(0);
 		return;
@@ -186,7 +186,7 @@ static void ex_done(int ok, const char *out, void *arg)
 static void ex_run(void)
 {
 	char text[PATH_MAX + 100];
-	snprintf(text, sizeof text, _("Extracting %s..."), base_of(arc.file));
+	snprintf(text, sizeof text, _("Extracting %s..."), path_name(arc.file));
 	if (config_make_dirs(ex.dest, 0777, 0777) != 0 || snprintf(ex.tmp, sizeof ex.tmp, "%s/.extract-XXXXXX", ex.dest) >= (int)sizeof ex.tmp ||
 	    !mkdtemp(ex.tmp)) {
 		ex.tmp[0] = 0;
@@ -390,7 +390,7 @@ void default_dest(const char *file, char *out, size_t n)
 	char *s = strrchr(dir, '/');
 	if (s)
 		*(s == dir ? s + 1 : s) = 0;
-	arc_strip_ext(base_of(file), name, sizeof name);
+	arc_strip_ext(path_name(file), name, sizeof name);
 	if (snprintf(out, n, "%s/%s", strcmp(dir, "/") ? dir : "", name) >= (int)n)
 		snprintf(out, n, "%s", dir);   /* (too long a path: its folder) */
 }

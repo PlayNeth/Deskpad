@@ -28,13 +28,13 @@ static void test_done(int ok, const char *out, void *arg)
 		return;
 	char t[PATH_MAX + 100];
 	if (ok) {
-		snprintf(t, sizeof t, _("No errors were found in %s."), base_of(arc.file));
+		snprintf(t, sizeof t, _("No errors were found in %s."), path_name(arc.file));
 		ui_message(_("Test"), t);
 	} else if (arc_wants_password(out)) {
 		arc.password[0] = 0;
 		ui_message(_("Test"), _("The password isn't right, or the archive needs one."));
 	} else {
-		snprintf(t, sizeof t, _("Errors were found in %s."), base_of(arc.file));
+		snprintf(t, sizeof t, _("Errors were found in %s."), path_name(arc.file));
 		tool_error(_("Test"), t, out);
 	}
 }
@@ -42,7 +42,7 @@ static void test_done(int ok, const char *out, void *arg)
 static void test_run(void)
 {
 	char text[PATH_MAX + 100];
-	snprintf(text, sizeof text, _("Testing %s..."), base_of(arc.file));
+	snprintf(text, sizeof text, _("Testing %s..."), path_name(arc.file));
 	job = job_run(arc_test_cmd(&arc), NULL, arc.backend == B_BSDTAR ? "/dev/null" : NULL, 0, ex_line, test_done, NULL);
 	if (!job) {
 		ui_message(_("Test"), _("The program that tests this kind of archive couldn't be started."));
@@ -154,7 +154,7 @@ static void add_run(char **paths, int n)
 		int ok = strlen(in) < PATH_MAX && config_make_dirs(in, 0777, 0777) == 0;
 		for (int i = 0; ok && i < n; i++) {
 			char link[PATH_MAX * 3];
-			snprintf(link, sizeof link, "%s/%s", in, base_of(paths[i]));
+			snprintf(link, sizeof link, "%s/%s", in, path_name(paths[i]));
 			ok = symlink(paths[i], link) == 0;
 		}
 		if (!ok) {
@@ -196,7 +196,7 @@ static void add_paths(char **paths, int n)
 	int there = 0;
 	for (int i = 0; i < n; i++)
 		for (int k = 0; k < nrows; k++)
-			there += !strcmp(rows[k].name, base_of(paths[i]));
+			there += !strcmp(rows[k].name, path_name(paths[i]));
 	if (!there) {
 		add_run(paths, n);
 		return;

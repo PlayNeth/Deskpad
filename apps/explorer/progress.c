@@ -272,8 +272,7 @@ static void ask_next(void)
 			after(1);
 		return;
 	}
-	const char *path = ask.paths[ask.conf[ask.at]], *base = strrchr(path, '/');
-	base = base ? base + 1 : path;
+	const char *path = ask.paths[ask.conf[ask.at]], *base = path_name(path);
 	char there[PATH_MAX + NAME_MAX + 2];
 	snprintf(there, sizeof there, "%s/%s", ask.dir, base);
 	if (lstat(there, &ask_old) != 0 || lstat(path, &ask_new) != 0) {   /* (gone meanwhile: no question) */
@@ -350,8 +349,7 @@ int xfer_start(char **paths, int n, const char *dir, int move, int was_cut, void
 	if (!conf)
 		return -1;
 	for (int i = 0; i < n; i++) {
-		const char *base = strrchr(paths[i], '/');
-		base = base ? base + 1 : paths[i];
+		const char *base = path_name(paths[i]);
 		char there[PATH_MAX + NAME_MAX + 2];
 		struct stat st;
 		snprintf(there, sizeof there, "%s/%s", dir, base);

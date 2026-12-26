@@ -44,12 +44,6 @@ static void batch_next(void);
 
 /* ---------- small things ---------- */
 
-const char *base_of(const char *path)
-{
-	const char *s = strrchr(path, '/');
-	return s ? s + 1 : path;
-}
-
 static int rm_open(const char *p, const struct stat *st, int flag, struct FTW *f)
 {
 	(void)st, (void)f;
@@ -131,7 +125,7 @@ static void set_title(void)
 {
 	char t[400];
 	if (loaded)
-		snprintf(t, sizeof t, "%.255s - %s", base_of(arc.file), _("Archives"));
+		snprintf(t, sizeof t, "%.255s - %s", path_name(arc.file), _("Archives"));
 	else
 		snprintf(t, sizeof t, "%s", _("Archives"));
 	Display *dpy = ui_display();
@@ -293,7 +287,7 @@ static void draw_addr(Widget *wd, Surface *s)
 	if (ic)
 		icons_draw(s, ic, wd->x + 4, wd->y + (wd->h - 16) / 2, 16);
 	char t[PATH_MAX + 300];
-	snprintf(t, sizeof t, "%.255s%s%s", base_of(arc.file), *cur ? "/" : "", cur);
+	snprintf(t, sizeof t, "%.255s%s%s", path_name(arc.file), *cur ? "/" : "", cur);
 	BFont *f = ui_font(0);
 	font_draw_fit(f, s, wd->x + 24, wd->y + (wd->h - font_height(f)) / 2 + font_ascent(f), wd->w - 30, C_TEXT, t);
 }
@@ -378,7 +372,7 @@ void ask_password(int wrong, void (*then)(void), void (*cancelled)(void))
 	snprintf(ic->icon_name, sizeof ic->icon_name, "dialog-password");
 	char t[400];
 	snprintf(t, sizeof t, wrong ? _("That password isn't right. Enter the password for %s:") : _("Enter the password for %s:"),
-	         base_of(arc.file));
+	         path_name(arc.file));
 	ui_add(pass_win, UI_LABEL, 54, 12, 274, 32, t);
 	pass_edit = ui_add(pass_win, UI_EDIT, 54, 52, 274, 21, "");
 	pass_edit->password = 1;
@@ -436,7 +430,7 @@ static void listed(int ok, const char *out, void *arg)
 	if (ok && arc_parse(&arc, out) != 0) {
 		char t[PATH_MAX + 200];
 		snprintf(t, sizeof t, _("%s has a file whose name has a line break in it, so the list of what's in it can't "
-		                        "be trusted. It wasn't opened."), base_of(arc.file));
+		                        "be trusted. It wasn't opened."), path_name(arc.file));
 		ui_message(_("Archives"), t);
 		arc_free(&arc);
 		load_end(0);
@@ -453,7 +447,7 @@ static void listed(int ok, const char *out, void *arg)
 				return;
 			}
 		char t[PATH_MAX + 200];
-		snprintf(t, sizeof t, _("%s couldn't be opened as an archive."), base_of(arc.file));
+		snprintf(t, sizeof t, _("%s couldn't be opened as an archive."), path_name(arc.file));
 		tool_error(_("Archives"), t, ok ? "" : out);
 		arc_free(&arc);
 		load_end(0);
@@ -506,7 +500,7 @@ void load(const char *file, void (*after)(int ok))
 	struct stat st;
 	if (stat(arc.file, &st) != 0 || !S_ISREG(st.st_mode)) {
 		char t[PATH_MAX + 100];
-		snprintf(t, sizeof t, _("%s isn't there, or isn't a file."), base_of(arc.file));
+		snprintf(t, sizeof t, _("%s isn't there, or isn't a file."), path_name(arc.file));
 		ui_message(_("Archives"), t);
 		load_end(0);
 		return;
@@ -523,7 +517,7 @@ void load(const char *file, void (*after)(int ok))
 	}
 	if (arc.kind == K_SINGLE) {   /* (one file inside: its name without the ending) */
 		char name[NAME_MAX + 1];
-		arc_strip_ext(base_of(arc.file), name, sizeof name);
+		arc_strip_ext(path_name(arc.file), name, sizeof name);
 		arc.e = calloc(1, sizeof *arc.e);
 		if (arc.e && (arc.e[0].path = strdup(name))) {
 			arc.n = arc.cap = 1;
@@ -840,7 +834,7 @@ static void batch_loaded(int ok)
 		snprintf(dest, sizeof dest, "%s", b_dest);
 	else if (b_mode == 2) {   /* (several into one folder: each in a folder of its name) */
 		char name[NAME_MAX + 1];
-		arc_strip_ext(base_of(arc.file), name, sizeof name);
+		arc_strip_ext(path_name(arc.file), name, sizeof name);
 		if (snprintf(dest, sizeof dest, "%s/%s", b_dest, name) >= (int)sizeof dest) {
 			batch_extracted(0);
 			return;
@@ -874,7 +868,7 @@ static void batch_next(void)
 		return;
 	}
 	char text[PATH_MAX + 100];
-	snprintf(text, sizeof text, _("Reading %s..."), base_of(b_files[b_at]));
+	snprintf(text, sizeof text, _("Reading %s..."), path_name(b_files[b_at]));
 	progress_open(NULL, _("Extract"), text, 0, ex_cancel);
 	load(b_files[b_at], batch_loaded);
 }

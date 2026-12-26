@@ -3,6 +3,7 @@
 #include "window.h"
 #include "exif.h"
 #include "i18n.h"
+#include "util.h"
 
 #include <errno.h>
 #include <ftw.h>
@@ -301,8 +302,7 @@ static void tags_apply(void)
 static void props_apply(UiWindow *uw)
 {
 	(void)uw;
-	const char *base = strrchr(props_path, '/');
-	base = base ? base + 1 : props_path;
+	const char *base = path_name(props_path);
 	if (name_edit && !name_edit->disabled && *name_edit->text && strcmp(name_edit->text, base)) {
 		const char *want = name_edit->text;
 		char to[PATH_MAX];
