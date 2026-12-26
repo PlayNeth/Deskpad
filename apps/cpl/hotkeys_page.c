@@ -4,6 +4,7 @@
 #include "cpl.h"
 #include "hotkeys.h"
 
+#include <X11/XKBlib.h>
 #include <X11/Xutil.h>
 #include <X11/keysym.h>
 #include <stdio.h>
@@ -141,6 +142,11 @@ static int dlg_key(UiWindow *uw, KeySym sym, unsigned state)
 	    sym == XK_Alt_R || sym == XK_Super_L || sym == XK_Super_R || sym == XK_Meta_L || sym == XK_Meta_R ||
 	    sym == XK_ISO_Level3_Shift || sym == XK_Caps_Lock || sym == XK_Num_Lock)
 		return 1;   /* (a modifier alone: waiting for the key) */
+	if (IsKeypadKey(sym)) {   /* (with Num Lock on it's KP_1: kept as KP_End, as Deskpad knows its keys, whatever Num Lock is) */
+		KeyCode code = XKeysymToKeycode(ui_display(), sym);
+		KeySym plain = code ? XkbKeycodeToKeysym(ui_display(), code, 0, 0) : NoSymbol;
+		sym = plain != NoSymbol ? plain : sym;
+	}
 	KeySym lower, upper;
 	XConvertCase(sym, &lower, &upper);
 	hotkey_format(lower, mods, typed, sizeof typed);
