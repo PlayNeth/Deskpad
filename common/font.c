@@ -905,11 +905,23 @@ BFont *font_open(Display *dpy, const char *pattern)
 		FcPatternGetDouble(m, FC_PIXEL_SIZE, 0, &f->px);
 	f->pct = draw_pct;
 	f->px = f->px * f->pct / 100;
+	/* (the fallbacks: fontconfig's order for this font, those adding characters only) */
+	f->fallback = FcFontSort(NULL, p, FcTrue, NULL, &res);
 	if (!m || FcPatternGetString(m, FC_FILE, 0, &file) != FcResultMatch ||
-	    (FcPatternGetInteger(m, FC_INDEX, 0, &index), open_face(f, &f->faces[0], (const char *)file, index)) != 0) {
-		if (m)
-			FcPatternDestroy(m);
-		FcPatternDestroy(p);
+	    (FcPatternGetInteger(m, FC_INDEX, 0, &index), open_face(f, &f->faces[0], (const char *)file, index)) != 0)
+		for (int k = 0; !f->faces[0].ok && f->fallback && k < f->fallback->nfont; k++)   /* (it can't be used, a bitmap one of another
+		                                                                                      size say: the next best) */
+			if (FcPatternGetString(f->fallback->fonts[k], FC_FILE, 0, &file) == FcResultMatch) {
+				index = 0;
+				FcPatternGetInteger(f->fallback->fonts[k], FC_INDEX, 0, &index);
+				open_face(f, &f->faces[0], (const char *)file, index);
+			}
+	if (m)
+		FcPatternDestroy(m);
+	FcPatternDestroy(p);
+	if (!f->faces[0].ok) {
+		if (f->fallback)
+			FcFontSetDestroy(f->fallback);
 		FT_Done_FreeType(f->ft);
 		free(f);
 		return NULL;
@@ -917,10 +929,6 @@ BFont *font_open(Display *dpy, const char *pattern)
 	f->faces[0].tried = 1;
 	f->fb_of[0] = -1;
 	f->nfaces = 1;
-	FcPatternDestroy(m);
-	/* (the fallbacks: fontconfig's order for this font, those adding characters only) */
-	f->fallback = FcFontSort(NULL, p, FcTrue, NULL, &res);
-	FcPatternDestroy(p);
 	FT_Face face = f->faces[0].face;
 	f->ascent = (int)(face->size->metrics.ascender >> 6);
 	f->descent = (int)(-(face->size->metrics.descender >> 6));
