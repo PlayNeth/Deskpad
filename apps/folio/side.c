@@ -448,7 +448,7 @@ int side_event(Widget *w, XEvent *e)
 		clamp(), py[side_shows] += b == Button4 ? -60 : 60, clamp(), ui_damage(w);
 		return 1;
 	}
-	if (b != Button1 && b != Button3)
+	if ((b != Button1 && b != Button3) || (b == Button3 && (drag.on || drag.held)))
 		return 1;
 	if (y < top) {
 		if (x < w->x + 3 + 4 * 26 && b == Button1)

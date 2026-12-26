@@ -1461,6 +1461,8 @@ int view_event(Widget *w, XEvent *e)
 	if (e->type != ButtonPress)
 		return 0;
 	XButtonEvent *b = &e->xbutton;
+	if (drag.how && b->button != Button1 && b->button != Button4 && b->button != Button5)   /* (no menu, no other place, with something held) */
+		return 1;
 	switch (b->button) {
 	case Button4: case Button5: {
 		int by = b->button == Button4 ? -1 : 1;
