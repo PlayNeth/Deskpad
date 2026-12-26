@@ -1,6 +1,7 @@
 #!/bin/bash
 # Media Player's engine (apps/media/engine.c) under ASan: films whose sound ends early, begins late, is in a kind that
-# isn't known, or whose pictures are; a sound a second long; the same with no sound card; quick seeks. Problems only.
+# isn't known, or whose pictures are; a sound a second long; the same with no sound card; quick seeks; subtitles in
+# UTF-8, UTF-16 and Windows-1252. Problems only.
 #   playtest.sh SOURCE BUILD     (BUILD: a plain build of it, for libdeskpad.so)
 D=$(dirname "$(readlink -f "$0")")
 R=$(realpath "${1:-$D/../..}") B=$(realpath "${2:-$R}")
@@ -38,4 +39,9 @@ if command -v pulseaudio >/dev/null; then   # (its own, with a sound card that i
 fi
 export PULSE_SERVER=unix:$T/nowhere
 play whole.mkv 5; play short.mkv 5; play nosound.mkv 5; play ding.wav 1; play whole.mkv seeks
+says='Ação: “à” €5…'
+for code in UTF-8 UTF-16 WINDOWS-1252; do
+	printf '1\n00:00:00,500 --> 00:00:02,000\n%s\n\n' "$says" | iconv -f UTF-8 -t $code > whole.srt
+	play whole.mkv says "$says"
+done
 exit $r

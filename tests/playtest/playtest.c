@@ -1,6 +1,7 @@
 /* Media Player's engine playing a file with nobody looking: each picture taken at its time, as the player takes them.
      playtest FILE SECONDS       played: it has to end by itself after about that many seconds, its last picture shown
-     playtest FILE seeks         sought twice in a row, over and over: it has to be where the second one said */
+     playtest FILE seeks         sought twice in a row, over and over: it has to be where the second one said
+     playtest FILE says TEXT     its subtitle a second in, from the file beside it, has to be that */
 #include "media.h"
 #include "util.h"
 #include <libavutil/log.h>
@@ -24,6 +25,14 @@ int main(int argc, char **argv)
 		return 1;
 	}
 	MediaFrame f[4];
+	if (!strcmp(argv[2], "says") && argc > 3) {
+		const MediaSub *s[4];
+		int n = media_subs_at(m, 1, s, 4);
+		CHECK(n == 1 && s[0]->text && !strcmp(s[0]->text, argv[3]), "its subtitle is \"%s\", not \"%s\"",
+		      n && s[0]->text ? s[0]->text : "", argv[3]);
+		media_close(m);
+		return bad;
+	}
 	if (seeks) {
 		int lost = 0;
 		for (int i = 0; i < 100; i++) {

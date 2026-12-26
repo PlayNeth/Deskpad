@@ -23,6 +23,7 @@
 
 #include <emmintrin.h>
 #include <errno.h>
+#include <limits.h>
 #include <math.h>
 #include <pthread.h>
 #include <stdio.h>
@@ -331,6 +332,37 @@ static void sub_packet(Media *m, int track, AVPacket *pkt, AVRational tb, double
 	}
 }
 
+/* is a subtitle file's text neither UTF-8 nor UTF-16? (An old .srt's: Windows-1252, as Notepad takes it) */
+static int sub_ansi(const char *path)
+{
+	enum { MOST = 8 << 20 };
+	FILE *f = fopen(path, "rb");
+	char *s = f ? malloc(MOST) : NULL;
+	size_t n = s ? fread(s, 1, MOST, f) : 0;
+	int marked = n > 1 && (!memcmp(s, "\xff\xfe", 2) || !memcmp(s, "\xfe\xff", 2));
+	int ansi = n < MOST && !marked && !utf8_is(s, n);
+	free(s);
+	if (f)
+		fclose(f);
+	return ansi;
+}
+
+static void sub_utf8(AVPacket *pkt)   /* (such a file's packet, made UTF-8) */
+{
+	if (!pkt->data || pkt->size > INT_MAX / 4)
+		return;
+	AVPacket *u = av_packet_alloc();
+	if (u && av_new_packet(u, pkt->size * 3) == 0 && av_packet_copy_props(u, pkt) == 0) {
+		int n = 0;
+		for (int i = 0; i < pkt->size; i++)
+			n += utf8_put(cp1252(pkt->data[i]), (char *)u->data + n);
+		av_shrink_packet(u, n);
+		av_packet_unref(pkt);
+		av_packet_move_ref(pkt, u);
+	}
+	av_packet_free(&u);
+}
+
 /* a subtitle file of the same name beside it (film.srt, film.en.srt...): read whole, as a track of its own */
 static void external_subs(Media *m, const char *path)
 {
@@ -355,10 +387,14 @@ static void external_subs(Media *m, const char *path)
 			m->sub_streams[track] = -1;
 			snprintf(m->info.sub_names[track], sizeof m->info.sub_names[0], "%.56s%s", base, exts[e]);
 			m->sub_ctx[track] = c;
+			int ansi = sub_ansi(sp);
 			AVPacket *pkt = av_packet_alloc();
 			while (pkt && av_read_frame(f, pkt) >= 0) {
-				if (pkt->stream_index == si)
+				if (pkt->stream_index == si) {
+					if (ansi)
+						sub_utf8(pkt);
 					sub_packet(m, track, pkt, f->streams[si]->time_base, 0);
+				}
 				av_packet_unref(pkt);
 			}
 			av_packet_free(&pkt);
