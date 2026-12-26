@@ -94,6 +94,7 @@ One line per step is printed, and kept in `summary.txt` in the work folder:
 | `mmkeys` | Movie Maker's timeline by the keyboard: groups, trims, frames, edges, the loop |
 | `paintkeys` | Alt with the mouse in Paint's advanced mode (it isn't taken to move the window), and Help > Keyboard Shortcuts in Paint and Movie Maker |
 | `projtest` | Movie Maker's project files and undo |
+| `playtest` | Media Player's engine: films whose sound is shorter, late or of an unknown kind play to their end; a one-second sound; no sound card; quick seeks (about a minute) |
 | `mmtest` | Movie Maker's reading, writing and playing, with files made by `ffmpeg`; then the same code broken on purpose, which must be caught |
 | `fwtest` | Device Manager's firmware versions, read from folders made as the kernel makes them (a board, a processor, a graphics card, disks, USB and Bluetooth devices, broken ones), with sanitizers |
 | `badfiles` | documents that brought Write, Sheet or Show down once (a watermark, a list with nothing in it, a cell over two billion rows ...), opened in the sanitized build |
@@ -128,8 +129,8 @@ For the tests:
 | `python-scipy` | `fxtest` | skipped |
 | `psd-tools` (Python; not in Arch's own repositories: from the AUR, or `pip install --user`) | `psdtest` | skipped |
 | `enchant`, and `pt_BR` and `en_US` dictionaries it can use (`hunspell` with `hunspell-en_us` and a `pt_BR` hunspell dictionary; `aspell-pt` and `aspell-en` are taken too, untried) | `proof` | skipped |
-| `ffmpeg` (the program and its libraries, with x264, AAC, MP3), `libpulse` | `mmtest` | skipped |
-| `pulseaudio` (optional) | `mmtest`: the sound output is played into a null sink of a private server | that part is left out, silently |
+| `ffmpeg` (the program and its libraries, with x264, AAC, MP3), `libpulse` | `mmtest`, `playtest` | skipped |
+| `pulseaudio` (optional) | `mmtest`: the sound output is played into a null sink of a private server; `playtest`: all but what needs no sound card | that part is left out, silently |
 | `dbus`, `systemd-libs` | only `BUS=1` | those sweeps are skipped |
 
 `traytest` is skipped on any machine that has pacman: the tray reads `/var/lib/pacman` itself, and the test would
@@ -144,7 +145,7 @@ together). The builds scale with the cores; the sweeps and `barcheck` are mostly
 
     run.sh              the entry point: the builds, the session, the steps, the summary
     checks/             the sweep, and the checks that are one file each
-    nptest/ syntest/ filetest/ sheettest/ comptest/ oratest/ psdtest/ fxtest/ mmfxtest/ mmproj/ mmtest/ mtptest/ traytest/
+    nptest/ syntest/ filetest/ sheettest/ comptest/ oratest/ psdtest/ fxtest/ mmfxtest/ mmproj/ mmtest/ playtest/ mtptest/ traytest/
                         one test each: its script, and the C program it builds
     barcheck/           the scroll bar check's documents (those that can't be made on the spot), and mkfiles.py
     harness/env.sh      the throwaway session's environment

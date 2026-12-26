@@ -15,7 +15,7 @@
 #   BUS=1                   the sweeps with the private D-Bus buses and the fake services on them (harness/bus)
 T=$(dirname "$(readlink -f "$0")")
 R=$(dirname "$T")
-STEPS="compilers asan plain sweep100 sweep150 wallcheck wallpreview pocheck helpcheck iconcheck installcheck filetest sheettest roundtrip syntest proof comptest oratest psdtest fxtest mmfxtest overtest mtptest traytest fadetest blinktest shadowtest opentest idletest slidetest desktest exptest imtest pastetest emojitest cleantest accesstest cliptest warptest pivottest mmkeys paintkeys projtest mmtest fwtest badfiles libtest barcheck"
+STEPS="compilers asan plain sweep100 sweep150 wallcheck wallpreview pocheck helpcheck iconcheck installcheck filetest sheettest roundtrip syntest proof comptest oratest psdtest fxtest mmfxtest overtest mtptest traytest fadetest blinktest shadowtest opentest idletest slidetest desktest exptest imtest pastetest emojitest cleantest accesstest cliptest warptest pivottest mmkeys paintkeys projtest mmtest playtest fwtest badfiles libtest barcheck"
 case ${1:-all} in
 -l) echo $STEPS | tr ' ' '\n'; exit 0;;
 -*) sed -n '2,/^T=/p' "$0" | grep '^#' | sed 's/^# \{0,1\}//'; exit 0;;
@@ -465,6 +465,10 @@ step() {
 		m=$(missing ffmpeg) || m=$(pcmissing libavformat libavcodec libavutil libswscale libswresample libpulse-simple) || m=$(pymissing PIL) && { skip mmtest "$m"; return; }
 		need_home || { skip mmtest "its home folder"; return; }
 		simple mmtest problems sess bash "$T/mmtest/mmtest.sh" "$R";;
+	playtest)
+		m=$(missing ffmpeg) || m=$(pcmissing libavformat libavcodec libavfilter libavutil libswscale libswresample libpulse-simple x11-xcb xcb-dri3) && { skip playtest "$m"; return; }
+		need_plain || { skip playtest "the plain build"; return; }
+		simple playtest problems bash "$T/playtest/playtest.sh" "$R" "$WORK/plain";;
 	fwtest) simple fwtest problems bash "$T/fwtest/fwtest.sh" "$R";;
 	badfiles)
 		m=$(missing $XSERVER xdotool) && { skip badfiles "$m"; return; }
