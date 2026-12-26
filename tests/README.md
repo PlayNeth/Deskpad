@@ -67,6 +67,8 @@ One line per step is printed, and kept in `summary.txt` in the work folder:
 | `roundtrip` | Notepad's files, each encoding and line ending, read and written back |
 | `syntest` | Notepad's syntax colouring |
 | `proof` | the grammar client (on samples kept in the test: no server is used) and the spelling |
+| `filetest` | the user's files under ASan: settings and lists saved through a link, on a full disk and over what couldn't be read; addresses escaped; programs started; Explorer's copies, renames and Recycle Bin with dangling links, a folder into itself, names as long as they can be and a disk that fails halfway |
+| `sheettest` | Sheet's formulas, number formats, names and files (.xlsx, .ods), under ASan, from the script in `sheettest/book.txt`; damaged .xlsx files, which mustn't open |
 | `comptest` | the blend modes against a reference |
 | `oratest`, `psdtest` | OpenRaster and Photoshop files: round trips, other readers, damaged files |
 | `fxtest` | the picture effects against numpy, scipy and Pillow |
@@ -142,7 +144,7 @@ together). The builds scale with the cores; the sweeps and `barcheck` are mostly
 
     run.sh              the entry point: the builds, the session, the steps, the summary
     checks/             the sweep, and the checks that are one file each
-    nptest/ syntest/ comptest/ oratest/ psdtest/ fxtest/ mmfxtest/ mmproj/ mmtest/ mtptest/ traytest/
+    nptest/ syntest/ filetest/ sheettest/ comptest/ oratest/ psdtest/ fxtest/ mmfxtest/ mmproj/ mmtest/ mtptest/ traytest/
                         one test each: its script, and the C program it builds
     barcheck/           the scroll bar check's documents (those that can't be made on the spot), and mkfiles.py
     harness/env.sh      the throwaway session's environment

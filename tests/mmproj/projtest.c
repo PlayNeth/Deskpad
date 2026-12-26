@@ -117,12 +117,12 @@ int main(void)
 	P.tr[1].ev[0].text[0] = 'X';
 	CHECK(s->tr[1].ev[0].text[0] == 'L', "snapshot shares a string");
 	project_snapshot_free(s);
-	/* damaged and foreign files refused, the project left new */
+	/* damaged and foreign files refused, the project there is left as it was */
 	FILE *f = fopen("/tmp/projtest3.dpv", "w");
 	fputs("not a project\n", f);
 	fclose(f);
 	CHECK(project_load("/tmp/projtest3.dpv", err, sizeof err) != 0, "junk accepted");
-	CHECK(P.ntr == 4, "junk: a new project");
+	CHECK(P.ntr == 4 && P.tr[0].nev == 1 && !strcmp(P.path, "/tmp/projtest2.dpv") && undo_name(), "junk: the project there was is gone");
 	f = fopen("/tmp/projtest3.dpv", "w");
 	fputs("deskpad-video 1\nvideo w=99999 h=-5 fps=0/0\ntrack kind=video name=\"x\nevent kind=media start=-1 length=2 path=\"a\"\n"
 	      "event kind=media length=0 path=\"b\"\nevent kind=title start=1 length=1e999 text=\"t\"\nevent kind=media start=1 length=2\n"
@@ -147,6 +147,13 @@ int main(void)
 	CHECK(g && fabs(g->fx_bright - 0.2) < 1e-6 && fabs(g->fx_contrast + 0.4) < 1e-6 && g->fx_sat == -1 && g->fx_blur == 6 &&
 	          g->fx_sepia, "fx kept");
 	CHECK(g && g->n_env == 3 && fabs(g->env[1].t - 1.5) < 1e-4 && fabs(g->env[1].v - 0.25) < 1e-4, "envelope kept");
+	Event cut = *g;   /* (its first second trimmed: the envelope stays where it was, what's before the event kept) */
+	cut.path = strdup(g->path), cut.start = 2, cut.length = 3, env_shift(&cut, -1);
+	CHECK(fabs(env_value(&cut, 0.5) - env_value(g, 1.5)) < 1e-6 && fabs(env_value(&cut, 0) - 0.5) < 1e-6, "an envelope moved by a trim");
+	project_new(), event_add(0, &cut), free(cut.path);
+	CHECK(project_save("/tmp/projtest4.dpv", err, sizeof err) == 0 && project_load("/tmp/projtest4.dpv", err, sizeof err) == 0, "trimmed");
+	CHECK(fabs(env_value(&P.tr[0].ev[0], 0) - 0.5) < 1e-4, "a trimmed event's envelope squashed by a save");
+	project_new(), event_add(0, &fx), g = &P.tr[0].ev[0];
 	CHECK(g && fabs(env_value(g, 0.75) - 0.625) < 1e-4 && fabs(env_value(g, 10) - 0.8) < 1e-4, "envelope values");
 	double z, px, py;
 	if (g) {

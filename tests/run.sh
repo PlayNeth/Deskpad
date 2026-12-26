@@ -15,7 +15,7 @@
 #   BUS=1                   the sweeps with the private D-Bus buses and the fake services on them (harness/bus)
 T=$(dirname "$(readlink -f "$0")")
 R=$(dirname "$T")
-STEPS="compilers asan plain sweep100 sweep150 wallcheck wallpreview pocheck helpcheck iconcheck installcheck roundtrip syntest proof comptest oratest psdtest fxtest mmfxtest overtest mtptest traytest fadetest blinktest shadowtest opentest idletest slidetest desktest exptest imtest pastetest emojitest cleantest accesstest cliptest warptest pivottest mmkeys paintkeys projtest mmtest fwtest badfiles libtest barcheck"
+STEPS="compilers asan plain sweep100 sweep150 wallcheck wallpreview pocheck helpcheck iconcheck installcheck filetest sheettest roundtrip syntest proof comptest oratest psdtest fxtest mmfxtest overtest mtptest traytest fadetest blinktest shadowtest opentest idletest slidetest desktest exptest imtest pastetest emojitest cleantest accesstest cliptest warptest pivottest mmkeys paintkeys projtest mmtest fwtest badfiles libtest barcheck"
 case ${1:-all} in
 -l) echo $STEPS | tr ' ' '\n'; exit 0;;
 -*) sed -n '2,/^T=/p' "$0" | grep '^#' | sed 's/^# \{0,1\}//'; exit 0;;
@@ -265,6 +265,11 @@ step() {
 	installcheck)
 		need_plain || { skip installcheck "the plain build"; return; }
 		simple installcheck problems bash "$T/checks/installcheck.sh" "$WORK/plain";;
+	filetest)
+		m=$(pcmissing x11 freetype2) && { skip filetest "$m"; return; }
+		need_plain || { skip filetest "the plain build"; return; }
+		simple filetest problems bash "$T/filetest/filetest.sh" "$R" "$WORK/plain";;
+	sheettest) simple sheettest problems bash "$T/sheettest/sheettest.sh" "$R";;
 	roundtrip) simple "notepad roundtrip" problems bash "$T/nptest/roundtrip.sh" "$R";;
 	syntest) simple syntest problems bash "$T/syntest/run.sh" "$R";;
 	proof)

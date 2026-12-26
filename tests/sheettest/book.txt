@@ -1,0 +1,108 @@
+# ranges to the sheet's end stay so when rows and columns go in
+put|A1|=SUM(B2:B1048576)
+put|A2|=SUM(A5:XFD5)
+put|B9|4
+rows|3|1
+has|A1|SUM(B2:B1048576)
+has|A2|SUM(A6:XFD6)
+is|A1|4
+cols|3|1
+has|A2|SUM(A6:XFD6)
+undo
+undo
+has|A2|SUM(A5:XFD5)
+
+# SUMIF with fewer cells to add than to look at goes on changing with all of those it adds
+new
+put|A1:A5|x
+put|B1:B5|1
+put|D1|=SUMIF(A1:A5,"x",B1)
+is|D1|5
+put|B4|10
+is|D1|14
+
+# functions as they're expected
+new
+put|A1|3
+put|A2|7
+put|A3|9
+put|B1|a
+put|B2|b
+put|B3|c
+eval|=LOOKUP(2,1/(A1:A3<8),B1:B3)|b
+eval|=FACT(18)|6.40237E+15
+eval|=FACT(18)-6402373705728000|0
+eval|=CODE(CHAR(150))|150
+eval|=CHAR(150)|–
+eval|="Água"<"Banana"|TRUE
+eval|=VLOOKUP(3,A1:B3,1E+10,0)|#REF!
+eval|=ADDRESS(1,2,1,1,"My sheet")|'My sheet'!$B$1
+eval|=XLOOKUP("*",B1:B3,A1:A3,"none")|none
+put|A4|=SUBTOTAL(9,A1:A3)
+eval|=SUBTOTAL(7,A1:A4)|3.055050463
+
+# number formats
+fmt|;;;|'text|
+fmt|;;;|5|
+fmt|[h]:mm|0.999999|24:00
+fmt|[h]:mm|1.5|36:00
+fmt|General;-General|-5|-5
+put|C1|1e5-3
+is|C1|1e5-3
+
+# a name that two sheets each have their own of, through both kinds of file
+new
+sheet|Two
+put|S1!A1|10
+put|Two!A1|20
+name|Rate|S1!$A$1|S1
+name|Rate|Two!$A$1|Two
+put|S1!B1|=Rate
+put|Two!B1|=Rate
+is|S1!B1|10
+is|Two!B1|20
+save|names.ods
+load|names.ods
+recalc
+is|S1!B1|10
+is|Two!B1|20
+save|names.xlsx
+load|names.xlsx
+recalc
+is|S1!B1|10
+is|Two!B1|20
+
+# cells moved take their names along
+new
+put|A1|1
+name|Here|S1!$A$1
+move|A1|4|2
+named|Here|'S1'!$C$5
+undo
+named|Here|S1!$A$1
+
+# what's under a merged cell, a format that shows nothing, a moment before midnight: kept by .ods
+new
+put|A1|1
+put|A2|2
+put|A3|3
+merge|A1:A3
+put|B1|=SUM(A1:A3)
+put|C1|5
+look|C1|;;;
+put|D1|46022.999999
+look|D1|yyyy-mm-dd
+save|under.ods
+load|under.ods
+recalc
+is|B1|6
+is|C1|
+eval|=INT(D1)|46022
+
+# a file to damage
+new
+put|A1|some text
+put|A2|and more of it
+save|ok.xlsx
+load|ok.xlsx
+is|A2|and more of it
