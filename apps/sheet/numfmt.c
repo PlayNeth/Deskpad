@@ -213,18 +213,15 @@ static int literal(const char *p, const char *end, Out *o)
 			add(o, p + 1, (size_t)(q - p - 1));
 		return (int)(q - p) + (q < end);
 	}
-	if (*p == '\\' && p + 1 < end) {
+	if ((*p == '\\' || *p == '_' || *p == '*') && p + 1 < end) {
 		int l = 1;
 		while (p + 1 + l < end && ((unsigned char)p[1 + l] & 0xc0) == 0x80)
 			l++;
-		if (o)
+		if (o && *p == '\\')
 			add(o, p + 1, (size_t)l);
-		return 1 + l;
-	}
-	if ((*p == '_' || *p == '*') && p + 1 < end) {
-		if (o && *p == '_')
+		else if (o && *p == '_')
 			adds(o, " ");
-		return 2;
+		return 1 + l;
 	}
 	if (*p == '[') {
 		const char *q = p;
@@ -274,13 +271,14 @@ int fmt_is_date(const char *f)
 
 static void date_out(double v, const char *f, const char *end, Out *o)
 {
-	int y, m, d, hh, mm, ss, ampm = 0, was_h = 0;
+	int y, m, d, hh, mm, ss, ampm = 0, was_h = 0, gone = 0;
 	for (const char *p = f; p < end; p++) {
 		int l = is_elapsed(p) ? 0 : literal(p, end, NULL);
 		if (l) {
 			p += l - 1;
 			continue;
 		}
+		gone |= is_elapsed(p);
 		if (!strncasecmp(p, "AM/PM", 5) || !strncasecmp(p, "A/P", 3))
 			ampm = 1;
 	}
@@ -294,7 +292,8 @@ static void date_out(double v, const char *f, const char *end, Out *o)
 		double s = v * 86400, k = pow(10, frac > 3 ? 3 : frac);
 		s = floor(s * k + 0.5) / k;
 		part = s - floor(s + 1e-9), v = floor(s + 1e-9) / 86400;
-	}
+	} else if (gone)   /* (the hours gone by: from the same second as the minutes are) */
+		v = floor(v * 86400 + 0.5) / 86400;
 	date_parts(v, &y, &m, &d, &hh, &mm, &ss);
 	static const nl_item day[] = {DAY_1, DAY_2, DAY_3, DAY_4, DAY_5, DAY_6, DAY_7}, abd[] = {ABDAY_1, ABDAY_2, ABDAY_3, ABDAY_4, ABDAY_5, ABDAY_6, ABDAY_7},
 	                     mon[] = {MON_1, MON_2, MON_3, MON_4, MON_5, MON_6, MON_7, MON_8, MON_9, MON_10, MON_11, MON_12},
@@ -567,8 +566,8 @@ int fmt_value(const Book *b, Val v, const char *fmt, char *out, size_t n, uint32
 	double d = v.d;
 	if (v.t == T_STR) {
 		const char *t = b->str[v.s];
-		for (i = 0; i < k; i++)   /* (the one with an @ in it) */
-			if (memchr(s[i], '@', (size_t)(e[i] - s[i])))
+		for (i = k == 4 ? 3 : 0; i < k; i++)   /* (the fourth; or the one with an @ in it) */
+			if (k == 4 || memchr(s[i], '@', (size_t)(e[i] - s[i])))
 				break;
 		if (i == k) {
 			size_t l = b->slen[v.s];
@@ -633,10 +632,14 @@ int fmt_value(const Book *b, Val v, const char *fmt, char *out, size_t n, uint32
 		p += l ? l : 1;
 	}
 	if (general || (places && !memcmp(s[i], "@", 1))) {
-		for (const char *p = s[i]; general && p < g; p += literal(p, g, NULL) ? literal(p, g, &o) : 1)
-			;
+		for (const char *p = s[i]; general && p < g;) {
+			int l = literal(p, g, &o);
+			if (!l)
+				add(&o, p, 1), l = 1;
+			p += l;
+		}
 		char t[64];
-		fmt_general(i == 1 ? -d : d, t, sizeof t, loc_dec(), 11);
+		fmt_general(i == 1 && !cond ? -d : d, t, sizeof t, loc_dec(), 11);
 		adds(&o, t);
 		for (const char *p = g + 7; general && p < e[i];) {
 			int l = literal(p, e[i], &o);
@@ -708,8 +711,9 @@ static int number(const char *s, double *v, int *decs, int *grouped, const char 
 		return 0;
 	if ((*p == 'e' || *p == 'E') && (isdigit((unsigned char)p[1]) || ((p[1] == '+' || p[1] == '-') && isdigit((unsigned char)p[2])))) {
 		b[n++] = 'e', p++, *decs = -1;
-		while (n < 62 && (isdigit((unsigned char)*p) || *p == '+' || *p == '-'))
+		do
 			b[n++] = *p++;
+		while (n < 62 && isdigit((unsigned char)*p));
 	}
 	b[n] = 0;
 	*v = strtod(b, NULL), *end = p;
