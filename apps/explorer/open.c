@@ -286,7 +286,7 @@ static void launcher_run(const char *path, const Launcher *l, char **files, int 
 	for (int i = 0; i < nfiles; i++)
 		if ((a->files[a->nfiles] = strdup(files[i])))
 			a->nfiles++;
-	char t[1200];
+	char t[sizeof l->exec + PATH_MAX + 512];   /* (all of it: what's cut off is what shouldn't be) */
 	snprintf(t, sizeof t, _("The shortcut \"%s\" isn't marked as trusted. It starts:\n%s\n\nRun it only if "
 	                        "you know where it came from."),
 	         *l->name ? l->name : path, *l->exec ? l->exec : "-");
@@ -392,8 +392,9 @@ void explorer_open(const char *path)
 	/* (marked as allowed to run in Properties: .jar runs with java -jar, ELF binaries/AppImages run directly; one
 	   named as a picture or a document is opened as one) */
 	struct stat st;
-	int jar = jar_is(path, e.type), elf = !jar && named_as_program(e.type) && elf_exec_is(path);
-	if (stat(path, &st) == 0 && S_ISREG(st.st_mode) && (st.st_mode & S_IXUSR) && (jar || elf)) {
+	int may = stat(path, &st) == 0 && S_ISREG(st.st_mode) && (st.st_mode & S_IXUSR);   /* (first: a pipe isn't to be read) */
+	int jar = jar_is(path, e.type);
+	if (may && (jar || (named_as_program(e.type) && elf_exec_is(path)))) {
 		if (jar && !config_in_path("java")) {
 			ui_message(_("Explorer"),
 			           _("Java isn't installed. Install a Java runtime (for example, jre-openjdk) to run .jar programs."));
