@@ -14,6 +14,7 @@
 #include "i18n.h"
 #include "pads.h"
 #include "ui.h"
+#include "util.h"
 
 #include <dirent.h>
 #include <limits.h>
@@ -315,13 +316,8 @@ static int upower_start(void)
 static void read_line(const char *dir, const char *file, char *out, size_t n)
 {
 	char path[PATH_MAX];
-	out[0] = 0;
 	snprintf(path, sizeof path, "%s/%s", dir, file);
-	FILE *f = fopen(path, "r");
-	if (f && fgets(out, (int)n, f))
-		out[strcspn(out, "\n")] = 0;
-	if (f)
-		fclose(f);
+	first_line(path, out, n);
 }
 
 static void poll_sysfs(void *arg)

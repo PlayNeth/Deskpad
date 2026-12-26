@@ -9,6 +9,7 @@
  *   Power Meter:   the batteries (laptops: only shown when there's one). */
 #define _GNU_SOURCE
 #include "cpl.h"
+#include "util.h"
 
 #include <dirent.h>
 #include <errno.h>
@@ -153,15 +154,10 @@ static int batteries(Battery *b, int max, int *on_ac)
 	if (glob("/sys/class/power_supply/*", 0, NULL, &g) != 0)
 		return 0;
 	for (size_t i = 0; i < g.gl_pathc; i++) {
-		char p[600], type[32] = "", v[64];
+		char p[600], type[32], v[64];
 		FILE *f;
 		snprintf(p, sizeof p, "%s/type", g.gl_pathv[i]);
-		if ((f = fopen(p, "r"))) {
-			if (!fgets(type, sizeof type, f))
-				type[0] = 0;
-			fclose(f);
-		}
-		type[strcspn(type, "\n")] = 0;
+		first_line(p, type, sizeof type);
 		snprintf(p, sizeof p, "%s/scope", g.gl_pathv[i]);   /* (a mouse's or a controller's: not the computer's) */
 		if ((f = fopen(p, "r"))) {
 			int device = fgets(v, sizeof v, f) && !strncmp(v, "Device", 6);

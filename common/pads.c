@@ -4,6 +4,7 @@
 #define _GNU_SOURCE
 #include "pads.h"
 #include "config.h"
+#include "util.h"
 
 #include <dirent.h>
 #include <glob.h>
@@ -13,16 +14,6 @@
 #include <string.h>
 #include <strings.h>
 #include <unistd.h>
-
-static void read_line(const char *path, char *out, size_t n)
-{
-	out[0] = 0;
-	FILE *f = fopen(path, "r");
-	if (f && fgets(out, (int)n, f))
-		out[strcspn(out, "\n")] = 0;
-	if (f)
-		fclose(f);
-}
 
 static int by_js(const void *a, const void *b)
 {
@@ -102,10 +93,10 @@ int pads_find(Pad *out, int max)
 		char dir[300], path[400];
 		snprintf(dir, sizeof dir, "/sys/class/input/%s/device", de->d_name);
 		snprintf(path, sizeof path, "%s/name", dir);
-		read_line(path, p->name, sizeof p->name);
+		first_line(path, p->name, sizeof p->name);
 		snprintf(p->js, sizeof p->js, "/dev/input/%.20s", de->d_name);
 		snprintf(path, sizeof path, "%s/uniq", dir);
-		read_line(path, p->key, sizeof p->key);
+		first_line(path, p->key, sizeof p->key);
 		if (!*p->key)
 			snprintf(p->key, sizeof p->key, "%s", p->js);
 		playstation(p, dir);
@@ -124,9 +115,9 @@ int pads_battery(const Pad *p, char *status, int n)
 		return -1;
 	char path[400], v[32];
 	snprintf(path, sizeof path, "%s/status", p->battery);
-	read_line(path, status, (size_t)n);
+	first_line(path, status, (size_t)n);
 	snprintf(path, sizeof path, "%s/capacity", p->battery);
-	read_line(path, v, sizeof v);
+	first_line(path, v, sizeof v);
 	return *v ? atoi(v) : -1;
 }
 

@@ -1056,13 +1056,8 @@ NmConn *nmc_new(const char *type, const char *id)
 	if (!c)
 		return NULL;
 	mk_container(&c->root, 'a', "{sa{sv}}");
-	char uuid[40] = "";
-	FILE *f = fopen("/proc/sys/kernel/random/uuid", "r");
-	if (f) {
-		if (fgets(uuid, sizeof uuid, f))
-			uuid[strcspn(uuid, "\n")] = 0;
-		fclose(f);
-	}
+	char uuid[40];
+	first_line("/proc/sys/kernel/random/uuid", uuid, sizeof uuid);
 	nmc_set_str(c, "connection", "id", id);
 	nmc_set_str(c, "connection", "uuid", uuid);
 	nmc_set_str(c, "connection", "type", type);

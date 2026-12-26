@@ -46,6 +46,17 @@ static inline char *trimmed(char *s)
 	return s;
 }
 
+/* a file's first line ("" when it can't be read): the kernel's small files, mostly */
+static inline void first_line(const char *path, char *out, size_t n)
+{
+	out[0] = 0;
+	FILE *f = fopen(path, "r");
+	if (f && fgets(out, (int)n, f))
+		out[strcspn(out, "\n")] = 0;
+	if (f)
+		fclose(f);
+}
+
 /* a character in UTF-8 (1 to 4 bytes, no 0 after them): how many */
 static inline int utf8_put(uint32_t c, char *o)
 {

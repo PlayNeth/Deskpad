@@ -54,16 +54,6 @@ typedef struct {
 	char gamepad[64], joystick[64], sensors[64], touchpad[64], hidraw[64];
 } SPad;
 
-static void read_line(const char *path, char *out, size_t n)
-{
-	out[0] = 0;
-	FILE *f = fopen(path, "r");
-	if (f && fgets(out, (int)n, f))
-		out[strcspn(out, "\n")] = 0;
-	if (f)
-		fclose(f);
-}
-
 static void first_match(const char *pattern, const char *prefix, char *out, size_t n)
 {
 	glob_t g;
@@ -105,9 +95,9 @@ static int discover(SPad *out, int max)
 			for (size_t k = 0; k < in.gl_pathc; k++) {
 				char name[128], uniq[64], node[64], pat[PATH_MAX + 16];
 				snprintf(pat, sizeof pat, "%s/name", in.gl_pathv[k]);
-				read_line(pat, name, sizeof name);
+				first_line(pat, name, sizeof name);
 				snprintf(pat, sizeof pat, "%s/uniq", in.gl_pathv[k]);
-				read_line(pat, uniq, sizeof uniq);
+				first_line(pat, uniq, sizeof uniq);
 				if (!*pad->key && *uniq)
 					for (int c = 0; uniq[c] && c < (int)sizeof pad->key - 1; c++)
 						pad->key[c] = (char)(uniq[c] >= 'A' && uniq[c] <= 'Z' ? uniq[c] + 32 : uniq[c]);
@@ -319,12 +309,8 @@ static int session_active(void)
 	FILE *f;
 	if (env && *env)
 		snprintf(id, sizeof id, "%s", env);
-	else if ((f = fopen("/proc/self/sessionid", "r"))) {
-		if (!fgets(id, sizeof id, f))
-			*id = 0;
-		fclose(f);
-		id[strcspn(id, "\n")] = 0;
-	}
+	else
+		first_line("/proc/self/sessionid", id, sizeof id);
 	if (!*id || strchr(id, '/'))
 		return 1;
 	snprintf(path, sizeof path, "/run/systemd/sessions/%s", id);
