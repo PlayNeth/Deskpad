@@ -111,6 +111,18 @@ save|comma.ods
 load|comma.ods
 printed|'Smith, John'!B2:D9
 
+# sheets' names as formulas have them: in quotes when they aren't only letters, or are like a cell's
+new
+sheet|São_Paulo
+sheet|Preço €
+sheet|🙂
+sheet|R1C1
+sheet|rc
+sheet|Q1x
+sheet|Tax
+put|S1!A1|=São_Paulo!A1+'Preço €'!A1+🙂!A1+'R1C1'!A1+rc!A1+Q1x!A1+'Tax'!A1
+has|S1!A1|São_Paulo!A1+'Preço €'!A1+'🙂'!A1+'R1C1'!A1+'rc'!A1+Q1x!A1+Tax!A1
+
 # files to be changed by sheettest.sh
 new
 put|A1|2.5

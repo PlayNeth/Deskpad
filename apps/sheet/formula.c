@@ -745,14 +745,36 @@ static void add(Buf *b, const char *s, size_t n)
 }
 static void adds(Buf *b, const char *s) { add(b, s, strlen(s)); }
 
+static int plain_letter(int c)   /* (one that Excel takes for a letter for sure: with any other a name goes in quotes, which is always right) */
+{
+	static const int of[][2] = {{0xc0, 0xd6}, {0xd8, 0xf6}, {0xf8, 0x24f}, {0x386, 0x386}, {0x388, 0x3ce}, {0x400, 0x481}, {0x48a, 0x52f}, {0x5d0, 0x5ea},
+		{0x621, 0x63a}, {0x641, 0x64a}, {0x3041, 0x3096}, {0x30a1, 0x30fa}, {0x4e00, 0x9fa5}, {0xac00, 0xd7a3}};
+	if (c < 0x80)
+		return isalnum(c) || c == '_';
+	for (size_t i = 0; i < sizeof of / sizeof *of; i++)
+		if (c >= of[i][0] && c <= of[i][1])
+			return 1;
+	return 0;
+}
+
+static int row_column(const char *s)   /* (R1C1, RC, R, C2: a cell, a row or a column in Excel's other way) */
+{
+	static const char digits[] = "0123456789";
+	int row = toupper((unsigned char)*s) == 'R';
+	s += row ? 1 + strspn(s + 1, digits) : 0;
+	if (toupper((unsigned char)*s) == 'C')
+		return !s[1 + strspn(s + 1, digits)];
+	return row && !*s;
+}
+
 char *sheet_written(const char *nm)
 {
 	Buf o = {0};
+	const char *end = nm + strlen(nm);
 	int plain = *nm && !isdigit((unsigned char)*nm), r, c;
-	for (const char *p = nm; *p; p++)
-		if (!isalnum((unsigned char)*p) && *p != '_' && (unsigned char)*p < 0x80)
-			plain = 0;
-	if (plain && (cell_parse(nm, &r, &c) || !strcasecmp(nm, "R") || !strcasecmp(nm, "C")))
+	for (const char *p = nm; p < end && plain;)
+		p += letter_at(p, end, &c), plain = plain_letter(c);
+	if (plain && (cell_parse(nm, &r, &c) || row_column(nm)))
 		plain = 0;
 	if (!plain)
 		add(&o, "'", 1);

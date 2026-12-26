@@ -103,7 +103,7 @@ static const char *to_text(const Book *b, Val v, char *o, size_t *n)   /* (o: 40
 	return o;
 }
 
-static int utf8(const char *s, const char *end, int *cp)
+int letter_at(const char *s, const char *end, int *cp)
 {
 	const unsigned char *p = (const unsigned char *)s;
 	long left = end - s;
@@ -135,7 +135,7 @@ static int text_cmp(const char *a, size_t na, const char *b, size_t nb)   /* (ca
 	int near = 0;
 	while (a < ea && b < eb) {
 		int x, y;
-		a += utf8(a, ea, &x), b += utf8(b, eb, &y);
+		a += letter_at(a, ea, &x), b += letter_at(b, eb, &y);
 		if (x != y) {
 			x = x < 128 ? tolower(x) : (int)towlower((wint_t)x), y = y < 128 ? tolower(y) : (int)towlower((wint_t)y);
 			if (bare(x) != bare(y))
@@ -184,7 +184,7 @@ static uint32_t folded(Book *b, uint32_t s)   /* (the same for texts that only t
 	if (!o)
 		abort();
 	while (t < end)
-		t += utf8(t, end, &c), n += (size_t)utf8_put(c < 128 ? (uint32_t)tolower(c) : (uint32_t)towlower((wint_t)c), o + n);
+		t += letter_at(t, end, &c), n += (size_t)utf8_put(c < 128 ? (uint32_t)tolower(c) : (uint32_t)towlower((wint_t)c), o + n);
 	uint32_t f = book_intern(b, o, n) + 1;
 	free(o), known(b);
 	return b->fold[s] = b->fold[f - 1] = f;
@@ -575,9 +575,9 @@ static int wild(const char *p, const char *pe, const char *s, const char *se)
 {
 	const char *star = NULL, *back = NULL;
 	while (s < se) {
-		int a = 0, c, l = 0, n = utf8(s, se, &c), esc = 0;
+		int a = 0, c, l = 0, n = letter_at(s, se, &c), esc = 0;
 		if (p < pe) {
-			l = utf8(p, pe, &a);
+			l = letter_at(p, pe, &a);
 			if (a == '~' && p + 1 < pe && strchr("*?~", p[1]))
 				esc = 1, l = 2, a = p[1];
 			if (!esc && a == '*') {
@@ -591,7 +591,7 @@ static int wild(const char *p, const char *pe, const char *s, const char *se)
 		}
 		if (!star)
 			return 0;
-		p = star, s = back += utf8(back, se, &c);
+		p = star, s = back += letter_at(back, se, &c);
 	}
 	while (p < pe && *p == '*')
 		p++;
@@ -823,7 +823,7 @@ static size_t chars_to(const char *t, size_t l, double n)   /* (the bytes of its
 	size_t i = 0;
 	while (i < l && n >= 1) {
 		int c;
-		i += (size_t)utf8(t + i, t + l, &c), n--;
+		i += (size_t)letter_at(t + i, t + l, &c), n--;
 	}
 	return i;
 }
@@ -885,7 +885,7 @@ static Val texts(Book *b, int f, const Item *q, int n)
 	case F_UPPER: case F_LOWER: case F_PROPER: {
 		int in = 0;
 		for (size_t i = 0; i < l[0];) {
-			i += (size_t)utf8(t[0] + i, t[0] + l[0], &c);
+			i += (size_t)letter_at(t[0] + i, t[0] + l[0], &c);
 			d = f == F_UPPER || (f == F_PROPER && !in) ? (int)towupper((wint_t)c) : (int)towlower((wint_t)c);
 			in = iswalpha((wint_t)c) != 0;
 			grow_by(u, (size_t)utf8_put(d, u));
@@ -951,7 +951,7 @@ static Val texts(Book *b, int f, const Item *q, int n)
 	case F_CODE: case F_UNICODE:
 		if (!l[0])
 			return val_err(E_VALUE);
-		utf8(t[0], t[0] + l[0], &c);
+		letter_at(t[0], t[0] + l[0], &c);
 		for (int i = 0; f == F_CODE && c > 255; i++)
 			c = i == 32 ? '?' : c == windows_high[i] ? 128 + i : c;
 		return val_num(c);
