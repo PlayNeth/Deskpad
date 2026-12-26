@@ -164,11 +164,22 @@ void desk_remember_place(char **paths, int n, int x, int y)
 	}
 }
 
-void desk_xfer_after(int ok)
+static void desk_xfer_after(int ok)
 {
 	(void)ok;
 	undo_transfer_done();
 	desk_reload();
+}
+
+int desk_transfer(char **paths, int n, const char *dir, int move, int was_cut)
+{
+	if (xfer_busy())   /* (the one going on keeps its Undo) */
+		return -1;
+	undo_transfer(paths, n, dir, move);
+	if (xfer_start(paths, n, dir, move, was_cut, desk_xfer_after) == 0)
+		return 0;
+	undo_transfer_done();
+	return -1;
 }
 
 int desk_paste_x = -1, desk_paste_y = -1, desk_paste_links;
@@ -207,11 +218,8 @@ static void got_clipboard(char **paths, int n, int cut)
 	}
 	if (desk_paste_x >= 0)
 		desk_remember_place(paths, n, desk_paste_x + CELL_W / 2, desk_paste_y + ICON / 2);
-	undo_transfer(paths, n, desk_dir, cut);
-	if (xfer_start(paths, n, desk_dir, cut, cut, desk_xfer_after) != 0) {
-		undo_transfer_done();
+	if (desk_transfer(paths, n, desk_dir, cut, cut) != 0)
 		ui_message(_("Desktop"), _("The files couldn't be pasted."));
-	}
 }
 
 void desk_paste(int links, int x, int y)

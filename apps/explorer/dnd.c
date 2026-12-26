@@ -318,8 +318,13 @@ static int drop_files(char **paths, int n, const char *dir, int move)
 	}
 	if (!strcmp(dir, tf)) {   /* (dropped on the Trash: thrown away, as Delete does) */
 		int failed = 0;
+		undo_begin(UNDO_DELETE);
 		for (int i = 0; i < n; i++)
-			failed |= fs_trash(paths[i]) != 0;
+			if (fs_trash(paths[i]) == 0)
+				undo_add(paths[i], fs_last_trashed());
+			else
+				failed = 1;
+		undo_end();
 		load(1);
 		if (failed)
 			ui_message(_("Explorer"), _("Some of the items couldn't be moved to the Trash."));

@@ -89,6 +89,8 @@ static void transfer_after(int ok)
 /* copies or moves into dir; was_cut: from the clipboard, cut */
 int transfer(char **paths, int n, const char *dir, int move, int was_cut)
 {
+	if (xfer_busy())   /* (the one going on keeps its Undo) */
+		return -1;
 	undo_transfer(paths, n, dir, move);
 	if (xfer_start(paths, n, dir, move, was_cut, transfer_after) != 0) {
 		undo_transfer_done();

@@ -339,9 +339,11 @@ static void ask_next(void)
 	ui_show(ask_win);
 }
 
+int xfer_busy(void) { return fs_busy() || ask.paths; }
+
 int xfer_start(char **paths, int n, const char *dir, int move, int was_cut, void (*after)(int ok))
 {
-	if (!n || fs_busy() || ask.paths)
+	if (!n || xfer_busy())
 		return -1;
 	/* the ones with a namesake there (a copy into its own folder is "Copy of x", a move there nothing: not those) */
 	int *conf = calloc((size_t)n, sizeof *conf), nconf = 0;

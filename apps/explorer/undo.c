@@ -117,7 +117,11 @@ void undo_transfer(char **paths, int n, const char *dir, int move)
 			continue;
 		if (snprintf(to, sizeof to, "%s%s", strcmp(dir, "/") ? dir : "", base) >= (int)sizeof to || lstat(to, &st) == 0)
 			continue;
-		undo_add(paths[i], to);
+		int first = 1;   /* (two of one name, from a search: the second gets another) */
+		for (int k = 0; k < pending.n && first && strncmp(paths[i], paths[0], (size_t)(base - paths[i]) + 1); k++)
+			first = strcmp(pending.to[k], to) != 0;
+		if (first)
+			undo_add(paths[i], to);
 	}
 	building = 0;
 	drop(&moving);   /* (waiting for the transfer's end) */

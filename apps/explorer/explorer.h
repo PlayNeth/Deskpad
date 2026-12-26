@@ -187,6 +187,7 @@ void launcher_drop(const char *path, char **files, int n);   /* (files dropped o
 /* progress.c: copies or moves into dir (was_cut: pasted after Cut), in the background, with the progress box
    when it takes a while; after(ok) once it's done. -1 when another is going on, or it couldn't start */
 int xfer_start(char **paths, int n, const char *dir, int move, int was_cut, void (*after)(int ok));
+int xfer_busy(void);   /* (one is going on, or being asked about) */
 
 /* desktop.c: the desktop's icons (deskpad-explorer --desktop) */
 int desktop_main(void);

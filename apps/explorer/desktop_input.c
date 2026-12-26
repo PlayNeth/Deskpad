@@ -365,11 +365,7 @@ static int drop_files(char **paths, int n, const char *dir, int move)
 	}
 	if (!strcmp(dir, desk_dir))
 		desk_remember_place(paths, n, last_drop_x, last_drop_y);
-	undo_transfer(paths, n, dir, move);
-	if (xfer_start(paths, n, dir, move, 0, desk_xfer_after) == 0)
-		return 0;
-	undo_transfer_done();
-	return -1;
+	return desk_transfer(paths, n, dir, move, 0);
 }
 
 static int drop_over_at(int x, int y, char *dir, size_t n)

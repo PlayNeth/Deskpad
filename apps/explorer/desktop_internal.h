@@ -92,7 +92,7 @@ void desk_delete_selected(int forever);
 void desk_empty_trash(void);
 void desk_cut_copy(int cut);
 void desk_remember_place(char **paths, int n, int x, int y);
-void desk_xfer_after(int ok);
+int desk_transfer(char **paths, int n, const char *dir, int move, int was_cut);
 void desk_make_links(char **paths, int n, const char *dir);
 void desk_paste(int links, int x, int y);
 void desk_end_rename(int commit);
