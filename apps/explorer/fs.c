@@ -1397,8 +1397,8 @@ static int replace_one(const char *src, const char *dst, int move)
 		return -1;
 	char tmp[4200];
 	const char *slash = strrchr(dst, '/');
-	snprintf(tmp, sizeof tmp, "%.*s/.deskpad-replacing-%ld-%s", slash ? (int)(slash - dst) : 1, slash ? dst : ".",
-	         (long)getpid(), slash ? slash + 1 : dst);
+	snprintf(tmp, sizeof tmp, "%.*s/.deskpad-replacing-%ld", slash ? (int)(slash - dst) : 1, slash ? dst : ".",
+	         (long)getpid());   /* (without its name, which may be as long as names can be) */
 	int moved = move && rename(src, tmp) == 0;
 	if (!moved && copy_tree(src, tmp) != 0) {
 		fs_delete(tmp);
@@ -1519,6 +1519,23 @@ static int run_transfer(char **paths, int n, const char *dir, int move, const un
 	return failed || cancelled;
 }
 
+/* is dir the folder path, or somewhere under it, by whatever links it's reached? */
+static int inside(const char *dir, const char *path)
+{
+	struct stat want, st;
+	char up[PATH_MAX];
+	if (lstat(path, &want) != 0 || !S_ISDIR(want.st_mode) || !realpath(dir, up))
+		return 0;
+	for (;;) {
+		if (stat(up, &st) == 0 && st.st_dev == want.st_dev && st.st_ino == want.st_ino)
+			return 1;
+		char *slash = strrchr(up, '/');
+		if (!slash || !up[1])
+			return 0;
+		*(slash == up ? slash + 1 : slash) = 0;
+	}
+}
+
 int fs_transfer(char **paths, int n, const char *dir, int move, const unsigned char *acts,
                 void (*done)(int ok, void *arg),
                 void (*progress)(void *arg, long long done, long long total, const char *name), void *arg)
@@ -1536,9 +1553,8 @@ int fs_transfer(char **paths, int n, const char *dir, int move, const unsigned c
 	}
 	for (int i = 0; i < n; i++) {
 		int act = acts ? acts[i] : XF_AUTO;
-		size_t pl = strlen(paths[i]);
-		if (!strncmp(dir, paths[i], pl) && (dir[pl] == '/' || !dir[pl])) {
-			bad = 1;   /* (a folder into itself: never) */
+		if (inside(dir, paths[i])) {   /* (a folder into itself: never) */
+			bad = 1;
 			continue;
 		}
 		char dest[5200];
