@@ -33,6 +33,7 @@ double date_of(const char *a);                            /* (2026-12-22, with T
 uint32_t error_in(const char *t);                         /* ("#N/A": which) */
 char *xname_in(const char *s);                             /* (what an .xlsx has as _x000a_ in it; malloc'd) */
 double attr_num(const Xml *x, const char *k, double none);
+int attr_on(const Xml *x, const char *k, int none);       /* ("1" or "true") */
 double between(double v, double a, double z);              /* (v, or the nearer of them; a when it isn't a number) */
 
 /* formulas that couldn't be made yet (a sheet or a name further on in the file): tried again at its end */

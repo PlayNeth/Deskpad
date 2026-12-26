@@ -25,11 +25,6 @@ static int which(const char *const *v, int n, const char *s, int none)
 			return i;
 	return none;
 }
-static int yes(const Xml *x, const char *k, int none)
-{
-	const char *a = xml_attr(x, k);
-	return a ? *a == '1' || *a == 't' : none;
-}
 static int set_named(const char *s)
 {
 	for (int i = 0; s && i < ICON_SETS; i++)
@@ -153,7 +148,7 @@ static void rule_in(CondIn *in, const Xml *x, int slot)
 		r->bad = 1;
 		return;
 	}
-	c->kind = types[k].kind, c->op = types[k].is, c->stop = yes(x, "stopIfTrue", 0);
+	c->kind = types[k].kind, c->op = types[k].is, c->stop = attr_on(x, "stopIfTrue", 0);
 	a = xml_attr(x, "text");
 	if (c->kind == CF_CELL)
 		c->op = which(compares, MANY(compares), xml_attr(x, "operator"), CO_EQ);
@@ -162,9 +157,9 @@ static void rule_in(CondIn *in, const Xml *x, int slot)
 	else if (c->kind == CF_DATE)
 		c->op = which(dates, CD_KINDS, xml_attr(x, "timePeriod"), 0);
 	else if (c->kind == CF_TOP)
-		c->op = yes(x, "bottom", 0) * CO_BOTTOM | yes(x, "percent", 0) * CO_PERCENT, c->n = (int)between(attr_num(x, "rank", 10), 1, 1000000);
+		c->op = attr_on(x, "bottom", 0) * CO_BOTTOM | attr_on(x, "percent", 0) * CO_PERCENT, c->n = (int)between(attr_num(x, "rank", 10), 1, 1000000);
 	else if (c->kind == CF_AVERAGE)
-		c->op = !yes(x, "aboveAverage", 1) * CO_BELOW | yes(x, "equalAverage", 0) * CO_EVEN, c->n = (int)between(attr_num(x, "stdDev", 0), 0, 9);
+		c->op = !attr_on(x, "aboveAverage", 1) * CO_BELOW | attr_on(x, "equalAverage", 0) * CO_EVEN, c->n = (int)between(attr_num(x, "stdDev", 0), 0, 9);
 }
 
 /* a piece of a sheet: 1 when it's one of ours */
@@ -220,15 +215,15 @@ int cond_part(CondIn *in, Book *b, int slot, const Xml *x, int k)
 	else if (!strcmp(n, "cfvo")) {
 		Mark *m = mark_new(r);
 		if (m) {
-			m->kind = which(marks, MANY(marks), xml_attr(x, "type"), MK_NUM), m->above = !yes(x, "gte", 1);
+			m->kind = which(marks, MANY(marks), xml_attr(x, "type"), MK_NUM), m->above = !attr_on(x, "gte", 1);
 			mark_says(r, xml_attr(x, "val"));
 		}
 	} else if (!strcmp(n, "color")) {
 		if (r->ncolor < 3)
 			(void)color_in(b, x, &c->color[r->ncolor++]);
 	} else if (!strcmp(n, "dataBar")) {
-		c->lo = (int)between(attr_num(x, "minLength", 10), 0, 100), c->hi = (int)between(attr_num(x, "maxLength", 90), 0, 100), c->hide = !yes(x, "showValue", 1);
-		c->smooth = yes(x, "gradient", 1), c->axis = !in->x14 ? 0 : (a = xml_attr(x, "axisPosition")) && !strcmp(a, "none") ? 0 : a && !strcmp(a, "middle") ? 2 : 1;
+		c->lo = (int)between(attr_num(x, "minLength", 10), 0, 100), c->hi = (int)between(attr_num(x, "maxLength", 90), 0, 100), c->hide = !attr_on(x, "showValue", 1);
+		c->smooth = attr_on(x, "gradient", 1), c->axis = !in->x14 ? 0 : (a = xml_attr(x, "axisPosition")) && !strcmp(a, "none") ? 0 : a && !strcmp(a, "middle") ? 2 : 1;
 		c->color[1] = in->x14 ? 0xff0000 : 0;
 	} else if (!strcmp(n, "negativeFillColor"))
 		(void)color_in(b, x, &c->color[1]);
@@ -238,7 +233,7 @@ int cond_part(CondIn *in, Book *b, int slot, const Xml *x, int k)
 		(void)color_in(b, x, &c->color[0]), r->ncolor = 1;
 	else if (!strcmp(n, "iconSet")) {
 		int s = set_named((a = xml_attr(x, "iconSet")) ? a : "3TrafficLights1");
-		c->icons = s < 0 ? 3 : s, c->back = yes(x, "reverse", 0), c->hide = !yes(x, "showValue", 1);
+		c->icons = s < 0 ? 3 : s, c->back = attr_on(x, "reverse", 0), c->hide = !attr_on(x, "showValue", 1);
 	} else if (!strcmp(n, "cfIcon") && r->nicon < 5) {
 		int s = set_named(xml_attr(x, "iconSet")), i = (int)attr_num(x, "iconId", 0);
 		c->own[r->nicon][0] = (signed char)(s < 0 || i < 0 || i >= icon_sets[s].n ? -1 : s + 1), c->own[r->nicon++][1] = (signed char)(s < 0 || i < 0 || i > 4 ? 0 : i);

@@ -113,6 +113,12 @@ double attr_num(const Xml *x, const char *k, double none)
 	return a && e == a ? none : d;
 }
 
+int attr_on(const Xml *x, const char *k, int none)
+{
+	const char *a = xml_attr(x, k);
+	return a ? *a == '1' || *a == 't' : none;
+}
+
 int rows_used(const Tab *t, int block)
 {
 	for (int c = 0; c < t->ncol; c++)

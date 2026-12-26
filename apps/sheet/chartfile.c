@@ -125,7 +125,6 @@ void chart_out_xlsx(const Book *b, ZipOut *z, const Chart *c)
 	plot_out_xml(z, &p, NULL), plot_free(&p);
 }
 
-static int yes(const char *v) { return v && (*v == '1' || *v == 't'); }
 static int anchor(const char *n) { return !strcmp(n, "twoCellAnchor") || !strcmp(n, "oneCellAnchor") || !strcmp(n, "absoluteAnchor"); }
 static const char *rel_id(const Xml *x, const char *k)   /* ("r:id", whatever its prefix is here) */
 {
@@ -211,7 +210,7 @@ void drawing_in_xlsx(Book *b, const Zip *z, const char *path, int slot, const ui
 			free(one.alt), one.alt = strdup(a);
 		else if (in_pic && !strcmp(n, "xfrm")) {
 			one.turn = fmod(fmod(attr_num(&x, "rot", 0) / 60000, 360) + 360, 360), one.turn = isfinite(one.turn) ? one.turn : 0;
-			one.flip = yes(xml_attr(&x, "flipH")) | yes(xml_attr(&x, "flipV")) << 1;
+			one.flip = attr_on(&x, "flipH", 0) | attr_on(&x, "flipV", 0) << 1;
 		} else if (in_pic && !strcmp(n, "srcRect")) {
 			static const char *const edge[] = {"l", "t", "r", "b"};
 			for (int i = 0; i < 4; i++)

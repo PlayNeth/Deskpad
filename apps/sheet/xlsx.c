@@ -9,12 +9,6 @@
 #include <string.h>
 #include <strings.h>
 
-static int is_on(const Xml *x, const char *k)
-{
-	const char *a = xml_attr(x, k);
-	return a && (*a == '1' || *a == 't');
-}
-
 /* ---------- reading ---------- */
 
 static const char *const builtin[50] = {[1] = "0", [2] = "0.00", [3] = "#,##0", [4] = "#,##0.00", [5] = "#,##0;-#,##0", [6] = "#,##0;[Red]-#,##0", [7] = "#,##0.00;-#,##0.00",
@@ -231,7 +225,7 @@ static void styles(In *in)
 				s.h = !strcmp(a, "left") ? H_LEFT : !strncmp(a, "center", 6) ? H_CENTER : !strcmp(a, "right") ? H_RIGHT : !strcmp(a, "justify") ? H_JUSTIFY : H_AUTO;
 			if ((a = xml_attr(&x, "vertical")))
 				s.v = !strcmp(a, "top") ? V_TOP : !strcmp(a, "center") ? V_MIDDLE : V_BOTTOM;
-			if (attr_num(&x, "wrapText", 0) == 1 || ((a = xml_attr(&x, "wrapText")) && !strcmp(a, "true")))
+			if (attr_on(&x, "wrapText", 0))
 				s.flags |= S_WRAP;
 		}
 	}
@@ -307,11 +301,11 @@ static int filter_part(Book *b, const Xml *x, const char *n, Tab *tab, FilterCol
 	} else if (!fc)
 		return 0;
 	else if (!strcmp(n, "filters"))
-		fc->blanks = (a = xml_attr(x, "blank")) && (*a == '1' || *a == 't');
+		fc->blanks = attr_on(x, "blank", 0);
 	else if (!strcmp(n, "filter") && (a = xml_attr(x, "val")))
 		filter_col_value(fc, a, strlen(a));
 	else if (!strcmp(n, "customFilters"))
-		fc->either = !((a = xml_attr(x, "and")) && (*a == '1' || *a == 't'));
+		fc->either = !attr_on(x, "and", 0);
 	else if (!strcmp(n, "customFilter") && (a = xml_attr(x, "val")) && !fc->want[1]) {
 		static const struct { const char *n, *op; } ops[] = {{"notEqual", "<>"}, {"lessThan", "<"}, {"lessThanOrEqual", "<="}, {"greaterThan", ">"}, {"greaterThanOrEqual", ">="}};
 		const char *o = xml_attr(x, "operator"), *op = "=";
@@ -370,10 +364,9 @@ static void table_part(In *in, const char *path, int slot, int filters)
 		else if (!strcmp(n, "calculatedColumnFormula") && i)
 			t->col[i - 1].calc = 1;
 		else if (!strcmp(n, "tableStyleInfo")) {
-#define YES(k) ((a = xml_attr(&x, k)) && (*a == '1' || *a == 't'))
 			if ((a = xml_attr(&x, "name")))
 				snprintf(t->style, sizeof t->style, "%s", a);
-			t->first = YES("showFirstColumn"), t->last = YES("showLastColumn"), t->rows = YES("showRowStripes"), t->cols = YES("showColumnStripes");
+			t->first = attr_on(&x, "showFirstColumn", 0), t->last = attr_on(&x, "showLastColumn", 0), t->rows = attr_on(&x, "showRowStripes", 0), t->cols = attr_on(&x, "showColumnStripes", 0);
 		}
 	}
 	xml_close(&x), zip_end(&f);
@@ -457,9 +450,9 @@ static void row_begun(SheetIn *s, const Xml *x)
 	s->r = (a = xml_attr(x, "r")) ? (int)between(attr_num(x, "r", 0), 0, ROWS + 1) - 1 : s->r + 1, s->c = -1;
 	double h = attr_num(x, "ht", 0);
 	s->b->lost |= attr_num(x, "outlineLevel", 0) > 0 ? LOST_GROUP : 0;
-	if ((a = xml_attr(x, "hidden")) && (*a == '1' || *a == 't') && s->r >= 0 && s->r < ROWS)
+	if (attr_on(x, "hidden", 0) && s->r >= 0 && s->r < ROWS)
 		hide_row(s->tab, s->r, HID_HAND, 1);
-	if (h > 0 && h < 500 && s->r >= 0 && s->r < ROWS && (attr_num(x, "customHeight", 0) || ((a = xml_attr(x, "customHeight")) && *a == 't'))) {
+	if (h > 0 && h < 500 && s->r >= 0 && s->r < ROWS && attr_on(x, "customHeight", 0)) {
 		if (s->r >= s->tab->nrh) {
 			int to = s->r * 2 + 64 > ROWS ? ROWS : s->r * 2 + 64;
 			s->tab->rh = realloc(s->tab->rh, (size_t)to * 2);
@@ -493,7 +486,7 @@ static void columns_in(SheetIn *s, const Xml *x)
 	int c0 = (int)between(attr_num(x, "min", 1), 1, COLS) - 1, c1 = (int)between(attr_num(x, "max", 1), 1, COLS) - 1, look = (int)attr_num(x, "style", 0);
 	double w = attr_num(x, "width", 0);
 	int px = (int)((256 * w + 18) / 256 * 7);
-	int hid = (a = xml_attr(x, "hidden")) && (*a == '1' || *a == 't') ? COL_HID : 0;
+	int hid = attr_on(x, "hidden", 0) ? COL_HID : 0;
 	s->b->lost |= attr_num(x, "outlineLevel", 0) > 0 ? LOST_GROUP : 0;
 	uint16_t cs = look > 0 && look < s->in->nxf ? s->in->xf[look] : 0;
 	if (c1 >= COLS - 1 && c0 < COLS && !cs && !hid && c1 - c0 > 200) {   /* (all the rest alike: what's usual, then) */
@@ -591,10 +584,10 @@ static void sheet_part(SheetIn *s, const Xml *x, const char *n)
 	else if (!strcmp(n, "pageSetup"))
 		paper_in(&tab->page, x, s->fit);
 	else if (!strcmp(n, "pageSetUpPr"))
-		s->fit = (a = xml_attr(x, "fitToPage")) && (*a == '1' || *a == 't');
+		s->fit = attr_on(x, "fitToPage", 0);
 	else if (!strcmp(n, "printOptions")) {
-		tab->page.grid = (a = xml_attr(x, "gridLines")) && (*a == '1' || *a == 't'), tab->page.heads = (a = xml_attr(x, "headings")) && (*a == '1' || *a == 't');
-		tab->page.midh = (a = xml_attr(x, "horizontalCentered")) && (*a == '1' || *a == 't'), tab->page.midv = (a = xml_attr(x, "verticalCentered")) && (*a == '1' || *a == 't');
+		tab->page.grid = attr_on(x, "gridLines", 0), tab->page.heads = attr_on(x, "headings", 0);
+		tab->page.midh = attr_on(x, "horizontalCentered", 0), tab->page.midv = attr_on(x, "verticalCentered", 0);
 	} else if (!strcmp(n, "oddHeader") || !strcmp(n, "oddFooter"))
 		s->in_v = 1, s->v.n = 0;
 	else if (filter_part(s->b, x, n, tab, &s->fc))
@@ -608,7 +601,7 @@ static void sheet_part(SheetIn *s, const Xml *x, const char *n)
 	else if (!strcmp(n, "hyperlink"))
 		s->b->lost |= LOST_LINK;
 	else if (!strcmp(n, "sheetProtection"))
-		s->b->lost |= is_on(x, "sheet") ? LOST_PROTECT : 0;
+		s->b->lost |= attr_on(x, "sheet", 0) ? LOST_PROTECT : 0;
 	else if (!strcmp(n, "drawing"))
 		for (int i = 0; i < x->nat; i++)
 			if (!strcmp(xml_local(x->at[i].k), "id"))
@@ -796,10 +789,10 @@ int xlsx_load(Book *b, const char *path)
 						if (!strcmp(rel[j].id, x.at[i].v))
 							memcpy(file[s], rel[j].to, sizeof rel->to);
 		} else if (!strcmp(n, "workbookPr")) {
-			if ((a = xml_attr(&x, "date1904")) && (*a == '1' || *a == 't'))
+			if (attr_on(&x, "date1904", 0))
 				b->date1904 = 1462;
 		} else if (!strcmp(n, "workbookProtection"))   /* (some write one that protects nothing) */
-			b->lost |= is_on(&x, "lockStructure") || is_on(&x, "lockWindows") || is_on(&x, "lockRevision") ? LOST_PROTECT : 0;
+			b->lost |= attr_on(&x, "lockStructure", 0) || attr_on(&x, "lockWindows", 0) || attr_on(&x, "lockRevision", 0) ? LOST_PROTECT : 0;
 		else if (!strcmp(n, "workbookView"))
 			active = (int)attr_num(&x, "activeTab", 0);
 		else if (!strcmp(n, "definedName") && (a = xml_attr(&x, "name"))) {
