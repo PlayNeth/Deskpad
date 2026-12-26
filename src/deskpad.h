@@ -251,6 +251,7 @@ void shell_quote(char *out, size_t n, const char *s);   /* (single-quoted, for s
 void hotkey_text(int action, char *out, size_t n);   /* (its keys as set: "Alt+F4"; "" when off) */
 const char *terminal_command(void);  /* $TERMINAL, else xterm */
 void workarea(int *x, int *y, int *w, int *h);
+void workarea_tell(void);             /* (_NET_WORKAREA, for each desktop) */
 
 /* client.c */
 Client *manage(Window w, const XWindowAttributes *wa);

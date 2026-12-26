@@ -173,7 +173,6 @@ static int on_startup_error(Display *d, XErrorEvent *e)
 	return 0;
 }
 
-static void update_workarea(void);
 static void grab_keys(void);
 
 static void setup_ewmh(void)
@@ -195,10 +194,10 @@ static void setup_ewmh(void)
 	                (unsigned char *)&one, 1);
 	XChangeProperty(dpy, root, atoms[NET_CURRENT_DESKTOP], XA_CARDINAL, 32, PropModeReplace,
 	                (unsigned char *)&zero, 1);
-	update_workarea();
+	workarea_tell();
 }
 
-static void update_workarea(void)
+void workarea_tell(void)
 {
 	int ax, ay, aw, ah;
 	workarea(&ax, &ay, &aw, &ah);
@@ -411,7 +410,7 @@ static void settings_apply(void)
 	}
 	if (active)
 		client_middle_grab(active);
-	update_workarea();
+	workarea_tell();
 	desktop_set_count(settings.num_desktops);
 	taskbar_apply_settings();
 	clients_screen_resized();   /* (maximized windows: above the taskbar, or over it) */
@@ -437,7 +436,7 @@ static void screen_resized(int w, int h)
 	sh = h;
 	background_draw();   /* (the desktop's picture, the new size) */
 	night_changed();   /* (new displays: their gamma) */
-	update_workarea();
+	workarea_tell();
 	taskbar_resize();
 	clients_screen_resized();
 }
@@ -1278,38 +1277,19 @@ static void welcome(void)
 /* what each part of it has to do now, done; how long until the next (ms; -1: nothing's due) */
 static int run_ticks(void)
 {
-	int timeout = taskbar_tick(), m = menu_tick(), a = apps_tick(!menu_is_open()), pw = power_tick(), in = input_tick(),
-	    pd = pads_tick(), nt = night_tick(), cl = calendar_tick(), pg = clients_ping_tick(), tt = tray_tick(), sw = switcher_tick(), wt = clients_waiting_tick(), bg = background_tick(), ty = typing_tick();
-	if (ty >= 0 && (timeout < 0 || ty < timeout))
-		timeout = ty;
-	if (bg >= 0 && (timeout < 0 || bg < timeout))
-		timeout = bg;
-	if (wt >= 0 && (timeout < 0 || wt < timeout))
-		timeout = wt;
-	if (sw >= 0 && (timeout < 0 || sw < timeout))
-		timeout = sw;
-	if (tt >= 0 && (timeout < 0 || tt < timeout))
-		timeout = tt;
-	if (pg >= 0 && (timeout < 0 || pg < timeout))
-		timeout = pg;
-	if (cl >= 0 && (timeout < 0 || cl < timeout))
-		timeout = cl;
-	if (nt >= 0 && (timeout < 0 || nt < timeout))
-		timeout = nt;
-	if (in >= 0 && (timeout < 0 || in < timeout))
-		timeout = in;
-	if (pd >= 0 && (timeout < 0 || pd < timeout))
-		timeout = pd;
-	if (pw >= 0 && (timeout < 0 || pw < timeout))
-		timeout = pw;
-	if (a == -2) {   /* (the app list was rebuilt: pinned names and icons may have changed) */
+	static int (*const parts[])(void) = {taskbar_tick, menu_tick, power_tick, input_tick, pads_tick, night_tick, calendar_tick,
+	                                     clients_ping_tick, tray_tick, switcher_tick, clients_waiting_tick, background_tick,
+	                                     typing_tick};
+	int timeout = apps_tick(!menu_is_open());
+	if (timeout == -2) {   /* (the app list was rebuilt: pinned names and icons may have changed) */
 		taskbar_draw();
-		a = -1;
+		timeout = -1;
 	}
-	if (m >= 0 && (timeout < 0 || m < timeout))
-		timeout = m;
-	if (a >= 0 && (timeout < 0 || a < timeout))
-		timeout = a;
+	for (size_t i = 0; i < sizeof parts / sizeof *parts; i++) {
+		int t = parts[i]();
+		if (t >= 0 && (timeout < 0 || t < timeout))
+			timeout = t;
+	}
 	return timeout;
 }
 

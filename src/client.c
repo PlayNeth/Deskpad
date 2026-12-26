@@ -632,15 +632,7 @@ static void place(Client *c, const XWindowAttributes *wa, const XSizeHints *hint
 #define WAIT_MS 500
 static int draws_first(const Client *c)
 {
-	Atom real;
-	int fmt;
-	unsigned long n = 0, after;
-	unsigned char *v = NULL;
-	if (XGetWindowProperty(dpy, c->win, atoms[DESKPAD_DRAWN], 0, 1, False, XA_CARDINAL, &real, &fmt, &n, &after, &v) != Success)
-		return 0;
-	if (v)
-		XFree(v);
-	return n == 1;
+	return get_cardinal(c->win, atoms[DESKPAD_DRAWN], -1) >= 0;
 }
 
 Client *manage(Window w, const XWindowAttributes *wa)
@@ -1495,17 +1487,7 @@ static void update_desktop_ewmh(void)
 	                (unsigned char *)&nd, 1);
 	XChangeProperty(dpy, root, atoms[NET_CURRENT_DESKTOP], XA_CARDINAL, 32, PropModeReplace,
 	                (unsigned char *)&cd, 1);
-	int ax, ay, aw, ah;
-	workarea(&ax, &ay, &aw, &ah);
-	long wa[36];
-	for (int i = 0; i < num_desktops && i < 9; i++) {
-		wa[i * 4 + 0] = ax;
-		wa[i * 4 + 1] = ay;
-		wa[i * 4 + 2] = aw;
-		wa[i * 4 + 3] = ah;
-	}
-	XChangeProperty(dpy, root, atoms[NET_WORKAREA], XA_CARDINAL, 32, PropModeReplace, (unsigned char *)wa,
-	                num_desktops * 4);
+	workarea_tell();
 }
 
 void client_set_desktop(Client *c, int d)
