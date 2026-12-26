@@ -838,6 +838,19 @@ static int turn_named(const char *t)
 	return !t ? TRANS_NONE : strstr(t, "push") ? TRANS_PUSH : strstr(t, "slideWipe") ? TRANS_COVER : strstr(t, "arnDoor") || strstr(t, "split") ? TRANS_SPLIT : strstr(t, "ipe") ? TRANS_WIPE : strstr(t, "over") || strstr(t, "move") ? TRANS_COVER : TRANS_FADE;
 }
 
+static double lasting(const char *v)   /* ("PT00H00M05S", or as LibreOffice has it, "PT5S": seconds) */
+{
+	double s = 0, k;
+	char *e;
+	for (v += strcspn(v, "T"), v += *v == 'T'; *v; v = e + 1) {
+		k = strtod(v, &e);
+		if (e == v || !*e)
+			break;
+		s += *e == 'H' ? k * 3600 : *e == 'M' ? k * 60 : k;
+	}
+	return s;
+}
+
 static void slide_in(In *in, const Node *n)
 {
 	Deck *d = in->d;
@@ -868,12 +881,8 @@ static void slide_in(In *in, const Node *n)
 			s->trans = turn_named(v);
 		if ((v = at(p, "transition-speed")))
 			s->secs = !strcmp(v, "slow") ? 1.5f : !strcmp(v, "medium") ? 0.8f : 0.5f;
-		if (same(at(p, "transition-type"), "automatic") && (v = at(p, "duration"))) {   /* (PT00H00M05S) */
-			int h = 0, mi = 0;
-			double se = 0;
-			if (sscanf(v, "PT%dH%dM%lf", &h, &mi, &se) == 3)
-				s->stay = (float)fmin(fmax(h * 3600.0 + mi * 60.0 + se, 0), 86400);
-		}
+		if (same(at(p, "transition-type"), "automatic") && (v = at(p, "duration")))
+			s->stay = (float)fmin(fmax(lasting(v), 0), 86400);
 	}
 	for (const Node *a = kid(n, "par") ? kid(n, "par")->kid : NULL; a; a = a->next) {
 		const Node *f = kid(a, "transitionFilter");
