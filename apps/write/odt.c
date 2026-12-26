@@ -778,7 +778,7 @@ static void change_at(Body *u, const Xml *x, const char *n)
 	int q = 0, kind = n[11] == '-' ? n[12] == 's' ? 1 : 2 : 0;
 	while (q < u->in->nregion && (!v || strcmp(u->in->region[q].id, v)))
 		q++;
-	if (q == u->in->nregion || u->in->region[q].kind != !kind)
+	if (q == u->in->nregion || u->in->region[q].kind != !kind || (!kind && u->in->region[q].text == u->text))   /* (nor what was taken out of itself) */
 		return;
 	if (kind)
 		u->in->rev = kind == 1 ? u->in->region[q].rev : 0;
