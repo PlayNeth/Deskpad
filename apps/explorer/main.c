@@ -450,6 +450,19 @@ void set_title(void)
 	                (int)strlen(name));
 }
 
+/* the one of that name selected, focused and in view: which it is, or -1 */
+int pick_entry(const char *name)
+{
+	for (int k = 0; k < nents; k++)
+		if (!strcmp(ents[k].name, name)) {
+			ui_list_select(list, k, 1);
+			list->value = list->anchor = k;
+			ui_list_show(list, k);
+			return k;
+		}
+	return -1;
+}
+
 static void push(char **stack, int *n, const char *path)
 {
 	if (*n == MAX_HISTORY) {
@@ -566,14 +579,10 @@ int navigate(const char *path, int remember)
 	exeicon_forget_pending();
 	thumbs_forget_pending();
 	load(0);
-	for (int k = 0; *from && k < nents; k++)
-		if (!strcmp(ents[k].name, from)) {
-			ui_list_select(list, k, 1);
-			list->value = list->anchor = k;
-			ui_list_show(list, k);
-			update_status();
-			ui_redraw(win);
-		}
+	if (*from && pick_entry(from) >= 0) {
+		update_status();
+		ui_redraw(win);
+	}
 	return 0;
 }
 
@@ -591,12 +600,7 @@ void open_location(int i)
 	if (navigate(p, 1) != 0)
 		return;
 	ui_list_select_all(list, 0);
-	for (int k = 0; k < nents; k++)
-		if (!strcmp(ents[k].name, name)) {
-			ui_list_select(list, k, 1);
-			list->value = list->anchor = k;
-			ui_list_show(list, k);
-		}
+	pick_entry(name);
 	update_status();
 	ui_redraw(win);
 }
@@ -1080,12 +1084,8 @@ int main(int argc, char **argv)
 		if (!*cwd)
 			navigate("/", 0);
 	}
-	for (int k = 0; *select_name && k < nents; k++)
-		if (!strcmp(ents[k].name, select_name)) {
-			ui_list_select(list, k, 1);
-			list->value = list->anchor = k;
-			ui_list_show(list, k);
-		}
+	if (*select_name)
+		pick_entry(select_name);
 	win->focus = list;
 	for (int i = 2; *select_name && i < argc; i++) {   /* (the others, selected too: "Show in Folder" with several) */
 		const char *b = strrchr(argv[i], '/');

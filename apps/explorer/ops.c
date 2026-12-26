@@ -230,14 +230,11 @@ char pin_target[PATH_MAX];   /* (the folder a menu's Pin or Unpin is for) */
 static void select_and_rename(const char *name)
 {
 	load(0);
-	for (int k = 0; k < nents; k++)
-		if (!strcmp(ents[k].name, name)) {
-			ui_list_select(list, k, 1);
-			list->value = list->anchor = k;
-			ui_list_show(list, k);
-			ui_redraw(win);
-			start_rename(k);
-		}
+	int k = pick_entry(name);
+	if (k >= 0) {
+		ui_redraw(win);
+		start_rename(k);
+	}
 }
 
 void new_folder(void)
