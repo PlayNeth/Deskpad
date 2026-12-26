@@ -162,6 +162,28 @@ int main(void)
 		pan_at(g, 4, &z, &px, &py);
 		CHECK(fabs(z - 2.25) < 1e-6 && fabs(py + 0.3) < 1e-6, "pan at the end");
 	}
+	if (g) {   /* (split, saved and opened: each half shows what the whole did then) */
+		Event half[2] = {*g, *g};
+		pan_split(&half[0], &half[1], 1.5);
+		half[0].length = 1.5, half[1].length = 2.5;
+		half[1].path = half[0].path = NULL, half[0].kind = half[1].kind = EV_COLOR;
+		Event whole = *g;
+		whole.path = NULL;
+		project_new();
+		event_add(0, &half[0]), event_add(1, &half[1]);
+		CHECK(project_save("/tmp/projtest4.dpv", err, sizeof err) == 0 && project_load("/tmp/projtest4.dpv", err, sizeof err) == 0, "split pan");
+		for (double t = 0; t < 4; t += 0.25) {
+			double z2, px2, py2;
+			const Event *h = &P.tr[t >= 1.5].ev[0];
+			pan_at(&whole, t, &z, &px, &py), pan_at(h, t >= 1.5 ? t - 1.5 : t, &z2, &px2, &py2);
+			CHECK(fabs(z - z2) < 1e-4 && fabs(px - px2) < 1e-4 && fabs(py - py2) < 1e-4, "split pan at %g: %g, not %g", t, z2, z);
+		}
+		Event own = half[1];
+		pan_whole(&own), pan_at(&half[1], 2.5, &z, &px, &py);
+		CHECK(own.pan_cut[0] == 0 && fabs(own.zoom[1] + 1 - z) < 1e-9 && fabs(own.pan_x[1] - px) < 1e-9, "a split pan's own ends");
+		project_new();
+		event_add(0, &fx);
+	}
 	undo_push("x");
 	P.tr[0].ev[0].fx_blur = 0;
 	CHECK(undo() && P.tr[0].ev[0].fx_blur == 6, "fx through undo");

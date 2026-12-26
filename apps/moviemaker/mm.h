@@ -43,6 +43,7 @@ typedef struct {
 	   moved from one to the other across the event) */
 	double zoom[2], pan_x[2], pan_y[2];
 	int pan_end;
+	double pan_cut[2];     /* (split since: how much of the move was before its start, and is after its end, 0..1) */
 	/* (a picture's Video FX: brightness, contrast and saturation -1..1, a blur 0..20 pixels at 1080 lines high,
 	   sepia; all 0: none) */
 	double fx_bright, fx_contrast, fx_sat, fx_blur;
@@ -57,6 +58,8 @@ typedef struct {
 double env_value(const Event *e, double t);   /* (its envelope at t seconds from its start: 1 without one) */
 void env_shift(Event *e, double by);          /* (its points' times, its start having moved: where they were on the timeline) */
 void pan_at(const Event *e, double t, double *zoom, double *px, double *py);   /* (its Pan/Crop at t from its start) */
+void pan_split(Event *left, Event *right, double at);   /* (both the whole event yet: each left its part of the move) */
+void pan_whole(Event *e);     /* (its ends where the move is at its start and its end: a whole move of its own) */
 int fx_any(const Event *e);
 /* fx.c: an event's Video FX on a picture (w x h, premultiplied ARGB), at `scale` of the project's lines */
 void fx_apply(const Event *e, uint32_t *px, int w, int h, double scale);

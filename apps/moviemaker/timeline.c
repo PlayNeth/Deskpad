@@ -660,6 +660,7 @@ void timeline_split(void)
 			double cut = t - e->start;
 			right.start = t, right.length = e->length - cut, right.offset = e->offset + (e->kind == EV_MEDIA ? cut : 0);
 			env_shift(&right, -cut);
+			pan_split(e, &right, cut);
 			right.fade_in = 0, right.trans = TX_CROSSFADE;
 			right.fade_out = e->fade_out < right.length ? e->fade_out : right.length;
 			right.selected = 0;

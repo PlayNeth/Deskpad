@@ -219,9 +219,15 @@ static void ok(Widget *w)
 	if (e) {
 		const char *what = kind == 0 ? _("Pan/Crop") : _("Video FX");
 		undo_push(what);
-		memcpy(e->zoom, work.zoom, sizeof e->zoom), memcpy(e->pan_x, work.pan_x, sizeof e->pan_x);
-		memcpy(e->pan_y, work.pan_y, sizeof e->pan_y);
-		e->pan_end = work.pan_end;
+		Event was = *e;
+		pan_whole(&was);
+		if (work.pan_end != was.pan_end || memcmp(work.zoom, was.zoom, sizeof was.zoom) ||
+		    memcmp(work.pan_x, was.pan_x, sizeof was.pan_x) || memcmp(work.pan_y, was.pan_y, sizeof was.pan_y)) {
+			memcpy(e->zoom, work.zoom, sizeof e->zoom), memcpy(e->pan_x, work.pan_x, sizeof e->pan_x);
+			memcpy(e->pan_y, work.pan_y, sizeof e->pan_y);
+			e->pan_end = work.pan_end;
+			e->pan_cut[0] = e->pan_cut[1] = 0;
+		}
 		e->fx_bright = work.fx_bright, e->fx_contrast = work.fx_contrast, e->fx_sat = work.fx_sat;
 		e->fx_blur = work.fx_blur, e->fx_sepia = work.fx_sepia;
 		mm_changed(what);
@@ -253,6 +259,7 @@ void event_fx_dialog(UiWindow *owner, int id, int which)
 	if (dlg)
 		ui_close(dlg);
 	kind = which, ev_id = id, work = *e, editing = 0;
+	pan_whole(&work);   /* (a part of a move that was split: set by its own ends) */
 	work.text = NULL;   /* (only its numbers are used, and the file's name: a copy of its own) */
 	if (!(work.path = strdup(e->path)))
 		return;

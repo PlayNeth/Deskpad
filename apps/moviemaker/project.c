@@ -117,6 +117,7 @@ void pan_at(const Event *e, double t, double *zoom, double *px, double *py)
 	if (e->pan_end && e->length > 0) {   /* (eased in and out, as Vegas's smooth keyframes) */
 		u = t / e->length;
 		u = u < 0 ? 0 : u > 1 ? 1 : u;
+		u = e->pan_cut[0] + (1 - e->pan_cut[0] - e->pan_cut[1]) * u;
 		u = u * u * (3 - 2 * u);
 	}
 	*zoom = 1 + e->zoom[0] + (e->zoom[1] - e->zoom[0]) * u;
@@ -124,6 +125,24 @@ void pan_at(const Event *e, double t, double *zoom, double *px, double *py)
 	*py = e->pan_y[0] + (e->pan_y[1] - e->pan_y[0]) * u;
 	if (!e->pan_end)
 		*zoom = 1 + e->zoom[0], *px = e->pan_x[0], *py = e->pan_y[0];
+}
+
+void pan_split(Event *left, Event *right, double at)
+{
+	double u = left->pan_cut[0] + (1 - left->pan_cut[0] - left->pan_cut[1]) * at / left->length;
+	if (left->pan_end)
+		left->pan_cut[1] = 1 - u, right->pan_cut[0] = u;
+}
+
+void pan_whole(Event *e)
+{
+	if (e->pan_cut[0] == 0 && e->pan_cut[1] == 0)
+		return;
+	double z[2], x[2], y[2];
+	for (int k = 0; k < 2; k++)
+		pan_at(e, k * e->length, &z[k], &x[k], &y[k]);
+	for (int k = 0; k < 2; k++)
+		e->zoom[k] = z[k] - 1, e->pan_x[k] = x[k], e->pan_y[k] = y[k], e->pan_cut[k] = 0;
 }
 
 int fx_any(const Event *e)
@@ -444,6 +463,8 @@ static void put_event(Buf *b, const Event *e)
 		}
 	if (e->pan_end)
 		put(b, " pan_end=1");
+	if (e->pan_end && (e->pan_cut[0] != 0 || e->pan_cut[1] != 0))
+		put_num(b, "pan_cut0", e->pan_cut[0]), put_num(b, "pan_cut1", e->pan_cut[1]);
 	if (fx_any(e)) {
 		put_num(b, "bright", e->fx_bright);
 		put_num(b, "contrast", e->fx_contrast);
@@ -658,6 +679,8 @@ static void read_look(Event *e, const char *key, char *val)
 		e->pan_y[key[5] - '0'] = num(val);
 	else if (!strcmp(key, "pan_end"))
 		e->pan_end = atoi(val) != 0;
+	else if (!strncmp(key, "pan_cut", 7) && (key[7] == '0' || key[7] == '1') && !key[8])
+		e->pan_cut[key[7] - '0'] = num(val);
 	else if (!strcmp(key, "bright"))
 		e->fx_bright = num(val);
 	else if (!strcmp(key, "contrast"))
@@ -683,6 +706,8 @@ static void keep_sane(Event *e)
 		e->pan_x[k] = e->pan_x[k] < -0.5 ? -0.5 : e->pan_x[k] > 0.5 ? 0.5 : e->pan_x[k];
 		e->pan_y[k] = e->pan_y[k] < -0.5 ? -0.5 : e->pan_y[k] > 0.5 ? 0.5 : e->pan_y[k];
 	}
+	if (!e->pan_end || e->pan_cut[0] < 0 || e->pan_cut[1] < 0 || e->pan_cut[0] + e->pan_cut[1] > 1.00001)
+		e->pan_cut[0] = e->pan_cut[1] = 0;
 	e->fx_bright = e->fx_bright < -1 ? -1 : e->fx_bright > 1 ? 1 : e->fx_bright;
 	e->fx_contrast = e->fx_contrast < -1 ? -1 : e->fx_contrast > 1 ? 1 : e->fx_contrast;
 	e->fx_sat = e->fx_sat < -1 ? -1 : e->fx_sat > 1 ? 1 : e->fx_sat;
