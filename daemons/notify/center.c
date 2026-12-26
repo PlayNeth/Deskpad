@@ -347,7 +347,9 @@ static void read_states(void)
 
 static void set_done(const char *error, void *arg)
 {
-	(void)error, (void)arg;
+	(void)arg;
+	if (error && panel)   /* (it wasn't changed: the tiles as things are) */
+		read_states();
 }
 
 static void dnd_save(void)
