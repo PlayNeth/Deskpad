@@ -207,27 +207,17 @@ static int rotate_file(const char *path, int quarters)
 		fprintf(stderr, "%s: the picture couldn't be read\n", path);
 		return 1;
 	}
-	int w = img.w, h = img.h, nw = quarters == 2 ? w : h;
-	uint32_t *o = malloc((size_t)w * (size_t)h * sizeof *o);
-	if (!o) {
+	if (turn_image(&img, quarters) != 0) {
 		free(img.px);
 		return 1;
 	}
-	for (int y = 0; y < h; y++)
-		for (int x = 0; x < w; x++) {
-			int nx = quarters == 1 ? h - 1 - y : quarters == 2 ? w - 1 - x : y;
-			int ny = quarters == 1 ? x : quarters == 2 ? h - 1 - y : w - 1 - x;
-			o[(size_t)ny * (size_t)nw + (size_t)nx] = img.px[(size_t)y * (size_t)w + (size_t)x];
-		}
 	char tmp[PATH_MAX + 16];
 	snprintf(tmp, sizeof tmp, "%s.turning", path);
-	Image turned = {nw, quarters == 2 ? h : w, o};
-	int gray = all_gray(&turned);
+	int gray = all_gray(&img);
 	static uint8_t exif[65533];   /* (a camera's date, settings and so on, kept) */
 	size_t exif_len = is_jpeg_name(path) ? read_exif(path, exif, sizeof exif) : 0;
-	int r = is_jpeg_name(path) ? save_jpeg_exif(tmp, o, turned.w, turned.h, gray, exif_len ? exif : NULL, exif_len)
-	                           : save_png(tmp, o, turned.w, turned.h, gray);
-	free(o);
+	int r = is_jpeg_name(path) ? save_jpeg_exif(tmp, img.px, img.w, img.h, gray, exif_len ? exif : NULL, exif_len)
+	                           : save_png(tmp, img.px, img.w, img.h, gray);
 	free(img.px);
 	if (r != 0 || rename(tmp, path) != 0) {
 		fprintf(stderr, "%s: %s\n", path, strerror(errno));

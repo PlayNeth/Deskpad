@@ -72,6 +72,7 @@ int camera_ticked(void);       /* (how many are ticked) */
 int camera_start(const char *dir, const char *name, int delete_after);
 void camera_cancel(void);
 void camera_forget(void);
+int turn_image(Image *img, int quarters);   /* (quarter turns, clockwise; -1: no memory for it) */
 
 /* name page and work page (main.c): what's being done, said as it goes */
 void work_status(const char *file, const char *text);

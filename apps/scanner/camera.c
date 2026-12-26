@@ -96,15 +96,15 @@ static void fit_image(Image *img, int max)
 	img->px = o, img->w = nw, img->h = nh;
 }
 
-static void turn_image(Image *img, int quarters)   /* (clockwise) */
+int turn_image(Image *img, int quarters)
 {
 	quarters &= 3;
 	if (!img->px || !quarters)
-		return;
+		return 0;
 	int w = img->w, h = img->h, nw = quarters == 2 ? w : h, nh = quarters == 2 ? h : w;
 	uint32_t *o = malloc((size_t)w * (size_t)h * sizeof *o);
 	if (!o)
-		return;
+		return -1;
 	for (int y = 0; y < h; y++)
 		for (int x = 0; x < w; x++) {
 			int nx = quarters == 1 ? h - 1 - y : quarters == 2 ? w - 1 - x : y;
@@ -113,6 +113,7 @@ static void turn_image(Image *img, int quarters)   /* (clockwise) */
 		}
 	free(img->px);
 	img->px = o, img->w = nw, img->h = nh;
+	return 0;
 }
 
 static void free_pics(void)

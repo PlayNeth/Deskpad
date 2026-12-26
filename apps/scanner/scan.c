@@ -22,7 +22,6 @@ static char options_of[256];      /* (the scanner the options below are for) */
 static char modes[3][64];         /* (its names for colour, greys, black and white) */
 static int res[24], nres;
 static double bed_w = 215.9, bed_h = 297.0;   /* (the glass, in millimetres: A4's width and letter's... till it says) */
-static int bed_known;
 static Image prev;                /* (the preview, the glass's whole area) */
 static double sel[4] = {0, 0, 1, 1};   /* (the part chosen: left, top, right, bottom, as parts of the glass) */
 static int drag_mode, drag_edges; /* (1 a new frame, 2 the frame moved, 3 its edges moved) */
@@ -65,7 +64,7 @@ static void default_options(void)
 	nres = 0;
 	for (size_t i = 0; i < sizeof usual / sizeof *usual && usual[i] <= 600; i++)
 		res[nres++] = usual[i];
-	bed_w = 215.9, bed_h = 297.0, bed_known = 0;
+	bed_w = 215.9, bed_h = 297.0;
 }
 
 /* an option's values as scanimage -A lists them: "Lineart|Gray|Color", "50..1200dpi", "0..215.9mm" (what's
@@ -151,7 +150,6 @@ static void options_read(int ok, const char *out, void *arg)
 					bed_w = hi;
 				else
 					bed_h = hi;
-				bed_known = 1;
 			}
 		}
 	}
