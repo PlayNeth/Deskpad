@@ -519,8 +519,12 @@ void b_path_entered(Widget *w)
 		b_navigate_to(COMPUTER_DIR, 1);
 		return;
 	}
-	char exp[1024];
-	b_expand_tilde(w->text, exp, sizeof exp);
+	char typed[1024], exp[2048];
+	b_expand_tilde(w->text, typed, sizeof typed);
+	if (typed[0] == '/' || !strcmp(b_dir, COMPUTER_DIR))
+		snprintf(exp, sizeof exp, "%s", typed);
+	else   /* (from the folder that's shown) */
+		snprintf(exp, sizeof exp, "%s/%s", strcmp(b_dir, "/") ? b_dir : "", typed);
 	struct stat st;
 	if (stat(exp, &st) != 0) {
 		ui_message(b_save ? _("Save As") : _("Open"), _("The path doesn't exist."));
