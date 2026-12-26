@@ -670,7 +670,7 @@ static void shapes_in(In *in, const Node *from, Taken take, void *arg, int deep)
 				s.fit = FIT_NONE;
 		}
 		colored(in, &s);
-		if (!line && !s.pic && !s.table && !s.fill.kind && s.line == AUTO_COLOR && !s.text.n) {
+		if (!line && !s.pic && !s.table && !s.fill.kind && s.line == AUTO_COLOR && !s.text.n && !s.link) {
 			shape_free(&s);
 			continue;
 		}

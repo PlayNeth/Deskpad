@@ -155,7 +155,7 @@ void leave_text(void)
 	if (i < 0 || i >= slide()->n)
 		return;
 	const Shape *s = shape_at(i);
-	if (s->kind == SH_SHAPE && !s->hold && !s->fill.kind && s->line == AUTO_COLOR && shape_blank(s)) {   /* (a text box nothing was typed in) */
+	if (s->kind == SH_SHAPE && !s->hold && !s->fill.kind && s->line == AUTO_COLOR && !s->link && shape_blank(s)) {   /* (a text box nothing was typed in; one with a link is a place to click on) */
 		deck_begin(deck, _("Text Box"));
 		slide_cut(own(), i);
 		deck_end(deck);
