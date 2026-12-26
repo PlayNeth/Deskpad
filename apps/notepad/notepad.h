@@ -69,6 +69,11 @@ typedef struct Doc {
 	struct Doc *next;
 } Doc;
 
+static inline void doc_selected(const Doc *d, size_t *a, size_t *b)   /* (where the selection starts and ends) */
+{
+	*a = d->anchor < d->caret ? d->anchor : d->caret, *b = d->anchor < d->caret ? d->caret : d->anchor;
+}
+
 /* ---------- view.c: the text shown and edited (a custom widget) ---------- */
 typedef struct View View;
 struct ProofHost;

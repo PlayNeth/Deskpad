@@ -29,7 +29,8 @@ static int search(View *v, int forward)
 	Doc *d = view_doc(v);
 	if (!d || !*what)
 		return 0;
-	size_t a = d->anchor < d->caret ? d->anchor : d->caret, b = d->anchor < d->caret ? d->caret : d->anchor, end;
+	size_t a, b, end;
+	doc_selected(d, &a, &b);
 	long r = text_find(d->text, what, forward ? b : a, forward, match_case, whole, wrap, &end);
 	if (r < 0) {
 		not_found();
@@ -85,7 +86,8 @@ static void replace_clicked(Widget *w)
 	(void)w;
 	read_fields();
 	Doc *d = view_doc(find_view);
-	size_t a = d->anchor < d->caret ? d->anchor : d->caret, b = d->anchor < d->caret ? d->caret : d->anchor, end;
+	size_t a, b, end;
+	doc_selected(d, &a, &b);
 	long r = text_find(d->text, what, a, 1, match_case, whole, 0, &end);
 	if (r == (long)a && end == b && a != b)
 		view_replace(find_view, with, strlen(with));
@@ -163,7 +165,8 @@ void find_dialog(UiWindow *owner, View *v, int replace)
 	Doc *d = view_doc(v);
 	/* (a selection on one line: what to look for) */
 	if (d && d->anchor != d->caret) {
-		size_t a = d->anchor < d->caret ? d->anchor : d->caret, b = d->anchor < d->caret ? d->caret : d->anchor;
+		size_t a, b;
+		doc_selected(d, &a, &b);
 		if (b - a < sizeof what) {
 			char *s = text_get(d->text, a, b);
 			if (s && !strchr(s, '\n'))

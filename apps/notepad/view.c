@@ -630,7 +630,8 @@ static void draw(Widget *w, Surface *s)
 	bars(v);
 	Text *t = d->text;
 	int ix = w->x + 2, iy = w->y + 2, iw = w->w - 4 - VSB(v), ih = w->h - 4 - (v->hbar_on ? SB : 0);
-	size_t s0 = d->anchor < d->caret ? d->anchor : d->caret, s1 = d->anchor < d->caret ? d->caret : d->anchor;
+	size_t s0, s1;
+	doc_selected(d, &s0, &s1);
 	int vis = vis_rows(v) + 1, focused = w->win->focus == w;
 	int asc = font_ascent(v->f), col = coloured(v);
 	int caret_line = text_line_of(t, d->caret);
@@ -788,7 +789,8 @@ void view_select(View *v, size_t anchor, size_t caret)
 void view_replace(View *v, const char *s, size_t n)
 {
 	Doc *d = v->doc;
-	size_t a = d->anchor < d->caret ? d->anchor : d->caret, b = d->anchor < d->caret ? d->caret : d->anchor;
+	size_t a, b;
+	doc_selected(d, &a, &b);
 	text_replace(d->text, a, b, s, n, 0);
 	d->caret = d->anchor = a + n;
 	changed(v, 0);
@@ -797,7 +799,8 @@ void view_replace(View *v, const char *s, size_t n)
 static void type(View *v, const char *s, size_t n)
 {
 	Doc *d = v->doc;
-	size_t a = d->anchor < d->caret ? d->anchor : d->caret, b = d->anchor < d->caret ? d->caret : d->anchor;
+	size_t a, b;
+	doc_selected(d, &a, &b);
 	text_replace(d->text, a, b, s, n, a == b);
 	d->caret = d->anchor = a + n;
 	changed(v, 0);
@@ -806,7 +809,8 @@ static void type(View *v, const char *s, size_t n)
 void view_copy(View *v)
 {
 	Doc *d = v->doc;
-	size_t a = d->anchor < d->caret ? d->anchor : d->caret, b = d->anchor < d->caret ? d->caret : d->anchor;
+	size_t a, b;
+	doc_selected(d, &a, &b);
 	if (a == b)
 		return;
 	char *s = text_get(d->text, a, b);
@@ -1210,7 +1214,8 @@ static void drag_to(View *v, int mx, int my)
 void view_point(View *v, int x, int y)
 {
 	Doc *d = v->doc;
-	size_t p = pos_at(v, x, y), a = d->anchor < d->caret ? d->anchor : d->caret, b = d->anchor < d->caret ? d->caret : d->anchor;
+	size_t p = pos_at(v, x, y), a, b;
+	doc_selected(d, &a, &b);
 	if (a == b || p < a || p > b)
 		view_select(v, p, p);
 }

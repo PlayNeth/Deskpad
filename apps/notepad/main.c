@@ -322,7 +322,8 @@ static void draw_status(Widget *wd, Surface *s)
 	int nlines = text_lines(d->text);
 	snprintf(ln, sizeof ln, _("Ln %d, Col %d"), text_line_of(d->text, d->caret) + 1, view_column(w->view));
 	snprintf(lc, sizeof lc, P_("%d line", "%d lines", nlines), nlines);
-	size_t a = d->anchor < d->caret ? d->anchor : d->caret, b = d->anchor < d->caret ? d->caret : d->anchor;
+	size_t a, b;
+	doc_selected(d, &a, &b);
 	if (a != b) {
 		long n = (long)text_count(d->text, a, b);
 		snprintf(ch, sizeof ch, P_("%ld of %ld character", "%ld of %ld characters", count_chars(d)), n, count_chars(d));
