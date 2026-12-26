@@ -441,12 +441,23 @@ static void format_time_date(char *out, size_t n)
 	snprintf(out, n, "%s %s", clk, date);
 }
 
+/* a path as it is from anywhere, links followed (a new file's: made absolute here, where it was meant) */
+static void path_whole(const char *path, char out[PATH_MAX])
+{
+	char cwd[PATH_MAX];
+	if (realpath(path, out))
+		return;
+	if (path[0] != '/' && getcwd(cwd, sizeof cwd))
+		snprintf(out, PATH_MAX, "%.2000s/%.2000s", cwd, path);
+	else
+		snprintf(out, PATH_MAX, "%s", path);
+}
+
 /* a file in a tab: the one it's in already, else a new one (in place of an empty Untitled shown) */
 static void open_path(Win *w, const char *path)
 {
 	char real[PATH_MAX];
-	if (!realpath(path, real))
-		snprintf(real, sizeof real, "%s", path);
+	path_whole(path, real);
 	for (Win *x = wins; x; x = x->next)
 		for (Doc *d = x->docs; d; d = d->next)
 			if (!strcmp(d->path, real)) {
@@ -1495,6 +1506,7 @@ static int ipc_event(XEvent *e)
 		i += l + 1;
 	}
 	XFree(p);
+	w = last_used ? last_used : w;   /* (a file open already: the window it's in) */
 	if (w) {
 		XMapRaised(dpy, w->uw->xwin);
 		XEvent ev = {0};
@@ -1527,18 +1539,11 @@ static int send_to_running(int argc, char **argv)
 		buf[n++] = '\x01', buf[n++] = 0;
 	for (int i = 1; i < argc; i++) {
 		char real[PATH_MAX];
-		const char *p = argv[i];
-		if (realpath(p, real))
-			p = real;
-		else if (p[0] != '/') {   /* (a new file: made absolute here, where it was meant) */
-			char cwd[PATH_MAX];
-			if (getcwd(cwd, sizeof cwd))
-				snprintf(real, sizeof real, "%.2000s/%.2000s", cwd, p), p = real;
-		}
-		size_t l = strlen(p) + 1;
+		path_whole(argv[i], real);
+		size_t l = strlen(real) + 1;
 		if (n + l > sizeof buf)
 			break;
-		memcpy(buf + n, p, l);
+		memcpy(buf + n, real, l);
 		n += l;
 	}
 	XChangeProperty(dpy, owner, a_open, XA_STRING, 8, PropModeAppend, (unsigned char *)buf, (int)n);
