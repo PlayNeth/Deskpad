@@ -140,7 +140,7 @@ int table_moved(const Moves *m, const Table *t, Table *n)
 			return 0;
 	}
 	*a = moved(m, *a, AS_FIRST), *z = moved(m, *z, AS_LAST);
-	return *z >= *a && *z < (m->rows ? ROWS : COLS);
+	return *z >= *a && moved(m, m->rows ? t->q.r1 : t->q.c1, AS_ONE) < (m->rows ? ROWS : COLS);
 }
 
 int part_moved(const Moves *m, const Table *t, const Table *n, Part *p)

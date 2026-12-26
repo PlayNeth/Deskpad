@@ -302,7 +302,7 @@ void edit_order(Book *b);            /* (the sheets' order, and which there are)
 typedef struct { int at, n, before; } Cut;             /* (n of them out from at on, so many out before those) */
 typedef struct { int rows, at, n; Cut *cut; int ncut; } Moves;   /* (n put in at at; or the cuts, in order) */
 enum { AS_ONE, AS_FIRST, AS_LAST };
-int moved(const Moves *m, int x, int as);              /* (where x goes. It's out: -1; or, a range's first or last, the next that's left within it) */
+int moved(const Moves *m, int x, int as);              /* (where x goes. It's out: -1; or, a range's first or last, the next that's left within it; its last no further than the sheet's end) */
 void edit_insert(Book *b, int slot, int rows, int at, int n);   /* (n < 0: taken out) */
 void edit_remove(Book *b, int slot, int rows, Cut *cut, int ncut);
 int book_undo(Book *b, int redo, int *slot, Rect *where);       /* (1: something was; where, to be shown) */

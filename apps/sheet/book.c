@@ -1315,8 +1315,11 @@ void filter_loaded(Book *b, int slot)
 int moved(const Moves *m, int x, int as)
 {
 	int lo = 0, hi = m->ncut;
-	if (!hi)
-		return x < m->at ? x : x + m->n;
+	if (!hi) {   /* (what goes to the sheet's end goes on doing so) */
+		int most = m->rows ? ROWS : COLS;
+		x += x < m->at ? 0 : m->n;
+		return as == AS_LAST && x >= most ? most - 1 : x;
+	}
 	while (lo < hi) {   /* (how many of the cuts begin at x or before) */
 		int k = (lo + hi) / 2;
 		m->cut[k].at <= x ? (lo = k + 1) : (hi = k);
@@ -1352,7 +1355,7 @@ static void block_free(Block *b) { free(b->s), free(b->f), free(b->st), free(b);
 static void shift(Book *b, int slot, const Moves *m)
 {
 	Tab *t = b->tab[slot];
-	int rows = m->rows, most = rows ? ROWS : COLS;
+	int rows = m->rows;
 	int64_t *name = names_read(b);
 	edit_tab(b, slot);
 	b->loading++;   /* (nothing's looked for until it's all moved) */
@@ -1416,7 +1419,7 @@ static void shift(Book *b, int slot, const Moves *m)
 		free(t->col);
 		t->col = q, t->ncol = len;
 	}
-	*last = end >= most ? most - 1 : end;
+	*last = end;
 	if (rows)
 		sizes_shift(&t->rh, &t->nrh, m, ROWS), sizes_shift(&t->hid, &t->nhid, m, ROWS);
 	else
@@ -1491,7 +1494,7 @@ static void shift(Book *b, int slot, const Moves *m)
 		Rect q = t->merge[i];
 		int *a = rows ? &q.r0 : &q.c0, *z = rows ? &q.r1 : &q.c1;
 		range_moved(m, a, z);
-		if (*a <= *z && *z < most && (q.r1 > q.r0 || q.c1 > q.c0))
+		if (*a <= *z && (q.r1 > q.r0 || q.c1 > q.c0))
 			t->merge[k++] = q;
 	}
 	t->nmerge = k;

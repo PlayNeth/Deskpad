@@ -165,7 +165,6 @@ void conds_shift(Book *b, int slot, const Moves *m)
 					int *a = m->rows ? &q.r0 : &q.c0, *z = m->rows ? &q.r1 : &q.c1, most = m->rows ? ROWS : COLS;
 					int whole = !*a && *z == most - 1;   /* (all of a column goes on being all of it) */
 					*a = moved(m, *a, AS_FIRST), *z = whole ? most - 1 : moved(m, *z, AS_LAST);
-					*z = *z >= most ? most - 1 : *z;
 					if (*z >= *a)
 						o->q[n++] = q;
 				}
