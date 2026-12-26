@@ -196,16 +196,6 @@ static void tip_show(void *arg)
 	tip_show_text(t, 6000);
 }
 
-static void save_last_check(time_t when)
-{
-	char path[1024];
-	config_path(path, sizeof path, "programs.conf");
-	Config *c = config_load(path);
-	config_set_int(c, "programs", "last_tray_check", (int)when);
-	config_save(c, path);
-	config_free(c);
-}
-
 static char *repo_text;   /* (what the repositories' check said, kept until the AUR's is in) */
 static char *aur_text;    /* (and the AUR's: both kept, to be narrowed when packages are installed) */
 static time_t check_started;
@@ -256,7 +246,6 @@ static void aur_done(int ok, const char *out, void *arg)
 	if (nupdates > prev)
 		hidden_by_user = 0;   /* (more updates arrived: show again even if hidden earlier) */
 	last_check = time(NULL);
-	save_last_check(last_check);
 	if (was_manual && nupdates == 0 && tray_win) {
 		if (tray_mode == TRAY_ON_UPDATES)
 			hide_after_tip = 1;   /* (tell the user why the icon is about to hide) */
@@ -386,10 +375,8 @@ static void cache_changed(void *arg)
 	if (!pkgdb_updates_load(&r, &a, &when))
 		return;
 	adopt(r, a);
-	if (when > last_check) {
+	if (when > last_check)
 		last_check = when;
-		save_last_check(last_check);
-	}
 }
 
 static int ino_fd = -1, wd_cache = -1, wd_pacman = -1;
