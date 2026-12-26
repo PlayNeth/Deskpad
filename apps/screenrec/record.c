@@ -408,10 +408,34 @@ static void part_ended(void)
 	finish();
 }
 
+static long finish_ticks;   /* (the processor time ffmpeg had had when it was last looked at, finishing) */
+static int finish_looks;
+
+static long child_ticks(void)
+{
+	char path[64];
+	unsigned long user = 0, sys = 0;
+	snprintf(path, sizeof path, "/proc/%d/stat", (int)child);
+	FILE *f = fopen(path, "r");
+	if (f && fscanf(f, "%*d (%*[^)]) %*c %*d %*d %*d %*d %*d %*u %*u %*u %*u %*u %lu %lu", &user, &sys) != 2)
+		user = sys = 0;
+	if (f)
+		fclose(f);
+	return (long)(user + sys);
+}
+
+/* told to finish eight seconds ago, and still at it: left to it while it works, ten minutes at most (a slow encoder has
+   the last pictures to go through: ended then, an MP4 would be lost whole). One that only waits is ended */
 static void stop_escalate(void *arg)
 {
 	(void)arg;
-	if (child > 0)
+	if (child <= 0)
+		return;
+	long now = child_ticks(), had = finish_ticks;
+	finish_ticks = now;
+	if (now - had >= sysconf(_SC_CLK_TCK) / 2 && ++finish_looks < 75)
+		ui_timer(8000, stop_escalate, NULL);
+	else
 		kill(child, SIGKILL);
 }
 
@@ -426,6 +450,7 @@ static void stop_now(void *arg)
 	held = 0;
 	ui_timer_cancel(stop_now, NULL);
 	kill(child, SIGINT);
+	finish_ticks = child_ticks(), finish_looks = 0;
 	ui_timer(8000, stop_escalate, NULL);
 }
 
