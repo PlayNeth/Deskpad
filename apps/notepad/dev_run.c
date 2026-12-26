@@ -16,7 +16,6 @@
 #include <sys/stat.h>
 #include <sys/wait.h>
 #include <termios.h>
-#include <time.h>
 #include <unistd.h>
 
 /* ---------- the commands ---------- */
@@ -30,9 +29,8 @@ int on_path(const char *prog, char *out, size_t n)
 		snprintf(out, n, "%s", prog);
 		return access(prog, X_OK) == 0;
 	}
-	const char *p = getenv("PATH");
 	char buf[8192];
-	snprintf(buf, sizeof buf, "%s", p && *p ? p : "/usr/local/bin:/usr/bin:/bin");
+	snprintf(buf, sizeof buf, "%s", env_or("PATH", "/usr/local/bin:/usr/bin:/bin"));
 	for (char *save = NULL, *d = strtok_r(buf, ":", &save); d; d = strtok_r(NULL, ":", &save)) {
 		snprintf(out, n, "%s/%s", d, prog);
 		struct stat st;
@@ -192,13 +190,6 @@ const char *doc_cmd(Doc *d, int what)
 
 /* ---------- running ---------- */
 
-static double since(const struct timespec *t0)
-{
-	struct timespec t;
-	clock_gettime(CLOCK_MONOTONIC, &t);
-	return (double)(t.tv_sec - t0->tv_sec) + (double)(t.tv_nsec - t0->tv_nsec) / 1e9;
-}
-
 static void finished(Dev *dv, int status);
 
 static void reap(void *arg)
@@ -277,7 +268,7 @@ static void finished(Dev *dv, int status)
 		o->open = 0;
 		parse_line(dv, dv->pane, o->n - 1);
 	}
-	double t = since(&dv->t0);
+	double t = now_s() - dv->t0;
 	int code = status >= 0 && WIFEXITED(status) ? WEXITSTATUS(status) : -1;
 	int sig = status >= 0 && WIFSIGNALED(status) ? WTERMSIG(status) : 0;
 	char secs[32], line[400];
@@ -417,7 +408,7 @@ static void start(Dev *dv, int what, const char *cmd, const char *path)
 	}
 	fcntl(dv->fd, F_SETFL, fcntl(dv->fd, F_GETFL) | O_NONBLOCK);
 	dv->pid = pid, dv->what = what, dv->pane = pane, dv->killed = 0;
-	clock_gettime(CLOCK_MONOTONIC, &dv->t0);
+	dv->t0 = now_s();
 	if (ui_watch(dv->fd, readable, dv) < 0) {   /* (no room to watch it: read when it ends) */
 		ui_timer(40, reap, dv);
 	}

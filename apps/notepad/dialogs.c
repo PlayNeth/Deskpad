@@ -4,6 +4,7 @@
 #include "notepad.h"
 #include "fontpref.h"
 #include "i18n.h"
+#include "util.h"
 
 #include <X11/Xutil.h>
 #include <stdio.h>
@@ -322,7 +323,7 @@ static void (*font_chosen)(const char *, int, int, int);
 static BFont *sample_font;
 static int font_size_was;   /* (the size it came with: kept when none in the list is chosen) */
 static const int sizes[] = {8, 9, 10, 11, 12, 14, 16, 18, 20, 22, 24, 26, 28, 36, 48, 72};
-#define NSIZES ((int)(sizeof sizes / sizeof *sizes))
+#define NSIZES LEN(sizes)
 
 static void sample_update(void)
 {

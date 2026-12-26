@@ -7,7 +7,6 @@
 #include "browse.h"
 #include "config.h"
 #include "i18n.h"
-#include "sys.h"
 
 #include <X11/Xutil.h>
 #include <dirent.h>
@@ -394,7 +393,7 @@ static void draw_preview(Widget *w, Surface *s)
 	int i = tp_list ? tp_list->value : -1;
 	if (i < 0 || i >= ntmpls)
 		return;
-	BFont *f = np_text_font() ? np_text_font() : ui_font(0);
+	BFont *f = np_font();
 	char nm[128];
 	snprintf(nm, sizeof nm, "%.120s", tp_name->text);
 	char *text = tmpl_text(&tmpls[i], nm);
@@ -475,7 +474,7 @@ static void tp_open_dir(Widget *w)
 	char dir[PATH_MAX];
 	user_templates_dir(dir, sizeof dir);
 	config_make_dirs(dir, 0755, 0755);
-	sys_spawn((char *[]){config_in_path("deskpad-explorer") ? "deskpad-explorer" : "xdg-open", dir, NULL});
+	dev_explore(dir);
 }
 
 static void tp_ok(Widget *w)
@@ -543,8 +542,8 @@ void templates_dialog(UiWindow *owner, const char *folder)
 	tp_name_typed = 0;
 	if (folder)
 		snprintf(tp_dir, sizeof tp_dir, "%s", folder);
-	else if (!config_user_dir("DOCUMENTS", "Documents", tp_dir, sizeof tp_dir))
-		snprintf(tp_dir, sizeof tp_dir, "%s", getenv("HOME") ? getenv("HOME") : "/");
+	else
+		np_documents(tp_dir, sizeof tp_dir);
 	ui_add(tp_win, UI_LABEL, 12, 10, 260, 16, _("Choose a template:"));
 	tp_list = ui_add(tp_win, UI_LIST, 12, 28, 270, 230, "");
 	tp_list->view = UI_VIEW_DETAILS;

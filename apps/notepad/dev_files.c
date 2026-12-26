@@ -7,6 +7,7 @@
 #include "i18n.h"
 #include "sys.h"
 #include "toolband.h"
+#include "util.h"
 
 #include <X11/keysym.h>
 #include <dirent.h>
@@ -24,8 +25,7 @@
 
 static int row_h(void)
 {
-	int h = font_height(ui_font(0)) + 4;
-	return h > 18 ? h : 18;
+	return imax(font_height(ui_font(0)) + 4, 18);
 }
 
 static void tilde(const char *path, char *out, size_t n)
@@ -156,8 +156,7 @@ static void tree_toggle(Tree *t, int i)
 
 static int tree_vis(Tree *t)
 {
-	int v = (t->w->h - 4) / row_h();
-	return v > 1 ? v : 1;
+	return imax((t->w->h - 4) / row_h(), 1);
 }
 
 static void tree_show(Tree *t, int i)
@@ -659,9 +658,14 @@ void dev_files_op(Dev *dv, int what)
 			dir_of(r->path, dir, sizeof dir);
 		else
 			snprintf(dir, sizeof dir, "%s", dv->root);
-		sys_spawn((char *[]){config_in_path("deskpad-explorer") ? "deskpad-explorer" : "xdg-open", dir, NULL});
+		dev_explore(dir);
 	} else if (what == 7)
 		files_fill(dv);
+}
+
+void dev_explore(const char *dir)
+{
+	sys_spawn((char *[]){config_in_path("deskpad-explorer") ? "deskpad-explorer" : "xdg-open", (char *)dir, NULL});
 }
 
 static void files_menu_chosen(UiWindow *uw, int id)

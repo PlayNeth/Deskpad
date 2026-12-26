@@ -158,6 +158,7 @@ int dev_option(int which);       /* 0: save before compiling; 1: Build runs make
 void dev_set_option(int which, int on);
 const char *dev_tool_version(const char *prog);
 int dev_tool_path(const char *prog, char *out, size_t n);
+void dev_explore(const char *dir);   /* (a folder, opened in Explorer) */
 
 /* ---------- devdlg.c: the commands, Build Settings, New from Template ---------- */
 void dev_cmds_load(void);
@@ -173,7 +174,7 @@ enum { NPC_NEW, NPC_OPEN, NPC_SAVE };
 void np_command(UiWindow *uw, int which);
 Doc *np_doc(UiWindow *uw);
 View *np_view(UiWindow *uw);
-BFont *np_text_font(void);
+BFont *np_font(void);   /* (the text's) */
 void np_open(UiWindow *uw, const char *path);
 void np_goto(UiWindow *uw, const char *path, int line, int col);
 int np_is_open(const char *path);
@@ -185,4 +186,5 @@ void np_each_doc(void (*fn)(Doc *d, void *arg), void *arg);
 void np_doc_changed(UiWindow *uw);   /* (its language, encoding or line endings chosen: shown so) */
 void np_relayout(UiWindow *uw);
 void np_dev_toggle(void);
+void np_documents(char *out, size_t n);   /* (docs.c: the Documents folder, else the home folder) */
 #endif

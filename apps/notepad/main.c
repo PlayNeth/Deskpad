@@ -13,6 +13,7 @@
 #include "config.h"
 #include "i18n.h"
 #include "proof.h"
+#include "util.h"
 
 #include <X11/Xatom.h>
 #include <limits.h>
@@ -617,7 +618,7 @@ View *np_view(UiWindow *uw)
 	return w ? w->view : NULL;
 }
 
-BFont *np_text_font(void) { return text_font; }
+BFont *np_font(void) { return text_font ? text_font : ui_font(0); }
 
 void np_open(UiWindow *uw, const char *path)
 {
@@ -698,15 +699,11 @@ void np_save_then(UiWindow *uw, void (*cb)(int ok, void *arg), void *arg)
 		return;
 	Doc *d = w->cur;
 	if (*d->path) {   /* (the others changed in its folder: saved too, without asking: a Makefile builds them) */
-		char dir[PATH_MAX], lost[64];
-		snprintf(dir, sizeof dir, "%s", d->path);
-		char *sl = strrchr(dir, '/');
-		if (sl)
-			sl[1] = 0;
-		size_t dl = strlen(dir);
+		char lost[64];
+		size_t dl = (size_t)(path_name(d->path) - d->path);
 		for (Win *x = wins; x; x = x->next)
 			for (Doc *o = x->docs; o; o = o->next)
-				if (o != d && *o->path && text_modified(o->text) && !strncmp(o->path, dir, dl) &&
+				if (o != d && *o->path && text_modified(o->text) && !strncmp(o->path, d->path, dl) &&
 				    !strchr(o->path + dl, '/') && (o->lossy_ok == o->enc + 1 || !file_loses(o->text, o->enc, lost, sizeof lost)) &&
 				    write_doc(o) == 0)
 					win_update(x);
@@ -732,11 +729,7 @@ void np_new_doc(UiWindow *uw, const char *path, const char *text, int eol, int e
 	text_dirty(d->text);
 	d->eol = eol, d->enc = enc, d->lang = lang;
 	d->lang_chosen = lang != lang_detect(path, d->text);
-	Doc *c = w->cur;
-	doc_add(w, d, 1);
-	if (c && !*c->path && !text_modified(c->text) && !text_len(c->text))   /* (the blank Untitled: replaced) */
-		tab_close(w, c);
-	doc_show(w, d);
+	doc_show_new(w, d);
 	w->uw->focus = view_widget(w->view);
 }
 

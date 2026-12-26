@@ -5,7 +5,6 @@
 #include "notepad.h"
 #include <limits.h>
 #include <sys/types.h>
-#include <time.h>
 
 /* ---------- a window's developer mode ---------- */
 
@@ -68,7 +67,7 @@ struct Dev {
 	/* the program running */
 	pid_t pid;
 	int fd, what, pane, killed, ok_status;
-	struct timespec t0;
+	double t0;                  /* (when it was started) */
 	char dir[PATH_MAX], built[PATH_MAX];
 	char status[300], tool[300];
 	int tool_missing;
@@ -88,7 +87,6 @@ struct DevSettings {
 extern struct DevSettings dc;
 extern Dev *devs;      /* (every window's, one after another) */
 extern Dev *op_dev;    /* (the one Files' menu, or Open Folder, was last asked for in) */
-extern Dev *marks_dev;
 extern Out *menu_out;  /* (the pane whose right-click menu was opened) */
 
 /* dev.c */

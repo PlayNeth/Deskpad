@@ -70,6 +70,7 @@ Doc *doc_untitled(Win *w);
 void path_whole(const char *path, char out[PATH_MAX]);
 void error_box(const char *path, const char *why);
 void format_time_date(char *out, size_t n);
+void doc_show_new(Win *w, Doc *d);   /* (a tab of its own, in place of an empty Untitled shown) */
 void open_path(Win *w, const char *path);
 int write_doc(Doc *d);
 void doc_save(Win *w, Doc *d, void (*cb)(int ok));

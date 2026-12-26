@@ -25,18 +25,14 @@ void out_clear(Out *o)
 
 int out_vis(Out *o)
 {
-	BFont *f = np_text_font() ? np_text_font() : ui_font(0);
-	int v = (o->w->h - 4) / font_height(f);
-	return v > 1 ? v : 1;
+	return imax((o->w->h - 4) / font_height(np_font()), 1);
 }
 
 static int out_at_end(Out *o) { return o->bar.first + out_vis(o) >= o->n - 1; }
 
 static void out_scroll_end(Out *o)
 {
-	o->bar.first = o->n - out_vis(o);
-	if (o->bar.first < 0)
-		o->bar.first = 0;
+	o->bar.first = imax(o->n - out_vis(o), 0);
 }
 
 static OLine *out_new_line(Out *o, int kind)
@@ -167,7 +163,7 @@ static void draw_out(Widget *w, Surface *s)
 	Pixmap pm = s->pm;
 	fill(pm, w->x, w->y, w->w, w->h, C_WINDOW);
 	bevel(pm, w->x, w->y, w->w, w->h, BEVEL_SUNKEN);
-	BFont *f = np_text_font() ? np_text_font() : ui_font(0);
+	BFont *f = np_font();
 	int lh = font_height(f), vis = out_vis(o);
 	o->bar.owner = w, o->bar.vis = vis, o->bar.total = o->n, o->bar.line = 1;
 	ui_bar_clamp(&o->bar);
@@ -234,7 +230,7 @@ static int out_event(Widget *w, XEvent *e)
 {
 	Out *o = w->data;
 	Dev *dv = dev_of(w->win);
-	BFont *f = np_text_font() ? np_text_font() : ui_font(0);
+	BFont *f = np_font();
 	if (e->type == ButtonPress) {
 		XButtonEvent *b = &e->xbutton;
 		if (b->button == Button4 || b->button == Button5) {

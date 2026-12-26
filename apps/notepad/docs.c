@@ -119,6 +119,15 @@ void path_whole(const char *path, char out[PATH_MAX])
 		snprintf(out, PATH_MAX, "%s", path);
 }
 
+void doc_show_new(Win *w, Doc *d)
+{
+	Doc *c = w->cur;
+	doc_add(w, d, 1);
+	if (c && !*c->path && !text_modified(c->text) && !text_len(c->text))   /* (the blank Untitled: replaced) */
+		tab_close(w, c);
+	doc_show(w, d);
+}
+
 /* a file in a tab: the one it's in already, else a new one (in place of an empty Untitled shown) */
 void open_path(Win *w, const char *path)
 {
@@ -161,13 +170,7 @@ void open_path(Win *w, const char *path)
 	d->lang = lang_detect(real, d->text);
 	if (existed)   /* (the taskbar's and the Start menu's recent files) */
 		recent_note(real, "Notepad", "deskpad-notepad %f");
-	Doc *c = w->cur;
-	if (c && !*c->path && !text_modified(c->text) && !text_len(c->text)) {   /* (the blank Untitled: replaced) */
-		doc_add(w, d, 1);
-		tab_close(w, c);
-	} else
-		doc_add(w, d, 1);
-	doc_show(w, d);
+	doc_show_new(w, d);
 }
 
 Win *saving_win;
@@ -266,6 +269,12 @@ static void saved_as(const char *path, int type)
 		cb(0);
 }
 
+void np_documents(char *out, size_t n)
+{
+	if (!config_user_dir("DOCUMENTS", "Documents", out, n))
+		snprintf(out, n, "%s", env_or("HOME", "/"));
+}
+
 static const char *const save_types[] = {N_("Text Documents (*.txt)"), N_("All Files (*.*)")};
 static const char *const save_exts[] = {".txt", ""};
 
@@ -281,8 +290,7 @@ void doc_save_as(Win *w, Doc *d, void (*cb)(int ok))
 	doc_name(d, name, sizeof name);
 	if (!*d->path) {
 		strcat(name, ".txt");
-		if (!config_user_dir("DOCUMENTS", "Documents", dir, sizeof dir))
-			snprintf(dir, sizeof dir, "%s", getenv("HOME") ? getenv("HOME") : "/");
+		np_documents(dir, sizeof dir);
 	} else
 		snprintf(dir, sizeof dir, "%s", d->path);
 	const char *types[2] = {_(save_types[0]), _(save_types[1])};

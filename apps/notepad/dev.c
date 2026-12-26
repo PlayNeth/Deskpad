@@ -236,8 +236,7 @@ void dev_doc_shown(Dev *dv)
 		}
 		files_reveal(dv, d->path);
 	} else if (!*dv->root) {
-		if (!config_user_dir("DOCUMENTS", "Documents", dv->root, sizeof dv->root))
-			snprintf(dv->root, sizeof dv->root, "%s", getenv("HOME") ? getenv("HOME") : "/");
+		np_documents(dv->root, sizeof dv->root);
 		files_fill(dv);
 	}
 	if (d != dv->sym_doc || d->lang != dv->sym_lang || text_version(d->text) != dv->sym_ver)
@@ -438,8 +437,6 @@ void dev_free(Dev *dv)
 	run_forget(dv);
 	if (op_dev == dv)
 		op_dev = NULL;
-	if (marks_dev == dv)
-		marks_dev = NULL;
 	if (menu_out == &dv->out[0] || menu_out == &dv->out[1])
 		menu_out = NULL;
 	dev_dialogs_forget(dv->uw);

@@ -2,9 +2,9 @@
 #define _GNU_SOURCE
 #include "win_internal.h"
 #include "browse.h"
-#include "config.h"
 #include "i18n.h"
 #include "proof.h"
+#include "util.h"
 #include "version.h"
 
 #include <X11/keysym.h>
@@ -23,8 +23,7 @@ static void opened(const char *path)
 
 static void zoom(int steps)
 {
-	int z = cfg.zoom + steps * 10;
-	cfg.zoom = z < 10 ? 10 : z > 500 ? 500 : z;
+	cfg.zoom = clampi(cfg.zoom + steps * 10, 10, 500);
 	font_reload();
 	win_save_settings();
 	for (Win *w = wins; w; w = w->next)
@@ -96,8 +95,8 @@ void command(Win *w, int id)
 		char dir[PATH_MAX];
 		if (*d->path)
 			snprintf(dir, sizeof dir, "%s", d->path);
-		else if (!config_user_dir("DOCUMENTS", "Documents", dir, sizeof dir))
-			snprintf(dir, sizeof dir, "%s", getenv("HOME") ? getenv("HOME") : "/");
+		else
+			np_documents(dir, sizeof dir);
 		file_browse(w->uw, dir, NULL, "text-x-generic", opened);
 		break;
 	}

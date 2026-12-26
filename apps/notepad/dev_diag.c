@@ -19,7 +19,7 @@ static int kind_of(const char *w, size_t n)
 	    {"error", MARK_ERROR}, {"fatal error", MARK_ERROR}, {"erro", MARK_ERROR}, {"erro fatal", MARK_ERROR},
 	    {"warning", MARK_WARNING}, {"aviso", MARK_WARNING}, {"note", MARK_NOTE}, {"nota", MARK_NOTE},
 	    {"Error", MARK_ERROR}, {"Warning", MARK_WARNING}};
-	for (size_t i = 0; i < sizeof k / sizeof *k; i++)
+	for (int i = 0; i < LEN(k); i++)
 		if (strlen(k[i].w) == n && !strncmp(k[i].w, w, n))
 			return k[i].kind;
 	return -1;
@@ -215,11 +215,9 @@ void problems_fill(Dev *dv)
 }
 
 /* each open document's marks: the problems in it */
-Dev *marks_dev;
 static void mark_doc(Doc *d, void *arg)
 {
-	(void)arg;
-	Dev *dv = marks_dev;
+	Dev *dv = arg;
 	free(d->marks);
 	d->marks = NULL, d->nmarks = 0;
 	if (!*d->path)
@@ -236,8 +234,7 @@ static void mark_doc(Doc *d, void *arg)
 
 void marks_update(Dev *dv)
 {
-	marks_dev = dv;
-	np_each_doc(mark_doc, NULL);
+	np_each_doc(mark_doc, dv);
 	view_redraw(np_view(dv->uw));
 }
 
