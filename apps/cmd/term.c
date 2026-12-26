@@ -65,8 +65,10 @@ static void clear_cells(Term *t, int y, int x0, int x1)
 /* a line scrolled off the main screen's top: kept, without the empty cells at its end */
 static void remember(Term *t, const Cell *l)
 {
-	if (t->hist_max <= 0)
+	if (t->hist_max <= 0) {   /* (none kept: the lines' numbers go on all the same) */
+		t->first++;
 		return;
+	}
 	int n = t->cols;
 	while (n > 0 && !l[n - 1].c && l[n - 1].bg == COL_DEFAULT)
 		n--;
