@@ -537,7 +537,7 @@ static void fill_devs(void)
 		items[i] = text[i];
 	}
 	int had = dev_list->value;
-	ui_set_items(dev_list, items, nrows);
+	list_refill(dev_list, items, nrows);
 	dev_list->value = sel >= 0 ? sel : had >= 0 && had < nrows ? had : nrows ? 0 : -1;
 	buttons_state();
 	ui_redraw(win);

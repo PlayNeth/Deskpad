@@ -150,6 +150,13 @@ void form_close_owned(UiWindow *owner)
 
 /* ---------- the list editor ---------- */
 
+void list_refill(Widget *list, const char *const *items, int n)
+{
+	int down = list->scroll, across = list->hscroll;
+	ui_set_items(list, items, n);
+	list->scroll = down, list->hscroll = across;   /* (no further than there is: seen to as it's drawn) */
+}
+
 static void le_fill(ListEd *le)
 {
 	char rows[LE_MAX][LE_LEN];
@@ -162,7 +169,7 @@ static void le_fill(ListEd *le)
 		items[i] = rows[i];
 	}
 	int keep = le->list->value;
-	ui_set_items(le->list, items, le->n);
+	list_refill(le->list, items, le->n);
 	le->list->value = keep < le->n ? keep : le->n - 1;
 	int sel = le->list->value >= 0;
 	if (le->edit)
