@@ -511,17 +511,20 @@ static int a_service(sd_bus_message *m, void *ud, sd_bus_error *e)
 	return ask(m, t, 0, 0);
 }
 
+/* the question goes, unanswered: BlueZ gave up waiting, or it's gone itself */
+static void ask_drop(void)
+{
+	asking = sd_bus_message_unref(asking);
+	if (ask_w)
+		ui_close(ask_w);
+}
+
 static int a_cancel(sd_bus_message *m, void *ud, sd_bus_error *e)
 {
 	(void)ud, (void)e;
 	if (!from_daemon(m, BLUEZ))
 		return refused(m);
-	if (asking) {
-		sd_bus_message_unref(asking);
-		asking = NULL;
-	}
-	if (ask_w)
-		ui_close(ask_w);
+	ask_drop();
 	return sd_bus_reply_method_return(m, "");
 }
 
@@ -558,6 +561,7 @@ static int bluez_owner(sd_bus_message *m, void *ud, sd_bus_error *err)
 	const char *name, *old, *now;
 	if (sd_bus_message_read(m, "sss", &name, &old, &now) <= 0 || strcmp(name, BLUEZ))
 		return 0;
+	ask_drop();
 	if (*now)
 		agent_register();
 	refresh_soon();

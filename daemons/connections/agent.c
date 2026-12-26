@@ -591,6 +591,21 @@ out:
 	return r < 0 ? r : 1;
 }
 
+/* the question taken back: the dialog goes, unless it's still the kept key that's being fetched */
+static void drop(Ask *a, const char *why)
+{
+	UiWindow *w = a->win;
+	sd_bus_reply_method_errorf(a->msg, AGENT_IFACE ".AgentCanceled", "%s", why);
+	sd_bus_message_unref(a->msg);
+	a->msg = NULL;
+	asking = NULL;
+	if (w) {   /* (its Cancel callback finds the request answered, and frees it) */
+		a->win = NULL;
+		ui_close(w);
+	} else
+		finish(a);
+}
+
 static int cancel_get(sd_bus_message *m, void *ud, sd_bus_error *err)
 {
 	(void)ud, (void)err;
@@ -598,19 +613,8 @@ static int cancel_get(sd_bus_message *m, void *ud, sd_bus_error *err)
 		return refused(m);
 	const char *path = NULL, *setting = NULL;
 	sd_bus_message_read(m, "os", &path, &setting);
-	if (asking && path && setting && !strcmp(asking->path, path) && !strcmp(asking->setting, setting)) {
-		Ask *a = asking;
-		UiWindow *w = a->win;
-		sd_bus_reply_method_errorf(a->msg, AGENT_IFACE ".AgentCanceled", "Canceled by NetworkManager");
-		sd_bus_message_unref(a->msg);
-		a->msg = NULL;
-		asking = NULL;
-		if (w) {   /* (the dialog goes; its Cancel callback finds the request answered, and frees it) */
-			a->win = NULL;
-			ui_close(w);
-		} else
-			finish(a);
-	}
+	if (asking && path && setting && !strcmp(asking->path, path) && !strcmp(asking->setting, setting))
+		drop(asking, "Canceled by NetworkManager");
 	return sd_bus_reply_method_return(m, "");
 }
 
@@ -637,12 +641,17 @@ static void do_register(void)
 	               "org.deskpad.connections", (uint32_t)1);
 }
 
-/* NetworkManager started again: registered again */
+/* NetworkManager stopped: what it asked goes with it (the next one's questions would be refused while that waits).
+   Started again: registered again */
 static int nm_owner(sd_bus_message *m, void *ud, sd_bus_error *err)
 {
 	(void)ud, (void)err;
 	const char *name, *old, *now;
-	if (sd_bus_message_read(m, "sss", &name, &old, &now) > 0 && !strcmp(name, NM) && *now)
+	if (sd_bus_message_read(m, "sss", &name, &old, &now) <= 0 || strcmp(name, NM))
+		return 0;
+	if (asking)
+		drop(asking, "NetworkManager stopped");
+	if (*now)
 		do_register();
 	return 0;
 }

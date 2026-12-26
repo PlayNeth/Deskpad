@@ -508,6 +508,7 @@ static int owner_changed(sd_bus_message *m, void *ud, sd_bus_error *err)
 	const char *name, *old, *now;
 	if (sd_bus_message_read(m, "sss", &name, &old, &now) <= 0 || strcmp(name, IWD))
 		return 0;
+	ask_drop(0);   /* (the one that asked is gone) */
 	if (*now && ud)
 		do_register();
 	net_refresh();
