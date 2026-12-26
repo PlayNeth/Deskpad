@@ -40,8 +40,10 @@ static inline int wm_lg(int p)   /* (the screen's pixels to logical ones, rounde
 extern int wm_rtl;
 void wm_present_part(const Surface *s, Window win, int w, int x, int y, int pw, int ph);   /* (pw x ph of it, from x, y of s; win is w wide) */
 void wm_present(const Surface *s, Window win, int w, int h);   /* (s's top-left w x h onto win: screen pixels) */
-static inline KeySym wm_arrow(KeySym k)   /* (Left and Right as they point on a mirrored screen) */
+static inline KeySym wm_arrow(KeySym k)   /* (Left and Right as they point on a mirrored screen; the keypad's as the others) */
 {
+	if (k >= XK_KP_Home && k <= XK_KP_End)
+		k = k - XK_KP_Home + XK_Home;
 	return !wm_rtl ? k : k == XK_Left ? XK_Right : k == XK_Right ? XK_Left : k;
 }
 static inline int wm_flip(int px, int pw)   /* (a point px across a window pw wide (screen pixels), as it's drawn) */

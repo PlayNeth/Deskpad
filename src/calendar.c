@@ -323,7 +323,7 @@ int calendar_handle(XEvent *e)
 			return 0;
 		KeySym k = XLookupKeysym(&e->xkey, 0);
 		k = wm_arrow(k);   /* (mirrored: the next month's arrow is at the left) */
-		if (k == XK_Escape || k == XK_Return)
+		if (k == XK_Escape || k == XK_Return || k == XK_KP_Enter)
 			calendar_close();
 		else if (k == XK_Prior || k == XK_Left)
 			step(-1);

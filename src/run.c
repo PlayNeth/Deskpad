@@ -491,10 +491,10 @@ static void typed(const Typed *t)
 	} else if (sym == XK_End || sym == XK_KP_End) {
 		caret = len;
 		all_selected = 0;
-	} else if (sym == XK_Up || sym == XK_Down) {   /* through the history */
+	} else if (sym == XK_Up || sym == XK_KP_Up || sym == XK_Down || sym == XK_KP_Down) {   /* through the history */
 		if (!nhistory)
 			return;
-		hpos += sym == XK_Up ? 1 : -1;
+		hpos += sym == XK_Up || sym == XK_KP_Up ? 1 : -1;
 		if (hpos >= nhistory)
 			hpos = nhistory - 1;
 		if (hpos < 0)
@@ -588,7 +588,7 @@ int run_handle(XEvent *e)
 	case ButtonRelease:
 		if (e->xbutton.window != win)
 			return 0;
-		if (pressed) {
+		if (pressed && e->xbutton.button == Button1) {
 			int b = pressed, go = pressed_inside;
 			pressed = B_NONE;
 			draw();
