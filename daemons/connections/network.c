@@ -21,7 +21,8 @@ int nactive;
 static NetSummary summary;
 static int saved_dirty = 1;
 static UiWindow *win, *status_w;
-static Widget *dev_list, *status_text, *dev_connect, *dev_props, *dev_delete, *dev_status, *net_tray, *status_repair;
+#define STATUS_PARTS 5
+static Widget *dev_list, *status_text[STATUS_PARTS], *dev_connect, *dev_props, *dev_delete, *dev_status, *net_tray, *status_repair;
 static char status_of[128];   /* (Status: the row's device path, or its connection's) */
 static int status_details;
 
@@ -606,6 +607,27 @@ static void addr_lines(const char *cfg, const char *iface, char *t, size_t n, in
 	sd_bus_message_unref(r);
 }
 
+/* Status' text, in as many labels one under the other as it takes: one holds 511 bytes, and the details are longer.
+   Each has whole lines */
+static void status_say(const char *t)
+{
+	int y = 28;
+	for (int i = 0; i < STATUS_PARTS; i++) {
+		Widget *l = status_text[i];
+		size_t n = strlen(t), cut = n;
+		if (n >= sizeof l->text)
+			for (cut = sizeof l->text - 1; cut > 1 && t[cut] != '\n';)
+				cut--;
+		char part[sizeof l->text];
+		snprintf(part, sizeof part, "%.*s", (int)cut, t);
+		ui_set_text(l, part);
+		l->hidden = !cut;
+		l->y = y, l->h = cut ? ui_label_h(part, l->w) : 0;
+		y += l->h - 2;   /* (the 2 it has under its last line) */
+		t += cut + (t[cut] == '\n');
+	}
+}
+
 static void show_status(void)
 {
 	char t[2400], name[160], line[300];
@@ -671,7 +693,7 @@ static void show_status(void)
 		snprintf(line, sizeof line, _("\nAdapter: %s (%s)"), d->iface, *d->hw ? d->hw : "-");
 		snprintf(t + k, sizeof t - (size_t)k, "%s", line);
 	}
-	ui_set_text(status_text, t);
+	status_say(t);
 	if (status_repair)
 		status_repair->disabled = !up || sv;
 	ui_redraw(status_w);
@@ -721,7 +743,8 @@ static void status_open(const char *what, const char *title)
 		return;
 	status_w->on_destroy = status_gone;
 	ui_add(status_w, UI_GROUP, 12, 8, W - 24, H - 8 - 48, _("Connection"));
-	status_text = ui_add(status_w, UI_LABEL, 24, 28, W - 48, H - 28 - 64, "");
+	for (int i = 0; i < STATUS_PARTS; i++)
+		status_text[i] = ui_add(status_w, UI_LABEL, 24, 28, W - 48, 16, "");
 	Widget *det = ui_add(status_w, UI_BUTTON, 12, H - 35, 90, 23, _("Details..."));
 	det->on_change = details_clicked;
 	status_repair = ui_add(status_w, UI_BUTTON, 108, H - 35, 75, 23, _("Repair"));
