@@ -795,15 +795,19 @@ static void draw_ss_preview(Widget *wd, Surface *s)
 	preview_sync();
 }
 
+static void ss_follow(void)   /* (what the choices leave to be chosen) */
+{
+	settings_b->disabled = saver_c->value != 4;   /* (the marquee's text) */
+	preview_b->disabled = saver_c->value <= 0;
+	lock_b->disabled = lock_c->value != 2;
+	pass_c->disabled = wait_c->disabled = saver_c->value <= 0;
+}
+
 static void ss_touched(Widget *w)
 {
 	(void)w;
 	ss_changed = 1;
-	settings_b->disabled = saver_c->value != 4;   /* (the marquee's text) */
-	preview_b->disabled = saver_c->value <= 0;
-	if (lock_b)
-		lock_b->disabled = lock_c->value != 2;
-	pass_c->disabled = wait_c->disabled = saver_c->value <= 0;
+	ss_follow();
 	ui_sheet_changed(sheet);
 	ui_redraw(sheet->win);
 }
@@ -1039,7 +1043,7 @@ void screensaver_page_add(UiSheet *s, int tab)
 	pb->on_change = power_clicked;
 	snprintf(marquee, sizeof marquee, "%s", config_get(c, "screensaver", "marquee_text", "Deskpad"));
 	config_free(c);
-	ss_touched(saver_c);
+	ss_follow();
 	ss_changed = 0;
 }
 
