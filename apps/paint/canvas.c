@@ -797,9 +797,10 @@ static Image *sel_picture(Image *tmp)   /* (what's selected, as a picture of its
 	if (sel_float ? img_copy(tmp, &sel_img) : img_crop(tmp, &P.img, sel.x, sel.y, sel.w, sel.h))
 		return NULL;
 	/* (outside a free-form selection: the background colour; the shape stretched with it, if it was) */
-	for (int y = 0; sel_mask && sel_orig.w && y < tmp->h; y++)
+	int mw = sel_float ? sel_orig.w : sel.w, mh = sel_float ? sel_orig.h : sel.h;
+	for (int y = 0; sel_mask && y < tmp->h; y++)
 		for (int x = 0; x < tmp->w; x++)
-			if (!sel_mask[(size_t)(y * sel_orig.h / tmp->h) * (size_t)sel_orig.w + (size_t)(x * sel_orig.w / tmp->w)])
+			if (!sel_mask[(size_t)(y * mh / tmp->h) * (size_t)mw + (size_t)(x * mw / tmp->w)])
 				tmp->px[(size_t)y * (size_t)tmp->w + (size_t)x] = P.bg | 0xff000000;
 	return tmp;
 }
@@ -922,6 +923,40 @@ void canvas_paste(void)
 
 /* ---------- the Image menu ---------- */
 
+static int do_invert(Image *d, const Image *s, void *arg);
+
+/* a free-form selection's shape, turned as the picture in it was: which of its w x h pixels are in it (NULL: no memory) */
+static uint8_t *mask_transformed(int (*fn)(Image *dst, const Image *src, void *arg), void *arg, int w, int h)
+{
+	Image m, n;
+	uint8_t *out = malloc((size_t)w * (size_t)h);
+	if (!out || img_alloc(&m, sel_img.w, sel_img.h)) {
+		free(out);
+		return NULL;
+	}
+	for (int y = 0; y < m.h; y++)
+		for (int x = 0; x < m.w; x++)
+			m.px[(size_t)y * (size_t)m.w + (size_t)x] =
+			    sel_mask[(size_t)(y * sel_orig.h / m.h) * (size_t)sel_orig.w + (size_t)(x * sel_orig.w / m.w)] ? 0xffffffff : 0xff000000;
+	uint32_t bg = P.bg;
+	P.bg = 0;   /* (what a skew leaves at the corners isn't in it) */
+	int bad = fn != do_invert && fn(&n, &m, arg);
+	P.bg = bg;
+	if (fn == do_invert)
+		n = m;
+	else
+		img_free(&m);
+	if (bad || n.w != w || n.h != h) {
+		free(out);
+		out = NULL;
+	} else
+		for (size_t i = 0; i < (size_t)w * (size_t)h; i++)
+			out[i] = (n.px[i] & 0xff) >= 128 ? 255 : 0;
+	if (!bad)
+		img_free(&n);
+	return out;
+}
+
 /* on the floating selection (lifted first) or the whole picture: done by fn, from src into a new picture */
 static void transform(int (*fn)(Image *dst, const Image *src, void *arg), void *arg)
 {
@@ -931,12 +966,17 @@ static void transform(int (*fn)(Image *dst, const Image *src, void *arg), void *
 		Image n;
 		if (fn(&n, &sel_img, arg))
 			return;
+		uint8_t *mask = NULL;
+		if (sel_mask && !(mask = mask_transformed(fn, arg, n.w, n.h))) {
+			img_free(&n);
+			return;
+		}
 		img_free(&sel_img);
 		sel_img = n;
 		img_free(&sel_orig);
 		img_copy(&sel_orig, &sel_img);
-		free(sel_mask);   /* (a free-form shape turned: its box, all of it) */
-		sel_mask = NULL;
+		free(sel_mask);
+		sel_mask = mask;
 		sel.w = sel_img.w, sel.h = sel_img.h;
 		sel_stamp();
 		changed();
