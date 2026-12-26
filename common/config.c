@@ -20,6 +20,7 @@ typedef struct {
 struct Config {
 	Line *lines;
 	int n, cap;
+	int unread;              /* (the file's there, but not all of it could be read) */
 };
 
 char *config_read_text(const char *path, size_t max)
@@ -90,7 +91,7 @@ static void add(Config *c, Line l)
 
 /* a value as written: a line break or any other control character can't be kept on its line, so it's written as \n,
    \t, \r or \xHH, and a backslash as \\; so is a space at either end (malloc'd) */
-static char *encode(const char *v)
+char *config_escaped(const char *v)
 {
 	char *out = malloc(strlen(v) * 4 + 1), *o = out;
 	if (!out) {
@@ -163,8 +164,10 @@ Config *config_load(const char *path)
 		exit(1);
 	}
 	FILE *f = fopen(path, "r");
-	if (!f)
+	if (!f) {
+		c->unread = errno != ENOENT && errno != ENOTDIR && errno != EACCES;
 		return c;
+	}
 	char *buf = NULL, section[128] = "";
 	size_t cap = 0;
 	ssize_t len;
@@ -187,6 +190,7 @@ Config *config_load(const char *path)
 		}
 		add(c, l);
 	}
+	c->unread = !feof(f);
 	free(buf);
 	fclose(f);
 	return c;
@@ -253,7 +257,7 @@ void config_set(Config *c, const char *section, const char *key, const char *val
 			return;
 	if (!*key || strchr("[#;", *key) || isspace((unsigned char)*key))
 		return;
-	char *enc = encode(value), *text = malloc(strlen(key) + strlen(enc) + 4);
+	char *enc = config_escaped(value), *text = malloc(strlen(key) + strlen(enc) + 4);
 	if (!text) {
 		perror("deskpad");
 		exit(1);
@@ -333,46 +337,60 @@ int config_make_dirs(const char *path, unsigned above, unsigned mode) { return m
 
 void config_make_dirs_for(const char *file, unsigned mode) { make_dirs(file, mode, 0, mode); }
 
-/* a file written whole: beside it, then renamed over it (a crash mid-save never leaves half a file); the folders
-   it's in made as needed */
-static FILE *save_open(const char *path, char *tmp, size_t n)
+/* a file written whole: beside it, then renamed over it (a crash mid-save never leaves half a file), with the
+   permissions it had; the folders it's in made as needed */
+typedef struct {
+	FILE *f;
+	char path[PATH_MAX], tmp[PATH_MAX + 32];
+} Saving;
+
+static int save_open(Saving *s, const char *path)
 {
 	config_make_dirs_for(path, 0755);
-	snprintf(tmp, n, "%s.new", path);
-	return fopen(tmp, "w");
+	/* (a link: what it points at is written, unless that's somewhere that can't be. The process's number: two
+	   programs saving at once don't write into the same one) */
+	for (int link = realpath(path, s->path) != NULL; ; link = 0) {
+		if (!link)
+			snprintf(s->path, sizeof s->path, "%s", path);
+		snprintf(s->tmp, sizeof s->tmp, "%s.%d.new", s->path, (int)getpid());
+		if ((s->f = fopen(s->tmp, "w")) || !link)
+			break;
+	}
+	struct stat st;
+	if (s->f && stat(s->path, &st) == 0)
+		(void)!fchmod(fileno(s->f), st.st_mode & 0777);
+	return s->f ? 0 : -1;
 }
 
-static int save_close(FILE *f, const char *tmp, const char *path)
+static int save_close(Saving *s)
 {
-	int bad = ferror(f);
-	if (fclose(f) != 0 || bad) {
-		remove(tmp);
+	int bad = ferror(s->f);
+	if (fclose(s->f) != 0 || bad || rename(s->tmp, s->path) != 0) {
+		remove(s->tmp);
 		return -1;
 	}
-	return rename(tmp, path);
+	return 0;
 }
 
 int config_save(const Config *c, const char *path)
 {
-	char tmp[1100];
-	FILE *f = save_open(path, tmp, sizeof tmp);
-	if (!f)
+	Saving s;
+	if (c->unread || save_open(&s, path) != 0)
 		return -1;
 	for (int i = 0; i < c->n; i++)
-		fprintf(f, "%s\n", c->lines[i].text);
-	return save_close(f, tmp, path);
+		fprintf(s.f, "%s\n", c->lines[i].text);
+	return save_close(&s);
 }
 
 int config_save_lines(const char *path, char *const *lines, int n)
 {
-	char tmp[1100];
-	FILE *f = save_open(path, tmp, sizeof tmp);
-	if (!f)
+	Saving s;
+	if (save_open(&s, path) != 0)
 		return -1;
 	for (int i = 0; i < n; i++)
 		if (!strpbrk(lines[i], "\r\n"))   /* (one per line: one with a line break in it would come back as two) */
-			fprintf(f, "%s\n", lines[i]);
-	return save_close(f, tmp, path);
+			fprintf(s.f, "%s\n", lines[i]);
+	return save_close(&s);
 }
 
 int config_user_dir(const char *key, const char *fallback, char *out, size_t n)

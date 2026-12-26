@@ -30,7 +30,9 @@ void config_make_dirs_for(const char *file, unsigned mode);
 /* a whole (text) file, up to max bytes of it, with a 0 after: malloc'd; NULL when it can't be read */
 char *config_read_text(const char *path, size_t max);
 
-Config *config_load(const char *path);   /* never NULL: a missing file is an empty config */
+/* never NULL: a missing file is an empty config; one that's there and couldn't be read (a failing disk) is too, but
+   config_save won't put it in the file's place */
+Config *config_load(const char *path);
 void config_free(Config *c);
 const char *config_get(const Config *c, const char *section, const char *key, const char *fallback);
 int config_bool(const Config *c, const char *section, const char *key, int fallback);
@@ -38,13 +40,14 @@ int config_int(const Config *c, const char *section, const char *key, int fallba
 void config_set(Config *c, const char *section, const char *key, const char *value);
 void config_set_bool(Config *c, const char *section, const char *key, int value);
 void config_set_int(Config *c, const char *section, const char *key, int value);
-int config_save(const Config *c, const char *path);
+int config_save(const Config *c, const char *path);   /* 0 on success (folders made as needed) */
+char *config_escaped(const char *value);   /* (as config_save writes it, for a file written otherwise: malloc'd) */
 /* a plain list (a history, what's pinned) saved the same safe way: 0 on success */
 int config_save_lines(const char *path, char *const *lines, int n);
 /* a section's keys that start with `prefix` (what follows it, in the file's order) */
 int config_keys(const Config *c, const char *section, const char *prefix, char out[][64], int max);
 void config_unset(Config *c, const char *section, const char *key);   /* (every line of it) */
 /* the sections that have keys, in the file's order (pointers into the config) */
-int config_sections(const Config *c, const char **out, int max);   /* 0 on success (folders made as needed) */
+int config_sections(const Config *c, const char **out, int max);
 
 #endif
