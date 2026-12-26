@@ -13,6 +13,7 @@
 #include <X11/cursorfont.h>
 #include <limits.h>
 #include <signal.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -349,10 +350,12 @@ static void edit_layout(Widget *wd)
 
 static void delete_answer(int yes, void *arg)
 {
-	(void)arg;
-	if (!yes || !sheet || cur < 0)
+	int i = (int)(intptr_t)arg;   /* (the one asked about, whichever's chosen by now) */
+	if (!yes || !sheet || i >= pc.nlayouts)
 		return;
-	memmove(&pc.layouts[cur], &pc.layouts[cur + 1], sizeof pc.layouts[0] * (size_t)(pc.nlayouts - cur - 1));
+	if (dlg)   /* (New's or Edit's: the layouts after this one move up) */
+		ui_close(dlg);
+	memmove(&pc.layouts[i], &pc.layouts[i + 1], sizeof pc.layouts[0] * (size_t)(pc.nlayouts - i - 1));
 	pc.nlayouts--;
 	cur = -1;
 	fill_choosers();
@@ -368,7 +371,7 @@ static void delete_layout(Widget *wd)
 		return;
 	char t[200];
 	snprintf(t, sizeof t, _("Delete the layout \"%s\"?"), pc.layouts[cur].name);
-	ui_confirm(_("Game Controllers"), t, "dialog-question", _("Yes"), _("No"), delete_answer, NULL);
+	ui_confirm(_("Game Controllers"), t, "dialog-question", _("Yes"), _("No"), delete_answer, (void *)(intptr_t)cur);
 }
 
 static void chooser_row(int page, int px, int py, int pw)
