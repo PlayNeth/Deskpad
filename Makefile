@@ -438,67 +438,67 @@ run: deskpad testwin
 
 # the session file goes where display managers (LightDM, SDDM, GDM, ly...) look for X sessions
 install: libdeskpad.so $(BIN) $(GREETER_BIN) deskpad-fragscan deskpad-mediakey xdg-desktop-portal-deskpad games-libs $(MO)
-	for p in $(BIN); do install -Dm755 $$p $(DESTDIR)$(PREFIX)/bin/$$p; done
-	for r in $(RENAMED); do ln -sf $${r#*:} $(DESTDIR)$(PREFIX)/bin/$${r%:*}; done
-	for f in $(DESKTOP); do install -Dm644 $$f $(DESTDIR)$(PREFIX)/share/applications/$${f##*/}; done
-	install -Dm755 deskpad-fragscan $(DESTDIR)$(LIBDIR)/deskpad-fragscan
-	install -Dm755 deskpad-mediakey $(DESTDIR)$(LIBDIR)/deskpad-mediakey
-	install -Dm755 xdg-desktop-portal-deskpad $(DESTDIR)$(LIBDIR)/xdg-desktop-portal-deskpad
-	install -Dm644 data/deskpad.portal $(DESTDIR)$(PREFIX)/share/xdg-desktop-portal/portals/deskpad.portal
-	install -Dm644 data/deskpad-portals.conf $(DESTDIR)$(PREFIX)/share/xdg-desktop-portal/deskpad-portals.conf
-	install -dm755 $(DESTDIR)$(PREFIX)/share/dbus-1/services
-	sed 's|@LIBDIR@|$(LIBDIR)|g' data/org.freedesktop.impl.portal.desktop.deskpad.service.in > $(DESTDIR)$(PREFIX)/share/dbus-1/services/org.freedesktop.impl.portal.desktop.deskpad.service
-	chmod 644 $(DESTDIR)$(PREFIX)/share/dbus-1/services/org.freedesktop.impl.portal.desktop.deskpad.service
-	for h in $(HELPERS); do install -Dm755 data/$$h $(DESTDIR)$(LIBDIR)/$$h; done
-	for l in libdeskpad.so $(GAMES_LIBS); do install -Dm755 $$l $(DESTDIR)$(LIBDIR)/$$l; done
-	install -dm755 $(DESTDIR)$(LAYERDIR)
-	sed 's|@LIBDIR@|$(LIBDIR)|g' daemons/games/VkLayer_deskpad.json.in > $(DESTDIR)$(LAYERDIR)/VkLayer_deskpad.json
-	chmod 644 $(DESTDIR)$(LAYERDIR)/VkLayer_deskpad.json
-	install -Dm644 data/deskpad-lock.pam $(DESTDIR)$(SYSCONFDIR)/pam.d/deskpad-lock
-	install -Dm644 data/deskpad.desktop $(DESTDIR)$(PREFIX)/share/xsessions/deskpad.desktop
+	set -e; for p in $(BIN); do install -Dm755 $$p "$(DESTDIR)$(PREFIX)/bin/$$p"; done
+	set -e; for r in $(RENAMED); do ln -sf $${r#*:} "$(DESTDIR)$(PREFIX)/bin/$${r%:*}"; done
+	set -e; for f in $(DESKTOP); do install -Dm644 $$f "$(DESTDIR)$(PREFIX)/share/applications/$${f##*/}"; done
+	install -Dm755 deskpad-fragscan "$(DESTDIR)$(LIBDIR)/deskpad-fragscan"
+	install -Dm755 deskpad-mediakey "$(DESTDIR)$(LIBDIR)/deskpad-mediakey"
+	install -Dm755 xdg-desktop-portal-deskpad "$(DESTDIR)$(LIBDIR)/xdg-desktop-portal-deskpad"
+	install -Dm644 data/deskpad.portal "$(DESTDIR)$(PREFIX)/share/xdg-desktop-portal/portals/deskpad.portal"
+	install -Dm644 data/deskpad-portals.conf "$(DESTDIR)$(PREFIX)/share/xdg-desktop-portal/deskpad-portals.conf"
+	install -dm755 "$(DESTDIR)$(PREFIX)/share/dbus-1/services"
+	sed 's|@LIBDIR@|$(LIBDIR)|g' data/org.freedesktop.impl.portal.desktop.deskpad.service.in > "$(DESTDIR)$(PREFIX)/share/dbus-1/services/org.freedesktop.impl.portal.desktop.deskpad.service"
+	chmod 644 "$(DESTDIR)$(PREFIX)/share/dbus-1/services/org.freedesktop.impl.portal.desktop.deskpad.service"
+	set -e; for h in $(HELPERS); do install -Dm755 data/$$h "$(DESTDIR)$(LIBDIR)/$$h"; done
+	set -e; for l in libdeskpad.so $(GAMES_LIBS); do install -Dm755 $$l "$(DESTDIR)$(LIBDIR)/$$l"; done
+	install -dm755 "$(DESTDIR)$(LAYERDIR)"
+	sed 's|@LIBDIR@|$(LIBDIR)|g' daemons/games/VkLayer_deskpad.json.in > "$(DESTDIR)$(LAYERDIR)/VkLayer_deskpad.json"
+	chmod 644 "$(DESTDIR)$(LAYERDIR)/VkLayer_deskpad.json"
+	install -Dm644 data/deskpad-lock.pam "$(DESTDIR)$(SYSCONFDIR)/pam.d/deskpad-lock"
+	install -Dm644 data/deskpad.desktop "$(DESTDIR)$(PREFIX)/share/xsessions/deskpad.desktop"
 	# the login screen, when it was built: where LightDM finds greeters, and its settings (kept when they're there
 	# already and this isn't a package being made)
 	if [ -n "$(GREETER_BIN)" ]; then \
-		install -Dm755 deskpad-greeter $(DESTDIR)$(PREFIX)/bin/deskpad-greeter; \
-		install -Dm644 data/deskpad-greeter.desktop $(DESTDIR)$(PREFIX)/share/xgreeters/deskpad-greeter.desktop; \
-		if [ -n "$(DESTDIR)" ] || [ ! -e $(SYSCONFDIR)/deskpad/greeter.conf ]; then \
-			install -Dm644 data/greeter.conf $(DESTDIR)$(SYSCONFDIR)/deskpad/greeter.conf; fi; fi
-	install -Dm644 apps/media/deskpad-media.thumbnailer $(DESTDIR)$(PREFIX)/share/thumbnailers/deskpad-media.thumbnailer
-	for l in $(LANGS); do install -Dm644 po/$$l.mo $(DESTDIR)$(PREFIX)/share/locale/$$l/LC_MESSAGES/deskpad.mo; done
-	install -Dm644 data/70-deskpad-controllers.rules $(DESTDIR)$(PREFIX)/lib/udev/rules.d/70-deskpad-controllers.rules
-	install -dm755 $(DESTDIR)$(PREFIX)/share/polkit-1/actions
-	python3 tools/policy.py data/org.deskpad.policy.in $(DESTDIR)$(PREFIX)/share/polkit-1/actions/org.deskpad.policy $(LIBDIR) $(LANGS:%=po/%.po)
-	chmod 644 $(DESTDIR)$(PREFIX)/share/polkit-1/actions/org.deskpad.policy
+		install -Dm755 deskpad-greeter "$(DESTDIR)$(PREFIX)/bin/deskpad-greeter"; \
+		install -Dm644 data/deskpad-greeter.desktop "$(DESTDIR)$(PREFIX)/share/xgreeters/deskpad-greeter.desktop"; \
+		if [ -n "$(DESTDIR)" ] || [ ! -e "$(SYSCONFDIR)/deskpad/greeter.conf" ]; then \
+			install -Dm644 data/greeter.conf "$(DESTDIR)$(SYSCONFDIR)/deskpad/greeter.conf"; fi; fi
+	install -Dm644 apps/media/deskpad-media.thumbnailer "$(DESTDIR)$(PREFIX)/share/thumbnailers/deskpad-media.thumbnailer"
+	set -e; for l in $(LANGS); do install -Dm644 po/$$l.mo "$(DESTDIR)$(PREFIX)/share/locale/$$l/LC_MESSAGES/deskpad.mo"; done
+	install -Dm644 data/70-deskpad-controllers.rules "$(DESTDIR)$(PREFIX)/lib/udev/rules.d/70-deskpad-controllers.rules"
+	install -dm755 "$(DESTDIR)$(PREFIX)/share/polkit-1/actions"
+	python3 tools/policy.py data/org.deskpad.policy.in "$(DESTDIR)$(PREFIX)/share/polkit-1/actions/org.deskpad.policy" "$(LIBDIR)" $(LANGS:%=po/%.po)
+	chmod 644 "$(DESTDIR)$(PREFIX)/share/polkit-1/actions/org.deskpad.policy"
 	# the look: deskpad-gtk (GTK 3 and 4: GTK 4's pictures a link to GTK 3's), and the Deskpad icons and pointers
 	# (links kept as links)
-	install -dm755 $(DESTDIR)$(PREFIX)/share/themes/deskpad-gtk $(DESTDIR)$(PREFIX)/share/icons
-	install -Dm644 theme/gtk/index.theme $(DESTDIR)$(PREFIX)/share/themes/deskpad-gtk/index.theme
-	rm -rf $(DESTDIR)$(PREFIX)/share/themes/deskpad-gtk/gtk-3.0 $(DESTDIR)$(PREFIX)/share/themes/deskpad-gtk/gtk-4.0
-	cp -R -P theme/gtk/gtk-3.0 theme/gtk/gtk-4.0 $(DESTDIR)$(PREFIX)/share/themes/deskpad-gtk/
-	rm -rf $(DESTDIR)$(PREFIX)/share/icons/deskpad $(DESTDIR)$(PREFIX)/share/icons/deskpad-classic
-	cp -R -P theme/icons/deskpad theme/icons/deskpad-classic $(DESTDIR)$(PREFIX)/share/icons/
-	chmod -R u=rwX,go=rX $(DESTDIR)$(PREFIX)/share/themes/deskpad-gtk $(DESTDIR)$(PREFIX)/share/icons/deskpad $(DESTDIR)$(PREFIX)/share/icons/deskpad-classic
+	install -dm755 "$(DESTDIR)$(PREFIX)/share/themes/deskpad-gtk" "$(DESTDIR)$(PREFIX)/share/icons"
+	install -Dm644 theme/gtk/index.theme "$(DESTDIR)$(PREFIX)/share/themes/deskpad-gtk/index.theme"
+	rm -rf "$(DESTDIR)$(PREFIX)/share/themes/deskpad-gtk/gtk-3.0" "$(DESTDIR)$(PREFIX)/share/themes/deskpad-gtk/gtk-4.0"
+	cp -R -P theme/gtk/gtk-3.0 theme/gtk/gtk-4.0 "$(DESTDIR)$(PREFIX)/share/themes/deskpad-gtk/"
+	rm -rf "$(DESTDIR)$(PREFIX)/share/icons/deskpad" "$(DESTDIR)$(PREFIX)/share/icons/deskpad-classic"
+	cp -R -P theme/icons/deskpad theme/icons/deskpad-classic "$(DESTDIR)$(PREFIX)/share/icons/"
+	chmod -R u=rwX,go=rX "$(DESTDIR)$(PREFIX)/share/themes/deskpad-gtk" "$(DESTDIR)$(PREFIX)/share/icons/deskpad" "$(DESTDIR)$(PREFIX)/share/icons/deskpad-classic"
 	# (the programs' own icons in hicolor too, the theme every other falls back on: menus and docks find them
 	# whatever icon theme is chosen)
-	for f in $(HICOLOR_ICONS); do \
-		install -Dm644 $$f $(DESTDIR)$(PREFIX)/share/icons/hicolor/$${f#theme/icons/deskpad/}; done
+	set -e; for f in $(HICOLOR_ICONS); do \
+		install -Dm644 $$f "$(DESTDIR)$(PREFIX)/share/icons/hicolor/$${f#theme/icons/deskpad/}"; done
 	# the sounds: Deskpad's own sound theme
-	install -Dm644 theme/sounds/deskpad/index.theme $(DESTDIR)$(PREFIX)/share/sounds/deskpad/index.theme
-	install -Dm644 theme/sounds/deskpad/CREDITS $(DESTDIR)$(PREFIX)/share/sounds/deskpad/CREDITS
-	install -m644 -t $(DESTDIR)$(PREFIX)/share/sounds/deskpad/stereo -D theme/sounds/deskpad/stereo/*.oga
+	install -Dm644 theme/sounds/deskpad/index.theme "$(DESTDIR)$(PREFIX)/share/sounds/deskpad/index.theme"
+	install -Dm644 theme/sounds/deskpad/CREDITS "$(DESTDIR)$(PREFIX)/share/sounds/deskpad/CREDITS"
+	install -m644 -t "$(DESTDIR)$(PREFIX)/share/sounds/deskpad/stereo" -D theme/sounds/deskpad/stereo/*.oga
 	# the mark, large (the Deskpad Logo screen saver's)
-	install -Dm644 theme/logo.png $(DESTDIR)$(PREFIX)/share/deskpad/logo.png
+	install -Dm644 theme/logo.png "$(DESTDIR)$(PREFIX)/share/deskpad/logo.png"
 	# the wallpapers and the tiles (Display Properties > Background lists them)
-	install -m644 -t $(DESTDIR)$(PREFIX)/share/deskpad/wallpapers -D theme/wallpapers/deskpad/*.jpg theme/wallpapers/deskpad/CREDITS
-	install -m644 -t $(DESTDIR)$(PREFIX)/share/deskpad/help -D help/*.txt
-	install -m644 -t $(DESTDIR)$(PREFIX)/share/deskpad/emoji -D data/emoji/*.txt data/emoji/CREDITS
-	install -m644 -t $(DESTDIR)$(PREFIX)/share/deskpad/wallpapers/Tiles -D theme/wallpapers/deskpad/Tiles/*.png
+	install -m644 -t "$(DESTDIR)$(PREFIX)/share/deskpad/wallpapers" -D theme/wallpapers/deskpad/*.jpg theme/wallpapers/deskpad/CREDITS
+	install -m644 -t "$(DESTDIR)$(PREFIX)/share/deskpad/help" -D help/*.txt
+	install -m644 -t "$(DESTDIR)$(PREFIX)/share/deskpad/emoji" -D data/emoji/*.txt data/emoji/CREDITS
+	install -m644 -t "$(DESTDIR)$(PREFIX)/share/deskpad/wallpapers/Tiles" -D theme/wallpapers/deskpad/Tiles/*.png
 	# (the icons' cache, so GTK programs needn't search the folders when they start; packages get it from
 	# their own hook, as Arch's gtk-update-icon-cache does)
 	if [ -z "$(DESTDIR)" ] && command -v gtk-update-icon-cache >/dev/null; then \
-		gtk-update-icon-cache -qtf $(PREFIX)/share/icons/deskpad; \
-		gtk-update-icon-cache -qtf $(PREFIX)/share/icons/deskpad-classic; \
-		gtk-update-icon-cache -qtf $(PREFIX)/share/icons/hicolor; fi
+		gtk-update-icon-cache -qtf "$(PREFIX)/share/icons/deskpad"; \
+		gtk-update-icon-cache -qtf "$(PREFIX)/share/icons/deskpad-classic"; \
+		gtk-update-icon-cache -qtf "$(PREFIX)/share/icons/hicolor"; fi
 
 # the theme's pictures and sounds, made again from their scripts (needs Python 3 and Pillow; for the sounds numpy,
 # scipy and ffmpeg; the results are shipped)
@@ -510,23 +510,24 @@ theme:
 	python3 theme/wallpapers/make-wallpapers.py
 
 uninstall:
-	for p in $(BIN); do rm -f $(DESTDIR)$(PREFIX)/bin/$$p; done
-	for r in $(RENAMED); do rm -f $(DESTDIR)$(PREFIX)/bin/$${r%:*}; done
-	for f in $(DESKTOP); do rm -f $(DESTDIR)$(PREFIX)/share/applications/$${f##*/}; done
-	for h in deskpad-fragscan deskpad-mediakey xdg-desktop-portal-deskpad $(HELPERS) libdeskpad.so $(GAMES_LIBS); do rm -f $(DESTDIR)$(LIBDIR)/$$h; done
-	rm -f $(DESTDIR)$(PREFIX)/share/xdg-desktop-portal/portals/deskpad.portal \
-	      $(DESTDIR)$(PREFIX)/share/xdg-desktop-portal/deskpad-portals.conf \
-	      $(DESTDIR)$(PREFIX)/share/dbus-1/services/org.freedesktop.impl.portal.desktop.deskpad.service
-	rm -f $(DESTDIR)$(LAYERDIR)/VkLayer_deskpad.json $(DESTDIR)$(SYSCONFDIR)/pam.d/deskpad-lock \
-	      $(DESTDIR)$(PREFIX)/share/xsessions/deskpad.desktop $(DESTDIR)$(PREFIX)/share/thumbnailers/deskpad-media.thumbnailer \
-	      $(DESTDIR)$(PREFIX)/lib/udev/rules.d/70-deskpad-controllers.rules $(DESTDIR)$(PREFIX)/share/polkit-1/actions/org.deskpad.policy
-	rm -f $(DESTDIR)$(PREFIX)/bin/deskpad-greeter $(DESTDIR)$(PREFIX)/share/xgreeters/deskpad-greeter.desktop \
-	      $(DESTDIR)$(SYSCONFDIR)/deskpad/greeter.conf
-	rmdir $(DESTDIR)$(SYSCONFDIR)/deskpad 2>/dev/null || true
-	for l in $(LANGS); do rm -f $(DESTDIR)$(PREFIX)/share/locale/$$l/LC_MESSAGES/deskpad.mo; done
-	for f in $(HICOLOR_ICONS); do rm -f $(DESTDIR)$(PREFIX)/share/icons/hicolor/$${f#theme/icons/deskpad/}; done
-	rm -rf $(DESTDIR)$(PREFIX)/share/themes/deskpad-gtk $(DESTDIR)$(PREFIX)/share/icons/deskpad $(DESTDIR)$(PREFIX)/share/icons/deskpad-classic $(DESTDIR)$(PREFIX)/share/sounds/deskpad \
-	       $(DESTDIR)$(PREFIX)/share/deskpad/wallpapers $(DESTDIR)$(PREFIX)/share/deskpad/logo.png $(DESTDIR)$(PREFIX)/share/deskpad/help $(DESTDIR)$(PREFIX)/share/deskpad/emoji
+	for p in $(BIN); do rm -f "$(DESTDIR)$(PREFIX)/bin/$$p"; done
+	for r in $(RENAMED); do rm -f "$(DESTDIR)$(PREFIX)/bin/$${r%:*}"; done
+	for f in $(DESKTOP); do rm -f "$(DESTDIR)$(PREFIX)/share/applications/$${f##*/}"; done
+	for h in deskpad-fragscan deskpad-mediakey xdg-desktop-portal-deskpad $(HELPERS) libdeskpad.so $(GAMES_LIBS); do rm -f "$(DESTDIR)$(LIBDIR)/$$h"; done
+	rm -f "$(DESTDIR)$(PREFIX)/share/xdg-desktop-portal/portals/deskpad.portal" \
+	      "$(DESTDIR)$(PREFIX)/share/xdg-desktop-portal/deskpad-portals.conf" \
+	      "$(DESTDIR)$(PREFIX)/share/dbus-1/services/org.freedesktop.impl.portal.desktop.deskpad.service"
+	rm -f "$(DESTDIR)$(LAYERDIR)/VkLayer_deskpad.json" "$(DESTDIR)$(SYSCONFDIR)/pam.d/deskpad-lock" \
+	      "$(DESTDIR)$(PREFIX)/share/xsessions/deskpad.desktop" "$(DESTDIR)$(PREFIX)/share/thumbnailers/deskpad-media.thumbnailer" \
+	      "$(DESTDIR)$(PREFIX)/lib/udev/rules.d/70-deskpad-controllers.rules" "$(DESTDIR)$(PREFIX)/share/polkit-1/actions/org.deskpad.policy"
+	rm -f "$(DESTDIR)$(PREFIX)/bin/deskpad-greeter" "$(DESTDIR)$(PREFIX)/share/xgreeters/deskpad-greeter.desktop" \
+	      "$(DESTDIR)$(SYSCONFDIR)/deskpad/greeter.conf"
+	rmdir "$(DESTDIR)$(SYSCONFDIR)/deskpad" 2>/dev/null || true
+	for l in $(LANGS); do rm -f "$(DESTDIR)$(PREFIX)/share/locale/$$l/LC_MESSAGES/deskpad.mo"; done
+	for f in $(HICOLOR_ICONS); do rm -f "$(DESTDIR)$(PREFIX)/share/icons/hicolor/$${f#theme/icons/deskpad/}"; done
+	rm -rf "$(DESTDIR)$(PREFIX)/share/themes/deskpad-gtk" "$(DESTDIR)$(PREFIX)/share/icons/deskpad" "$(DESTDIR)$(PREFIX)/share/icons/deskpad-classic" "$(DESTDIR)$(PREFIX)/share/sounds/deskpad" \
+	       "$(DESTDIR)$(PREFIX)/share/deskpad/wallpapers" "$(DESTDIR)$(PREFIX)/share/deskpad/logo.png" "$(DESTDIR)$(PREFIX)/share/deskpad/help" "$(DESTDIR)$(PREFIX)/share/deskpad/emoji"
+	rmdir "$(DESTDIR)$(LIBDIR)" "$(DESTDIR)$(PREFIX)/share/deskpad" 2>/dev/null || true
 
 clean:
 	rm -f $(wildcard */*.d */*/*.d) $(BIN) deskpad-greeter $(GREETER_OBJ) deskpad-fragscan deskpad-mediakey xdg-desktop-portal-deskpad testwin xstress xglitch $(SAN_STAMP) libdeskpad.so $(GAMES_LIBS) $(MO) $(OBJ) $(COMMON_OBJ) $(SMALL_OBJ) $(CPL_OBJ) $(EXP_OBJ) $(VOL_OBJ) \
