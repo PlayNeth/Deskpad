@@ -469,6 +469,7 @@ static int write_file(const char *path)
 	char err[256] = "";
 	if (imgio_save(path, &P.img, 92, err, sizeof err)) {
 		error_box(path, err);
+		after_save = NULL;
 		return -1;
 	}
 	return 0;
@@ -612,6 +613,7 @@ static void ask_gone(UiWindow *uw)
 
 static void ask_save_then(void (*then)(void))
 {
+	canvas_finish();   /* (what's pasted, moved or being typed is a change too) */
 	if (!P.modified) {
 		then();
 		return;
@@ -1137,7 +1139,7 @@ static void advanced(int turn_on)
 	if (turn_on) {
 		canvas_finish();
 		fonts_bar(0);
-		adv_enter(win, P.path);
+		adv_enter(win);
 	} else
 		adv_leave();
 }
