@@ -35,6 +35,7 @@ static float meter[2], meter_hold[2];
 static int dragging_media = -1;
 
 void export_dialog(UiWindow *owner);   /* (export.c) */
+void export_free(void);                /* (a render still going given up, its unfinished file removed) */
 void project_props_dialog(UiWindow *owner);
 
 /* ---------- small things ---------- */
@@ -1285,6 +1286,7 @@ int main(int argc, char **argv)
 	set_page(0);
 	mm_changed(NULL);
 	ui_run();
+	export_free();
 	trimmer_free();
 	play_free();
 	cache_free();
