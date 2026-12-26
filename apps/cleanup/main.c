@@ -162,10 +162,22 @@ static int join(char *out, size_t n, const char *dir, const char *name)   /* (0:
 	return 1;
 }
 
-/* each thing in a folder (but `skip`), whole, when keep() says so (NULL: all) */
-static void add_children(Cat *c, const char *dir, const char *skip, int (*keep)(const char *path))
+/* something mounted there or further in (a server's folder, another disk): what's in it isn't ours to delete, and rm
+   would go into it (its --one-file-system keeps only to the disk of what it's given) */
+static int mounted_in(const char *path)
 {
-	if (!on_vol(dir))
+	size_t l = strlen(path);
+	for (int i = 0; i < nmounts; i++)
+		if (!strncmp(mounts[i].dir, path, l) && (mounts[i].dir[l] == '/' || !mounts[i].dir[l]))
+			return 1;
+	return 0;
+}
+
+/* each thing in a folder (but `skip`), whole, when keep() says so (NULL: all) */
+static void add_children(Cat *c, const char *folder, const char *skip, int (*keep)(const char *path))
+{
+	char dir[PATH_MAX];   /* (as the mounts name it: with no links in it) */
+	if (!on_vol(folder) || !realpath(folder, dir))
 		return;
 	DIR *d = opendir(dir);
 	struct dirent *e;
@@ -173,7 +185,7 @@ static void add_children(Cat *c, const char *dir, const char *skip, int (*keep)(
 	while (d && (e = readdir(d))) {
 		if (!strcmp(e->d_name, ".") || !strcmp(e->d_name, "..") || (skip && !strcmp(e->d_name, skip)))
 			continue;
-		if (!join(p, sizeof p, dir, e->d_name))
+		if (!join(p, sizeof p, dir, e->d_name) || mounted_in(p))
 			continue;
 		unsigned long long sz = du(p);
 		if (keep && !keep(p))
