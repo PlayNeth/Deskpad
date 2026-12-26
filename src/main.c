@@ -17,7 +17,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/inotify.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -1022,47 +1021,6 @@ static int input_tick(void)
 	return -1;
 }
 
-/* a game controller connected (a new /dev/input/js*): its light bar and player lights a moment later, once
- * the kernel has made its LEDs (Control Panel > Game Controllers) */
-static long long pads_due;
-static int pads_fd = -1;
-
-static void pads_watch(void)
-{
-	pads_fd = inotify_init1(IN_NONBLOCK | IN_CLOEXEC);
-	if (pads_fd >= 0 && inotify_add_watch(pads_fd, "/dev/input", IN_CREATE) < 0) {
-		close(pads_fd);
-		pads_fd = -1;
-	}
-}
-
-static void pads_changed(void)
-{
-	char buf[4096] __attribute__((aligned(__alignof__(struct inotify_event))));
-	ssize_t r;
-	int js = 0;
-	while ((r = read(pads_fd, buf, sizeof buf)) > 0)
-		for (char *p = buf; p < buf + r;) {
-			struct inotify_event *ev = (struct inotify_event *)p;
-			js |= ev->len && !strncmp(ev->name, "js", 2);
-			p += sizeof *ev + ev->len;
-		}
-	if (js)
-		pads_due = now_ms() + 1000;
-}
-
-static int pads_tick(void)
-{
-	if (!pads_due)
-		return -1;
-	long long left = pads_due - now_ms();
-	if (left > 0)
-		return (int)left;
-	pads_due = 0;
-	pads_apply_saved();
-	return -1;
-}
-
 /* a screenshot's keys pressed while a menu or the calendar has the keyboard (their keys come to them, not the hot
    keys): the grabs given up so the screenshot can take its own, the menu left up for it to be in the picture,
    and closed once it's taken (the screenshot says so on the root) */
@@ -1320,7 +1278,7 @@ static void welcome(void)
 /* what each part of it has to do now, done; how long until the next (ms; -1: nothing's due) */
 static int run_ticks(void)
 {
-	static int (*const parts[])(void) = {taskbar_tick, menu_tick, power_tick, input_tick, pads_tick, night_tick, calendar_tick,
+	static int (*const parts[])(void) = {taskbar_tick, menu_tick, power_tick, input_tick, gamepads_tick, night_tick, calendar_tick,
 	                                     clients_ping_tick, tray_tick, switcher_tick, clients_waiting_tick, background_tick,
 	                                     typing_tick, monitors_tick};
 	int timeout = apps_tick(!menu_is_open());
@@ -1339,7 +1297,7 @@ static int run_ticks(void)
 /* the events, till it's told to end */
 static void run(void)
 {
-	struct pollfd pfd[5] = {{ConnectionNumber(dpy), POLLIN, 0}, {apps_watch_fd(), POLLIN, 0}, {pads_fd, POLLIN, 0}, {-1, POLLIN, 0}, {-1, POLLIN, 0}};
+	struct pollfd pfd[5] = {{ConnectionNumber(dpy), POLLIN, 0}, {apps_watch_fd(), POLLIN, 0}, {gamepads_fd(), POLLIN, 0}, {-1, POLLIN, 0}, {-1, POLLIN, 0}};
 	int nfds = 5;   /* (a negative fd is skipped by poll) */
 	while (running) {
 		pfd[3].fd = run_fd(), pfd[4].fd = typing_fd();
@@ -1351,7 +1309,7 @@ static void run(void)
 		if (pfd[1].fd >= 0 && (pfd[1].revents & POLLIN))
 			apps_changed();
 		if (pfd[2].fd >= 0 && (pfd[2].revents & POLLIN))
-			pads_changed();
+			gamepads_read();
 		if (pfd[3].fd >= 0 && (pfd[3].revents & (POLLIN | POLLHUP)))
 			run_read();
 		if (pfd[4].fd >= 0 && (pfd[4].revents & POLLIN))
@@ -1435,8 +1393,7 @@ int main(int argc, char **argv)
 	input_watch_keys(dpy);
 	input_apply(dpy, 1);
 	access_apply();
-	pads_watch();
-	pads_apply_saved();
+	gamepads_start();
 	scan();
 	taskbar_draw();
 

@@ -245,6 +245,12 @@ int access_handle(XEvent *e);    /* (ToggleKeys: a lock key's light) */
 void power_grab_keys(void);
 int power_key(KeySym k);             /* the power button, when it's to ask; 1: taken */
 
+/* gamepads.c: game controllers plugged in: their lights */
+void gamepads_start(void);
+int gamepads_fd(void);               /* (-1: none) */
+void gamepads_read(void);
+int gamepads_tick(void);             /* ms until it wants to be called again (-1: nothing's due) */
+
 /* main.c */
 void spawn(const char *cmd);
 void shell_quote(char *out, size_t n, const char *s);   /* (single-quoted, for sh -c) */
