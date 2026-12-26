@@ -18,6 +18,7 @@
 #include "screenrec.h"
 #include "sdbus.h"
 #include "ui.h"
+#include "util.h"
 
 #include <X11/Xatom.h>
 #include <X11/cursorfont.h>
@@ -462,8 +463,7 @@ void rec_ended(const char *saved, const char *error)
 		char size[32], body[PATH_MAX + 64];
 		i18n_size(size, sizeof size, (unsigned long long)st.st_size);
 		snprintf(saved_path, sizeof saved_path, "%s", saved);
-		const char *name = strrchr(saved_path, '/');
-		name = name ? name + 1 : saved_path;
+		const char *name = path_name(saved_path);
 		set_status(_("Saved %s (%s)."), name, size);
 		show_b->disabled = 0;
 		if (!visible || by_key) {

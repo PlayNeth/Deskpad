@@ -15,6 +15,7 @@
 #include "imgio.h"
 #include "monitors.h"
 #include "sdbus.h"
+#include "sys.h"
 #include "ui.h"
 
 #include <X11/Xatom.h>
@@ -182,11 +183,8 @@ static int active_window(Display *d, int *x, int *y, int *w, int *h)
 static void in_paint(const Image *im)   /* (saved, and opened there) */
 {
 	char path[2048];
-	if (!save_new(im, path, sizeof path) && fork() == 0) {
-		setsid();
-		execlp("deskpad-paint", "deskpad-paint", path, (char *)NULL);
-		_exit(127);
-	}
+	if (!save_new(im, path, sizeof path))
+		sys_spawn((char *const[]){"deskpad-paint", path, NULL});
 }
 
 /* the editor, and what was asked for there done (DONE_*); screen: freed */
@@ -363,7 +361,6 @@ static int hook(XEvent *e)
 int main(int argc, char **argv)
 {
 	signal(SIGPIPE, SIG_IGN);
-	signal(SIGCHLD, SIG_IGN);
 	int mode = -1, delay = 0, direct_save = 0, direct_copy = 0, again = 0;
 	for (int i = 1; i < argc; i++) {
 		if (!strcmp(argv[i], "--region"))
