@@ -25,6 +25,7 @@ static int nouts;
 static UiSheet *sheet;
 static Widget *monitor_pic, *out_combo, *res_slider, *res_label, *rate_combo, *dpi_combo, *dpi_note;
 static int dpi_now[MAX_OUTPUTS], dpi_want[MAX_OUTPUTS];   /* (each display's DPI: as it is, as chosen; 0: none) */
+static int dpi_own;                                       /* (the scaling list's last entry, when it's none of the usual) */
 static int per_display;                                   /* (the X server has the DPI property: XLibre) */
 static const int dpis[] = {96, 120, 144, 168, 192, 240, 288};
 #define NDPIS ((int)(sizeof dpis / sizeof *dpis))
@@ -149,6 +150,7 @@ static void show_dpi(void)
 		snprintf(labels[n], sizeof labels[0], _("%d%% (%d DPI)"), want * 100 / 96, want);
 		items[n] = labels[n];
 		pick = n++;
+		dpi_own = want;
 	}
 	ui_set_items(dpi_combo, items, n);
 	dpi_combo->value = pick;
@@ -159,7 +161,7 @@ static void dpi_chosen(Widget *wd)
 {
 	if (!nouts)
 		return;
-	int v = wd->value >= 0 && wd->value < NDPIS ? dpis[wd->value] : dpi_want[sel_out];
+	int v = wd->value >= 0 && wd->value < NDPIS ? dpis[wd->value] : dpi_own;
 	if (per_display)
 		dpi_want[sel_out] = v;
 	else
