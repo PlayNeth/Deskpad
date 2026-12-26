@@ -7,11 +7,9 @@
 #include "draw.h"
 #include "font.h"
 #include "icons.h"
-#include "monitors.h"
 #include "sys.h"
+#include "trayicon.h"
 
-#include <X11/Xatom.h>
-#include <X11/Xutil.h>
 #include <limits.h>
 #include <signal.h>
 #include <stdio.h>
@@ -22,24 +20,20 @@
 #include <time.h>
 #include <unistd.h>
 
-#define ICON 16
 #define DAY_SECS 86400
 #define TICK_MS (3600 * 1000)   /* (hourly check of wall-clock elapsed time: survives suspend/resume) */
 
 enum { TM_OPEN = 1, TM_CHECK, TM_HIDE, TM_QUIT };
 
 static Display *dpy;
-static Window root, sel_win, tray_win, tip_win;
+static Window sel_win;
 static UiWindow *owner;
-static Atom a_tray_sel, a_manager, a_xembed_info, a_me, a_ctrl;
-static Surface buf;
+static Atom a_me, a_ctrl;
 static int tray_mode, nupdates, hidden_by_user, repo_ok, manual_check, hide_after_tip;
 static time_t last_check;
 static Job *tjob;
 static PkgList tpkgs, tnext;
 
-static void tip_hide(void);
-static void tip_show(void *arg);
 static void start_check(void);
 
 int tray_mode_from_config(const Config *c)
@@ -75,25 +69,18 @@ static void spawn_updates(void)
 	sys_spawn((char *const[]){"deskpad-programs", "updates", NULL});
 }
 
-static void draw_icon(void)
+static void draw_icon(Surface *s)
 {
-	if (!tray_win)
-		return;
-	surface_ensure(&buf, ICON, ICON);
-	fill(buf.pm, 0, 0, ICON, ICON, C_FACE);
-	Picture p = icons_lookup(nupdates > 0 ? "deskpad-programs-update" : "deskpad-programs", ICON);
+	Picture p = icons_lookup(nupdates > 0 ? "deskpad-programs-update" : "deskpad-programs", TRAYICON);
 	if (p)
-		icons_draw(&buf, p, 0, 0, ICON);
+		icons_draw(s, p, 0, 0, TRAYICON);
 	else {   /* (drawn fallback: a small Windows 2000-style update box) */
-		fill(buf.pm, 2, 2, 12, 12, nupdates > 0 ? (RGB){255, 220, 64} : C_FACE);
-		bevel(buf.pm, 2, 2, 12, 12, BEVEL_RAISED);
-		fill(buf.pm, 7, 4, 2, 6, C_TEXT);
-		fill(buf.pm, 5, 8, 6, 2, C_TEXT);
+		fill(s->pm, 2, 2, 12, 12, nupdates > 0 ? (RGB){255, 220, 64} : C_FACE);
+		bevel(s->pm, 2, 2, 12, 12, BEVEL_RAISED);
+		fill(s->pm, 7, 4, 2, 6, C_TEXT);
+		fill(s->pm, 5, 8, 6, 2, C_TEXT);
 	}
-	dcopy(buf.pm, tray_win, draw_gc(), 0, 0, (unsigned)dpx(ICON), (unsigned)dpx(ICON), 0, 0);
 }
-
-static void dock_icon(void) { ui_tray_dock(tray_win); }
 
 static void status_text(char *t, size_t n)
 {
@@ -107,93 +94,38 @@ static void status_text(char *t, size_t n)
 		snprintf(t, n, "%s", _("Updates"));
 }
 
-static void sync_icon(void)
+static void icon_tip(char *t, size_t n)
 {
-	int want = tray_mode == TRAY_ALWAYS || (tray_mode == TRAY_ON_UPDATES && nupdates > 0 && !hidden_by_user);
-	if (want && !tray_win) {
-		XSetWindowAttributes a = {0};
-		a.background_pixel = pixel(C_FACE);
-		a.event_mask = ExposureMask | ButtonPressMask | EnterWindowMask | LeaveWindowMask | StructureNotifyMask;
-		tray_win = XCreateWindow(dpy, root, 0, 0, (unsigned)dpx(ICON), (unsigned)dpx(ICON), 0, CopyFromParent, InputOutput, CopyFromParent,
-		                         CWBackPixel | CWEventMask, &a);
-		long info[2] = {0, 1};
-		XChangeProperty(dpy, tray_win, a_xembed_info, a_xembed_info, 32, PropModeReplace, (unsigned char *)info, 2);
-		XClassHint ch = {"deskpad-updates", "Deskpad"};
-		XSetClassHint(dpy, tray_win, &ch);
-		dock_icon();
-	} else if (!want && tray_win) {
-		tip_hide();
-		XDestroyWindow(dpy, tray_win);
-		tray_win = None;
-		surface_free(&buf);
-	}
-	if (tray_win) {   /* (its name says what the tip would: for screen readers and the like) */
-		char t[128];
-		status_text(t, sizeof t);
-		XStoreName(dpy, tray_win, t);
-	}
-	draw_icon();
+	if (hide_after_tip)   /* (what it's saying stays till it goes) */
+		*t = 0;
+	else
+		status_text(t, n);
 }
 
-static void tip_timeout(void *arg)
+static void icon_press(XButtonEvent *b);
+static void tip_over(void);
+
+static TrayIcon icon = {
+	.name = "deskpad-updates", .draw = draw_icon, .tip = icon_tip, .tip_over = tip_over, .press = icon_press,
+};
+
+static void sync_icon(void)
 {
-	(void)arg;
-	tip_hide();
+	static char t[128];
+	int had = icon.win != None;
+	status_text(t, sizeof t);
+	icon.title = t;   /* (its name says what the tip would: for screen readers and the like) */
+	trayicon_show(&icon, tray_mode == TRAY_ALWAYS || (tray_mode == TRAY_ON_UPDATES && nupdates > 0 && !hidden_by_user));
+	if (had && icon.win)
+		XStoreName(dpy, icon.win, t);
+}
+
+static void tip_over(void)
+{
 	if (hide_after_tip) {
 		hide_after_tip = 0;
 		sync_icon();
 	}
-}
-
-static void tip_hide(void)
-{
-	ui_timer_cancel(tip_show, NULL);
-	ui_timer_cancel(tip_timeout, NULL);
-	if (tip_win)
-		XDestroyWindow(dpy, tip_win);
-	tip_win = None;
-}
-
-static void tip_show_text(const char *t, int ms)
-{
-	tip_hide();
-	if (!tray_win || !t || !*t)
-		return;
-	BFont *f = ui_font(0);
-	int W = font_width(f, t, -1) + 8, H = font_height(f) + 6, rx, ry;
-	Window child;
-	XTranslateCoordinates(dpy, tray_win, root, 0, 0, &rx, &ry, &child);
-	rx = dlx(rx), ry = dlx(ry);   /* (the screen's: logical) */
-	MonRect mon[16], on = {0};   /* (whole on the monitor the icon's on) */
-	int nm = mon_read(dpy, 0, 0, mon, 16), x = rx + ICON / 2 - W / 2;
-	for (int i = 0; i < nm; i++)
-		if (!i || (dpx(rx) >= mon[i].x && dpx(rx) < mon[i].x + mon[i].w && dpx(ry) >= mon[i].y && dpx(ry) < mon[i].y + mon[i].h))
-			on = mon[i];
-	int left = dlx(on.x), right = dlx(on.x + on.w), y = ry - H - 4;
-	x = x + W > right ? right - W : x;
-	x = x < left ? left : x;
-	const RGB bg = {255, 255, 225};
-	XSetWindowAttributes a = {.override_redirect = True, .background_pixel = pixel(bg)};
-	tip_win = XCreateWindow(dpy, root, dpx(x), dpx(y < dlx(on.y) ? ry + ICON + 4 : y), (unsigned)dpx(W), (unsigned)dpx(H), 1, CopyFromParent,
-	                        InputOutput, CopyFromParent, CWOverrideRedirect | CWBackPixel, &a);
-	XMapRaised(dpy, tip_win);
-	Surface s = {0};
-	surface_ensure(&s, W, H);
-	fill(s.pm, 0, 0, W, H, bg);
-	font_draw(f, &s, 4, 3 + font_ascent(f), C_TEXT, t, -1);
-	dcopy(s.pm, tip_win, draw_gc(), 0, 0, W, H, 0, 0);
-	surface_free(&s);
-	ui_timer(ms, tip_timeout, NULL);
-}
-
-static void tip_show(void *arg)
-{
-	(void)arg;
-	if (!tray_win || hide_after_tip)
-		return;
-	char t[128];
-	status_text(t, sizeof t);
-	tip_show_text(t, 6000);
 }
 
 static char *repo_text;   /* (what the repositories' check said, kept until the AUR's is in) */
@@ -228,8 +160,8 @@ static void aur_done(int ok, const char *out, void *arg)
 			sync_icon();
 		} else
 			pkgs_free(&tnext);
-		if (was_manual && tray_win)
-			tip_show_text(_("Couldn't check for updates."), 5000);
+		if (was_manual && icon.win)
+			trayicon_say(&icon, _("Couldn't check for updates."), 5000);
 		return;
 	}
 	pkgdb_updates_save(repo_text ? repo_text : "", out);   /* (the window, opened soon, needn't check again) */
@@ -246,20 +178,20 @@ static void aur_done(int ok, const char *out, void *arg)
 	if (nupdates > prev)
 		hidden_by_user = 0;   /* (more updates arrived: show again even if hidden earlier) */
 	last_check = time(NULL);
-	if (was_manual && nupdates == 0 && tray_win) {
+	if (was_manual && nupdates == 0 && icon.win) {
 		if (tray_mode == TRAY_ON_UPDATES)
 			hide_after_tip = 1;   /* (tell the user why the icon is about to hide) */
 		else {
 			hide_after_tip = 0;
 			sync_icon();
 		}
-		tip_show_text(_("Your computer is up to date."), 3000);
+		trayicon_say(&icon, _("Your computer is up to date."), 3000);
 		return;
 	}
 	hide_after_tip = 0;
 	sync_icon();
-	if (was_manual && nupdates > 0 && tray_win)
-		tip_show(NULL);
+	if (was_manual && nupdates > 0 && icon.win)
+		trayicon_say(&icon, NULL, 6000);
 }
 
 static void repo_done(int ok, const char *out, void *arg)
@@ -291,16 +223,16 @@ static void start_check(void)
 		return;
 	check_started = time(NULL);
 	if (!pkgdb_has("pacman")) {
-		if (manual_check && tray_win)
-			tip_show_text(_("Couldn't check for updates."), 5000);
+		if (manual_check && icon.win)
+			trayicon_say(&icon, _("Couldn't check for updates."), 5000);
 		manual_check = 0;
 		return;
 	}
 	char **argv = pkgdb_check_argv(0);
 	tjob = argv ? job_run(argv, "/", NULL, 1, NULL, repo_done, NULL) : NULL;
 	if (!tjob) {
-		if (manual_check && tray_win)
-			tip_show_text(_("Couldn't check for updates."), 5000);
+		if (manual_check && icon.win)
+			trayicon_say(&icon, _("Couldn't check for updates."), 5000);
 		manual_check = 0;
 	}
 }
@@ -443,7 +375,7 @@ static void menu_chosen(UiWindow *uw, int id)
 		hidden_by_user = 0;
 		hide_after_tip = 0;
 		manual_check = 1;
-		tip_show_text(_("Checking for updates..."), 15000);
+		trayicon_say(&icon, _("Checking for updates..."), 15000);
 		start_check();
 		break;
 	case TM_HIDE:
@@ -459,10 +391,6 @@ static void menu_chosen(UiWindow *uw, int id)
 
 static int hook(XEvent *e)
 {
-	if (e->type == ClientMessage && e->xclient.message_type == a_manager && (Atom)e->xclient.data.l[1] == a_tray_sel) {
-		dock_icon();
-		return 0;
-	}
 	if (e->type == ClientMessage && e->xclient.message_type == a_ctrl) {
 		long code = e->xclient.data.l[0];
 		if (code == 0)   /* (setting turned off) */
@@ -492,51 +420,30 @@ static int hook(XEvent *e)
 		ui_quit();
 		return 1;
 	}
-	if (!tray_win || e->xany.window != tray_win)
-		return 0;
-	switch (e->type) {
-	case Expose:
-		if (!e->xexpose.count)
-			draw_icon();
-		break;
-	case ReparentNotify:
-		if (e->xreparent.parent == root)   /* (the tray went away: unmap until a new one sends MANAGER) */
-			XUnmapWindow(dpy, tray_win);
-		break;
-	case EnterNotify:
-		if (!hide_after_tip) {
-			ui_timer_cancel(tip_show, NULL);
-			ui_timer(500, tip_show, NULL);
-		}
-		break;
-	case LeaveNotify:
-		ui_timer_cancel(tip_show, NULL);
-		if (!hide_after_tip && !manual_check)
-			tip_hide();
-		break;
-	case ButtonPress:
-		tip_hide();
-		if (e->xbutton.button == Button1) {
-			spawn_updates();
-			if (hide_after_tip) {
-				hide_after_tip = 0;
-				sync_icon();
-			}
-		} else if (e->xbutton.button == Button3) {
+	icon.keep_tip = hide_after_tip || manual_check;   /* (news: it stays till it's been said) */
+	return trayicon_event(&icon, e);
+}
+
+static void icon_press(XButtonEvent *b)
+{
+	if (b->button == Button1) {
+		spawn_updates();
+		if (hide_after_tip) {
 			hide_after_tip = 0;
-			UiMenuItem m[5];
-			int nm = 0;
-			m[nm++] = (UiMenuItem){.label = _("Open Updates"), .id = TM_OPEN, .bold = 1};
-			m[nm++] = (UiMenuItem){.label = _("Check Now"), .id = TM_CHECK};
-			m[nm++] = (UiMenuItem){.separator = 1};
-			if (tray_mode == TRAY_ON_UPDATES)
-				m[nm++] = (UiMenuItem){.label = _("Hide"), .id = TM_HIDE};
-			m[nm++] = (UiMenuItem){.label = _("Quit"), .id = TM_QUIT};
-			ui_menu(owner, m, nm, e->xbutton.x_root, e->xbutton.y_root, menu_chosen);
+			sync_icon();
 		}
-		break;
+	} else if (b->button == Button3) {
+		hide_after_tip = 0;
+		UiMenuItem m[5];
+		int nm = 0;
+		m[nm++] = (UiMenuItem){.label = _("Open Updates"), .id = TM_OPEN, .bold = 1};
+		m[nm++] = (UiMenuItem){.label = _("Check Now"), .id = TM_CHECK};
+		m[nm++] = (UiMenuItem){.separator = 1};
+		if (tray_mode == TRAY_ON_UPDATES)
+			m[nm++] = (UiMenuItem){.label = _("Hide"), .id = TM_HIDE};
+		m[nm++] = (UiMenuItem){.label = _("Quit"), .id = TM_QUIT};
+		ui_menu(owner, m, nm, b->x_root, b->y_root, menu_chosen);
 	}
-	return 1;
 }
 
 static void send_tray_ctrl(Display *d, Window cur, Atom ctrl, long code)
@@ -591,25 +498,15 @@ int tray_main(void)
 	if (ui_init())
 		return 1;
 	dpy = ui_display();
-	root = DefaultRootWindow(dpy);
 	a_me = XInternAtom(dpy, "_DESKPAD_UPDATES_TRAY", False);
 	a_ctrl = XInternAtom(dpy, "_DESKPAD_UPDATES_CTRL", False);
 	if (XGetSelectionOwner(dpy, a_me) != None)
 		return 0;   /* (already running) */
-	sel_win = XCreateSimpleWindow(dpy, root, -10, -10, 1, 1, 0, 0, 0);
+	sel_win = XCreateSimpleWindow(dpy, DefaultRootWindow(dpy), -10, -10, 1, 1, 0, 0, 0);
 	XSetSelectionOwner(dpy, a_me, sel_win, CurrentTime);
 	if (XGetSelectionOwner(dpy, a_me) != sel_win)
 		return 0;
 
-	char sname[40];
-	snprintf(sname, sizeof sname, "_NET_SYSTEM_TRAY_S%d", DefaultScreen(dpy));
-	a_tray_sel = XInternAtom(dpy, sname, False);
-	a_manager = XInternAtom(dpy, "MANAGER", False);
-	a_xembed_info = XInternAtom(dpy, "_XEMBED_INFO", False);
-
-	XWindowAttributes ra;
-	XGetWindowAttributes(dpy, root, &ra);
-	XSelectInput(dpy, root, ra.your_event_mask | StructureNotifyMask);
 	owner = ui_window("deskpad-updates", 1, 1, 1);
 	ui_event_hook(hook);
 	sync_icon();   /* (permanent mode docks immediately at session start) */
@@ -630,10 +527,7 @@ int tray_main(void)
 	free(repo_text), free(aur_text);
 	pkgs_free(&tnext);
 	pkgs_free(&tpkgs);
-	tip_hide();
-	if (tray_win)
-		XDestroyWindow(dpy, tray_win);
-	surface_free(&buf);
+	trayicon_show(&icon, 0);
 	if (sel_win)
 		XDestroyWindow(dpy, sel_win);
 	return 0;
