@@ -6,7 +6,6 @@
  * their own, always the latest moment asked for, as play.c's are. */
 #define _GNU_SOURCE
 #include "mm.h"
-#include "config.h"
 #include "util.h"
 
 #include <X11/Xatom.h>
@@ -555,7 +554,6 @@ static void layout(UiWindow *uw)
 		ask_picture(pos);   /* (made again at the new size) */
 }
 
-static void conf_path(char *p, size_t n) { config_path(p, n, "moviemaker.conf"); }
 
 /* where it is and how big, for the next time (its frame's corner, as the window manager places it) */
 static void save_place(void)
@@ -578,15 +576,12 @@ static void save_place(void)
 	}
 	if (data)
 		XFree(data);
-	char p[PATH_MAX];
-	conf_path(p, sizeof p);
-	Config *c = config_load(p);
+	Config *c = mm_conf();
 	config_set_int(c, "Trimmer", "x", x);
 	config_set_int(c, "Trimmer", "y", y);
 	config_set_int(c, "Trimmer", "w", tw->w);
 	config_set_int(c, "Trimmer", "h", tw->h);
-	config_save(c, p);
-	config_free(c);
+	mm_conf_save(c);
 }
 
 static void check_tick(void *arg)
@@ -650,9 +645,7 @@ static void set_title(void)
 
 static void make_window(void)
 {
-	char p[PATH_MAX];
-	conf_path(p, sizeof p);
-	Config *c = config_load(p);
+	Config *c = mm_conf();
 	int x = config_int(c, "Trimmer", "x", -1), y = config_int(c, "Trimmer", "y", -1);
 	int w = config_int(c, "Trimmer", "w", 640), h = config_int(c, "Trimmer", "h", 520);
 	config_free(c);

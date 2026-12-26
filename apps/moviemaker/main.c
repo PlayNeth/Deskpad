@@ -4,7 +4,6 @@
 #define _GNU_SOURCE
 #include "mm.h"
 #include "browse.h"
-#include "config.h"
 #include "evsound.h"
 #include "toolband.h"
 #include "util.h"
@@ -105,6 +104,21 @@ static void ask_preview(double t)
 	preview_size(&w, &h);
 	titles_prepare(w, h);
 	preview_request(frame_snap(t), w, h);
+}
+
+Config *mm_conf(void)
+{
+	char path[PATH_MAX];
+	config_path(path, sizeof path, "moviemaker.conf");
+	return config_load(path);
+}
+
+void mm_conf_save(Config *c)
+{
+	char path[PATH_MAX];
+	config_path(path, sizeof path, "moviemaker.conf");
+	config_save(c, path);
+	config_free(c);
 }
 
 /* ---------- the media list ---------- */
@@ -1026,9 +1040,7 @@ int mm_hw_decoding(void)
 
 static void hw_decode_load(void)
 {
-	char cfg[1024];
-	config_path(cfg, sizeof cfg, "moviemaker.conf");
-	Config *c = config_load(cfg);
+	Config *c = mm_conf();
 	hw_decode = config_bool(c, "options", "hw_decode", 1);
 	config_free(c);
 	play_set_hw_decode(hw_decode);
@@ -1038,12 +1050,9 @@ static void hw_decode_toggle(void)
 {
 	hw_decode = !hw_decode;
 	play_set_hw_decode(hw_decode);
-	char cfg[1024];
-	config_path(cfg, sizeof cfg, "moviemaker.conf");
-	Config *c = config_load(cfg);
+	Config *c = mm_conf();
 	config_set_bool(c, "options", "hw_decode", hw_decode);
-	config_save(c, cfg);
-	config_free(c);
+	mm_conf_save(c);
 }
 
 static void about(void)
@@ -1091,12 +1100,9 @@ static void command(int id)
 	case M_ZOOM_OUT: timeline_zoom(0.8); break;
 	case M_WAVE_FIT: {   /* (kept for next time) */
 		timeline_set_wave_fit(!timeline_wave_fit());
-		char cfg[PATH_MAX];
-		config_path(cfg, sizeof cfg, "moviemaker.conf");
-		Config *c = config_load(cfg);
+		Config *c = mm_conf();
 		config_set_bool(c, "view", "fit_waveforms", timeline_wave_fit());
-		config_save(c, cfg);
-		config_free(c);
+		mm_conf_save(c);
 		break;
 	}
 	case M_VTRACK: case M_ATRACK:
@@ -1271,13 +1277,9 @@ int main(int argc, char **argv)
 	timeline_on_edit(timeline_edited);
 	ui_event_hook(hook);
 	cache_init(cache_changed);
-	{   /* (View > Fit Waveforms, as it was left) */
-		char cfg[PATH_MAX];
-		config_path(cfg, sizeof cfg, "moviemaker.conf");
-		Config *c = config_load(cfg);
-		timeline_set_wave_fit(config_bool(c, "view", "fit_waveforms", 1));
-		config_free(c);
-	}
+	Config *c = mm_conf();
+	timeline_set_wave_fit(config_bool(c, "view", "fit_waveforms", 1));   /* (View > Fit Waveforms, as it was left) */
+	config_free(c);
 	hw_decode_load();   /* (before the preview's thread starts) */
 	play_init(frame_ready, play_pos);
 	for (int i = 1; i < argc; i++) {   /* (a project, or files to import) */

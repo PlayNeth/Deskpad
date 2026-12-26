@@ -4,7 +4,6 @@
 #define _GNU_SOURCE
 #include "mm.h"
 #include "browse.h"
-#include "config.h"
 #include "util.h"
 
 #include <X11/Xutil.h>
@@ -357,17 +356,14 @@ static void render_begin(void)
 		job_free(j);
 		return;
 	}
-	char cfg[1024];   /* (the choices remembered for next time) */
-	config_path(cfg, sizeof cfg, "moviemaker.conf");
-	Config *c = config_load(cfg);
+	Config *c = mm_conf();   /* (the choices remembered for next time) */
 	config_set_int(c, "render", "format", f);
 	config_set_int(c, "render", "size", d_size->value);
 	config_set_int(c, "render", "quality", d_quality->value);
 	if (want_hw >= 0)
 		config_set(c, "render", "hw_encoder", hw_keys[want_hw]);
 	config_set(c, "render", "folder", d_folder->text);
-	config_save(c, cfg);
-	config_free(c);
+	mm_conf_save(c);
 	if (pthread_create(&j->thr, NULL, render_main, j) != 0) {
 		job_free(j);
 		return;
@@ -438,9 +434,7 @@ void export_dialog(UiWindow *owner)
 	if (!dlg)
 		return;
 	dlg->on_destroy = dlg_gone;
-	char cfg[1024];
-	config_path(cfg, sizeof cfg, "moviemaker.conf");
-	Config *c = config_load(cfg);
+	Config *c = mm_conf();
 	char folder[PATH_MAX];
 	const char *f = config_get(c, "render", "folder", NULL);
 	if (f && *f)

@@ -5,6 +5,7 @@
 #ifndef DESKPAD_MM_H
 #define DESKPAD_MM_H
 
+#include "config.h"
 #include "i18n.h"
 #include "mmio.h"
 #include "ui.h"
@@ -233,6 +234,8 @@ void trimmer_free(void);
 
 void mm_changed(const char *what);   /* (an edit made: undo kept beforehand by the caller; the title, the preview) */
 void mm_status(const char *s);
+Config *mm_conf(void);           /* (moviemaker.conf: config_free'd, or let go with mm_conf_save) */
+void mm_conf_save(Config *c);
 /* a picture's w x h pixels, its rows `stride` pixels apart, put in a window's drawing at x, y */
 void mm_put(Surface *s, const uint32_t *px, int stride, int w, int h, int x, int y);
 void mm_play(int on);       /* (playing from the cursor, the loop if it's on; or stopped) */
