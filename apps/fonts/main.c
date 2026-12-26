@@ -14,6 +14,7 @@
 #include "font.h"
 #include "i18n.h"
 #include "ui.h"
+#include "util.h"
 
 #include <X11/keysym.h>
 #include <errno.h>
@@ -184,16 +185,7 @@ static void sfnt_name(FT_Face face, int id, char *out, size_t n)
 				if (c < 0x20 || (c >= 0x7f && c < 0xa0) || (c >= 0xd800 && c < 0xe000) || c == 0x61c || c == 0x200e ||
 				    c == 0x200f || (c >= 0x202a && c <= 0x202e) || (c >= 0x2066 && c <= 0x2069))
 					c = ' ';   /* (nor the marks that turn text round: a name can't reorder what's shown after it) */
-				if (c < 0x80)
-					out[o++] = (char)c;
-				else if (c < 0x800)
-					out[o++] = (char)(0xc0 | c >> 6), out[o++] = (char)(0x80 | (c & 0x3f));
-				else if (c < 0x10000)
-					out[o++] = (char)(0xe0 | c >> 12), out[o++] = (char)(0x80 | (c >> 6 & 0x3f)), out[o++] = (char)(0x80 | (c & 0x3f));
-				else {
-					out[o++] = (char)(0xf0 | c >> 18), out[o++] = (char)(0x80 | (c >> 12 & 0x3f));
-					out[o++] = (char)(0x80 | (c >> 6 & 0x3f)), out[o++] = (char)(0x80 | (c & 0x3f));
-				}
+				o += (size_t)utf8_put(c, out + o);
 			}
 			out[o] = 0;
 		}

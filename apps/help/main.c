@@ -24,6 +24,7 @@
 #include "i18n.h"
 #include "ui.h"
 #include "sys.h"
+#include "util.h"
 
 #include <X11/keysym.h>
 #include <ctype.h>
@@ -71,16 +72,6 @@ static int nlinks;
 
 /* ----- the topics ----- */
 
-static char *trim(char *s)
-{
-	while (*s == ' ' || *s == '\t')
-		s++;
-	char *e = s + strlen(s);
-	while (e > s && (e[-1] == ' ' || e[-1] == '\t' || e[-1] == '\r'))
-		*--e = 0;
-	return s;
-}
-
 static int by_word(const void *a, const void *b)
 {
 	const Word *x = a, *y = b;
@@ -125,7 +116,7 @@ static int load(const char *path)
 	for (char *line = text, *end; (end = strchr(line, '\n')); line = end + 1) {
 		*end = 0;
 		if (line[0] == '=' && line[1] == ' ' && nbooks < MAX_BOOKS) {
-			books[nbooks++] = trim(line + 2);
+			books[nbooks++] = trimmed(line + 2);
 			t = NULL;
 		} else if (line[0] == '@' && line[1] == ' ' && ntopics < MAX_TOPICS) {
 			char *bar1 = strchr(line, '|'), *bar2 = bar1 ? strchr(bar1 + 1, '|') : NULL;
@@ -135,7 +126,7 @@ static int load(const char *path)
 			if (bar2)
 				*bar2 = 0;
 			t = &topics[ntopics++];
-			t->id = trim(line + 2), t->title = trim(bar1 + 1), t->words = bar2 ? trim(bar2 + 1) : "";
+			t->id = trimmed(line + 2), t->title = trimmed(bar1 + 1), t->words = bar2 ? trimmed(bar2 + 1) : "";
 			t->book = nbooks - 1;
 			t->lines = &all[n];
 		} else if (t) {
@@ -150,7 +141,7 @@ static int load(const char *path)
 		for (char *w = topics[i].words, *semi; w && *w && nwords < MAX_WORDS; w = semi ? semi + 1 : NULL) {
 			if ((semi = strchr(w, ';')))
 				*semi = 0;
-			w = trim(w);
+			w = trimmed(w);
 			if (*w && strcasecmp(w, topics[i].title))
 				words[nwords].word = w, words[nwords++].topic = i;
 		}
@@ -553,7 +544,7 @@ static void search(Widget *w)
 	const char *items[MAX_TOPICS] = {0};
 	char *want = lowered(search_e->text);
 	nfound = 0;
-	for (int i = 0; want && *trim(want) && i < ntopics; i++) {
+	for (int i = 0; want && *trimmed(want) && i < ntopics; i++) {
 		size_t len = 1;   /* (its title and its Index words, which are in `words`, and its text) */
 		for (int k = 0; k < nwords; k++)
 			len += words[k].topic == i ? strlen(words[k].word) + 1 : 0;
