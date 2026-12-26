@@ -92,10 +92,11 @@ void display_restore(void)
 static int night_last = -1;   /* (the temperature last set; -1: to be set again) */
 static int night_touched;     /* (the gamma's been set by Deskpad: from then on, 6500 K when it's off) */
 static long night_next;
+static int night_off;         /* (not set: nothing to look at, till the settings are read again) */
 
 void night_changed(void)
 {
-	night_last = -1, night_next = 0;
+	night_last = -1, night_next = 0, night_off = 0;
 }
 
 /* (r, g, b) multipliers for a color temperature, 6500 K = (1, 1, 1): Tanner Helland's fit of the blackbody
@@ -271,6 +272,8 @@ static double night_amount(const Config *c, time_t now)
 
 int night_tick(void)
 {
+	if (night_off)
+		return -1;
 	long now = now_ms();
 	if (now < night_next)
 		return (int)(night_next - now);
@@ -279,7 +282,8 @@ int night_tick(void)
 	config_path(path, sizeof path, "deskpad.conf");
 	Config *c = config_load(path);
 	int kelvin = 6500;
-	if (config_bool(c, "night", "enabled", 0)) {
+	night_off = !config_bool(c, "night", "enabled", 0);
+	if (!night_off) {
 		int night = config_int(c, "night", "night_temp", 3600), day = config_int(c, "night", "day_temp", 6500);
 		night = night < 1500 ? 1500 : night > 6500 ? 6500 : night;
 		day = day < 1500 ? 1500 : day > 6500 ? 6500 : day;
@@ -292,5 +296,5 @@ int night_tick(void)
 		night_touched = 1;
 	}
 	night_last = kelvin;
-	return 30000;
+	return night_off ? -1 : 30000;
 }

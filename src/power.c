@@ -47,9 +47,9 @@ static long idle_ms(void)
 	return (long)XSyncValueLow32(v) | (long)XSyncValueHigh32(v) << 32;
 }
 
-static int sound_playing(void)
+static int sound_playing(void)   /* (a sound server that's hung isn't waited for: everything on the screen would) */
 {
-	FILE *p = popen("LC_ALL=C pactl list short sinks 2>/dev/null", "r");
+	FILE *p = popen("LC_ALL=C timeout 3 pactl list short sinks 2>/dev/null", "r");
 	if (!p)
 		return 0;
 	char line[512];
@@ -194,8 +194,10 @@ int power_tick(void)
 	if (awake)
 		standby = hib = 0;
 	int saver = !awake && *settings.saver && strcmp(settings.saver, "none");
-	if (!standby && !hib && !saver)
-		return 5000;
+	if (!standby && !hib && !saver) {   /* (none of it's asked for: looked at again when something happens, the settings read say) */
+		next_check = 0;
+		return -1;
+	}
 	long idle = idle_ms();
 	saver_tick(saver, idle);
 	if (!standby && !hib)
