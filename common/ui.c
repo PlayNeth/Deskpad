@@ -958,8 +958,10 @@ static void window_event(UiWindow *uw, XEvent *e)
 			ui_refresh(uw);
 		break;
 	case MotionNotify:
-		while (XCheckTypedWindowEvent(ui_dpy, uw->xwin, MotionNotify, e))
+		for (XEvent n; XPending(ui_dpy) && (XPeekEvent(ui_dpy, &n), n.type == MotionNotify && n.xany.window == uw->xwin);) {
+			XNextEvent(ui_dpy, e);   /* (the last of a run of them: none from after a button's gone down or up) */
 			ui_event_logical(e);
+		}
 		ui_pointer_motion(uw, &e->xmotion);
 		if (ui_window_alive(uw))
 			ui_refresh(uw);
