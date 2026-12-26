@@ -1227,6 +1227,8 @@ static void split_draw(Widget *w, Surface *s) { fill(s->pm, w->x, w->y, w->w, w-
 static int split_event(Widget *w, XEvent *e)
 {
 	if (e->type == MotionNotify) {
+		if (!(e->xmotion.state & Button1Mask))   /* (only passing over it) */
+			return 1;
 		int v = e->xmotion.x - 2;
 		side_w = v < 140 ? 140 : v > win->w - 200 ? win->w - 200 : v;
 		win->on_resize(win), ui_redraw(win);
