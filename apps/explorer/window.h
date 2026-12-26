@@ -57,6 +57,7 @@ extern int props_only;
 
 /* main.c */
 void path_of(int i, char *out, size_t n);
+const char *entry_key(int i);
 const char *path_label(const char *path);
 const char *folder_name(void);
 int selected(int *out, int max);

@@ -16,7 +16,7 @@ typedef struct {
 	char cwd[PATH_MAX];
 	char *back[MAX_HISTORY], *fwd[MAX_HISTORY];
 	int nback, nfwd, view, scroll, hscroll, nsel;
-	char **sel, focus[NAME_MAX + 1];
+	char **sel, focus[PATH_MAX];
 } Tab;
 
 static Tab tab[MAX_TABS];
@@ -69,10 +69,10 @@ static void tab_save(void)
 	int sel[MAX_SEL], n = selected(sel, MAX_SEL);
 	t->sel = calloc((size_t)(n ? n : 1), sizeof *t->sel);
 	for (int i = 0; t->sel && i < n; i++)
-		if ((t->sel[t->nsel] = strdup(ents[sel[i]].name)))
+		if ((t->sel[t->nsel] = strdup(entry_key(sel[i]))))
 			t->nsel++;
 	if (list->value >= 0 && list->value < nents)
-		snprintf(t->focus, sizeof t->focus, "%s", ents[list->value].name);
+		snprintf(t->focus, sizeof t->focus, "%s", entry_key(list->value));
 }
 
 /* tab[k] shown: its folder read again, its selection and scroll put back */
@@ -97,7 +97,7 @@ static void tab_restore(int k)
 		ui_list_select_all(list, 0);
 		select_names(t->sel, t->nsel);
 		for (int e = 0; *t->focus && e < nents; e++)
-			if (!strcmp(ents[e].name, t->focus))
+			if (!strcmp(entry_key(e), t->focus))
 				list->value = list->anchor = e;
 		list->scroll = t->scroll, list->hscroll = t->hscroll;
 	}

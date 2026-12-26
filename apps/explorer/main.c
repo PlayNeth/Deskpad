@@ -77,6 +77,12 @@ void path_of(int i, char *out, size_t n)
 		*out = 0;
 }
 
+/* what tells the entry from the others: its path where there may be two of one name (a search, the Trash) */
+const char *entry_key(int i)
+{
+	return ents[i].path ? ents[i].path : ents[i].name;
+}
+
 const char *path_label(const char *path)
 {
 	const Volume *v = disks_for_path(path);
@@ -267,13 +273,12 @@ const char *folder_name_of(const char *path)
 	return path_label(path);
 }
 
-/* reads the folder again; keep_selection: the same names stay selected, the view where it was */
 static int by_name(const void *a, const void *b)
 {
 	return strcmp(*(char *const *)a, *(char *const *)b);
 }
 
-/* selects the entries with these names (which it sorts, to look each entry's up: a few thousand selected
+/* selects the entries with these keys (which it sorts, to look each entry's up: a few thousand selected
  * among a few thousand, a name at a time, held the window up at every change in the folder) */
 void select_names(char **names, int n)
 {
@@ -281,15 +286,16 @@ void select_names(char **names, int n)
 		return;
 	qsort(names, (size_t)n, sizeof *names, by_name);
 	for (int k = 0; k < nents; k++) {
-		const char *key = ents[k].name;
+		const char *key = entry_key(k);
 		if (bsearch(&key, names, (size_t)n, sizeof *names, by_name))
 			ui_list_select(list, k, 1);
 	}
 }
 
+/* reads the folder again; keep_selection: the same ones stay selected, the view where it was */
 void load(int keep_selection)
 {
-	char **was = NULL, focus_name[NAME_MAX + 1] = "";
+	char **was = NULL, focus[PATH_MAX] = "";
 	int nwas = 0, scroll = list->scroll, hscroll = list->hscroll;
 	if (show_tree)   /* (the Trash's icon: full or empty, as things are thrown away or it's emptied) */
 		tree_trash_check();
@@ -297,10 +303,10 @@ void load(int keep_selection)
 		int sel[MAX_SEL], n = selected(sel, MAX_SEL);
 		was = calloc((size_t)(n ? n : 1), sizeof *was);
 		for (int i = 0; was && i < n; i++)
-			if ((was[nwas] = strdup(ents[sel[i]].name)))
+			if ((was[nwas] = strdup(entry_key(sel[i]))))
 				nwas++;
 		if (list->value >= 0 && list->value < nents)
-			snprintf(focus_name, sizeof focus_name, "%s", ents[list->value].name);
+			snprintf(focus, sizeof focus, "%s", entry_key(list->value));
 	}
 	Entry *fresh;
 	int n = in_computer ? list_volumes(&fresh) : in_search ? search_list(&fresh) : in_trash ? fs_trash_list(&fresh) : fs_list(cwd, show_hidden, &fresh);
@@ -390,8 +396,8 @@ void load(int keep_selection)
 	for (int i = 0; i < nwas; i++)
 		free(was[i]);
 	free(was);
-	for (int k = 0; *focus_name && k < nents; k++)
-		if (!strcmp(ents[k].name, focus_name))
+	for (int k = 0; *focus && k < nents; k++)
+		if (!strcmp(entry_key(k), focus))
 			list->value = list->anchor = k;
 	if (keep_selection) {
 		list->scroll = scroll;

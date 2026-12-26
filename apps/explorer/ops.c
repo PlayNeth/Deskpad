@@ -372,6 +372,19 @@ static const char *named_now(const Named *v, int n, const char *was)
 	return f && strcmp(f->is, was) ? f->is : NULL;
 }
 
+/* it's `is` from now on (selected still, once the list is read again) */
+static void entry_renamed(Entry *e, const char *is)
+{
+	char *name = strdup(strrchr(is, '/') + 1), *path = e->path ? strdup(is) : NULL;
+	if (!name || (e->path && !path)) {
+		free(name), free(path);
+		return;
+	}
+	free(e->name), e->name = name;
+	if (path)
+		free(e->path), e->path = path;
+}
+
 /* the group renamed, and each kept selected under its new name */
 static void group_rename(const char *want)
 {
@@ -386,18 +399,13 @@ static void group_rename(const char *want)
 	for (int i = 0; k && i < nents; i++) {
 		path_of(i, p, sizeof p);
 		const char *is = named_now(v, k, p);
-		char *name = is ? strdup(strrchr(is, '/') + 1) : NULL;
-		if (name)
-			free(ents[i].name), ents[i].name = name;
+		if (is)
+			entry_renamed(&ents[i], is);
 	}
 	for (int i = 0; k && in_search && i < nsres; i++) {   /* (a search's results: found under their new names) */
 		const char *is = named_now(v, k, sres[i].path);
-		char *name = is ? strdup(strrchr(is, '/') + 1) : NULL, *path = is ? strdup(is) : NULL;
-		if (name && path) {
-			free(sres[i].name), free(sres[i].path);
-			sres[i].name = name, sres[i].path = path;
-		} else
-			free(name), free(path);
+		if (is)
+			entry_renamed(&sres[i], is);
 	}
 	for (int i = 0; now && i < ngroup; i++)
 		free(now[i]);
@@ -438,21 +446,17 @@ static void end_rename(int commit)
 				rename_failed(-1, errno);
 		} else {   /* (it keeps its selection under the new name) */
 			undo_note(UNDO_RENAME, rename_path, to);
-			for (int k = 0; k < nents; k++)
-				if (!strcmp(ents[k].name, old)) {
-					free(ents[k].name);
-					ents[k].name = strdup(want);
+			for (int k = 0; k < nents; k++) {
+				char p[PATH_MAX];
+				path_of(k, p, sizeof p);
+				if (!strcmp(p, rename_path)) {
+					entry_renamed(&ents[k], to);
 					break;
 				}
+			}
 			for (int k = 0; in_search && k < nsres; k++)   /* (a search's result: found under its new name) */
-				if (!strcmp(sres[k].path, rename_path)) {
-					char *nn = strdup(want), *np = strdup(to);
-					if (nn && np) {
-						free(sres[k].name), free(sres[k].path);
-						sres[k].name = nn, sres[k].path = np;
-					} else
-						free(nn), free(np);
-				}
+				if (!strcmp(sres[k].path, rename_path))
+					entry_renamed(&sres[k], to);
 		}
 	}
 	group_drop();
