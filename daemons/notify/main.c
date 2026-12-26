@@ -163,16 +163,7 @@ static void plain(const char *in, char *out, size_t n)
 					cp = ' ';
 				if ((cp < 0x20 && cp != '\n') || (cp >= 0x7f && cp < 0xa0))
 					continue;   /* (control characters: nothing to show) */
-				if (cp < 0x80)
-					out[o++] = (char)cp;
-				else if (cp < 0x800)
-					out[o++] = (char)(0xc0 | cp >> 6), out[o++] = (char)(0x80 | (cp & 0x3f));
-				else if (cp < 0x10000)
-					out[o++] = (char)(0xe0 | cp >> 12), out[o++] = (char)(0x80 | (cp >> 6 & 0x3f)),
-					out[o++] = (char)(0x80 | (cp & 0x3f));
-				else
-					out[o++] = (char)(0xf0 | cp >> 18), out[o++] = (char)(0x80 | (cp >> 12 & 0x3f)),
-					out[o++] = (char)(0x80 | (cp >> 6 & 0x3f)), out[o++] = (char)(0x80 | (cp & 0x3f));
+				o += (size_t)utf8_put((uint32_t)cp, out + o);
 				continue;
 			}
 		}
