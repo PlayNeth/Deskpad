@@ -1093,7 +1093,7 @@ int main(int argc, char **argv)
 		}
 		if (t >= state_at) {
 			write_state(0);
-			state_at = t + 1;
+			state_at = t + (ctls ? 1 : 60);   /* (with none there, only what's in front changes: written then) */
 		}
 		struct pollfd pfd[MAX_FDS];
 		Ctl *owner[MAX_FDS];
@@ -1103,6 +1103,12 @@ int main(int argc, char **argv)
 		if (ino >= 0)
 			pfd[n] = (struct pollfd){ino, POLLIN, 0}, owner[n] = NULL, role[n++] = -1;
 		double wait = 0.5;
+		if (!ctls) {   /* (nothing to follow: till something's due) */
+			wait = fmin(state_at, xcontrol_at);
+			if (!xcontrol)
+				wait = fmin(wait, scan_at);
+			wait = fmax(0, wait - now_s());
+		}
 		for (Ctl *c = ctls; c; c = c->next) {
 			for (int r = 0; r < 4 && n < MAX_FDS; r++)
 				if (c->fd[r] >= 0)
@@ -1113,13 +1119,15 @@ int main(int argc, char **argv)
 		}
 		if (dpy && XPending(dpy))
 			wait = 0;
-		int ready = poll(pfd, (nfds_t)n, (int)(wait * 1000));
+		int ready = poll(pfd, (nfds_t)n, (int)ceil(wait * 1000));
 		if (dpy) {
 			while (!x_lost && XPending(dpy)) {
 				XEvent e;
 				XNextEvent(dpy, &e);
-				if (e.type == PropertyNotify && e.xproperty.atom == a_active)
+				if (e.type == PropertyNotify && e.xproperty.atom == a_active) {
 					front_changed();
+					state_at = ctls ? state_at : 0;
+				}
 			}
 		}
 		for (int i = 0; ready > 0 && i < n; i++) {
