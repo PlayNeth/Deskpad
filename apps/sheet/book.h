@@ -306,6 +306,7 @@ enum { AS_ONE, AS_FIRST, AS_LAST };
 int moved(const Moves *m, int x, int as);              /* (where x goes. It's out: -1; or, a range's first or last, the next that's left within it; its last no further than the sheet's end) */
 void edit_insert(Book *b, int slot, int rows, int at, int n);   /* (n < 0: taken out) */
 void edit_remove(Book *b, int slot, int rows, Cut *cut, int ncut);
+void places_moved(Book *b, int slot, Rect q, int dr, int dc, int to);   /* (cells cut from there put elsewhere: what names and charts say of them follows) */
 int book_undo(Book *b, int redo, int *slot, Rect *where);       /* (1: something was; where, to be shown) */
 const char *book_undo_name(const Book *b, int redo, int back);  /* (NULL: there aren't that many) */
 

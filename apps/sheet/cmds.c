@@ -374,7 +374,7 @@ static void moved_cells(int r, int c)   /* (what was cut, to here: all that read
 		}
 		edit_cell(book, gcol(c + cc), r + rr, k);
 	}
-	tables_moved(slot, q, to, dr, dc);
+	places_moved(book, slot, q, dr, dc, to), tables_moved(slot, q, to, dr, dc);
 	conds_moved(book, slot, q, dr, dc, to), conds_clear(book, slot, q);
 	conds_paste(book, &clip_rules, q, to, (Rect){r, c, r + clip.h - 1, c + clip.w - 1}, 0);
 	edit_end(book);

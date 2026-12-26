@@ -958,6 +958,14 @@ int64_t *names_read(Book *b)
 	return f;
 }
 
+static void name_reads(Book *b, int i, int64_t f)   /* (it's for this now, written again if that isn't what it says. -1: left as it is) */
+{
+	char *d = f < 0 ? NULL : formula_text(b, (uint32_t)f, 0, name_at(b, i), D_XLSX);
+	if (d && strcmp(d, b->name[i].def))
+		edit_name(b, i, d);
+	free(d);
+}
+
 void edit_hidden(Book *b, int slot)
 {
 	Change *c = note(b, C_SHOWN);
@@ -1027,12 +1035,8 @@ void edit_tab_looks(Book *b, int slot, const char *name, uint32_t color, int hid
 	for (int i = 0; i < t->npivot; i++)
 		t->pivot[i].renamed |= strcmp(name, t->name) != 0;
 	t->name = strdup(name), t->color = color, t->hidden = hidden;
-	for (int i = 0; f && i < b->nname; i++) {   /* (names for places on it say the new one) */
-		char *d = f[i] < 0 ? NULL : formula_text(b, (uint32_t)f[i], 0, name_at(b, i), D_XLSX);
-		if (d && strcmp(d, b->name[i].def))
-			edit_name(b, i, d);
-		free(d);
-	}
+	for (int i = 0; f && i < b->nname; i++)   /* (names for places on it say the new one) */
+		name_reads(b, i, f[i]);
 	free(f);
 }
 
@@ -1444,11 +1448,7 @@ static void shift(Book *b, int slot, const Moves *m)
 		sizes_shift(&t->cw, &t->ncw, m, COLS), sizes_shift(&t->cst, &t->ncst, m, COLS);
 	for (int i = 0; i < b->nname; i++) {   /* (names for places: they follow too) */
 		int64_t g = name[i] < 0 ? -1 : formula_shift(b, (uint32_t)name[i], 0, name_at(b, i), 0, name_at(b, i), slot, m);
-		if (g < 0 || g == name[i])
-			continue;
-		char *d = formula_text(b, (uint32_t)g, 0, name_at(b, i), D_XLSX);
-		edit_name(b, i, d);
-		free(d);
+		name_reads(b, i, g == name[i] ? -1 : g);
 	}
 	free(name);
 	for (int s = 0; s < b->nslot; s++) {   /* (what charts show, wherever they are) */
@@ -1518,6 +1518,29 @@ static void shift(Book *b, int slot, const Moves *m)
 	t->nmerge = k;
 	b->loading--;
 	all_dirty(b);
+}
+
+void places_moved(Book *b, int slot, Rect q, int dr, int dc, int to)
+{
+	int64_t *name = names_read(b);
+	for (int i = 0; i < b->nname; i++) {
+		int64_t g = name[i] < 0 ? -1 : formula_move(b, (uint32_t)name[i], 0, name_at(b, i), 0, name_at(b, i), slot, q, dr, dc, to);
+		name_reads(b, i, g == name[i] ? -1 : g);
+	}
+	free(name);
+	for (int s = 0; s < b->nslot; s++) {
+		Tab *t = b->tab[s];
+		for (int i = 0, noted = 0; t && i < t->nchart; i++)
+			for (int j = 0; j < 3 * t->chart[i].n; j++) {
+				Series *e = &t->chart[i].s[j / 3];
+				Place *p = j % 3 == 0 ? &e->name : j % 3 == 1 ? &e->cats : &e->vals;
+				if (p->slot != slot || p->q.r0 < q.r0 || p->q.r1 > q.r1 || p->q.c0 < q.c0 || p->q.c1 > q.c1)
+					continue;
+				if (!noted)
+					edit_charts(b, s), noted = 1;
+				*p = (Place){to, {p->q.r0 + dr, p->q.c0 + dc, p->q.r1 + dr, p->q.c1 + dc}};
+			}
+	}
 }
 
 void edit_insert(Book *b, int slot, int rows, int at, int n)
