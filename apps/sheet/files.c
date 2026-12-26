@@ -2,6 +2,7 @@
 #include "../../common/i18n.h"
 #include "../works/put.h"
 #include "files.h"
+#include "util.h"
 
 #include <ctype.h>
 #include <stdarg.h>
@@ -205,11 +206,7 @@ static char *read_text(const char *path, size_t *n, int *bom, int *more)   /* (m
 				}
 			}
 			char u[4];
-			int l = c < 0x80 ? 1 : c < 0x800 ? 2 : c < 0x10000 ? 3 : 4;
-			u[0] = (char)(l == 1 ? c : l == 2 ? 0xc0 | c >> 6 : l == 3 ? 0xe0 | c >> 12 : 0xf0 | (c >> 18 & 7));
-			for (int j = 1; j < l; j++)
-				u[j] = (char)(0x80 | (c >> (6 * (l - 1 - j)) & 63));
-			text_add(&o, u, (size_t)l);
+			text_add(&o, u, (size_t)utf8_put(c & 0x1fffff, u));
 		}
 		free(t.p);
 		t = o;

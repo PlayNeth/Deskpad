@@ -1647,15 +1647,13 @@ static Item match(Book *b, const Item *q, int n)
 
 static Item row_or_column(const Ctx *x, int f, const Item *q, int n)
 {
-	Book *b = x->b;
 	int row = f == F_ROW;
 	if (!n || q[0].v.t == T_EMPTY)
 		if (!n || q[0].k == K_VAL)
 			return NUM(row ? x->r + 1 : COL(x->gc) + 1);
 	if (q[0].k == K_VAL || q[0].k == K_ARR)
 		return ERR(E_VALUE);
-	int k = row ? high(&q[0]) : wide(&q[0]), h, w;
-	used(b, &q[0], &h, &w);
+	int k = row ? high(&q[0]) : wide(&q[0]);
 	if (k > 1 && k < ROWS) {   /* (each of them, where each is wanted) */
 		Item o = {.k = K_ARR, .r1 = row ? k - 1 : 0, .c1 = row ? 0 : k - 1};
 		if (!(o.a = hold((size_t)k)))

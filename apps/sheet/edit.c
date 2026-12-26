@@ -418,21 +418,9 @@ void edit_point(int r, int c, int extend)
 		ed.pr = r, ed.pc = c;
 	ed.qr = r, ed.qc = c;
 	if (book->active != ed.slot) {
-		const char *nm = book->tab[book->active]->name;
-		int plain = !isdigit((unsigned char)*nm), x, y;
-		for (const char *p = nm; *p; p++)
-			plain &= isalnum((unsigned char)*p) || *p == '_' || (unsigned char)*p >= 0x80;
-		plain = plain && !cell_parse(nm, &x, &y);
-		if (!plain)
-			t[n++] = '\'';
-		for (const char *p = nm; *p && n < 300; p++) {
-			if (*p == '\'')
-				t[n++] = '\'';
-			t[n++] = *p;
-		}
-		if (!plain)
-			t[n++] = '\'';
-		t[n++] = '!';
+		char *nm = sheet_written(book->tab[book->active]->name);
+		snprintf(t, sizeof t, "%.340s!", nm), n = (int)strlen(t);
+		free(nm);
 	}
 	int r0 = ed.pr < r ? ed.pr : r, r1 = ed.pr < r ? r : ed.pr, c0 = ed.pc < c ? ed.pc : c, c1 = ed.pc < c ? c : ed.pc;
 	if (r0 < 0 || c0 < 0) {   /* (all of a column, or of a row) */
