@@ -191,7 +191,7 @@ static const Node *style_by(void *in, const char *family, const char *name) { re
 
 /* ---------- text ---------- */
 
-typedef struct { const Node *g[34]; int n; const char *family, *name; int outline, notes; char master[80]; } Base;   /* (the styles the text goes by, before its paragraphs' own) */
+typedef struct { const Node *g[34]; int n; int outline, notes; char master[80]; } Base;   /* (the styles the text goes by, before its paragraphs' own) */
 
 static const Node *level_of(const Node *ls, int lv)
 {
@@ -208,7 +208,7 @@ static void list_set(In *in, const Node *ls, int lv, const int *from, Set *s)
 	if (!v)
 		return;
 	const Node *p = kid(v, "list-level-properties"), *a = kid(p, "list-level-label-alignment");
-	const char *t = at(v, "bullet-char"), *f = at(v, "num-format"), *su = at(v, "num-suffix"), *face = at(kid(v, "text-properties"), "font-family");
+	const char *t = at(v, "bullet-char"), *f = at(v, "num-format"), *su = at(v, "num-suffix");
 	double before = odf_lena(p, "space-before", 0), wide = odf_lena(p, "min-label-width", 0);
 	if (a)
 		s->left = tw(odf_lena(a, "margin-left", 0)), s->first = tw(odf_lena(a, "text-indent", 0));
@@ -226,7 +226,6 @@ static void list_set(In *in, const Node *ls, int lv, const int *from, Set *s)
 		if (kind == N_BULLET) {
 			int n;
 			uint32_t c = t ? utf8_get(t, (int)strlen(t), &n) : 0x2022;
-			(void)face;
 			c = c >= 0xf000 && c < 0xf100 ? 0x2022 : c == 0x25cf ? 0x2022 : c;   /* (StarSymbol's own) */
 			l.lv[i].text[utf8_put(c, l.lv[i].text)] = 0;
 		} else
@@ -458,7 +457,7 @@ static ChartDoc *chart_in(In *in, const char *href)
 
 typedef void (*Taken)(In *in, void *arg, Shape s, const char *what);
 
-static void table_in(In *in, const Node *t, const Base *b, Shape *s)
+static void table_in(In *in, const Node *t, Shape *s)
 {
 	int rows = 0, cols = 0, cw = 0;
 	int32_t width[128] = {0};
@@ -538,7 +537,6 @@ static void table_in(In *in, const Node *t, const Base *b, Shape *s)
 				if (gone)
 					continue;
 				int had = s->text.n;
-				(void)b;
 				text_in(in, k, &cb, NULL, -1, NULL, &s->text, 0);
 				if (s->text.n == had) {
 					Node none = {0};
@@ -591,10 +589,9 @@ static void shapes_in(In *in, const Node *from, Taken take, void *arg, int deep)
 			}
 		s.link = click_in(in, kid(n, "event-listeners"));
 		s.link = s.link ? s.link : in->under;
-		Base b = {.family = family, .name = name};
+		Base b = {0};
 		int ng = chain(in, family, name, g, 32);
 		Graphic w = {0};
-		b.n = 0;
 		s.in[0] = s.in[2] = 7.2f, s.in[1] = s.in[3] = 3.6f;
 		odf_graphic(kid(in->defaults[0], "graphic-properties"), &w, &s);
 		w.fill = frame ? "none" : w.fill ? w.fill : "solid", w.stroke = frame ? "none" : w.stroke ? w.stroke : "solid";
@@ -621,7 +618,7 @@ static void shapes_in(In *in, const Node *from, Taken take, void *arg, int deep)
 				s.h = fmax(s.h, odf_lena(box, "min-height", 0)), s.fit = s.fit == FIT_NONE ? FIT_GROW : s.fit;
 		}
 		if (tbl) {
-			table_in(in, tbl, &b, &s);
+			table_in(in, tbl, &s);
 			if (!s.table) {
 				shape_free(&s);
 				continue;

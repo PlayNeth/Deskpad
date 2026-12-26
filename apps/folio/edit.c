@@ -466,7 +466,7 @@ static void words_draw(Paper *pp, void *arg)
 }
 double text_height(const char *text, double size, double w) { return words_on(NULL, &(Words){.text = text, .size = size, .w = w}); }
 
-static void turned_form(Pdf *p, int form, const PdfPage *g, double w, double h)   /* (upright on a page that's turned) */
+static void turned_form(Pdf *p, int form, const PdfPage *g)   /* (upright on a page that's turned) */
 {
 	if (!g->turn)
 		return;
@@ -476,7 +476,6 @@ static void turned_form(Pdf *p, int form, const PdfPage *g, double w, double h) 
 		pdf_push(p, &a, pdf_mint((long long)m[g->turn / 90][i]));
 	pdf_push(p, &a, pdf_mint(0)), pdf_push(p, &a, pdf_mint(0));
 	pdf_set(p, pdf_touch(p, form), "Matrix", a);
-	(void)w, (void)h;
 }
 
 static void text_shown(Pdf *p, Obj *o, const PdfPage *g, Area at, const char *text, double size, uint32_t color)
@@ -484,7 +483,7 @@ static void text_shown(Pdf *p, Obj *o, const PdfPage *g, Area at, const char *te
 	char t[120];
 	Words q = {.text = text, .size = size, .w = at.w, .h = at.h, .color = color};
 	int f = form_papered(p, at.w, at.h, words_draw, &q);
-	turned_form(p, f, g, at.w, at.h);
+	turned_form(p, f, g);
 	snprintf(t, sizeof t, "/Helv %.2f Tf %.4f %.4f %.4f rg", size, (color >> 16 & 255) / 255.0, (color >> 8 & 255) / 255.0, (color & 255) / 255.0);
 	for (char *c = t; *c; c++)
 		*c = *c == ',' ? '.' : *c;
@@ -520,7 +519,7 @@ int note_picture(Pdf *p, int page, Area at, const uint32_t *argb, int w, int h)
 	int f = form_papered(p, at.w, at.h, picture_draw, &q);
 	if (!f)
 		return 0;
-	turned_form(p, f, g, at.w, at.h);
+	turned_form(p, f, g);
 	own_rect(g, at, r);
 	Obj o = note_begun(p, page, N_STAMP, r, 0, NULL);
 	shows(p, &o, f);
@@ -810,7 +809,7 @@ static void box_shown(Pdf *p, int num, const char *shown, int kind)   /* (a box 
 		q.size = size;
 	int f = form_papered(p, w, h, words_draw, &q);
 	if (f) {
-		turned_form(p, f, &g, w, h);
+		turned_form(p, f, &g);
 		shows(p, o, f);
 	}
 }

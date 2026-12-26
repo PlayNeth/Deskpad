@@ -243,7 +243,7 @@ static void svg_in(Shape *s, const char *d, const char *box)
 }
 
 /* a custom shape's own path (draw:enhanced-path), its numbers worked out from its equations */
-typedef struct { const Node *g; double mod[16], left, top, w, h; double eq[128]; const char *name[128]; int neq, deep; } Enh;
+typedef struct { double mod[16], left, top, w, h; double eq[128]; const char *name[128]; int neq, deep; } Enh;
 static double sum(Enh *e, const char **p);
 
 static double value(Enh *e, const char **p)
@@ -346,7 +346,7 @@ static void enhanced(const Node *g, Shape *s)
 		(void)sscanf(v, "%lf %lf %lf %lf", &b[0], &b[1], &b[2], &b[3]);
 	if ((v = at(g, "sub-view-size")) && (b[2] <= 0 || b[3] <= 0))
 		(void)sscanf(v, "%lf %lf", &b[2], &b[3]);
-	e.g = g, e.left = b[0], e.top = b[1], e.w = b[2], e.h = b[3];
+	e.left = b[0], e.top = b[1], e.w = b[2], e.h = b[3];
 	if (e.w <= 0 || e.h <= 0)
 		e.w = e.w > 0 ? e.w : s->w * 100, e.h = e.h > 0 ? e.h : s->h * 100;
 	for (int i = 0; m && *m && i < 16; i++) {

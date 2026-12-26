@@ -3,7 +3,6 @@
 #include "../../common/i18n.h"
 #include "show.h"
 
-#include <ctype.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>

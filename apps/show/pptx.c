@@ -3,7 +3,6 @@
 #include "../works/plotfile.h"
 #include "deckfile.h"
 
-#include <ctype.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -23,7 +22,7 @@ typedef struct {
 	double lines[3];
 	const Node *fills;                    /* (the theme's own, for shapes that ask by number) */
 	char map[12][12];                     /* (what bg1, tx1... are, as the master says) */
-	Part *slide, *layout, *master;        /* (where we are) */
+	Part *layout, *master;                /* (where we are) */
 	Part *here;                           /* (whose relations its ids are) */
 	Art art;                              /* (whose colours and pictures they are) */
 	int drawing;                          /* (in a diagram's: it has none within it) */
@@ -934,7 +933,7 @@ static void slide_in(In *in, const char *part)
 	Part *m = in->layout && target(in->layout, NULL, "/slideMaster", to, sizeof to, NULL) ? part_of(in, to) : NULL;
 	in->master = m;
 	theme_in(in, m);
-	in->here = in->slide = p;
+	in->here = p;
 	Slide *s = slide_new(d);
 	for (int i = 0; i < in->npage; i++)
 		s->id = strcmp(in->page[i].part, part) ? s->id : in->page[i].id;
@@ -992,7 +991,6 @@ int pptx_load(Deck *d, const Zip *z)
 	if (p && is(p->root, "presentation")) {
 		const Node *sz = kid(p->root, "sldSz"), *l = kid(p->root, "sldIdLst");
 		ZipIn f;
-		size_t n;
 		d->w = fmin(fmax(at_num(sz, "cx", 12192000) / EMU, 72), 4000), d->h = fmin(fmax(at_num(sz, "cy", 6858000) / EMU, 72), 4000);
 		in->other = kid(p->root, "defaultTextStyle");
 		for (const Node *s = l ? l->kid : NULL; s && in->npage < 5000; s = s->next) {
@@ -1030,7 +1028,6 @@ int pptx_load(Deck *d, const Zip *z)
 		}
 		if (zip_entry(z, "ppt/vbaProject.bin", &f) == 0)
 			zip_end(&f), d->lost |= LOST_CODE;
-		(void)n;
 		Node *core = tree_read(z, "docProps/core.xml");
 		if (kid(core, "title") && kid(core, "title")->kid && kid(core, "title")->kid->text)
 			text_whole(d->title, sizeof d->title, kid(core, "title")->kid->text, strlen(kid(core, "title")->kid->text));

@@ -7,7 +7,6 @@
 #include <X11/Xutil.h>
 #include <X11/cursorfont.h>
 #include <X11/keysym.h>
-#include <ctype.h>
 #include <math.h>
 #include <stdlib.h>
 #include <wctype.h>

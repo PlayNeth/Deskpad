@@ -14,7 +14,7 @@ static UiBar bar, nbar;
 
 /* ---------- their pictures, made once for each way a slide has been ---------- */
 
-typedef struct { int serial, at, w, h, design; Surface s; long used; } Thumb;
+typedef struct { int serial, at, w, h; Surface s; long used; } Thumb;
 static Thumb *thumbs;
 static int nthumbs;
 static long clock_;
