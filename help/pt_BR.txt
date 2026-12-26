@@ -49,6 +49,7 @@ A barra de tarefas fica em uma das bordas da tela. Ela contém o botão Iniciar,
 - Clique com o botão direito em uma parte vazia da barra de tarefas para abrir o Gerenciador de Tarefas e as propriedades da barra.
 - Clique no relógio para ver um calendário.
 - As propriedades da barra de tarefas escolhem em qual borda da tela ela fica e se ela se oculta sozinha.
+- Com vários monitores, a barra de tarefas fica no principal, que se escolhe em Vídeo. Nas propriedades dela dá para pôr uma em cada um dos outros também.
 - Lá também, Mostrar os segundos acrescenta os segundos ao relógio, e Mostrar os números das semanas no calendário põe o número de cada semana (ISO 8601) antes dos seus dias.
 ! deskpad-control taskbar | Abrir as Propriedades da Barra de tarefas e do menu Iniciar
 

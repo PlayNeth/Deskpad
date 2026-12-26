@@ -5225,7 +5225,7 @@ msgstr ""
 msgid "Updates"
 msgstr ""
 
-#: apps/cpl/taskbar.c:304 daemons/notify/center.c:472 daemons/notify/keepawake.c:107
+#: apps/cpl/taskbar.c:304 daemons/notify/center.c:472 daemons/notify/keepawake.c:126
 msgid "Keep Awake"
 msgstr ""
 
@@ -7668,43 +7668,48 @@ msgstr ""
 msgid "Notification"
 msgstr ""
 
-#: daemons/notify/center.c:620
+#: daemons/notify/center.c:620 daemons/notify/center.c:626
 msgid "Quick actions"
 msgstr ""
 
-#: daemons/notify/center.c:677
+#: daemons/notify/center.c:625
+#, c-format
+msgid "Kept awake by %s"
+msgstr ""
+
+#: daemons/notify/center.c:685
 msgid "Notifications"
 msgstr ""
 
-#: daemons/notify/center.c:678 daemons/notify/center.c:760 apps/clipboard/main.c:536 apps/clipboard/main.c:702 apps/scanner/camera.c:596
+#: daemons/notify/center.c:686 daemons/notify/center.c:768 apps/clipboard/main.c:536 apps/clipboard/main.c:702 apps/scanner/camera.c:596
 msgid "Clear All"
 msgstr ""
 
-#: daemons/notify/center.c:965
+#: daemons/notify/center.c:973
 msgid "Action Center"
 msgstr ""
 
-#: daemons/notify/keepawake.c:37
+#: daemons/notify/keepawake.c:58
 msgid "Keep Awake is on. Click to turn it off."
 msgstr ""
 
-#: daemons/notify/keepawake.c:49
+#: daemons/notify/keepawake.c:70
 #, c-format
 msgid "Keep Awake is on until %s. Click to turn it off."
 msgstr ""
 
-#: daemons/notify/keepawake.c:67
+#: daemons/notify/keepawake.c:88
 msgid "Until I Turn It Off"
 msgstr ""
 
-#: daemons/notify/keepawake.c:69
+#: daemons/notify/keepawake.c:90
 #, c-format
 msgid "For %d Hour"
 msgid_plural "For %d Hours"
 msgstr[0] ""
 msgstr[1] ""
 
-#: daemons/notify/keepawake.c:73
+#: daemons/notify/keepawake.c:94
 msgid "Turn Off"
 msgstr ""
 
@@ -7787,7 +7792,7 @@ msgstr ""
 msgid "Unlock Computer"
 msgstr ""
 
-#: daemons/lock/main.c:875
+#: daemons/lock/main.c:880
 #, c-format
 msgid "Only %s can unlock this computer."
 msgstr ""
@@ -11765,7 +11770,7 @@ msgstr ""
 msgid "Traceback"
 msgstr ""
 
-#: apps/notepad/dev_files.c:587 apps/notepad/dev_files.c:604 apps/notepad/dev_run.c:492 apps/notepad/dialogs.c:25 apps/notepad/docs.c:96 apps/notepad/main.c:100 apps/notepad/main.c:142 apps/notepad/main.c:414 apps/notepad/menus.c:66
+#: apps/notepad/dev_files.c:587 apps/notepad/dev_files.c:604 apps/notepad/dev_run.c:493 apps/notepad/dialogs.c:25 apps/notepad/docs.c:96 apps/notepad/main.c:100 apps/notepad/main.c:142 apps/notepad/main.c:414 apps/notepad/menus.c:66
 msgid "Notepad"
 msgstr ""
 
@@ -11823,82 +11828,82 @@ msgstr ""
 msgid "Clear"
 msgstr ""
 
-#: apps/notepad/dev_run.c:278
+#: apps/notepad/dev_run.c:279
 #, c-format
 msgid "The program was stopped (%s s)."
 msgstr ""
 
-#: apps/notepad/dev_run.c:280
+#: apps/notepad/dev_run.c:281
 #, c-format
 msgid "The program ended with signal %d (%s s)."
 msgstr ""
 
-#: apps/notepad/dev_run.c:282
+#: apps/notepad/dev_run.c:283
 #, c-format
 msgid "The program ended with exit code %d (%s s)."
 msgstr ""
 
-#: apps/notepad/dev_run.c:290
+#: apps/notepad/dev_run.c:291
 #, c-format
 msgid "%d error"
 msgid_plural "%d errors"
 msgstr[0] ""
 msgstr[1] ""
 
-#: apps/notepad/dev_run.c:291
+#: apps/notepad/dev_run.c:292
 #, c-format
 msgid "%d warning"
 msgid_plural "%d warnings"
 msgstr[0] ""
 msgstr[1] ""
 
-#: apps/notepad/dev_run.c:294
+#: apps/notepad/dev_run.c:295
 #, c-format
 msgid "Stopped (%s s)."
 msgstr ""
 
-#: apps/notepad/dev_run.c:296
+#: apps/notepad/dev_run.c:297
 #, c-format
 msgid "Build finished: %s, %s (%s s)."
 msgstr ""
 
-#: apps/notepad/dev_run.c:297
+#: apps/notepad/dev_run.c:298
 #, c-format
 msgid "Compilation finished: %s, %s (%s s)."
 msgstr ""
 
-#: apps/notepad/dev_run.c:299
+#: apps/notepad/dev_run.c:300
 #, c-format
 msgid "Build failed: %s, %s (%s s)."
 msgstr ""
 
-#: apps/notepad/dev_run.c:300
+#: apps/notepad/dev_run.c:301
 #, c-format
 msgid "Compilation failed: %s, %s (%s s)."
 msgstr ""
 
-#: apps/notepad/dev_run.c:303
+#: apps/notepad/dev_run.c:304
 msgid "Double-click a line to go to it."
 msgstr ""
 
-#: apps/notepad/dev_run.c:309
+#: apps/notepad/dev_run.c:310
 #, c-format
 msgid "Built: %s (%ld KB)"
 msgstr ""
 
-#: apps/notepad/dev_run.c:415
+#: apps/notepad/dev_run.c:416
 msgid "Running..."
 msgstr ""
 
-#: apps/notepad/dev_run.c:415
+#: apps/notepad/dev_run.c:416
 msgid "Building..."
 msgstr ""
 
-#: apps/notepad/dev_run.c:415
+#: apps/notepad/dev_run.c:416
 msgid "Compiling..."
 msgstr ""
 
-#: apps/notepad/dev_run.c:492
+#: apps/notepad/dev_run.c:493
 msgid "Save the file first: its commands run in its folder."
 msgstr ""
 

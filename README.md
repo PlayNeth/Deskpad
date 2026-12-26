@@ -94,7 +94,7 @@ make run
 ### Desktop and window manager
 
 - **Window manager (`deskpad`, `deskpadctl`):** floating X11/XLibre window manager with classic 3D title bars, window snapping, Alt-drag, middle-click paste off unless asked for, per-application window rules, virtual desktops, Alt+Tab switcher, Run dialog, Start menu, Quick Launch, XEmbed notification area, and menu fade, scroll and drop-shadow effects without a compositor.
-- **Desktop portal (`xdg-desktop-portal-deskpad`):** native `sd-bus` backend implementing FileChooser, Screenshot, PickColor and Settings for GTK, Qt and Flatpak programs.
+- **Desktop portal (`xdg-desktop-portal-deskpad`):** native `sd-bus` backend implementing FileChooser, Screenshot, PickColor, Settings and Inhibit for GTK, Qt and Flatpak programs.
 
 ### File Explorer
 
@@ -107,7 +107,7 @@ make run
 
 ### System services and integration
 
-- **Notifications and battery (`deskpad-notify`):** `org.freedesktop.Notifications` balloons, notification center, UPower/sysfs battery tray and alarms (wireless peripherals and gamepads included), Keep Awake, and a warning when a disk is running out of space.
+- **Notifications and battery (`deskpad-notify`):** `org.freedesktop.Notifications` balloons, notification center, UPower/sysfs battery tray and alarms (wireless peripherals and gamepads included), Keep Awake, `org.freedesktop.ScreenSaver` for programs that keep the screen on, and a warning when a disk is running out of space.
 - **Audio (`deskpad-volume`):** system tray volume slider and mixer for PipeWire and PulseAudio.
 - **Network and Bluetooth (`deskpad-connections`):** tray icons and configuration for NetworkManager, `iwd`, WireGuard, OpenVPN, mobile broadband and BlueZ.
 - **Polkit agent (`deskpad-polkit`):** native password prompt for privileged actions.

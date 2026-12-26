@@ -49,6 +49,7 @@ La barra delle applicazioni si trova lungo un bordo dello schermo. Contiene il p
 - Fare clic con il pulsante destro su una parte vuota della barra per Task Manager e le proprietà della barra delle applicazioni.
 - Fare clic sull'orologio per visualizzare un calendario.
 - Le proprietà della barra delle applicazioni stabiliscono su quale bordo dello schermo si trova e se si nasconde automaticamente.
+- Con più monitor, la barra delle applicazioni è su quello principale, che si sceglie in Schermo. Dalle sue proprietà se ne può mettere una anche su ciascuno degli altri.
 - Sempre lì, Mostra i secondi aggiunge i secondi all'orologio e Mostra i numeri delle settimane nel calendario mette il numero di ogni settimana (ISO 8601) prima dei suoi giorni.
 ! deskpad-control taskbar | Apri Proprietà - Barra delle applicazioni e menu Start
 

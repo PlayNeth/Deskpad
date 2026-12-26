@@ -49,6 +49,7 @@ La barre des tâches longe un bord de l'écran. Elle contient le bouton Démarre
 - Cliquez avec le bouton droit sur une partie vide de la barre des tâches pour accéder au Gestionnaire des tâches et aux propriétés de la barre des tâches.
 - Cliquez sur l'horloge pour afficher un calendrier.
 - Les propriétés de la barre des tâches permettent de choisir le bord de l'écran où elle se trouve, et si elle se masque automatiquement.
+- Avec plusieurs moniteurs, la barre des tâches se trouve sur le principal, que l'on choisit dans Affichage. Ses propriétés permettent d'en mettre une aussi sur chacun des autres.
 - Là aussi, Afficher les secondes ajoute les secondes à l'horloge, et Afficher les numéros de semaine dans le calendrier place le numéro de chaque semaine (ISO 8601) devant ses jours.
 ! deskpad-control taskbar | Ouvrir les Propriétés de la Barre des tâches et du menu Démarrer
 
