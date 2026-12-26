@@ -11,7 +11,7 @@ typedef struct {
 	char *line;
 	size_t cap;
 	int in, rank;
-	char want[2][48];
+	char want[2][112];
 } DeskFile;
 
 int deskfile_open(DeskFile *d, const char *path);   /* (0: it can't be read) */
