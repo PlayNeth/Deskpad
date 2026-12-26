@@ -141,7 +141,7 @@ void xform_release(void);
 /* ---------- adv.c ---------- */
 int adv_on(void);
 int adv_unsaved(void);   /* (a picture with changes not saved) */
-void adv_enter(UiWindow *uw, const char *path);
+void adv_enter(UiWindow *uw);
 int adv_open(UiWindow *uw, const char *path, int keep_classic);   /* (0 when it opened) */
 void adv_leave(void);
 int view_dragging(void);                 /* (a stroke, a move or a selection under way) */

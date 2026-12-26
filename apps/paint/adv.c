@@ -9,6 +9,7 @@
 #include "paint.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #define TABS_H 24
@@ -19,6 +20,7 @@ Doc *adv_doc;
 Widget *adv_view, *adv_status;
 static int on;
 static Doc *docs;
+static Doc *left;   /* (the one classic Paint was given, when this was last turned off) */
 static Widget *menubar, *tabs;
 static Widget *all_w[64];
 static int nall;
@@ -31,7 +33,15 @@ int adv_unsaved(void)
 {
 	xform_settle(1);
 	for (Doc *d = docs; d; d = d->next)
-		if (d->modified)
+		if (d->modified && (on || d != left))   /* (the one classic Paint has is asked about there) */
+			return 1;
+	return 0;
+}
+
+int adv_has_doc(const Doc *d)
+{
+	for (const Doc *o = docs; o; o = o->next)
+		if (o == d)
 			return 1;
 	return 0;
 }
@@ -80,7 +90,7 @@ static void show_doc(Doc *d);
 
 static int tabs_event(Widget *w, XEvent *e)
 {
-	if (e->type != ButtonPress)
+	if (e->type != ButtonPress || view_dragging())
 		return 1;
 	int tw = tab_w(), x = w->x + 4;
 	for (Doc *d = docs; d; d = d->next, x += tw)
@@ -169,11 +179,8 @@ static void close_doc(Doc *d)
 
 static void close_answered(int yes, void *arg)
 {
-	for (Doc *d = docs; yes && d; d = d->next)   /* (still open: it may have gone while the question was up) */
-		if (d == arg) {
-			close_doc(d);
-			break;
-		}
+	if (yes && adv_has_doc(arg))   /* (it may have gone while the question was up) */
+		close_doc(arg);
 }
 
 /* closed, after asking if it has changes not saved */
@@ -239,7 +246,7 @@ int adv_open(UiWindow *u, const char *path, int keep_classic)
 {
 	if (!on) {
 		no_wrap = !keep_classic;
-		adv_enter(u, NULL);
+		adv_enter(u);
 		no_wrap = 0;
 	}
 	int n = 0;
@@ -312,7 +319,46 @@ static void make(void)
 
 static void (*classic_resize)(UiWindow *);
 
-void adv_enter(UiWindow *u, const char *path)
+/* classic Paint's picture as a document of one layer, the one shown: unless it's its blank one, or still what a document
+   of these gave it */
+static void take_classic(void)
+{
+	int W = P.img.w, H = P.img.h, same = adv_has_doc(left) && comp_width(left->ci) == W && comp_height(left->ci) == H;
+	uint32_t *px = same ? malloc((size_t)W * (size_t)H * 4) : NULL;
+	if (px) {
+		comp_flatten(left->ci, 0, 0, W, H, px, W, 0xffffff);
+		for (size_t i = 0; same && i < (size_t)W * (size_t)H; i++)
+			same = ((px[i] ^ P.img.px[i]) & 0xffffff) == 0;
+		free(px);
+	}
+	if (same && comp_count(left->ci) == 1) {   /* (saved there meanwhile, perhaps) */
+		left->modified = P.modified;
+		if (*P.path) {
+			snprintf(left->path, sizeof left->path, "%s", P.path);
+			snprintf(left->name, sizeof left->name, "%.255s", strrchr(P.path, '/') ? strrchr(P.path, '/') + 1 : P.path);
+		}
+	}
+	if (same || no_wrap || (docs && !P.modified && !*P.path))
+		return;
+	CompImage *ci = comp_new(W, H);
+	CompLayer *l = ci ? comp_insert(ci, 0, CL_PIXELS, _("Background")) : NULL;
+	const char *s = strrchr(P.path, '/');
+	Doc *d = l ? doc_wrap(ci, s ? s + 1 : *P.path ? P.path : _("Untitled-1"), P.path) : NULL;
+	if (!d) {
+		if (ci)
+			comp_free(ci);
+		return;
+	}
+	comp_put(ci, l, P.img.px, W, H, W, 0, 0);
+	d->modified = P.modified;
+	Doc **p = &docs;
+	while (*p)
+		p = &(*p)->next;
+	*p = d;
+	adv_doc = d;
+}
+
+void adv_enter(UiWindow *u)
 {
 	adv_win = u;
 	if (!menubar)
@@ -332,18 +378,7 @@ void adv_enter(UiWindow *u, const char *path)
 	if (!classic_resize)
 		classic_resize = adv_win->on_resize;
 	adv_win->on_resize = resized;
-	if (!docs && !no_wrap) {   /* (classic Paint's picture: the first document, its one layer) */
-		CompImage *ci = comp_new(P.img.w, P.img.h);
-		CompLayer *l = ci ? comp_insert(ci, 0, CL_PIXELS, _("Background")) : NULL;
-		if (l) {
-			comp_put(ci, l, P.img.px, P.img.w, P.img.h, P.img.w, 0, 0);
-			const char *s = path && *path ? strrchr(path, '/') : NULL;
-			docs = doc_wrap(ci, s ? s + 1 : path && *path ? path : _("Untitled-1"), path);
-			if (!docs)
-				comp_free(ci);
-		} else if (ci)
-			comp_free(ci);
-	}
+	take_classic();
 	layout();
 	adv_win->focus = adv_view;
 	show_doc(adv_doc ? adv_doc : docs);
@@ -369,7 +404,7 @@ void adv_leave(void)
 			P.modified = adv_doc->modified;
 		}
 	}
-	on = 0;
+	on = 0, left = adv_doc;
 	ui_own_alt(adv_win, 0);
 	dialog_close();
 	for (int i = 0; i < nall; i++)

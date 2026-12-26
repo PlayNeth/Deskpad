@@ -657,18 +657,22 @@ static void adv_close_answered(int yes, void *arg)
 		quit_now();
 }
 
+static void quit_asked(void)   /* (advanced mode's pictures: asked about together) */
+{
+	if (adv_unsaved())
+		ui_confirm(_("Paint"), _("Some pictures have changes that weren't saved. Close Paint anyway?"), "dialog-warning",
+		           _("Close"), _("Cancel"), adv_close_answered, NULL);
+	else
+		quit_now();
+}
+
 static void closed(UiWindow *uw)
 {
 	(void)uw;
-	if (adv_on()) {   /* (advanced mode's pictures: asked about together) */
-		if (adv_unsaved())
-			ui_confirm(_("Paint"), _("Some pictures have changes that weren't saved. Close Paint anyway?"), "dialog-warning",
-			           _("Close"), _("Cancel"), adv_close_answered, NULL);
-		else
-			quit_now();
-		return;
-	}
-	ask_save_then(quit_now);
+	if (adv_on())
+		quit_asked();
+	else
+		ask_save_then(quit_asked);
 }
 
 /* ---------- small dialogs ---------- */
@@ -1165,11 +1169,11 @@ static void command(int id)
 	switch (id) {
 	case M_NEW: ask_save_then(new_picture); break;
 	case M_OPEN: ask_save_then(open_dialog); break;
-	case M_SAVE: save(); break;
-	case M_SAVE_AS: save_as(); break;
+	case M_SAVE: after_save = NULL; save(); break;   /* (nothing follows: a Save As given up may have left what did) */
+	case M_SAVE_AS: after_save = NULL; save_as(); break;
 	case M_WALL_TILE: wallpaper(1); break;
 	case M_WALL_CENTER: wallpaper(0); break;
-	case M_EXIT: ask_save_then(quit_now); break;
+	case M_EXIT: ask_save_then(quit_asked); break;
 	case M_UNDO: canvas_undo(); break;
 	case M_REDO: canvas_redo(); break;
 	case M_CUT: canvas_cut(); break;
@@ -1381,7 +1385,7 @@ int main(int argc, char **argv)
 	if (layered)
 		open_file(layered);
 	else if (adv)
-		adv_enter(win, P.path);
+		adv_enter(win);
 	ui_run();
 	clip_keep();
 	return 0;
