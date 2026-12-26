@@ -143,8 +143,9 @@ void np_general_vpn(int px, int py, int pw)
 	                                                                                          "never-default", 0));
 	y += 30;
 	if (config_in_path("nm-connection-editor")) {
-		Widget *b = np_on(ui_add(P->sh->win, UI_BUTTON, px, y, 170, 23, _("Plugin Settings...")));
-		b->on_change = plugin_editor;
+		P->vpn_editor = np_on(ui_add(P->sh->win, UI_BUTTON, px, y, 170, 23, _("Plugin Settings...")));
+		P->vpn_editor->on_change = plugin_editor;
+		P->vpn_editor->disabled = !*c->path;   /* (a new one isn't NetworkManager's to open till it's saved) */
 		np_label(px + 178, y + 1, pw - 178, _("(nm-connection-editor)"));
 	}
 }

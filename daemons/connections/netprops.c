@@ -205,6 +205,8 @@ static void save_done(const char *error, const char *path, void *arg)
 		else if (p) {
 			set_busy(0);
 			p->sh->apply->disabled = 1;
+			if (p->vpn_editor)
+				p->vpn_editor->disabled = 0;
 			ui_redraw(p->sh->win);
 		}
 		net_refresh();
