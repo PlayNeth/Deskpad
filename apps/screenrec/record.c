@@ -13,6 +13,7 @@
 #include "draw.h"
 #include "i18n.h"
 #include "screenrec.h"
+#include "trayicon.h"
 #include "ui.h"
 
 #include <X11/extensions/Xcomposite.h>
@@ -42,7 +43,6 @@ static int out_dropped;
 static double out_fps;
 static char errors[2048], failure[2304];
 
-static Window tray_win;
 static int redirected;
 
 RecState rec_state(void)
@@ -79,68 +79,29 @@ void rec_describe(char *out, size_t n)
 
 /* ----- the tray's red dot (two bars while paused) ----- */
 
-static void tray_draw(void)
+static void tray_draw(Surface *s)
 {
-	if (!tray_win)
-		return;
 	Display *d = ui_display();
-	fill(tray_win, 0, 0, 16, 16, C_FACE);
 	if (state == REC_PAUSED || state == REC_PAUSING) {
-		fill(tray_win, 4, 3, 3, 10, (RGB){150, 16, 16});
-		fill(tray_win, 9, 3, 3, 10, (RGB){150, 16, 16});
+		fill(s->pm, 4, 3, 3, 10, (RGB){150, 16, 16});
+		fill(s->pm, 9, 3, 3, 10, (RGB){150, 16, 16});
 		return;
 	}
 	XSetForeground(d, draw_gc(), pixel((RGB){150, 16, 16}));
-	darc(tray_win, draw_gc(), 2, 2, 12, 12, 0, 360 * 64, 1);
+	darc(s->pm, draw_gc(), 2, 2, 12, 12, 0, 360 * 64, 1);
 	XSetForeground(d, draw_gc(), pixel((RGB){226, 40, 40}));
-	darc(tray_win, draw_gc(), 3, 3, 10, 10, 0, 360 * 64, 1);
+	darc(s->pm, draw_gc(), 3, 3, 10, 10, 0, 360 * 64, 1);
 }
 
-static void tray_show(int on)
+static void tray_press(XButtonEvent *b)
 {
-	Display *d = ui_display();
-	if (on && !tray_win) {
-		char sel[32];
-		snprintf(sel, sizeof sel, "_NET_SYSTEM_TRAY_S%d", DefaultScreen(d));
-		Atom a_xembed_info = XInternAtom(d, "_XEMBED_INFO", False);
-		Window tray = XGetSelectionOwner(d, XInternAtom(d, sel, False));
-		if (!tray)
-			return;
-		XSetWindowAttributes a = {0};
-		a.background_pixel = pixel(C_FACE);
-		a.event_mask = ExposureMask | ButtonPressMask | StructureNotifyMask;
-		tray_win = XCreateWindow(d, DefaultRootWindow(d), 0, 0, 16, 16, 0, CopyFromParent, InputOutput, CopyFromParent,
-		                         CWBackPixel | CWEventMask, &a);
-		long info[2] = {0, 1};
-		XChangeProperty(d, tray_win, a_xembed_info, a_xembed_info, 32, PropModeReplace, (unsigned char *)info, 2);
-		XClassHint ch = {"deskpad-screenrec", "Deskpad"};
-		XSetClassHint(d, tray_win, &ch);
-		XStoreName(d, tray_win, _("Recording: click to stop"));
-		XClientMessageEvent e = {.type = ClientMessage, .window = tray, .format = 32};
-		e.message_type = XInternAtom(d, "_NET_SYSTEM_TRAY_OPCODE", False);
-		e.data.l[0] = CurrentTime;
-		e.data.l[1] = 0;   /* SYSTEM_TRAY_REQUEST_DOCK */
-		e.data.l[2] = (long)tray_win;
-		XSendEvent(d, tray, False, NoEventMask, (XEvent *)&e);
-		XFlush(d);
-	} else if (!on && tray_win) {
-		XDestroyWindow(d, tray_win);
-		tray_win = None;
-	}
-}
-
-int rec_event(XEvent *e)
-{
-	if (!tray_win || e->xany.window != tray_win)
-		return 0;
-	if (e->type == Expose)
-		tray_draw();
-	else if (e->type == ButtonPress && e->xbutton.button == Button1)
+	if (b->button == Button1)
 		rec_stop();
-	else if (e->type == DestroyNotify)
-		tray_win = None;
-	return 1;
 }
+
+static TrayIcon dot = {.name = "deskpad-screenrec", .draw = tray_draw, .press = tray_press};
+
+int rec_event(XEvent *e) { return trayicon_event(&dot, e); }
 
 /* (see the top of the file) */
 static void redirect(int on)
@@ -161,8 +122,8 @@ static void set_state(RecState s)
 {
 	state = s;
 	redirect(s != REC_IDLE && s != REC_FINISHING && !rec.sound_only);   /* (no picture is read: nothing to it) */
-	tray_show(s != REC_IDLE && s != REC_COUNTDOWN);
-	tray_draw();
+	dot.title = _("Recording: click to stop");
+	trayicon_show(&dot, s != REC_IDLE && s != REC_COUNTDOWN);
 	rec_changed();
 }
 
