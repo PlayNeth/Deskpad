@@ -4,6 +4,7 @@
 #define _GNU_SOURCE
 #include "volume.h"
 #include "sys.h"
+#include "trayicon.h"
 
 #include <X11/Xatom.h>
 #include <X11/Xutil.h>
@@ -14,13 +15,9 @@
 #include <string.h>
 #include <unistd.h>
 
-#define ICON 16
 #define STEP 5   /* (the slider's notches, and the wheel's: 5%) */
 
 static Display *dpy;
-static Window tray_win, root;
-static Surface tray_buf;
-static Atom a_tray_sel, a_manager, a_xembed_info;
 static UiWindow *owner;   /* (never shown: it keeps the loop running, and owns the menu) */
 static Sound snd;
 static int tray_mode;
@@ -34,14 +31,14 @@ static void draw_speaker(Surface *s, int x, int y, int muted, int level)
 	muted |= level <= 0;
 	const char *name = muted ? "audio-volume-muted" : level < 34 ? "audio-volume-low" : level < 67 ? "audio-volume-medium"
 	                                                                                     : "audio-volume-high";
-	Picture p = icons_lookup(name, ICON);
+	Picture p = icons_lookup(name, TRAYICON);
 	if (p) {
-		icons_draw(s, p, x, y, ICON);
+		icons_draw(s, p, x, y, TRAYICON);
 		return;
 	}
-	p = icons_lookup("audio-volume-high", ICON);   /* (a theme with only the one: it, with the "no" drawn over it) */
+	p = icons_lookup("audio-volume-high", TRAYICON);   /* (a theme with only the one: it, with the "no" drawn over it) */
 	if (p)
-		icons_draw(s, p, x, y, ICON);
+		icons_draw(s, p, x, y, TRAYICON);
 	else {
 		const RGB body = {255, 255, 0}, edge = {0, 0, 0};
 		fill(s->pm, x + 2, y + 6, 4, 5, body);
@@ -66,109 +63,34 @@ static void draw_speaker(Surface *s, int x, int y, int muted, int level)
 	}
 }
 
-static void tray_draw(void)
+static void icon_draw(Surface *s)
 {
-	if (!tray_win)
-		return;
-	surface_ensure(&tray_buf, ICON, ICON);
-	fill(tray_buf.pm, 0, 0, ICON, ICON, C_FACE);
 	const Node *d = sound_default(&snd);
-	draw_speaker(&tray_buf, 0, 0, !d || d->mute, d ? d->volume : 0);
-	dcopy(tray_buf.pm, tray_win, draw_gc(), 0, 0, (unsigned)dpx(ICON), (unsigned)dpx(ICON), 0, 0);
+	draw_speaker(s, 0, 0, !d || d->mute, d ? d->volume : 0);
 }
 
-/* into the tray, when there's one (else when one turns up: its MANAGER message) */
-static void dock(void) { ui_tray_dock(tray_win); }
-
-static void tray_create(void)
-{
-	char name[64];
-	snprintf(name, sizeof name, "_NET_SYSTEM_TRAY_S%d", DefaultScreen(dpy));
-	a_tray_sel = XInternAtom(dpy, name, False);
-	a_manager = XInternAtom(dpy, "MANAGER", False);
-	a_xembed_info = XInternAtom(dpy, "_XEMBED_INFO", False);
-	XSetWindowAttributes a = {0};
-	a.background_pixel = pixel(C_FACE);
-	a.event_mask = ExposureMask | ButtonPressMask | ButtonReleaseMask | EnterWindowMask | LeaveWindowMask | StructureNotifyMask;
-	tray_win = XCreateWindow(dpy, root, 0, 0, (unsigned)dpx(ICON), (unsigned)dpx(ICON), 0, CopyFromParent, InputOutput, CopyFromParent,
-	                         CWBackPixel | CWEventMask, &a);
-	long info[2] = {0, 1};   /* (XEmbed version 0, mapped) */
-	XChangeProperty(dpy, tray_win, a_xembed_info, a_xembed_info, 32, PropModeReplace, (unsigned char *)info, 2);
-	XClassHint ch = {"deskpad-volume", "Deskpad"};
-	XSetClassHint(dpy, tray_win, &ch);
-	XStoreName(dpy, tray_win, _("Volume"));
-	XSelectInput(dpy, root, StructureNotifyMask);   /* (a tray coming along announces itself on the root) */
-	dock();
-}
-
-/* ---------- the tooltip ---------- */
-
-static Window tip;
-static Surface tip_buf;
-
-static void tip_timeout(void *arg);
 static int tip_value = -1;   /* (the wheel's: the volume it's turning to, shown before the server says so) */
 
-static void tip_hide(void)
+static void icon_tip(char *t, size_t n)
 {
-	ui_timer_cancel(tip_timeout, NULL);
-	if (tip) {
-		XDestroyWindow(dpy, tip);
-		surface_free(&tip_buf);
-		tip = None;
-	}
-}
-
-static void tip_timeout(void *arg)
-{
-	(void)arg;
-	tip_hide();
-	tip_value = -1;
-}
-
-static void tip_show(void *arg)
-{
-	(void)arg;
-	if (tip)
-		return;
 	const Node *d = sound_default(&snd);
-	char t[64];
 	if (tip_value >= 0)
-		snprintf(t, sizeof t, _("Volume: %d%%"), tip_value);
+		snprintf(t, n, _("Volume: %d%%"), tip_value);
 	else if (!snd.connected || !d)
-		snprintf(t, sizeof t, "%s", _("Volume: no sound device"));
+		snprintf(t, n, "%s", _("Volume: no sound device"));
 	else if (d->mute)
-		snprintf(t, sizeof t, "%s", _("Volume: muted"));
+		snprintf(t, n, "%s", _("Volume: muted"));
 	else
-		snprintf(t, sizeof t, _("Volume: %d%%"), d->volume);
-	BFont *f = ui_font(0);
-	int w = font_width(f, t, -1) + 8, h = font_height(f) + 4, rx, ry;
-	Window child;
-	XTranslateCoordinates(dpy, tray_win, root, 0, 0, &rx, &ry, &child);
-	rx = dlx(rx), ry = dlx(ry);   /* (the screen's: logical) */
-	int x = rx + ICON / 2 - w / 2, y = ry - h - 4, sw, sh;
-	ui_screen_size(&sw, &sh);
-	if (y < 0)
-		y = ry + ICON + 4;
-	if (x + w > sw)
-		x = sw - w;
-	if (x < 0)
-		x = 0;
-	XSetWindowAttributes a = {0};
-	a.override_redirect = True;
-	a.save_under = True;
-	tip = XCreateWindow(dpy, root, dpx(x), dpx(y), (unsigned)dpx(w), (unsigned)dpx(h), 0, CopyFromParent, InputOutput, CopyFromParent,
-	                    CWOverrideRedirect | CWSaveUnder, &a);
-	XMapRaised(dpy, tip);
-	surface_ensure(&tip_buf, w, h);
-	fill(tip_buf.pm, 0, 0, w, h, (RGB){255, 255, 225});   /* (Windows' tooltip yellow) */
-	XSetForeground(dpy, draw_gc(), pixel(C_TEXT));
-	drect(tip_buf.pm, draw_gc(), 0, 0, w - 1, h - 1);
-	font_draw(f, &tip_buf, 4, 2 + font_ascent(f), C_TEXT, t, -1);
-	dcopy(tip_buf.pm, tip, draw_gc(), 0, 0, w, h, 0, 0);
-	XFlush(dpy);
-	ui_timer(tip_value >= 0 ? 1500 : 5000, tip_timeout, NULL);
+		snprintf(t, n, _("Volume: %d%%"), d->volume);
 }
+
+static void tip_over(void) { tip_value = -1; }
+
+static void icon_press(XButtonEvent *b);
+
+static TrayIcon speaker = {
+	.name = "deskpad-volume", .draw = icon_draw, .tip = icon_tip, .tip_over = tip_over, .press = icon_press,
+};
 
 /* ---------- the slider that pops up ---------- */
 
@@ -249,27 +171,14 @@ static void pop_open(void)
 {
 	if (pop)
 		return;
-	int w = 72, h = 158, rx, ry;
-	Window child;
-	XTranslateCoordinates(dpy, tray_win, root, 0, 0, &rx, &ry, &child);
-	rx = dlx(rx), ry = dlx(ry);   /* (the screen's: logical) */
+	int w = 72, h = 158, x, y;
 	pop = ui_window(_("Volume"), w, h, 1);
 	if (!pop)
 		return;
 	XSetWindowAttributes a = {0};
 	a.override_redirect = True;
 	XChangeWindowAttributes(dpy, pop->xwin, CWOverrideRedirect, &a);
-	int sw, sh;
-	ui_screen_size(&sw, &sh);
-	int x = rx + ICON / 2 - w / 2, y = ry - h - 6;   /* (above the icon, as from a taskbar at the bottom) */
-	if (y < 0)
-		y = ry + ICON + 6;
-	if (x + w > sw)
-		x = sw - w - 2;
-	if (x < 0)
-		x = 0;
-	if (y + h > sh)
-		y = sh - h;
+	trayicon_place(&speaker, w, h, 6, &x, &y);   /* (above the icon, as from a taskbar at the bottom) */
 	XMoveWindow(dpy, pop->xwin, dpx(x), dpx(y));
 	pop->on_destroy = pop_gone;
 	pop->on_key = pop_key;
@@ -310,81 +219,55 @@ static void menu_chosen(UiWindow *uw, int id)
 
 /* ---------- events ---------- */
 
-static Time last_press;
+static void icon_press(XButtonEvent *b)
+{
+	static Time last_press;
+	const Node *d = sound_default(&snd);
+	if ((b->button == Button4 || b->button == Button5) && d) {
+		/* (turned quickly, the next notch goes on from the last one: the server may not have answered yet) */
+		static Time last_wheel;
+		int base = tip_value >= 0 && b->time - last_wheel < 1500 ? tip_value : d->volume;
+		int v = base + (b->button == Button4 ? STEP : -STEP);
+		v = v < 0 ? 0 : v > 100 ? 100 : v;
+		last_wheel = b->time;
+		sound_set_volume(0, d->index, v, d->balance);
+		volume_ding();
+		tip_value = v;   /* the percentage, shown while it turns */
+		trayicon_say(&speaker, NULL, 1500);
+	} else if (b->button == Button1) {
+		int dbl = b->time - last_press < 400;
+		last_press = dbl ? 0 : b->time;
+		if (dbl) {   /* (double-click: Volume Control, as sndvol32 opened) */
+			pop_close();
+			mixer_open();
+		} else if (pop)
+			pop_close();
+		else
+			pop_open();
+	} else if (b->button == Button3) {
+		pop_close();
+		UiMenuItem m[] = {{.label = _("Open Volume Controls"), .id = M_MIXER, .bold = 1},
+		                  {.label = _("Adjust Audio Properties"), .id = M_PROPS}};   /* (the Control Panel's Sounds and Multimedia) */
+		ui_menu(owner, m, 2, b->x_root, b->y_root, menu_chosen);
+	}
+}
 
 static int hook(XEvent *e)
 {
-	if (pop && e->type == ButtonPress && e->xbutton.window != tray_win &&
+	if (pop && e->type == ButtonPress && e->xbutton.window != speaker.win &&
 	    (e->xbutton.window != pop->xwin || e->xbutton.x < 0 || e->xbutton.y < 0 || e->xbutton.x >= pop->w ||
 	     e->xbutton.y >= pop->h)) {
 		pop_close();   /* (a click anywhere else closes it, and does nothing more) */
 		return 1;
 	}
-	if (e->type == ClientMessage && e->xclient.message_type == a_manager && (Atom)e->xclient.data.l[1] == a_tray_sel) {
-		dock();   /* (a tray came along: the taskbar started, or restarted) */
-		return 1;
-	}
-	if (!tray_win || e->xany.window != tray_win)
-		return 0;
-	switch (e->type) {
-	case Expose:
-		if (!e->xexpose.count)
-			tray_draw();
-		return 1;
-	case ReparentNotify:   /* (the tray went away: we're the root's again, waiting for another) */
-		if (e->xreparent.parent == root)
-			XUnmapWindow(dpy, tray_win);
-		return 1;
-	case EnterNotify:
-		ui_timer_cancel(tip_show, NULL);
-		ui_timer(500, tip_show, NULL);
-		return 1;
-	case LeaveNotify:
-		ui_timer_cancel(tip_show, NULL);
-		tip_timeout(NULL);
-		return 1;
-	case ButtonPress: {
-		ui_timer_cancel(tip_show, NULL);
-		tip_hide();
-		const Node *d = sound_default(&snd);
-		XButtonEvent *b = &e->xbutton;
-		if ((b->button == Button4 || b->button == Button5) && d) {
-			/* (turned quickly, the next notch goes on from the last one: the server may not have answered yet) */
-			static Time last_wheel;
-			int base = tip_value >= 0 && b->time - last_wheel < 1500 ? tip_value : d->volume;
-			int v = base + (b->button == Button4 ? STEP : -STEP);
-			v = v < 0 ? 0 : v > 100 ? 100 : v;
-			last_wheel = b->time;
-			sound_set_volume(0, d->index, v, d->balance);
-			volume_ding();
-			tip_value = v;   /* the percentage, shown while it turns */
-			tip_show(NULL);
-		} else if (b->button == Button1) {
-			int dbl = b->time - last_press < 400;
-			last_press = dbl ? 0 : b->time;
-			if (dbl) {   /* (double-click: Volume Control, as sndvol32 opened) */
-				pop_close();
-				mixer_open();
-			} else if (pop)
-				pop_close();
-			else
-				pop_open();
-		} else if (b->button == Button3) {
-			pop_close();
-			UiMenuItem m[] = {{.label = _("Open Volume Controls"), .id = M_MIXER, .bold = 1},
-			                  {.label = _("Adjust Audio Properties"), .id = M_PROPS}};   /* (the Control Panel's Sounds and Multimedia) */
-			ui_menu(owner, m, 2, b->x_root, b->y_root, menu_chosen);
-		}
-		return 1;
-	}
-	}
-	return 1;
+	return trayicon_event(&speaker, e);
 }
 
 static void sound_changed(void)
 {
 	sound_get(&snd);
-	tray_draw();
+	if (tray_mode)
+		trayicon_show(&speaker, 1);
 	pop_values();
 	mixer_update(&snd);
 }
@@ -399,7 +282,6 @@ int main(int argc, char **argv)
 		return 1;
 	}
 	dpy = ui_display();
-	root = DefaultRootWindow(dpy);
 	if (tray_mode) {
 		/* (one speaker in the tray: a second --tray goes away) */
 		Atom me = XInternAtom(dpy, "_DESKPAD_VOLUME_TRAY", False);
@@ -409,7 +291,8 @@ int main(int argc, char **argv)
 		if (!owner)
 			return 1;
 		XSetSelectionOwner(dpy, me, owner->xwin, CurrentTime);
-		tray_create();
+		speaker.title = _("Volume");
+		trayicon_show(&speaker, 1);
 	}
 	ui_event_hook(hook);
 	sound_start(sound_changed);
