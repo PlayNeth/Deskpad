@@ -811,8 +811,11 @@ static int event(Widget *w, XEvent *e)
 			ui_bar_release(&bar);
 			bar_held = 0;
 			scrolled();   /* (let go at the bottom: it follows again) */
-		} else if (theirs)
-			report_mouse(1, 0, e->xbutton.x, e->xbutton.y, e->xbutton.state, 0), theirs = 0;
+		} else if (theirs) {
+			if (term_mouse(term))   /* (the press may have ended the program: the shell would take it for typing) */
+				report_mouse(1, 0, e->xbutton.x, e->xbutton.y, e->xbutton.state, 0);
+			theirs = 0;
+		}
 		sel.dragging = 0;
 		return 1;
 	}
