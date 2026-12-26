@@ -5,7 +5,7 @@
 #include "../../common/config.h"
 #include "../../common/fontpref.h"
 #include "../../common/i18n.h"
-#include "../../common/recent.h"
+#include "../works/filing.h"
 #include "../works/print.h"
 #include "../works/recover.h"
 #include "sheet.h"
@@ -30,8 +30,6 @@ int zoom = 100;
 static Widget *menubar, *bar1, *bar2, *font_c, *size_c, *fmt_c;
 char path[PATH_MAX];
 static int kind = FILE_ODS;
-static unsigned accepted;   /* (what's been said to be lost, and saved all the same) */
-static void (*after_ask)(void);
 static char **families;
 static int nfamilies;
 enum { BAR_H = 20, FBAR_H = 27, STATUS_H = 21 };
@@ -441,8 +439,8 @@ static void opened(Book *b)
 	cmds_closed(), charts_closed(), format_closed(), conds_closed(), page_setup_closed(), print_closed(), file_browse_close(win);
 	ed.mode = ED_NONE;
 	book_free(book);
-	recover_done();
-	book = b, accepted = 0;
+	book = b;
+	filing_opened();
 	if (!book->tab[book->active] || book->tab[book->active]->hidden)
 		book->active = book->order[0];
 	for (int i = 0; i < book->nslot; i++) {
@@ -468,65 +466,15 @@ static void open_path(const char *p)
 	int k;
 	Book *b = file_load(p, &k);
 	if (!b) {
-		char t[PATH_MAX + 64];
-		snprintf(t, sizeof t, _("%s couldn't be opened."), p);
-		ui_message(_("Deskpad Sheet"), t);
+		filing_failed(_("%s couldn't be opened."), p);
 		return;
 	}
 	snprintf(path, sizeof path, "%s", p);
 	kind = k;
-	recent_note(p, "Deskpad Sheet", "deskpad-sheet %f");
+	filing_noted();
 	opened(b);
 	if (b->lost & LOST_ROWS)
 		ui_message(_("Deskpad Sheet"), _("This file has more rows or columns than a sheet can hold. What's past them isn't shown, and it's lost if the file is saved."));
-}
-
-static char save_to[PATH_MAX];
-static int save_kind;
-
-static void save_now(int yes, void *arg)   /* (arg: the book it was asked about) */
-{
-	if (!yes || (intptr_t)arg != book->id)
-		return;
-	if (file_save(book, save_to, save_kind) != 0) {
-		char t[PATH_MAX + 64];
-		snprintf(t, sizeof t, _("%s couldn't be saved."), save_to);
-		ui_message(_("Deskpad Sheet"), t);
-		return;
-	}
-	accepted |= file_loses(book, save_kind);
-	snprintf(path, sizeof path, "%s", save_to);
-	kind = save_kind, book_saved(book);
-	recover_done();
-	recent_note(path, "Deskpad Sheet", "deskpad-sheet %f");
-	refresh();
-}
-
-static void save_as_kind(const char *p, int k)
-{
-	static const struct { unsigned bit; const char *name; } what[] = {{LOSE_SHEETS, N_("the other sheets")}, {LOSE_LOOK, N_("fonts, colors and borders")}, {LOSE_FORMULAS, N_("formulas (their results are kept)")},
-		{LOST_CHART, N_("charts")}, {LOST_PICTURE, N_("pictures")}, {LOST_SHAPE, N_("shapes and text boxes")}, {LOST_NOTE, N_("notes")}, {LOST_COND, N_("conditional formats")}, {LOST_VALID, N_("rules for what can be typed")}, {LOST_PIVOT, N_("pivot tables")},
-		{LOST_MACRO, N_("macros")}, {LOST_FORMULA, N_("some formulas (their results are kept)")}, {LOST_TABLE, N_("tables (their cells are kept)")}, {LOST_LINK, N_("links")}, {LOST_LETTERS, N_("fonts and colors of only part of a cell")},
-		{LOST_GROUP, N_("groups of rows and columns")}, {LOST_PROTECT, N_("protection")}, {LOST_ROWS, N_("rows or columns past what a sheet can hold")}};
-	snprintf(save_to, sizeof save_to, "%s", p), save_kind = k;
-	unsigned lost = file_loses(book, k) & ~accepted;
-	if (!lost) {
-		save_now(1, (void *)(intptr_t)book->id);
-		return;
-	}
-	char t[2500];
-	int n = snprintf(t, sizeof t, "%s\n", _("Some of what's in this file can't be saved with it:"));
-	for (size_t i = 0; i < sizeof what / sizeof *what; i++)
-		if (lost & what[i].bit)
-			n += snprintf(t + n, sizeof t - (size_t)n, "\n    %s", _(what[i].name));
-	snprintf(t + n, sizeof t - (size_t)n, "\n\n%s", _("Save it without them?"));
-	ui_confirm(_("Deskpad Sheet"), t, "dialog-warning", _("Yes"), _("No"), save_now, (void *)(intptr_t)book->id);
-}
-
-static void saved_as(const char *p, int k)
-{
-	if (p && *p)
-		save_as_kind(p, k);
 }
 
 static void save_as(void)
@@ -539,7 +487,7 @@ static void save_as(void)
 		snprintf(name, sizeof name, "%.255s", path_name(path));
 	else
 		snprintf(name, sizeof name, "%s.ods", _("Spreadsheet"));
-	file_save_as(win, dir, name, types, exts, FILE_KINDS, kind, saved_as);
+	file_save_as(win, dir, name, types, exts, FILE_KINDS, kind, filing_saved_as);
 }
 
 static void save(void)
@@ -547,103 +495,43 @@ static void save(void)
 	if (!edit_commit())
 		return;
 	if (*path)
-		save_as_kind(path, kind);
+		filing_save(path, kind);
 	else
 		save_as();
-}
-
-static void unless_unsaved(void (*then)(void));
-static void answered(int yes, void *arg)   /* (arg: how the book was when it was asked) */
-{
-	void (*then)(void) = after_ask;
-	after_ask = NULL;
-	if (!yes || !then)
-		return;
-	(intptr_t)arg == book->serial && !ed.mode ? then() : unless_unsaved(then);
-}
-
-static void unless_unsaved(void (*then)(void))
-{
-	if (!edit_commit())
-		return;
-	if (!book_changed(book)) {
-		then();
-		return;
-	}
-	after_ask = then;
-	ui_confirm(_("Deskpad Sheet"), _("The document has changes that haven't been saved. Go on without saving them?"), "dialog-warning", _("Yes"), _("No"), answered, (void *)(intptr_t)book->serial);
-}
-
-static char to_open[PATH_MAX];
-static long opening;   /* (how the book was when a file to open was asked for: it can be typed in meanwhile) */
-static void open_it(void) { open_path(to_open); }
-static void picked(const char *p)
-{
-	if (!p || !*p)
-		return;
-	snprintf(to_open, sizeof to_open, "%s", p);
-	opening == book->serial && !ed.mode ? open_it() : unless_unsaved(open_it);
 }
 
 static void open_dialog(void)
 {
 	static const char *const exts[] = {".ods", ".xlsx", ".xlsm", ".csv", ".tsv", NULL};
-	char dir[PATH_MAX];
-	works_place(path, dir, sizeof dir);
-	opening = book->serial;
-	file_browse(win, dir, exts, "x-office-spreadsheet", picked);
+	filing_browse(win, exts, "x-office-spreadsheet");
 }
 
-/* ---- a copy of what's unsaved, for if we're cut off ---- */
-
-static int keep_copy(const char *to) { return file_save(book, to, FILE_ODS); }
-static unsigned lost_now;
-static long unsaved(void)
-{
-	lost_now = book->lost;
-	return book_changed(book) ? book->serial : 0;
-}
-static char left[PATH_MAX], left_of[PATH_MAX];
-static unsigned left_lost;
-static void look_left(void);
-
-static void open_left(void)
+static int open_left(const char *copy, const char *of, unsigned lost)
 {
 	int k;
-	Book *b = file_load(left, &k);
-	if (!b) {   /* (kept, all the same: it's all there is of it) */
-		char t[PATH_MAX + 64];
-		snprintf(t, sizeof t, _("%s couldn't be opened."), left);
-		ui_message(_("Deskpad Sheet"), t);
-		return;
-	}
-	recover_drop(left);
-	snprintf(path, sizeof path, "%s", left_of);
+	Book *b = file_load(copy, &k);
+	if (!b)
+		return -1;
+	snprintf(path, sizeof path, "%s", of);
 	const char *e = strrchr(path, '.');
 	kind = !e ? FILE_ODS : !strcasecmp(e, ".xlsx") || !strcasecmp(e, ".xlsm") ? FILE_XLSX : !strcasecmp(e, ".csv") || !strcasecmp(e, ".tsv") ? FILE_CSV : FILE_ODS;
-	b->lost |= left_lost, book_touched(b);
+	b->lost |= lost, book_touched(b);
 	opened(b);
+	return 0;
 }
 
-static void left_answer(int yes, void *arg)
-{
-	(void)arg;
-	if (yes) {
-		unless_unsaved(open_left);
-		return;
-	}
-	recover_drop(left);
-	look_left();   /* (another, perhaps) */
-}
+static long state(void) { return book_changed(book) ? book->serial : 0; }
+static int save_book(const char *to, int k) { return file_save(book, to, k); }
+static unsigned loses(int k) { return file_loses(book, k); }
+static unsigned lacks(void) { return book->lost; }
+static void saved(void) { book_saved(book), refresh(); }
 
-static void look_left(void)
-{
-	char t[PATH_MAX + 200];
-	if (!recover_look(left, sizeof left, left_of, sizeof left_of, &left_lost))
-		return;
-	snprintf(t, sizeof t, _("Deskpad Sheet was cut off before \"%s\" was saved, but a copy of it was kept. Open the copy?"), *left_of ? path_name(left_of) : _("Untitled"));
-	ui_confirm(_("Deskpad Sheet"), t, "dialog-question", _("Yes"), _("No"), left_answer, NULL);
-}
+static const Lost lost_names[] = {{LOSE_SHEETS, N_("the other sheets")}, {LOSE_LOOK, N_("fonts, colors and borders")}, {LOSE_FORMULAS, N_("formulas (their results are kept)")},
+	{LOST_CHART, N_("charts")}, {LOST_PICTURE, N_("pictures")}, {LOST_SHAPE, N_("shapes and text boxes")}, {LOST_NOTE, N_("notes")}, {LOST_COND, N_("conditional formats")}, {LOST_VALID, N_("rules for what can be typed")}, {LOST_PIVOT, N_("pivot tables")},
+	{LOST_MACRO, N_("macros")}, {LOST_FORMULA, N_("some formulas (their results are kept)")}, {LOST_TABLE, N_("tables (their cells are kept)")}, {LOST_LINK, N_("links")}, {LOST_LETTERS, N_("fonts and colors of only part of a cell")},
+	{LOST_GROUP, N_("groups of rows and columns")}, {LOST_PROTECT, N_("protection")}, {LOST_ROWS, N_("rows or columns past what a sheet can hold")}};
+static const Filing filing = {.title = N_("Deskpad Sheet"), .program = "deskpad-sheet", .path = path, .kind = &kind, .state = state, .typed = edit_commit, .open = open_path, .save = save_book, .loses = loses, .lacks = lacks, .saved = saved,
+	.lost = lost_names, .nlost = LEN(lost_names), .cut_off = N_("Deskpad Sheet was cut off before \"%s\" was saved, but a copy of it was kept. Open the copy?"), .copy_ext = ".ods", .copy_kind = FILE_ODS, .left = open_left};
 
 static void quit(void)
 {
@@ -655,7 +543,7 @@ static void quit(void)
 static void closing(UiWindow *uw)
 {
 	(void)uw;
-	unless_unsaved(quit);
+	filing_unless_unsaved(quit);
 }
 
 /* ---------- the menus ---------- */
@@ -676,8 +564,8 @@ static void run(UiWindow *uw, int id)
 	}
 	if (id >= M_ZOOM) { set_zoom(zooms[id - M_ZOOM]); return; }
 	switch (id) {
-	case M_NEW: unless_unsaved(new_doc); break;
-	case M_OPEN: unless_unsaved(open_dialog); break;
+	case M_NEW: filing_unless_unsaved(new_doc); break;
+	case M_OPEN: filing_unless_unsaved(open_dialog); break;
 	case M_SAVE: save(); break;
 	case M_SAVE_AS: if (edit_commit()) save_as(); break;
 	case M_PRINT: if (edit_commit()) print_dialog(win, sheet_prints()); break;
@@ -1027,15 +915,14 @@ int main(int argc, char **argv)
 	status->draw = status_draw, status->event = status_event;
 	layout(win);
 	win->focus = grid;
+	filing_start(&filing);
 	new_doc();
 	ui_show(win);
 	if (argc > 1) {
 		char real[PATH_MAX];
 		open_path(realpath(argv[1], real) ? real : argv[1]);
 	}
-	recover_start("sheet", ".ods", keep_copy, unsaved, path, &lost_now);
-	if (argc < 2)
-		look_left();
+	filing_copies(argc < 2);
 	ui_run();
 	cmds_closed();
 	book_free(book);
