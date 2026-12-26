@@ -129,19 +129,20 @@ static void title_of(Window w, char *out, size_t n)
 {
 	unsigned long len;
 	unsigned char *t = prop(w, a_net_name, a_utf8, &len);
-	if (t && len) {
+	char *name = NULL;
+	if (t && len)
 		snprintf(out, n, "%.*s", (int)len, t);
-		XFree(t);
-		return;
-	}
+	else if (XFetchName(ui_display(), w, &name) && name)
+		snprintf(out, n, "%s", name);
+	else
+		*out = 0;
 	if (t)
 		XFree(t);
-	char *name = NULL;
-	if (XFetchName(ui_display(), w, &name) && name) {
-		snprintf(out, n, "%s", name);
+	if (name)
 		XFree(name);
-	} else
-		snprintf(out, n, "%s", "");
+	for (char *c = out; *c; c++)   /* (one line, in one column of the list) */
+		if (*c == '\t' || *c == '\n')
+			*c = ' ';
 }
 
 static pid_t pid_of(Window w)
@@ -946,7 +947,7 @@ static void end_now(int yes, void *arg)
 
 static void ask_end_now(Window w)
 {
-	char title[300], t[600];
+	char title[300], t[900];
 	title_of(w, title, sizeof title);
 	pid_t p = pid_of(w);
 	if (p <= 1) {
