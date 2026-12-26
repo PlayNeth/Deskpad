@@ -332,7 +332,7 @@ static void level_in(In *in, const Node *p, Level *v)
 			if (font && (strstr(font, "ingdings") || !strcmp(font, "Symbol")))
 				v->dot[utf8_put((uint32_t)symbol(c), v->dot)] = 0;
 			else
-				snprintf(v->dot, sizeof v->dot, "%.12s", c);
+				text_whole(v->dot, 13, c, strlen(c));
 		} else if (is(n, "buBlip"))
 			v->kind = N_BULLET, snprintf(v->dot, sizeof v->dot, "\xe2\x80\xa2");
 		else if (is(n, "buAutoNum")) {
@@ -716,7 +716,7 @@ static void shape_in(In *in, const Node *n, const Group *g, int how, Taken take,
 	if (!s.link && g)
 		s.link = g->link;
 	if ((v = at(kid(nv, "cNvPr"), "name")))
-		snprintf(s.name, sizeof s.name, "%.63s", v);
+		text_whole(s.name, sizeof s.name, v, strlen(v));
 	if ((v = at(kid(nv, "cNvPr"), "descr")) && *v && !(s.alt = strdup(v)))
 		abort();
 	if (ph)
@@ -792,11 +792,11 @@ static void theme_in(In *in, const Part *master)
 	const Part *t = part_of(in, part);
 	const Node *e = t ? kid(t->root, "themeElements") : NULL, *c = kid(e, "clrScheme"), *f = kid(e, "fontScheme"), *l = kid_at(e, "fmtScheme/lnStyleLst");
 	in->fills = kid_at(e, "fmtScheme/fillStyleLst");
-	if (t && at(t->root, "name") && *at(t->root, "name"))
-		snprintf(in->theme, sizeof in->theme, "%.63s", at(t->root, "name"));
+	const char *v = t ? at(t->root, "name") : NULL;
+	if (v && *v)
+		text_whole(in->theme, sizeof in->theme, v, strlen(v));
 	for (int i = 0; i < C_COLORS; i++)
 		color_of(in, kid(c, color_names[i]), 0, &in->color[i], NULL);
-	const char *v;
 	if ((v = at(kid_at(f, "majorFont/latin"), "typeface")) && *v)
 		snprintf(in->major, sizeof in->major, "%.47s", v);
 	if ((v = at(kid_at(f, "minorFont/latin"), "typeface")) && *v)
@@ -1036,7 +1036,7 @@ int pptx_load(Deck *d, const Zip *z)
 		(void)n;
 		Node *core = tree_read(z, "docProps/core.xml");
 		if (kid(core, "title") && kid(core, "title")->kid && kid(core, "title")->kid->text)
-			snprintf(d->title, sizeof d->title, "%.255s", kid(core, "title")->kid->text);
+			text_whole(d->title, sizeof d->title, kid(core, "title")->kid->text, strlen(kid(core, "title")->kid->text));
 		tree_free(core);
 		bad = 0;
 	}

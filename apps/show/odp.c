@@ -607,7 +607,7 @@ static void shapes_in(In *in, const Node *from, Taken take, void *arg, int deep)
 		}
 		odf_place(n, &s);
 		if (at(n, "name"))
-			snprintf(s.name, sizeof s.name, "%.63s", at(n, "name"));
+			text_whole(s.name, sizeof s.name, at(n, "name"), strlen(at(n, "name")));
 		const Node *desc = kid(n, "desc") ? kid(n, "desc") : kid(n, "title");
 		if (desc && desc->kid && desc->kid->text && !(s.alt = strdup(desc->kid->text)))
 			abort();
@@ -765,7 +765,7 @@ static int master_of(In *in, const char *name)
 	static const uint32_t usual[C_COLORS] = {0, 0xffffff, 0x44546a, 0xe7e6e6, 0x729fcf, 0xed7d31, 0x81aca6, 0xffc000, 0x3465a4, 0x70ad47, 0x0563c1, 0x954f72};
 	memcpy(g.color, usual, sizeof usual);
 	const char *shown = at(m, "display-name") ? at(m, "display-name") : name;
-	snprintf(g.name, sizeof g.name, "%.63s", shown ? shown : "");
+	text_whole(g.name, sizeof g.name, shown ? shown : "", shown ? strlen(shown) : 0);
 	const double at0[4][4] = {{e, H * 0.22, W - 2 * e, H * 0.28}, {e, H * 0.53, W - 2 * e, H * 0.2}, {e, H * 0.04, W - 2 * e, H * 0.165}, {e, H * 0.235, W - 2 * e, H * 0.58}};
 	memcpy(g.at, at0, sizeof at0);
 	g.back = page_back(in, at(m, "style-name"));
@@ -970,7 +970,7 @@ int odp_load(Deck *d, const Zip *z)
 		d->lost |= macros(z) ? LOST_CODE : 0;
 		const Node *t = kid_at(meta, "meta/title");
 		if (t && t->kid && t->kid->text)
-			snprintf(d->title, sizeof d->title, "%.255s", t->kid->text);
+			text_whole(d->title, sizeof d->title, t->kid->text, strlen(t->kid->text));
 		for (int i = 0; i < in->nmaster; i++)
 			for (int k = 0; k < 3; k++)
 				if (in->master[i].has[k])
