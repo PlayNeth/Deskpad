@@ -3,6 +3,7 @@
  * bar; one at a time. */
 #define _GNU_SOURCE
 #include "explorer.h"
+#include "sys.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -155,7 +156,7 @@ void drive_properties(const char *where)
 		FILE *f = fopen("/proc/self/mounts", "r");
 		char line[8192], mp[4096], t[32];
 		while (f && fgets(line, sizeof line, f))
-			if (sscanf(line, "%*s %4095s %31s", mp, t) == 2 && !strcmp(mp, d_mount))
+			if (sscanf(line, "%*s %4095s %31s", mp, t) == 2 && (mount_unescape(mp, mp, sizeof mp), !strcmp(mp, d_mount)))
 				snprintf(fs, sizeof fs, "%s", fs_name(t));
 		if (f)
 			fclose(f);
