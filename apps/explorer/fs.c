@@ -1323,6 +1323,16 @@ static int gio_copy_file(const char *src, const char *dst, const struct stat *st
 	return 0;
 }
 
+/* the folder's next, NULL at its end; or when no more of it can be read (*failed: it isn't all there is) */
+static struct dirent *next_in(DIR *d, int *failed)
+{
+	errno = 0;
+	struct dirent *de = readdir(d);
+	if (!de && errno)
+		*failed = 1;
+	return de;
+}
+
 /* src to dst (which mustn't exist), folders and all; links copied as links */
 static int copy_tree(const char *src, const char *dst)
 {
@@ -1361,7 +1371,7 @@ static int copy_tree(const char *src, const char *dst)
 		return -1;
 	int failed = 0;
 	struct dirent *de;
-	while (!cancelled && (de = readdir(d))) {
+	while (!cancelled && (de = next_in(d, &failed))) {
 		if (!strcmp(de->d_name, ".") || !strcmp(de->d_name, ".."))
 			continue;
 		char s2[4096], d2[4096];
@@ -1420,7 +1430,7 @@ static int merge_tree(const char *src, const char *dst, int move)
 		return -1;
 	int failed = 0;
 	struct dirent *de;
-	while (!cancelled && (de = readdir(d))) {
+	while (!cancelled && (de = next_in(d, &failed))) {
 		if (!strcmp(de->d_name, ".") || !strcmp(de->d_name, ".."))
 			continue;
 		char s2[4096], d2[4096];
