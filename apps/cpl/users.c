@@ -478,7 +478,7 @@ static void open_remove(Widget *wd)
 /* Properties: General (names, shell), Group Membership and Picture */
 static UiSheet *props;
 static Widget *p_name, *p_full, *p_shell, *p_std, *p_admin, *p_groups, *p_pics, *p_preview, *p_none;
-static char p_user[33], shells[16][128];
+static char p_user[33], p_was[33], shells[16][128];   /* (whose; and before a new name asked for, which may be refused) */
 static int nshells, p_groups_idx[NOPT], np_groups;
 
 /* Picture: the stock pictures (and the account's own, or one browsed to, first) */
@@ -618,6 +618,11 @@ static void props_apply(UiWindow *uw)
 	for (int i = 0; i < nusers; i++)
 		if (!strcmp(users[i].name, p_user))
 			u = &users[i];
+	for (int i = 0; !u && i < nusers; i++)
+		if (!strcmp(users[i].name, p_was)) {
+			u = &users[i];
+			snprintf(p_user, sizeof p_user, "%s", p_was);
+		}
 	if (!u || running)
 		return;
 	if (p_face_changed) {
@@ -665,6 +670,7 @@ static void props_apply(UiWindow *uw)
 	if (strcmp(n, u->name) && (s = step_new("rename"))) {   /* (last: the others name it as it was) */
 		step_arg(s, u->name);
 		step_arg(s, n);
+		snprintf(p_was, sizeof p_was, "%s", p_user);
 		snprintf(p_user, sizeof p_user, "%.32s", n);
 	}
 	snprintf(reselect, sizeof reselect, "%s", p_user);
@@ -696,6 +702,7 @@ static void open_props(Widget *wd)
 	if (props)
 		ui_close(props->win);
 	snprintf(p_user, sizeof p_user, "%s", u->name);
+	*p_was = 0;
 	char title[200];
 	snprintf(title, sizeof title, _("%s Properties"), u->name);
 	const char *const tabs[] = {_("General"), _("Group Membership"), _("Picture")};
