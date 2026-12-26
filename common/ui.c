@@ -938,8 +938,11 @@ static void window_event(UiWindow *uw, XEvent *e)
 		break;
 	case FocusOut:
 		/* (not for a grab, a menu's say, which gives it back; nor for a window inside this one) */
-		if (e->xfocus.mode != NotifyGrab && e->xfocus.detail != NotifyInferior)
+		if (e->xfocus.mode != NotifyGrab && e->xfocus.detail != NotifyInferior) {
 			ui_caret_focus(uw, 0);
+			if (ui_drop.owner && ui_drop.owner->win == uw && e->xfocus.detail != NotifyPointer)
+				ui_drop_close();
+		}
 		if (uw->key_ic)
 			XUnsetICFocus(uw->key_ic);
 		if (!ui_pmenu.m[0].win)   /* (Alt+Tab: Alt's release goes elsewhere; not a menu of ours taking the keys) */
