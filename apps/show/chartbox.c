@@ -453,8 +453,11 @@ static void done(Widget *w)
 	}
 	if (on_slide >= deck->n)
 		on_slide = deck->at;
-	for (int i = 0; had && i < deck->slide[on_slide]->n; i++)
-		at_ = deck->slide[on_slide]->s[i].chart == had ? i : at_;
+	for (int k = 0, from = on_slide; had && at_ < 0 && k < deck->n; k++) {   /* (its slide may have been moved meanwhile) */
+		on_slide = (from + k) % deck->n;
+		for (int i = 0; i < deck->slide[on_slide]->n; i++)
+			at_ = deck->slide[on_slide]->s[i].chart == had ? i : at_;
+	}
 	if (had && (!touched || at_ < 0)) {   /* (nothing's another way, and it stays as its file has it; or it isn't there any more) */
 		ui_close(box);
 		return;
