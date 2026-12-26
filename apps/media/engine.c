@@ -1141,8 +1141,9 @@ static void do_seek(Media *m)
 	m->seek_target = t;
 	m->v_end = t;
 	m->eof = m->v_eof = m->a_eof = m->a_dry = 0;
-	clock_set_locked(m, t);
-	m->seek_req = 0;
+	m->seek_req = m->seek_to != t;   /* (asked for another place meanwhile, the seek bar dragged on: there next) */
+	if (!m->seek_req)
+		clock_set_locked(m, t);
 	pthread_cond_broadcast(&m->cond);
 }
 
