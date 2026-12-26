@@ -10,6 +10,7 @@ typedef struct { int x, y, w, h, primary; } MonRect;
 /* how many there are (up to max), at least one: with nothing said of them, the whole screen. sw, sh: its size, or 0, 0 to ask */
 int mon_read(Display *dpy, int sw, int sh, MonRect *m, int max);
 MonRect mon_main(Display *dpy, int sw, int sh);      /* the main one */
+MonRect mon_at(Display *dpy, int x, int y);          /* the one x, y is on (off them all: the nearest) */
 MonRect mon_pointer(Display *dpy);                   /* the one the pointer's on */
 
 #endif

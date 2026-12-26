@@ -1,4 +1,5 @@
 /* The toolkit's drop-down list: a combo box's, while it's open. */
+#include "monitors.h"
 #include "ui_internal.h"
 
 #include <string.h>
@@ -72,8 +73,8 @@ void ui_drop_open(Widget *wd)
 	ui_drop.h = ui_drop.rows * ROW_H + 2;
 	ui_drop.x = rx;
 	ui_drop.y = ry;
-	int sw, sh;
-	ui_screen_size(&sw, &sh);
+	MonRect m = mon_at(ui_dpy, dpx(rx), dpx(ry) - 1);   /* (the combo box's monitor) */
+	int sw = dlw(m.x + m.w), sh = dlw(m.y + m.h);
 	if (ui_drop.x + ui_drop.w > sw)   /* (past the right edge: in from it) */
 		ui_drop.x = sw - ui_drop.w;
 	if (ui_drop.y + ui_drop.h > sh)   /* (no room below: above it) */

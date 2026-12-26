@@ -40,15 +40,26 @@ MonRect mon_main(Display *dpy, int sw, int sh)
 	return m[at];
 }
 
-MonRect mon_pointer(Display *dpy)
+static int off(int v, int from, int len)   /* (how far outside: 0, inside) */
+{
+	return v < from ? from - v : v >= from + len ? v - (from + len) + 1 : 0;
+}
+
+MonRect mon_at(Display *dpy, int x, int y)
 {
 	MonRect m[MOST];
-	int n = mon_read(dpy, 0, 0, m, MOST), px = 0, py = 0, wx, wy;
+	int n = mon_read(dpy, 0, 0, m, MOST), at = 0;
+	for (int i = 1; i < n; i++)
+		if (off(x, m[i].x, m[i].w) + off(y, m[i].y, m[i].h) < off(x, m[at].x, m[at].w) + off(y, m[at].y, m[at].h))
+			at = i;
+	return m[at];
+}
+
+MonRect mon_pointer(Display *dpy)
+{
+	int x = 0, y = 0, wx, wy;
 	unsigned mask;
 	Window r, c;
-	XQueryPointer(dpy, DefaultRootWindow(dpy), &r, &c, &px, &py, &wx, &wy, &mask);
-	for (int i = 0; i < n; i++)
-		if (px >= m[i].x && px < m[i].x + m[i].w && py >= m[i].y && py < m[i].y + m[i].h)
-			return m[i];
-	return m[0];
+	XQueryPointer(dpy, DefaultRootWindow(dpy), &r, &c, &x, &y, &wx, &wy, &mask);
+	return mon_at(dpy, x, y);
 }

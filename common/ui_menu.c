@@ -1,4 +1,5 @@
 /* The toolkit's popup menus: a menu and the submenu open beside it, drawn, moved through and chosen from. */
+#include "monitors.h"
 #include "ui_internal.h"
 
 #include <X11/keysym.h>
@@ -208,7 +209,7 @@ static void menu_free(Menu *m)
 	m->n = 0;
 }
 
-/* a menu's window at (x, y) on the screen (kept on it: flipped to the other side when it would go off) */
+/* a menu's window at (x, y) on the screen (kept on its monitor: flipped to the other side when it would go off) */
 static void menu_place(Menu *m, const UiMenuItem *items, int n, int x, int y, int flip_x)
 {
 	if (n > MENU_MAX)
@@ -257,19 +258,19 @@ static void menu_place(Menu *m, const UiMenuItem *items, int n, int x, int y, in
 	m->hover = -1;
 	m->w = w;
 	m->h = h;
-	int sw, sh;
-	ui_screen_size(&sw, &sh);
+	MonRect mon = mon_at(ui_dpy, dpx(ui_rtl ? x - 1 : x), dpx(y));   /* (all of it on the monitor it's opened on) */
+	int left = dlx(mon.x), top = dlx(mon.y), sw = dlw(mon.x + mon.w), sh = dlw(mon.y + mon.h);
 	if (ui_rtl) {   /* (right to left: x is where its right edge goes; it opens leftwards, else rightwards from flip_x) */
 		m->x = x - w;
-		if (m->x < 0)
+		if (m->x < left)
 			m->x = flip_x ? flip_x : x;
 	} else
 		m->x = x + w > sw ? (flip_x ? flip_x : x) - w : x;
 	m->y = y + h > sh ? (flip_x ? sh - h : y - h) : y;
-	if (m->x < 0)
-		m->x = 0;
-	if (m->y < 0)
-		m->y = 0;
+	if (m->x < left)
+		m->x = left;
+	if (m->y < top)
+		m->y = top;
 	XSetWindowAttributes a = {0};
 	a.override_redirect = True;
 	a.save_under = True;
