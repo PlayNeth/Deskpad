@@ -9,11 +9,11 @@
  * time stamp, pictures and sound alike, so they stay together. */
 #define _GNU_SOURCE
 #include "mmio.h"
+#include "ffdec.h"
 #include "i18n.h"
 
 #include <libavcodec/avcodec.h>
 #include <libavformat/avformat.h>
-#include <libavutil/display.h>
 #include <libavutil/hwcontext.h>
 #include <libavutil/pixdesc.h>
 #include <libswresample/swresample.h>
@@ -91,48 +91,9 @@ static void name_copy(char *out, size_t n, const char *s)
 	snprintf(out, n, "%.*s", (int)strcspn(s ? s : "", ","), s ? s : "");
 }
 
-static AVCodecContext *open_decoder(AVStream *st, int threads)
-{
-	const AVCodec *codec = avcodec_find_decoder(st->codecpar->codec_id);
-	AVCodecContext *c = codec ? avcodec_alloc_context3(codec) : NULL;
-	if (!c)
-		return NULL;
-	if (avcodec_parameters_to_context(c, st->codecpar) < 0) {
-		avcodec_free_context(&c);
-		return NULL;
-	}
-	c->pkt_timebase = st->time_base;
-	if (threads) {
-		c->thread_count = 0;   /* (as many as there are processors) */
-		c->thread_type = FF_THREAD_FRAME | FF_THREAD_SLICE;
-	}
-	if (avcodec_open2(c, codec, NULL) < 0)
-		avcodec_free_context(&c);
-	return c;
-}
-
 static enum AVPixelFormat get_format(AVCodecContext *c, const enum AVPixelFormat *fmts)
 {
-	const MmMedia *m = c->opaque;
-	for (const enum AVPixelFormat *p = fmts; *p != AV_PIX_FMT_NONE; p++)
-		if (*p == m->hw_fmt)
-			return *p;
-	for (const enum AVPixelFormat *p = fmts; *p != AV_PIX_FMT_NONE; p++)   /* (not on the card for this one: software) */
-		if (!(av_pix_fmt_desc_get(*p)->flags & AV_PIX_FMT_FLAG_HWACCEL))
-			return *p;
-	return fmts[0];
-}
-
-/* the card's frames a decoder gives when it's handed a device of that type (AV_PIX_FMT_NONE: it can't) */
-static enum AVPixelFormat hw_format(const AVCodec *codec, enum AVHWDeviceType type)
-{
-	for (int i = 0;; i++) {
-		const AVCodecHWConfig *cfg = avcodec_get_hw_config(codec, i);
-		if (!cfg)
-			return AV_PIX_FMT_NONE;
-		if (cfg->methods & AV_CODEC_HW_CONFIG_METHOD_HW_DEVICE_CTX && cfg->device_type == type)
-			return cfg->pix_fmt;
-	}
+	return ff_pick_format(fmts, ((const MmMedia *)c->opaque)->hw_fmt);
 }
 
 /* Quick Sync's decoder for a codec ("h264_qsv"): its own, beside FFmpeg's (which go to Intel's cards by VA-API) */
@@ -161,7 +122,7 @@ static AVCodecContext *open_video(MmMedia *m, AVStream *st, int hw)
 		return NULL;
 	for (int k = 0; hw && k < 3; k++) {
 		const AVCodec *dec = hw_types[k] == AV_HWDEVICE_TYPE_QSV ? qsv_decoder(st->codecpar->codec_id) : codec;
-		enum AVPixelFormat pf = dec ? hw_format(dec, hw_types[k]) : AV_PIX_FMT_NONE;
+		enum AVPixelFormat pf = dec ? ff_hw_format(dec, hw_types[k]) : AV_PIX_FMT_NONE;
 		if (pf == AV_PIX_FMT_NONE || hw_missing[k])
 			continue;
 		if (av_hwdevice_ctx_create(&m->hw_dev, hw_types[k], NULL, NULL, 0) < 0) {
@@ -183,48 +144,7 @@ static AVCodecContext *open_video(MmMedia *m, AVStream *st, int hw)
 		avcodec_free_context(&c);
 		av_buffer_unref(&m->hw_dev);
 	}
-	return open_decoder(st, 1);
-}
-
-/* a display matrix (phones' films) or EXIF's orientation (JPEG's) as EXIF's 1..8: the matrix read as ffmpeg's
-   own command does, flips and all */
-static int matrix_orient(const int32_t *mx)
-{
-	double theta = -av_display_rotation_get(mx);   /* (clockwise, in degrees) */
-	if (isnan(theta))
-		return 1;
-	theta -= 360 * floor(theta / 360 + 0.9 / 360);
-	if (fabs(theta - 90) < 1)
-		return mx[3] > 0 ? 5 : 6;
-	if (fabs(theta - 180) < 1)
-		return mx[0] < 0 && mx[4] < 0 ? 3 : mx[0] < 0 ? 2 : mx[4] < 0 ? 4 : 1;
-	if (fabs(theta - 270) < 1)
-		return mx[3] < 0 ? 7 : 8;
-	return fabs(theta) < 1 && mx[4] < 0 ? 4 : 1;
-}
-
-static int stream_orient(const AVStream *st)
-{
-#if LIBAVCODEC_VERSION_INT >= AV_VERSION_INT(60, 29, 100)
-	const AVPacketSideData *sd = av_packet_side_data_get(st->codecpar->coded_side_data, st->codecpar->nb_coded_side_data,
-	                                                     AV_PKT_DATA_DISPLAYMATRIX);
-	if (sd && sd->size >= 9 * sizeof(int32_t))
-		return matrix_orient((const int32_t *)sd->data);
-#else
-	(void)st;
-#endif
-	return 1;
-}
-
-static int frame_orient(const AVFrame *f, const AVStream *st)
-{
-	const AVDictionaryEntry *o = av_dict_get(f->metadata, "Orientation", NULL, 0);
-	if (o && atoi(o->value) >= 1 && atoi(o->value) <= 8)
-		return atoi(o->value);
-	const AVFrameSideData *sd = av_frame_get_side_data(f, AV_FRAME_DATA_DISPLAYMATRIX);
-	if (sd && sd->size >= 9 * sizeof(int32_t))
-		return matrix_orient((const int32_t *)sd->data);
-	return stream_orient(st);
+	return ff_open(st, 1);
 }
 
 /* the size shown: the sample aspect ratio applied (wider or narrower, the height kept), then turned */
@@ -766,10 +686,10 @@ MmMedia *mm_open(const char *path, int hw, MmInfo *info, char *err, size_t errn)
 					return NULL;
 				}
 				w = m->still->width, h = m->still->height;
-				m->orient = frame_orient(m->still, st);
+				m->orient = ff_orient(m->still, st);
 				m->info.duration = 0;
 			} else
-				m->orient = stream_orient(st);
+				m->orient = ff_orient(NULL, st);
 			if (w <= 0 || h <= 0) {
 				avcodec_free_context(&m->vc);
 				av_frame_free(&m->still);
@@ -863,7 +783,7 @@ static int audio_open(MmMedia *m)
 				m->afmt->streams[i]->discard = (int)i == m->aidx ? AVDISCARD_DEFAULT : AVDISCARD_ALL;
 		}
 	}
-	m->ac = open_decoder(m->afmt->streams[m->aidx], 0);
+	m->ac = ff_open(m->afmt->streams[m->aidx], 0);
 	return m->ac ? 0 : -1;
 }
 

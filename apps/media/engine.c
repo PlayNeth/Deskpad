@@ -5,6 +5,7 @@
  * the wall's. A seek bumps the serial: whatever was queued before it is dropped wherever it is. */
 #define _GNU_SOURCE
 #include "media.h"
+#include "ffdec.h"
 #include "util.h"
 
 #include <libavcodec/avcodec.h>
@@ -12,7 +13,6 @@
 #include <libavfilter/buffersink.h>
 #include <libavfilter/buffersrc.h>
 #include <libavformat/avformat.h>
-#include <libavutil/display.h>
 #include <libavutil/hwcontext.h>
 #include <libavutil/imgutils.h>
 #include <libavutil/opt.h>
@@ -331,22 +331,6 @@ static void sub_packet(Media *m, int track, AVPacket *pkt, AVRational tb, double
 	}
 }
 
-static AVCodecContext *open_decoder(AVStream *st)
-{
-	const AVCodec *codec = avcodec_find_decoder(st->codecpar->codec_id);
-	AVCodecContext *c = codec ? avcodec_alloc_context3(codec) : NULL;
-	if (!c)
-		return NULL;
-	if (avcodec_parameters_to_context(c, st->codecpar) < 0) {
-		avcodec_free_context(&c);
-		return NULL;
-	}
-	c->pkt_timebase = st->time_base;
-	if (avcodec_open2(c, codec, NULL) < 0)
-		avcodec_free_context(&c);
-	return c;
-}
-
 /* a subtitle file of the same name beside it (film.srt, film.en.srt...): read whole, as a track of its own */
 static void external_subs(Media *m, const char *path)
 {
@@ -365,7 +349,7 @@ static void external_subs(Media *m, const char *path)
 		if (access(sp, R_OK) != 0 || avformat_open_input(&f, sp, NULL, NULL) < 0)
 			continue;
 		int si = av_find_best_stream(f, AVMEDIA_TYPE_SUBTITLE, -1, -1, NULL, 0);
-		AVCodecContext *c = si >= 0 ? open_decoder(f->streams[si]) : NULL;
+		AVCodecContext *c = si >= 0 ? ff_open(f->streams[si], 0) : NULL;
 		if (c) {
 			int track = m->info.nsubs++;
 			m->sub_streams[track] = -1;
@@ -413,24 +397,7 @@ int media_subs_at(Media *m, double t, const MediaSub **out, int max)
 static enum AVPixelFormat get_format(AVCodecContext *c, const enum AVPixelFormat *fmts)
 {
 	(void)c;
-	for (const enum AVPixelFormat *p = fmts; *p != AV_PIX_FMT_NONE; p++)
-		if (*p == AV_PIX_FMT_VAAPI)
-			return *p;
-	for (const enum AVPixelFormat *p = fmts; *p != AV_PIX_FMT_NONE; p++)   /* (no VA-API for this one: software) */
-		if (!(av_pix_fmt_desc_get(*p)->flags & AV_PIX_FMT_FLAG_HWACCEL))
-			return *p;
-	return fmts[0];
-}
-
-static int hw_capable(const AVCodec *codec)
-{
-	for (int i = 0;; i++) {
-		const AVCodecHWConfig *cfg = avcodec_get_hw_config(codec, i);
-		if (!cfg)
-			return 0;
-		if (cfg->methods & AV_CODEC_HW_CONFIG_METHOD_HW_DEVICE_CTX && cfg->device_type == AV_HWDEVICE_TYPE_VAAPI)
-			return 1;
-	}
+	return ff_pick_format(fmts, AV_PIX_FMT_VAAPI);
 }
 
 static AVCodecContext *open_video(Media *m, AVStream *st, int hw)
@@ -442,7 +409,7 @@ static AVCodecContext *open_video(Media *m, AVStream *st, int hw)
 		return NULL;
 	}
 	c->pkt_timebase = st->time_base;
-	if (hw && hw_capable(codec) && (m->hw_dev || av_hwdevice_ctx_create(&m->hw_dev, AV_HWDEVICE_TYPE_VAAPI, NULL, NULL, 0) == 0)) {
+	if (hw && ff_hw_format(codec, AV_HWDEVICE_TYPE_VAAPI) != AV_PIX_FMT_NONE && (m->hw_dev || av_hwdevice_ctx_create(&m->hw_dev, AV_HWDEVICE_TYPE_VAAPI, NULL, NULL, 0) == 0)) {
 		c->hw_device_ctx = av_buffer_ref(m->hw_dev);
 		c->get_format = get_format;
 		m->info.hw = 1;
@@ -910,7 +877,7 @@ static void audio_open(Media *m, Audio *a, int idx)
 	swr_free(&a->swr);
 	a->idx = idx;
 	if (a->idx >= 0)
-		a->c = open_decoder(m->fmt->streams[a->idx]);
+		a->c = ff_open(m->fmt->streams[a->idx], 0);
 	pthread_mutex_lock(&m->lock);
 	m->audio_out = a->pa && a->c;   /* (a kind of sound that can't be decoded: the wall's clock) */
 	pthread_mutex_unlock(&m->lock);
@@ -1206,7 +1173,7 @@ static void *reader_thread(void *arg)
 
 static void decode_cover(Media *m, AVStream *st)
 {
-	AVCodecContext *c = open_decoder(st);
+	AVCodecContext *c = ff_open(st, 0);
 	AVFrame *f = av_frame_alloc();
 	if (c && f && avcodec_send_packet(c, &st->attached_pic) >= 0 && (avcodec_send_packet(c, NULL), 1) &&
 	    avcodec_receive_frame(c, f) == 0 && f->width > 0 && f->height > 0 && f->width <= 8192 && f->height <= 8192) {
@@ -1294,7 +1261,7 @@ Media *media_open(const char *path, int flags, int wake_fd, char *err, size_t er
 			track_name(m->info.audio_names[m->info.naudio], sizeof m->info.audio_names[0], st, m->info.naudio, _("Track"));
 			m->audio_streams[m->info.naudio++] = (int)i;
 		} else if (st->codecpar->codec_type == AVMEDIA_TYPE_SUBTITLE && m->info.nsubs < MEDIA_TRACKS) {
-			AVCodecContext *c = open_decoder(st);
+			AVCodecContext *c = ff_open(st, 0);
 			if (!c)
 				continue;
 			int t = m->info.nsubs++;
@@ -1365,10 +1332,7 @@ Media *media_open(const char *path, int flags, int wake_fd, char *err, size_t er
 			media_close(m);
 			return NULL;
 		}
-		{   /* (a phone's film: turned as its display matrix says, before the first frame) */
-			AVFrame dummy = {0};
-			m->info.orient = media_orient(&dummy, st);
-		}
+		m->info.orient = media_orient(&(AVFrame){0}, st);   /* (a phone's film: turned as its display matrix says, before the first frame) */
 		if (pthread_create(&m->vthread, NULL, video_thread, m) == 0)
 			m->have_v = 1;
 	}
