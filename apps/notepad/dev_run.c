@@ -238,8 +238,10 @@ static void readable(void *arg)
 static void hard_kill(void *arg)
 {
 	Dev *dv = arg;
-	if (dv->pid > 0)
-		kill(-dv->pid, SIGKILL);
+	if (dv->pid <= 0)
+		return;
+	kill(-dv->pid, SIGKILL);
+	ui_timer(40, reap, dv);   /* (what it started and left on its own may keep its output open: not waited for) */
 }
 
 void run_stop(Dev *dv)
@@ -260,7 +262,7 @@ static void finished(Dev *dv, int status)
 	if (dv->fd >= 0) {   /* (it ended with its output still open: what's left read) */
 		char buf[65536];
 		ssize_t r;
-		while ((r = read(dv->fd, buf, sizeof buf)) > 0)
+		for (int k = 0; k < 16 && (r = read(dv->fd, buf, sizeof buf)) > 0; k++)
 			out_feed(dv, dv->pane, buf, (size_t)r);
 		ui_unwatch(dv->fd);
 		close(dv->fd);
