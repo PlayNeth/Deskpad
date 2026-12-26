@@ -378,6 +378,12 @@ static void restart_timer(void)
 		ui_timer(speed_ms[speed], tick, NULL);
 }
 
+static void refresh_now(void)   /* (and the next in its time from now: one just after would measure next to nothing) */
+{
+	sample();
+	restart_timer();
+}
+
 /* ---------- the status bar ---------- */
 
 static void draw_status(Widget *w, Surface *s)
@@ -460,7 +466,7 @@ static void menu_chosen(UiWindow *uw, int id)
 	case M_EXIT: settings_save(); ui_close(win); break;
 	case M_ON_TOP: set_on_top(!on_top); break;
 	case M_MIN_USE: min_on_use = !min_on_use, settings_save(); break;
-	case M_REFRESH: sample(); break;
+	case M_REFRESH: refresh_now(); break;
 	case M_ONE_GRAPH: case M_PER_CPU:
 		cpu_per_core = id == M_PER_CPU;
 		settings_save();
@@ -523,7 +529,7 @@ static int on_key(UiWindow *uw, KeySym sym, unsigned state)
 		return 1;
 	}
 	if (sym == XK_F5) {
-		sample();
+		refresh_now();
 		return 1;
 	}
 	if (sym == XK_Delete && !(state & (ControlMask | Mod1Mask))) {
@@ -577,8 +583,7 @@ static int hook(XEvent *e)
 				ctrl_held = 0;
 				if (tick_skipped && speed < 3) {
 					tick_skipped = 0;
-					sample();
-					restart_timer();
+					refresh_now();
 				}
 			}
 		}
