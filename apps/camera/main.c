@@ -66,7 +66,7 @@ static int nbufs;
 
 /* a recording: ffmpeg, the pipe the frames go down */
 static pid_t rec_pid;
-static volatile int rec_fd = -1;
+static volatile int rec_fd = -1, rec_ending;   /* (rec_ending: Stop's waiting for the frame that's going down it) */
 static pthread_mutex_t rec_lock = PTHREAD_MUTEX_INITIALIZER;   /* (the pipe isn't shut while a frame is going down it) */
 static char rec_path[PATH_MAX], last_saved[PATH_MAX], rec_log[PATH_MAX];
 static time_t rec_began;
@@ -220,10 +220,16 @@ static void frame_ready(void)
 	if (fd >= 0) {
 		const char *p = (const char *)frame.px;
 		size_t left = (size_t)frame.w * (size_t)frame.h * 4;
+		int waits = 0;
 		while (left) {
 			ssize_t k = write(fd, p, left);
 			if (k < 0 && errno == EINTR)
 				continue;
+			if (k < 0 && errno == EAGAIN && (!rec_ending || ++waits < 20)) {   /* (full: ffmpeg is behind, or stuck) */
+				struct pollfd pf = {fd, POLLOUT, 0};
+				poll(&pf, 1, 100);
+				continue;
+			}
 			if (k <= 0)
 				break;
 			p += k, left -= (size_t)k;
@@ -568,6 +574,7 @@ static void stop_recording(void)
 	if (rec_pid <= 0)
 		return;
 	int status = 0;
+	rec_ending = 1;
 	pthread_mutex_lock(&rec_lock);
 	int fd = rec_fd;
 	rec_fd = -1;
@@ -676,6 +683,8 @@ static void record_clicked(Widget *w)
 		return;
 	}
 	rec_began = time(NULL);
+	rec_ending = 0;
+	fcntl(p[1], F_SETFL, O_NONBLOCK);
 	pthread_mutex_lock(&rec_lock);
 	rec_fd = p[1];
 	pthread_mutex_unlock(&rec_lock);
