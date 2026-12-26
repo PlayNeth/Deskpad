@@ -390,12 +390,18 @@ void fs_size_text(off_t size, char *out, size_t n)
 
 /* ---- names ---- */
 
+static int taken(const char *path)   /* (by a link that leads nowhere too) */
+{
+	struct stat st;
+	return lstat(path, &st) == 0;
+}
+
 void fs_unique(const char *dir, const char *name, int copy, char *out, size_t n)
 {
 	char path[4096];
 	snprintf(out, n, "%s", name);
 	snprintf(path, sizeof path, "%s/%s", dir, out);
-	if (access(path, F_OK) != 0)
+	if (!taken(path))
 		return;
 	/* "Copy of x", "Copy (2) of x" for copies; "x (2)" for new things ("x (2).txt": before the extension) */
 	int stem = fs_stem(name);
@@ -407,7 +413,7 @@ void fs_unique(const char *dir, const char *name, int copy, char *out, size_t n)
 		else
 			snprintf(out, n, _("Copy (%d) of %s"), k, name);
 		snprintf(path, sizeof path, "%s/%s", dir, out);
-		if (access(path, F_OK) != 0)
+		if (!taken(path))
 			return;
 	}
 }
@@ -420,7 +426,7 @@ void fs_numbered(const char *dir, const char *name, char *out, size_t n)
 	for (int k = 1; k < 10000; k++) {
 		snprintf(out, n, "%.*s (%d)%s", stem, name, k, name + stem);
 		snprintf(path, sizeof path, "%s/%s", dir, out);
-		if (access(path, F_OK) != 0)
+		if (!taken(path))
 			return;
 	}
 }
@@ -634,7 +640,7 @@ int fs_trash(const char *path)
 			snprintf(name, sizeof name, "%s.%d", base, k);
 		snprintf(ipath, sizeof ipath, "%s/%s.trashinfo", info, name);
 		snprintf(fpath, sizeof fpath, "%s/%s", files, name);
-		if (access(fpath, F_OK) == 0)
+		if (taken(fpath))
 			continue;
 		fd = open(ipath, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0600);
 		if (fd < 0 && errno != EEXIST)
@@ -869,13 +875,8 @@ int fs_restore(const char *trashed)
 		errno = ENOENT;
 		return -1;
 	}
-	struct stat st;
-	if (lstat(orig, &st) == 0) {
-		errno = EEXIST;
-		return -1;
-	}
 	config_make_dirs_for(orig, 0755);   /* (its folder may have gone meanwhile) */
-	if (rename(trashed, orig) != 0)
+	if (fs_rename(trashed, orig) != 0)
 		return -1;
 	char info[4400];
 	info_path(trashed, info, sizeof info);
@@ -1436,7 +1437,7 @@ static int merge_tree(const char *src, const char *dst, int move)
 			failed |= merge_tree(s2, d2, move) != 0;
 		else if (have)
 			failed |= replace_one(s2, d2, move) != 0;
-		else if (move && rename(s2, d2) == 0)
+		else if (move && fs_rename(s2, d2) == 0)
 			continue;
 		else if (copy_tree(s2, d2) != 0)
 			failed = 1;
@@ -1493,7 +1494,7 @@ static int run_transfer(char **paths, int n, const char *dir, int move, const un
 				failed |= replace_one(paths[i], dest, move) != 0;
 			continue;
 		}
-		if (move && rename(paths[i], dest) == 0)
+		if (move && fs_rename(paths[i], dest) == 0)
 			continue;
 		if (copy_tree(paths[i], dest) != 0) {
 			failed = 1;
@@ -1536,7 +1537,7 @@ int fs_transfer(char **paths, int n, const char *dir, int move, const unsigned c
 		struct stat ss, ds;
 		int over = act == XF_REPLACE && lstat(dest, &ds) == 0;
 		if (move && (!over || (lstat(paths[i], &ss) == 0 && !S_ISDIR(ss.st_mode) && !S_ISDIR(ds.st_mode))) &&
-		    rename(paths[i], dest) == 0)
+		    (over ? rename(paths[i], dest) : fs_rename(paths[i], dest)) == 0)
 			continue;
 		rest_acts[left] = (unsigned char)act;
 		rest[left++] = paths[i];
