@@ -473,6 +473,8 @@ int main(int argc, char **argv)
 		props_open(path);
 	} else if (!strcmp(what, "new")) {
 		net_start();
+		if (XGetSelectionOwner(dpy, a_me) == None)
+			net_agent_start();
 		newconn_open(NULL);
 	} else {
 		fprintf(stderr, "usage: deskpad-connections [--tray | network | wireless | bluetooth | bluetooth-add | new | edit UUID]\n");
