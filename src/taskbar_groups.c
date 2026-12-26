@@ -201,8 +201,8 @@ static int is_shown(const Client *c)
 static int minimize_shown(void)
 {
 	int shown = 0;
-	for (Client *c = clients; c; c = c->next)
-		shown += is_shown(c);
+	for (int i = 0; i < nstack; i++)   /* (not a window that's never had the keyboard, a monitor on the desktop: it stays) */
+		shown += is_shown(stack[i]);
 	if (!shown)
 		return 0;
 	tb_nhidden = 0;
