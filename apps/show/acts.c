@@ -479,10 +479,7 @@ void field_put(int kind)
 	l.field = (uint16_t)kind, l.link = 0;
 	deck_begin(deck, _("Field"));
 	Text *t = words_own();
-	if (marked()) {
-		Pos a = first(), b = last();
-		caret = text_out(t, a, b);
-	}
+	marked_out(t);
 	para_put(&t->p[caret.p], caret.at, OBJECT, 3, doc_look(deck->pool, &l)), caret.at += 3, anchor = caret;
 	deck_end(deck);
 	pen_set(0xffff);

@@ -64,6 +64,7 @@ void words_cut(const char *what);
 void words_over(Paper *p, const TextLay *t, const Text *x, int caret_too);   /* (what's chosen, and the caret) */
 Pos text_in(Text *t, Pos at, const char *s, int n, uint16_t look);
 Pos text_out(Text *t, Pos a, Pos b);
+void marked_out(Text *t);                /* (what's chosen in the text being typed in, t) */
 int cell_go(int by);
 char *words_taken(size_t *n);
 Text words_copy(void);

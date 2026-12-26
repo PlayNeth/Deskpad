@@ -101,6 +101,12 @@ Pos text_out(Text *t, Pos a, Pos b)
 	return a;
 }
 
+void marked_out(Text *t)   /* (what's chosen in it, if anything is: typing goes in its place) */
+{
+	if (marked())
+		caret = anchor = text_out(t, first(), last());
+}
+
 /* ---------- where things are ---------- */
 
 static const Laid *laid_of(int p) { return words()->p[p].laid; }
@@ -328,10 +334,7 @@ void words_type(const char *s, int n)
 		deck->was = 0;
 	deck_begin(deck, _("Typing"));
 	Text *t = words_own();
-	if (marked()) {
-		Pos a = first(), b = last();
-		caret = anchor = text_out(t, a, b);
-	}
+	marked_out(t);
 	caret = anchor = text_in(t, caret, s, n, k);
 	deck_end(deck);
 	typed_to = caret, at_end = 0;
@@ -353,10 +356,7 @@ static void enter(void)
 	uint16_t k = pen();
 	deck_begin(deck, _("New Paragraph"));
 	Text *t = words_own();
-	if (marked()) {
-		Pos a = first(), b = last();
-		caret = text_out(t, a, b);
-	}
+	marked_out(t);
 	caret = anchor = text_in(t, caret, "\n", 1, k);
 	deck_end(deck);
 	typed_to.p = -1, at_end = 0, pen_now = k;
@@ -507,10 +507,7 @@ int words_key(KeySym k, const char *s, int n, unsigned st)
 				uint16_t l = pen();
 				deck_begin(deck, _("Typing"));
 				Text *w = words_own();
-				if (marked()) {
-					a = first(), b = last();
-					caret = text_out(w, a, b);
-				}
+				marked_out(w);
 				para_put(&w->p[caret.p], caret.at, "\n", 1, l), caret.at++, anchor = caret;
 				deck_end(deck);
 				at_end = 0;
@@ -585,10 +582,7 @@ void words_put(const Text *from, Doc *pool)
 {
 	deck_begin(deck, _("Paste"));
 	Text *t = words_own();
-	if (marked()) {
-		Pos a = first(), b = last();
-		caret = text_out(t, a, b);
-	}
+	marked_out(t);
 	int fresh = !t->p[caret.p].n && from->n > 1;
 	for (int i = 0; i < from->n; i++) {
 		const Para *p = &from->p[i];
