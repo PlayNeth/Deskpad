@@ -12,6 +12,7 @@
 #define _GNU_SOURCE
 #include "conn.h"
 #include "sys.h"
+#include "util.h"
 
 #include <dirent.h>
 #include <errno.h>
@@ -370,12 +371,9 @@ static int run_auth_dialog(const char *dialog, const NmConn *c, char **hints, in
 		glen += (size_t)snprintf(give + glen, GIVE_MAX - glen, "DONE\n\n");
 	}
 	fcntl(in[1], F_SETFL, O_NONBLOCK);   /* (given as it reads: it may write first, and neither waits on the other) */
-	struct timespec t0;
-	clock_gettime(CLOCK_MONOTONIC, &t0);
+	const long long until = now_ms() + 5000;
 	for (;;) {   /* (it answers at once; 5 seconds at most, so a stuck one can't hang the tray) */
-		struct timespec now;
-		clock_gettime(CLOCK_MONOTONIC, &now);
-		long left = 5000 - (long)((now.tv_sec - t0.tv_sec) * 1000 + (now.tv_nsec - t0.tv_nsec) / 1000000);
+		long long left = until - now_ms();
 		struct pollfd p[2] = {{o[0], POLLIN, 0}, {sent < glen ? in[1] : -1, POLLOUT, 0}};
 		int k = left > 0 ? poll(p, 2, (int)left) : 0;
 		if (k < 0 && errno == EINTR)

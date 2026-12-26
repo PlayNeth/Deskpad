@@ -1,6 +1,7 @@
 /* NetworkManager connections' settings: read whole, changed, written back whole (nmconn.h). */
 #define _GNU_SOURCE
 #include "conn.h"
+#include "util.h"
 
 #include <arpa/inet.h>
 #include <ctype.h>
@@ -686,19 +687,16 @@ static sd_bus_message *call_served(const char *path, const char *method, const c
 	sd_bus_slot *slot = NULL;
 	if (sd_bus_call_method_async(b, &slot, NM, path, CONN_IFACE, method, got_reply, &reply, "s", arg) < 0)
 		return NULL;
-	struct timespec t;
-	clock_gettime(CLOCK_MONOTONIC, &t);
-	uint64_t now, until = (uint64_t)t.tv_sec * 1000000 + (uint64_t)t.tv_nsec / 1000 + 10000000;   /* (10 seconds) */
+	const long long until = now_ms() + 10000;
 	for (;;) {   /* (however many signals come meanwhile: a scan sends plenty) */
 		int r = sd_bus_process(b, NULL);
 		if (r < 0 || reply)
 			break;
-		clock_gettime(CLOCK_MONOTONIC, &t);
-		now = (uint64_t)t.tv_sec * 1000000 + (uint64_t)t.tv_nsec / 1000;
-		if (now >= until)
+		long long left = until - now_ms();
+		if (left <= 0)
 			break;
 		if (!r)
-			sd_bus_wait(b, until - now);
+			sd_bus_wait(b, (uint64_t)left * 1000);
 	}
 	sd_bus_slot_unref(slot);   /* (no answer in time: none's coming to it now) */
 	if (reply && sd_bus_message_is_method_error(reply, NULL)) {
