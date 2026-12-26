@@ -286,10 +286,8 @@ static void go_home(void)
 
 static void go_trash(void)
 {
-	char t[PATH_MAX - 8];
-	fs_trash_dir(t, sizeof t);
 	char files[PATH_MAX];
-	snprintf(files, sizeof files, "%s/files", t);
+	fs_trash_files(files, sizeof files);
 	navigate(files, 1);   /* (made there if it isn't yet) */
 }
 

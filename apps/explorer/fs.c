@@ -709,6 +709,20 @@ void fs_trash_dir(char *out, size_t n)   /* the home Trash (its files/ and info/
 	snprintf(out, n, "%s", realpath(t, real) ? real : t);
 }
 
+void fs_trash_files(char *out, size_t n)
+{
+	char t[4096];
+	fs_trash_dir(t, sizeof t);
+	snprintf(out, n, "%s/files", t);
+}
+
+int fs_is_trash(const char *path)
+{
+	char files[4200];
+	fs_trash_files(files, sizeof files);
+	return !strcmp(path, files);
+}
+
 /* the home Trash made, if it isn't there yet (nothing has been deleted at home): a place to show, so the other
    disks' deleted files can be seen */
 void fs_trash_make(void)

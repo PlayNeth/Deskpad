@@ -499,9 +499,8 @@ Widget *tree_create(UiWindow *uw, void (*on_pick)(const char *path))
 	roots[R_HOME] = (Node){.path = strdup(real), .name = strdup(_("Home")), .kids_unknown = 1, .icon = "user-home"};
 	roots[R_COMPUTER] = (Node){.path = strdup(COMPUTER), .name = strdup(_("My Computer")), .icon = "computer", .virt = 1,
 	                           .loaded = 1, .open = 1};
-	char trash[4096], tf[4200];
-	fs_trash_dir(trash, sizeof trash);
-	snprintf(tf, sizeof tf, "%s/files", trash);
+	char tf[4200];
+	fs_trash_files(tf, sizeof tf);
 	roots[R_TRASH] = (Node){.path = strdup(tf), .name = strdup(_("Trash")), .icon = "user-trash"};   /* (no folders under it shown) */
 	roots[R_NETWORK] = (Node){.path = strdup("network:"), .name = strdup(_("Network")), .icon = "network-workgroup",
 	                          .virt = 1, .loaded = 1};

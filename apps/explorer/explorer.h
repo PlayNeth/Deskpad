@@ -45,6 +45,8 @@ int fs_no_trash(const char *path);           /* 1 for what has no Trash: a phone
 const char *fs_last_trashed(void);           /* where in the Trash the last one went */
 int fs_delete(const char *path);             /* forever, folders and all */
 void fs_trash_dir(char *out, size_t n);      /* the home Trash (files/ and info/ in it) */
+void fs_trash_files(char *out, size_t n);    /* its files' folder, which stands for the Trash as a place to go to */
+int fs_is_trash(const char *path);           /* (is it that one?) */
 void fs_trash_make(void);                    /* (made, when it isn't there yet) */
 int fs_trash_list(Entry **out);              /* all trashed items (home + mounted external media), with Entry.path set */
 int fs_trash_has_files(void);                /* 1 when any Trash (home or a mounted local disk's) has files */

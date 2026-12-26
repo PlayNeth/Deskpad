@@ -491,14 +491,9 @@ int navigate(const char *path, int remember)
 {
 	char real[PATH_MAX];
 	int to_computer = is_computer(path);
-	{   /* (the Trash, from the folders pane or the desktop, with nothing deleted at home yet: made, so it opens
-	       and shows what's in the other disks' Trash) */
-		char tr[PATH_MAX], trf[PATH_MAX + 8];
-		fs_trash_dir(tr, sizeof tr);
-		snprintf(trf, sizeof trf, "%s/files", tr);
-		if (!strcmp(path, trf))
-			fs_trash_make();
-	}
+	if (fs_is_trash(path))   /* (from the folders pane or the desktop, with nothing deleted at home yet: made, so it
+	                            opens and shows what's in the other disks' Trash) */
+		fs_trash_make();
 	if (to_computer)
 		snprintf(real, sizeof real, "%s", COMPUTER);
 	else if (!realpath(path, real)) {
@@ -546,10 +541,7 @@ int navigate(const char *path, int remember)
 	snprintf(cwd, sizeof cwd, "%s", real);
 	if (!to_computer)   /* (the folder's own view, when it has one) */
 		views_recall(cwd);
-	char trash[PATH_MAX], tf[PATH_MAX + 8];
-	fs_trash_dir(trash, sizeof trash);
-	snprintf(tf, sizeof tf, "%s/files", trash);
-	in_trash = !strcmp(cwd, tf);
+	in_trash = fs_is_trash(cwd);
 	in_computer = to_computer;
 	set_columns(in_computer ? 2 : in_trash ? 1 : 0);
 	*cwd_vol = *cwd_vol_mount = 0;

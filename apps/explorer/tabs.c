@@ -216,10 +216,7 @@ static const char *tab_name(int k)
 {
 	if (k == cur)
 		return folder_name();
-	char trash[PATH_MAX], tf[PATH_MAX + 8];
-	fs_trash_dir(trash, sizeof trash);
-	snprintf(tf, sizeof tf, "%s/files", trash);
-	if (!strcmp(tab[k].cwd, tf))
+	if (fs_is_trash(tab[k].cwd))
 		return _("Trash");
 	if (!strcmp(tab[k].cwd, COMPUTER))
 		return _("My Computer");

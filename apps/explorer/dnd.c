@@ -304,9 +304,6 @@ static int drop_over(int x, int y, char *dir, size_t n)
 static int drop_files(char **paths, int n, const char *dir, int move)
 {
 	spring_at(SPRING_NONE, NULL, -1);   /* (dropped: nothing opens a moment later) */
-	char trash[PATH_MAX], tf[PATH_MAX + 8];
-	fs_trash_dir(trash, sizeof trash);
-	snprintf(tf, sizeof tf, "%s/files", trash);
 	if (!strcmp(dir, "quick:")) {   /* (dropped on Quick access: the folders pinned, nothing moved) */
 		for (int i = 0; i < n; i++) {
 			struct stat st;
@@ -316,7 +313,7 @@ static int drop_files(char **paths, int n, const char *dir, int move)
 		}
 		return 0;
 	}
-	if (!strcmp(dir, tf)) {   /* (dropped on the Trash: thrown away, as Delete does) */
+	if (fs_is_trash(dir)) {   /* (dropped on the Trash: thrown away, as Delete does) */
 		int failed = 0;
 		undo_begin(UNDO_DELETE);
 		for (int i = 0; i < n; i++)
