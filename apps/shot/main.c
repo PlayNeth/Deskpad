@@ -112,12 +112,17 @@ static const char *const kinds[] = {"PNG (*.png)", "JPEG (*.jpg)", "WebP (*.webp
                                     "TIFF (*.tif)"};
 static const char *const kind_exts[] = {".png", ".jpg", ".webp", ".bmp", ".gif", ".tif"};
 
+static void save_as(void);
+
 static void saved_as(const char *path, int type)
 {
 	(void)type;
 	char err[256] = "";
-	if (imgio_save(path, &taken, 92, err, sizeof err))
+	if (imgio_save(path, &taken, 92, err, sizeof err)) {   /* (still here: another place asked for) */
+		save_as();
 		ui_message(_("Screenshot"), err);
+		return;
+	}
 	img_free(&taken);
 	have_taken = 0;
 }
