@@ -49,6 +49,19 @@ static void trim_nl(char *s)
 		s[--l] = '\0';
 }
 
+/* what's typed, as a unit's value: a % begins one of systemd's own words there, and is written twice */
+static void unit_escape(const char *in, char *out, size_t n)
+{
+	size_t o = 0;
+	for (; *in && o + 2 < n; in++) {
+		if (*in == '%')
+			out[o++] = '%';
+		out[o++] = *in;
+	}
+	out[o] = '\0';
+}
+
+/* (one of a unit's, as it was typed: its %% a % again) */
 static void read_unit_key(const char *path, const char *key, char *out, size_t n)
 {
 	out[0] = '\0';
@@ -58,6 +71,12 @@ static void read_unit_key(const char *path, const char *key, char *out, size_t n
 	char line[512];
 	while (fgets(line, sizeof line, f)) {
 		if (!strncmp(line, key, kl) && line[kl] == '=') {
+			char *o = line + kl + 1;
+			for (const char *p = o; *p; p++) {
+				*o++ = *p;
+				p += p[0] == '%' && p[1] == '%';
+			}
+			*o = '\0';
 			snprintf(out, n, "%s", line + kl + 1);
 			trim_nl(out);
 			break;
@@ -292,8 +311,17 @@ static void on_freq_change(Widget *wd)
 
 static void on_browse_done(const char *path)
 {
-	if (path && path[0] && n_cmd)
-		ui_set_text(n_cmd, path);
+	if (!path || !path[0] || !n_cmd)
+		return;
+	char cmd[sizeof n_cmd->text] = "\"";
+	size_t o = 1;
+	for (const char *p = path; *p && o + 4 < sizeof cmd; p++) {
+		if (*p == '"' || *p == '\\')
+			cmd[o++] = '\\';
+		cmd[o++] = *p;
+	}
+	memcpy(cmd + o, "\"", 2);
+	ui_set_text(n_cmd, strpbrk(path, " \t'\"\\") ? cmd : path);   /* (in quotes where systemd would split it) */
 }
 
 static void on_browse_cmd(Widget *wd)
@@ -325,8 +353,17 @@ static void on_new_ok(Widget *wd)
 	slug[j] = '\0';
 	if (!slug[0]) snprintf(slug, sizeof slug, "task-%ld", (long)getpid());
 
-	char unit[96];
-	snprintf(unit, sizeof unit, "deskpad-task-%s", slug);
+	char dir[PATH_MAX], spath[PATH_MAX + 128], tpath[PATH_MAX + 128], unit[96];
+	user_unit_dir(dir, sizeof dir);
+	for (int i = 1; ; i++) {   /* (another task's name comes out the same: numbered, that one stays) */
+		int k = snprintf(unit, sizeof unit, "deskpad-task-%s", slug);
+		if (i > 1)
+			snprintf(unit + k, sizeof unit - (size_t)k, "-%d", i);
+		snprintf(spath, sizeof spath, "%s/%s.service", dir, unit);
+		snprintf(tpath, sizeof tpath, "%s/%s.timer", dir, unit);
+		if (access(spath, F_OK) != 0 && access(tpath, F_OK) != 0)
+			break;
+	}
 
 	char trig[256];
 	int freq = n_freq->value;
@@ -348,18 +385,15 @@ static void on_new_ok(Widget *wd)
 		snprintf(trig, sizeof trig, "OnCalendar=%.200s", tm);
 	}
 
-	char dir[PATH_MAX], spath[PATH_MAX + 128], tpath[PATH_MAX + 128];
-	user_unit_dir(dir, sizeof dir);
-	snprintf(spath, sizeof spath, "%s/%s.service", dir, unit);
-	snprintf(tpath, sizeof tpath, "%s/%s.timer", dir, unit);
-
-	char svc_txt[1280], tmr_txt[1280];
+	char svc_txt[2400], tmr_txt[1600], etitle[1024], ecmd[1024];
+	unit_escape(title, etitle, sizeof etitle);
+	unit_escape(exec_cmd, ecmd, sizeof ecmd);
 	snprintf(svc_txt, sizeof svc_txt,
 	         "[Unit]\nDescription=%s\n\n[Service]\nType=oneshot\nExecStart=%s\n",
-	         title, exec_cmd);
+	         etitle, ecmd);
 	snprintf(tmr_txt, sizeof tmr_txt,
 	         "[Unit]\nDescription=%s\n\n[Timer]\n%s\nPersistent=%s\n\n[Install]\nWantedBy=timers.target\n",
-	         title, trig, n_persist->value ? "true" : "false");
+	         etitle, trig, n_persist->value ? "true" : "false");
 
 	if (sys_write_file(spath, svc_txt) < 0) {
 		ui_message(_("New Scheduled Task"), _("Could not save the timer unit files."));
