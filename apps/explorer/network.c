@@ -8,6 +8,7 @@
 #include <ctype.h>
 #include <dirent.h>
 #include <errno.h>
+#include <fcntl.h>
 #include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -40,6 +41,9 @@ static int run_sync(char *const argv[], char *err, size_t errn)
 	pid_t pid = fork();
 	if (pid == 0) {
 		close(p[0]);
+		int nul = open("/dev/null", O_RDONLY | O_CLOEXEC);   /* (gio asks for what it needs on its input) */
+		if (nul >= 0)
+			dup2(nul, 0);
 		dup2(p[1], 1);
 		dup2(p[1], 2);
 		close(p[1]);
