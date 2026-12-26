@@ -1,6 +1,7 @@
 /* Printing (see print.h): the Print box, Print Preview, PDFs, and Page Setup's page. The printers are CUPS', asked and
  * told with its own commands (lpstat, lp); what's sent to them is the same PDF that can be kept. */
 #include "print.h"
+#include "box.h"
 #include "put.h"
 #include "tools.h"
 #include "../../common/browse.h"
@@ -521,12 +522,8 @@ static void shown(char *t, size_t n, double pt)
 
 static double typed(const Widget *w)
 {
-	char t[32], *e;
-	setf(t, sizeof t, "%s", w->text);
-	for (char *p = t; *p; p++)
-		*p = *p == ',' || *p == '.' ? *i18n_radix() : *p;
-	double v = strtod(t, &e);
-	return e == t || !(v >= 0) || v > 1000 ? 0 : v * unit();
+	double v = num(w->text);
+	return !(v >= 0) || v > 1000 ? 0 : v * unit();
 }
 
 static void mini_draw(Widget *w, Surface *s)   /* (the page, as it's being set) */
