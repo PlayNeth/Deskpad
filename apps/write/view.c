@@ -489,7 +489,7 @@ void view_draw(Widget *w, Surface *s)
 		const Line *n = &l->line[line_of(l, caret.at, at_end)];
 		Face *f;
 		double size, rise;
-		look_face(&doc->look[pen()], &f, &size, &rise);
+		look_face(pen_look(), &f, &size, &rise);
 		double a = face_ascent(f, size), t = cy + n->asc - rise - a, h = face_height(f, size);
 		int tall = (int)(h * k + 0.5);
 		int at = px + (int)(cx * k), top = page_y(page) + (int)(t * k + 0.5), wide_ = k > 2 ? 2 : 1;

@@ -52,6 +52,12 @@ uint16_t pen(void)
 	return look_rev(doc, k, 0);   /* (nor is it what they put in, or took out) */
 }
 
+const Look *pen_look(void)
+{
+	const uint16_t k = pen();   /* (first: it may make one, and move them all) */
+	return &doc->look[k];
+}
+
 void pen_set(uint16_t l) { pen_now = l; }
 
 void go(Pos p, int extend)
@@ -547,7 +553,8 @@ static Doc *chosen_doc(void)
 			para_cut(&q, 0, a.at);
 		for (int r = 0; r < q.nrun; r++)
 			q.run[r].look = look_brought(n, doc, q.run[r].look);
-		q.look = doc_look(n, &doc->look[look_rev(doc, q.look, 0)]), q.set = doc_set(n, &doc->set[q.set]), q.rev = i < b.p ? rev_brought(n, doc, q.rev) : 0;
+		const uint16_t plain = look_rev(doc, q.look, 0);   /* (which may move them all) */
+		q.look = doc_look(n, &doc->look[plain]), q.set = doc_set(n, &doc->set[q.set]), q.rev = i < b.p ? rev_brought(n, doc, q.rev) : 0;
 		/* a table: all of it, or the cells chosen as one; a part of one cell is only text */
 		if (q.table && (cells || para_at(a.p)->table != q.table || para_at(b.p)->table != q.table)) {
 			if (last_table != q.table) {

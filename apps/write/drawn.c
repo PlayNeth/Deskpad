@@ -238,7 +238,7 @@ void drawn_insert(const char *geom)
 		s->y = beside(&q, &px, &py, page) ? y - py : 0;
 		s->x = w->go == AROUND ? lay_width(doc, text, caret.p) - s->w : 0;
 	}
-	Look l = doc->look[pen()];
+	Look l = *pen_look();
 	if (box) {
 		Set k = doc->style[ST_NORMAL].set;
 		Look own = doc->style[ST_NORMAL].look;

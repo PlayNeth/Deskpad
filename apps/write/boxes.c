@@ -131,7 +131,7 @@ void font_box(void)
 	UiWindow *u = fbox->win;
 	u->on_destroy = font_gone, u->on_overlay = font_over;
 	ui_window_icon_named(u, "preferences-desktop-font");
-	now = doc->look[pen()], touched = flags_touched = 0, filling = 1;
+	now = *pen_look(), touched = flags_touched = 0, filling = 1;
 	if (!nfamilies)
 		nfamilies = fontpref_families(&families);
 	ui_sheet_page_rect(fbox, &x, &y, &w, &h);
@@ -395,7 +395,7 @@ static void link_ok(Widget *w)
 	if (!chosen()) {
 		if (!*to)
 			return;
-		Look k = doc->look[pen()];
+		Look k = *pen_look();
 		uint16_t was = pen();
 		const char *say_ = *t ? t : to;
 		k.link = l.link;
@@ -844,7 +844,7 @@ static const uint16_t syms[CCOLS * CROWS] = {
 
 static void sym_draw(Widget *w, Surface *s)
 {
-	BFont *f = works_font(doc->look[pen()].font, 16, 0, 0);
+	BFont *f = works_font(pen_look()->font, 16, 0, 0);
 	fill(s->pm, w->x, w->y, w->w, w->h, C_WINDOW);
 	for (int i = 0; i < CCOLS * CROWS && syms[i]; i++) {
 		char t[5];

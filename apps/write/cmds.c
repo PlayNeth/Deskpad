@@ -52,7 +52,7 @@ void change_look(Change c, const char *what)
 			}
 			caret = ca, anchor = an;
 		}
-		Look l = doc->look[pen()];
+		Look l = *pen_look();
 		if (c.what & CH_PLAIN)
 			c.l = doc->style[set_of(caret.p)->style].look;
 		looked(&l, &c);
@@ -102,7 +102,7 @@ static int all_have(unsigned flag)
 	const Range g = range_now();
 	int some = 0;
 	if (!chosen())
-		return (doc->look[pen()].flags & flag) != 0;
+		return (pen_look()->flags & flag) != 0;
 	for (int i = g.a.p; i <= g.b.p; i++) {
 		const Para *p = para_at(i);
 		int f, e;
@@ -127,7 +127,7 @@ void toggle(unsigned flag, const char *what)
 void grow(int by)
 {
 	static const uint16_t sizes[] = {8, 9, 10, 11, 12, 14, 16, 18, 20, 22, 24, 26, 28, 36, 48, 72};
-	int s = doc->look[pen()].size, n = (int)(sizeof sizes / sizeof *sizes), i = by > 0 ? 0 : n - 1;
+	int s = pen_look()->size, n = (int)(sizeof sizes / sizeof *sizes), i = by > 0 ? 0 : n - 1;
 	while (i >= 0 && i < n && (by > 0 ? sizes[i] * 2 <= s : sizes[i] * 2 >= s))
 		i += by;
 	if (i < 0 || i == n)   /* (none larger, or smaller) */
@@ -282,7 +282,7 @@ void style_from(int st)
 {
 	Style n = doc->style[st];
 	const Set now = *set_of(caret.p);
-	Look l = doc->look[pen()];
+	Look l = *pen_look();
 	l.link = 0, l.pic = l.field = l.drawn = l.note = 0, l.pw = l.ph = 0;
 	n.look = l, n.set = now, n.set.style = (uint16_t)st, n.set.breaks = 0, n.set.list = 0, n.set.level = 0;
 	if (now.list)
@@ -346,7 +346,7 @@ void insert_break(void)
 
 void insert_field(int kind)
 {
-	Look l = doc->look[pen()];
+	Look l = *pen_look();
 	uint16_t k = pen();
 	l.field = (uint16_t)kind, l.pic = l.drawn = l.note = 0, l.link = 0;
 	edit_begin(doc, _("Insert"));
@@ -364,7 +364,7 @@ void insert_note(int end)
 {
 	if (text != BODY)
 		return;
-	Look l = doc->look[pen()], own = doc->style[ST_NORMAL].look;
+	Look l = *pen_look(), own = doc->style[ST_NORMAL].look;
 	Set s = doc->style[ST_NORMAL].set;
 	uint16_t k = pen();
 	int n = doc_note(doc, end, NULL);
@@ -397,7 +397,7 @@ void insert_picture(const void *data, size_t n)
 		ui_message(_("Deskpad Write"), _("That isn't a picture that can be put in a document. PNG, JPEG, GIF and BMP are."));
 		return;
 	}
-	Look l = doc->look[pen()];
+	Look l = *pen_look();
 	uint16_t k = pen();
 	double room = lay_width(doc, text, caret.p) * 20 - 20, tall = (doc->page.h - doc->page.top - doc->page.bottom) * 20 - 400, pw = w * 15.0, ph = h * 15.0;
 	double f = pw > room ? room / pw : 1;

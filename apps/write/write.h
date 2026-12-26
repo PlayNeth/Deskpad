@@ -53,6 +53,7 @@ void go(Pos p, int extend);
 void text_go(int which, int page);       /* (into the header, the footer, or back; page: whose, -1 the caret's) */
 void to_number(int note);                /* (out of a note, to where its number is) */
 uint16_t pen(void);                      /* (how what's typed looks) */
+const Look *pen_look(void);              /* (the same, itself: good until another look's made) */
 void pen_set(uint16_t look);
 void type_text(const char *s, int n);
 void cut_chosen(const char *what);

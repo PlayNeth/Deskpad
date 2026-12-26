@@ -56,7 +56,7 @@ static const Tool row2[] = {{W_ROOM, 124, NULL}, {W_ROOM, 150, NULL}, {W_ROOM, 5
 
 static unsigned tool_state(int id)
 {
-	const Look *l = &doc->look[pen()];
+	const Look *l = pen_look();
 	const Set *s = set_of(caret.p);
 	int a = s->rtl && s->align == A_START ? A_END : s->rtl && s->align == A_END ? A_START : s->align, k = s->list ? doc->list[s->list - 1].lv[0].kind : -1;
 	switch (id) {
@@ -127,7 +127,7 @@ static void tool_run(int id, int arrow, int times, int x, int y)
 	static const struct { int tool, menu; } as[] = {{W_NEW, M_NEW}, {W_OPEN, M_OPEN}, {W_SAVE, M_SAVE}, {W_PRINT, M_PRINT}, {W_PREVIEW, M_PREVIEW}, {W_FIND, M_FIND}, {W_CUT, M_CUT}, {W_COPY, M_COPY}, {W_PASTE, M_PASTE}, {W_UNDO, M_UNDO}, {W_REDO, M_REDO},
 		{W_PICTURE, M_PICTURE}, {W_LINK, M_LINK}, {W_MARKS, M_MARKS}, {W_BOLD, M_BOLD}, {W_ITALIC, M_ITALIC}, {W_UNDER, M_UNDER}, {W_LEFT, M_LEFT}, {W_CENTER, M_CENTER}, {W_RIGHT, M_RIGHT}, {W_JUSTIFY, M_JUSTIFY},
 		{W_BULLETS, M_BULLETS}, {W_NUMBERS, M_NUMBERS}, {W_INDENT, M_IN}, {W_OUTDENT, M_OUT}};
-	const Look *l = &doc->look[pen()];
+	const Look *l = pen_look();
 	win->focus = view;
 	switch (id) {
 	case W_PAINTER: painter(times > 1); return;
@@ -301,7 +301,7 @@ static void update_title(void)
 
 void state_changed(void)
 {
-	const Look *l = &doc->look[pen()];
+	const Look *l = pen_look();
 	char b[32];
 	static int seen = -1;
 	static Doc *of;
@@ -847,7 +847,7 @@ static int table_items(UiMenuItem *m, int all)
 
 static void menubar_clicked(Widget *w)
 {
-	const Look *l = &doc->look[pen()];
+	const Look *l = pen_look();
 	const Set *s = set_of(caret.p);
 	int k = s->list ? doc->list[s->list - 1].lv[0].kind : -1, sp = s->spacing == SP_TIMES ? s->line : 0, some = chosen(), a = s->align;
 	const UiMenuItem file[] = {{.label = _("New\tCtrl+N"), .id = M_NEW}, {.label = _("Open...\tCtrl+O"), .id = M_OPEN}, {.label = _("Save\tCtrl+S"), .id = M_SAVE}, {.label = _("Save As..."), .id = M_SAVE_AS}, {.label = _("Save as PDF..."), .id = M_PDF},
