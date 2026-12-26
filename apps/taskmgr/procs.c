@@ -354,7 +354,7 @@ static void set_nice(pid_t pid, int nice)
 		struct dirent *de;
 		while ((de = readdir(d)))
 			if (de->d_name[0] >= '1' && de->d_name[0] <= '9' &&
-			    setpriority(PRIO_PROCESS, (id_t)atoi(de->d_name), nice) != 0 && !err)
+			    setpriority(PRIO_PROCESS, (id_t)atoi(de->d_name), nice) != 0 && !err && errno != ESRCH)
 				err = errno;
 		closedir(d);
 	} else if (setpriority(PRIO_PROCESS, (id_t)pid, nice) != 0)
