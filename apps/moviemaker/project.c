@@ -161,6 +161,20 @@ Event *event_add(int track, const Event *e)
 	return NULL;
 }
 
+Event *event_find(int id, int *track, int *i)
+{
+	for (int a = 0; a < P.ntr; a++)
+		for (int k = 0; k < P.tr[a].nev; k++)
+			if (P.tr[a].ev[k].id == id) {
+				if (track)
+					*track = a;
+				if (i)
+					*i = k;
+				return &P.tr[a].ev[k];
+			}
+	return NULL;
+}
+
 void env_shift(Event *e, double by)
 {
 	for (int k = 0; k < e->n_env; k++)

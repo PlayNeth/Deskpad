@@ -266,18 +266,12 @@ static void dlg_ok(Widget *w)
 	           .size = sizes[d_size->value >= 0 && d_size->value < 4 ? d_size->value : 1],
 	           .color = colors[d_color->value >= 0 && d_color->value < 5 ? d_color->value : 0],
 	           .back = backs[d_back->value >= 0 && d_back->value < 4 ? d_back->value : 0], .fade_in = 0.5, .fade_out = 0.5};
-	Event *old = NULL;
-	int ot = -1, oi = -1;
-	for (int i = 0; i < P.ntr && d_edit_id; i++)
-		for (int k = 0; k < P.tr[i].nev; k++)
-			if (P.tr[i].ev[k].id == d_edit_id)
-				old = &P.tr[i].ev[k], ot = i, oi = k;
+	Event *old = d_edit_id ? event_find(d_edit_id, NULL, NULL) : NULL;
 	undo_push(old ? _("Edit Title") : _("Title"));
 	if (old) {   /* (its place and timing kept: only its look changed) */
 		free(old->text);
 		old->text = strdup(text);
 		old->size = e.size, old->color = e.color, old->back = e.back;
-		(void)ot, (void)oi;
 	} else {
 		int t = d_track >= 0 && d_track < P.ntr ? d_track : timeline_overlay_track(e.start, e.start + e.length);
 		if (t >= 0)
@@ -293,20 +287,16 @@ static void dlg_cancel(Widget *w)
 	ui_close(dlg);
 }
 
-int title_dialog(UiWindow *owner, int track, double at, int edit_id)
+void title_dialog(UiWindow *owner, int track, double at, int edit_id)
 {
 	if (dlg)
 		ui_close(dlg);
 	d_track = track, d_at = at, d_edit_id = edit_id;
-	const Event *old = NULL;
-	for (int i = 0; i < P.ntr && edit_id; i++)
-		for (int k = 0; k < P.tr[i].nev; k++)
-			if (P.tr[i].ev[k].id == edit_id)
-				old = &P.tr[i].ev[k];
+	const Event *old = edit_id ? event_find(edit_id, NULL, NULL) : NULL;
 	int W = 400, H = 254;
 	dlg = ui_window(old ? _("Edit Title") : _("Title"), W, H, 1);
 	if (!dlg)
-		return -1;
+		return;
 	dlg->on_destroy = dlg_gone;
 	ui_add(dlg, UI_LABEL, 12, 14, 80, 16, _("Text:"));
 	char lines[3][512] = {"", "", ""};
@@ -363,5 +353,4 @@ int title_dialog(UiWindow *owner, int track, double at, int edit_id)
 	dlg->focus = d_line[0];
 	XSetTransientForHint(ui_display(), dlg->xwin, owner->xwin);
 	ui_show(dlg);
-	return 0;
 }

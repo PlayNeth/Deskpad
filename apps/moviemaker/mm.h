@@ -106,6 +106,7 @@ double frame_snap(double t);            /* (to the nearest frame) */
 Track *track_add(TrackKind kind, int at);
 void track_remove(int i);
 Event *event_add(int track, const Event *e);   /* (a copy, strings duplicated; the track kept sorted) */
+Event *event_find(int id, int *track, int *i);   /* (the one with that id, and where it is, each NULL when it isn't wanted) */
 void event_remove(int track, int i);
 void event_free_fields(Event *e);
 void track_sort(Track *t);
@@ -159,7 +160,7 @@ void titles_keep(int w, int h);      /* (that size's kept from here on: a render
 void titles_free(void);
 const uint32_t *title_get(const Event *e, int w, int h);   /* (any thread: NULL until prepared; let go with title_put) */
 void title_put(const uint32_t *px);
-int title_dialog(UiWindow *owner, int track, double at, int edit_id);   /* (edit_id: an existing title's id, else 0) */
+void title_dialog(UiWindow *owner, int track, double at, int edit_id);   /* (edit_id: an existing title's id, else 0) */
 /* fxdlg.c: a video event's Pan/Crop (which 0) or Video FX (which 1) */
 void event_fx_dialog(UiWindow *owner, int id, int which);
 

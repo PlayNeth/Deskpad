@@ -20,14 +20,6 @@ static int ev_id;
 static Event work;      /* (the event as being set: copied back on OK) */
 static int editing;     /* (Pan/Crop: 0 the start, 1 the end) */
 
-static Event *by_id(int id)
-{
-	for (int i = 0; i < P.ntr; i++)
-		for (int k = 0; k < P.tr[i].nev; k++)
-			if (P.tr[i].ev[k].id == id)
-				return &P.tr[i].ev[k];
-	return NULL;
-}
 
 static void gone(UiWindow *uw)
 {
@@ -223,18 +215,15 @@ static void reset(Widget *w)
 static void ok(Widget *w)
 {
 	(void)w;
-	Event *e = by_id(ev_id);
+	Event *e = event_find(ev_id, NULL, NULL);
 	if (e) {
 		const char *what = kind == 0 ? _("Pan/Crop") : _("Video FX");
 		undo_push(what);
-		e = by_id(ev_id);   /* (the same, but looked for again after the undo step's copy) */
-		if (e) {
-			memcpy(e->zoom, work.zoom, sizeof e->zoom), memcpy(e->pan_x, work.pan_x, sizeof e->pan_x);
-			memcpy(e->pan_y, work.pan_y, sizeof e->pan_y);
-			e->pan_end = work.pan_end;
-			e->fx_bright = work.fx_bright, e->fx_contrast = work.fx_contrast, e->fx_sat = work.fx_sat;
-			e->fx_blur = work.fx_blur, e->fx_sepia = work.fx_sepia;
-		}
+		memcpy(e->zoom, work.zoom, sizeof e->zoom), memcpy(e->pan_x, work.pan_x, sizeof e->pan_x);
+		memcpy(e->pan_y, work.pan_y, sizeof e->pan_y);
+		e->pan_end = work.pan_end;
+		e->fx_bright = work.fx_bright, e->fx_contrast = work.fx_contrast, e->fx_sat = work.fx_sat;
+		e->fx_blur = work.fx_blur, e->fx_sepia = work.fx_sepia;
 		mm_changed(what);
 	}
 	ui_close(dlg);
@@ -258,7 +247,7 @@ static Widget *slider_row(int y, int lw, const char *label, int min, int max, Wi
 
 void event_fx_dialog(UiWindow *owner, int id, int which)
 {
-	Event *e = by_id(id);
+	Event *e = event_find(id, NULL, NULL);
 	if (!e || e->kind != EV_MEDIA)
 		return;
 	if (dlg)

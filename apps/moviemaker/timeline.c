@@ -91,19 +91,6 @@ static int track_at(int y)
 	return -1;
 }
 
-static Event *find_id(int id, int *ti, int *ei)
-{
-	for (int i = 0; i < P.ntr; i++)
-		for (int k = 0; k < P.tr[i].nev; k++)
-			if (P.tr[i].ev[k].id == id) {
-				if (ti)
-					*ti = i;
-				if (ei)
-					*ei = k;
-				return &P.tr[i].ev[k];
-			}
-	return NULL;
-}
 
 static double media_dur(const Event *e)   /* (how much of its file there is: INFINITY for a still, a title) */
 {
@@ -902,11 +889,11 @@ static void env_menu_chosen(UiWindow *w, int id)
 {
 	(void)w;
 	int ti, ei;
-	Event *e = find_id(env_menu_id, &ti, &ei);
+	Event *e = event_find(env_menu_id, &ti, &ei);
 	if (!e)
 		return;
 	undo_push(_("Envelope"));
-	e = find_id(env_menu_id, &ti, &ei);
+	e = event_find(env_menu_id, &ti, &ei);
 	if (!e)
 		return;
 	if (id == 1 && env_menu_pt >= 0 && env_menu_pt < e->n_env) {   /* (a point gone) */
@@ -976,7 +963,7 @@ static void context_menu(int x_root, int y_root)
 		tx[i] = (UiMenuItem){.label = _(tx_names[i]), .id = 100 + i};
 	int sel = timeline_has_selection();
 	int ti;
-	const Event *ce = ctx_id ? find_id(ctx_id, &ti, NULL) : NULL;
+	const Event *ce = ctx_id ? event_find(ctx_id, &ti, NULL) : NULL;
 	int video = ce && P.tr[ti].kind == TR_VIDEO, media = ce && ce->kind == EV_MEDIA;
 	UiMenuItem m[] = {
 	    {.label = _("Video Event Pan/Crop..."), .id = 20, .disabled = !(video && media)},
@@ -1003,12 +990,12 @@ static void context_chosen(UiWindow *w, int id)
 	case 20: case 21: event_fx_dialog(uw, ctx_id, id - 20); break;
 	case 22: {   /* (an envelope: in, flat at full across the event; or out) */
 		int ti, ei;
-		Event *ev = find_id(ctx_id, &ti, &ei);
+		Event *ev = event_find(ctx_id, &ti, &ei);
 		if (!ev)
 			break;
 		const char *what = P.tr[ti].kind == TR_VIDEO ? _("Opacity Envelope") : _("Volume Envelope");
 		undo_push(what);
-		ev = find_id(ctx_id, &ti, &ei);
+		ev = event_find(ctx_id, &ti, &ei);
 		if (!ev)
 			break;
 		if (ev->n_env)
@@ -1230,7 +1217,7 @@ static int env_point_add(Event *me, int x)
 	if (me->n_env >= ENV_MAX)
 		return -1;
 	undo_push(_("Envelope"));
-	me = find_id(drag_id, &ti, &ei);
+	me = event_find(drag_id, &ti, &ei);
 	if (!me)
 		return -1;
 	double t = x_to_t(x) - me->start;
@@ -1377,14 +1364,14 @@ static void motion_loop(int x)
 static void motion_env(int x, int y)
 {
 	int ti2, ei2;
-	Event *ev = find_id(drag_id, &ti2, &ei2);
+	Event *ev = event_find(drag_id, &ti2, &ei2);
 	if (!ev || drag_env < 0 || drag_env >= ev->n_env)
 		return;
 	if (!drag_moved) {
 		if (abs(x - drag_x0) < 2 && abs(y - drag_y0) < 2)
 			return;
 		undo_push(_("Envelope"));
-		ev = find_id(drag_id, &ti2, &ei2);
+		ev = event_find(drag_id, &ti2, &ei2);
 		if (!ev)
 			return;
 		drag_moved = 1;
@@ -1422,7 +1409,7 @@ static void move_events(const Orig *od, double dt, int y)
 	}
 	for (int i = 0; i < norig; i++) {
 		int ti, ei;
-		Event *ev = find_id(orig[i].id, &ti, &ei);
+		Event *ev = event_find(orig[i].id, &ti, &ei);
 		if (!ev)
 			continue;
 		ev->start = orig[i].start + dt;
@@ -1465,7 +1452,7 @@ static void trim_events(const Orig *od, double dt)
 	dt = (isfinite(d) ? sn : frame_snap(edge + dt)) - edge;
 	for (int i = 0; i < norig; i++) {
 		int ti, ei;
-		Event *ev = find_id(orig[i].id, &ti, &ei);
+		Event *ev = event_find(orig[i].id, &ti, &ei);
 		if (!ev)
 			continue;
 		trim_to(ti, ev, &orig[i], drag == D_TRIM_L, (drag == D_TRIM_L ? orig[i].start : orig[i].start + orig[i].length) + dt);
@@ -1475,7 +1462,7 @@ static void trim_events(const Orig *od, double dt)
 static void fade_events(double dt)
 {
 	for (int i = 0; i < norig; i++) {
-		Event *ev = find_id(orig[i].id, NULL, NULL);
+		Event *ev = event_find(orig[i].id, NULL, NULL);
 		if (!ev)
 			continue;
 		double v = drag == D_FADE_IN ? orig[i].fade_in + dt : orig[i].fade_out - dt;
@@ -1500,7 +1487,7 @@ static void motion_events(int x, int y)
 	double dt = x_to_t(x) - drag_t0;
 	/* (the dragged one's edge snapped; the others go the same way) */
 	int dti, dei;
-	Event *de = find_id(drag_id, &dti, &dei);
+	Event *de = event_find(drag_id, &dti, &dei);
 	Orig *od = NULL;
 	for (int i = 0; i < norig; i++)
 		if (orig[i].id == drag_id)
@@ -1543,7 +1530,7 @@ static void release(void)
 	if (drag == D_LOOP && (!drag_moved || P.loop_b - P.loop_a < 1 / project_fps()))   /* (a click: no region) */
 		P.loop_a = P.loop_b = 0;
 	int ti, ei;
-	Event *me = drag == D_MOVE && !drag_moved && press_chosen ? find_id(drag_id, &ti, &ei) : NULL;
+	Event *me = drag == D_MOVE && !drag_moved && press_chosen ? event_find(drag_id, &ti, &ei) : NULL;
 	if (me) {
 		select_none();
 		me->selected = 1;
@@ -1633,7 +1620,7 @@ void timeline_group(int on)
 			one = e->group;
 			e->group = group;
 		}
-	Event *me = on || several ? NULL : find_id(clicked_id, &ti, &ei);
+	Event *me = on || several ? NULL : event_find(clicked_id, &ti, &ei);
 	if (me && me->selected) {
 		select_none();
 		me->selected = 1;
@@ -1653,7 +1640,7 @@ void timeline_trim(int end)
 			undo_push(_("Trim"));
 		done = 1;
 		int ti, ei;
-		Event *ev = find_id(orig[i].id, &ti, &ei);
+		Event *ev = event_find(orig[i].id, &ti, &ei);
 		if (ev)
 			trim_to(ti, ev, &orig[i], !end, t);
 	}
@@ -1673,7 +1660,7 @@ static void nudge(double dt)
 		undo_push(_("Move"));
 		for (int i = 0; i < norig; i++) {
 			int ti, ei;
-			Event *ev = find_id(orig[i].id, &ti, &ei);
+			Event *ev = event_find(orig[i].id, &ti, &ei);
 			if (ev)
 				ev->start = orig[i].start + dt, track_sort(&P.tr[ti]);
 		}
