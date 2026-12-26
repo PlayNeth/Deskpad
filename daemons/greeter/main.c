@@ -755,6 +755,7 @@ void on_complete(int ok)
 	waiting = 1;
 	checking = 0;
 	if (!ok) {
+		autologin = 0;   /* (whoever logs on now has chosen their session) */
 		snprintf(msg, sizeof msg, "%s", *pam_err ? pam_err
 		         : _("The password is incorrect. Letters in passwords must be typed using the correct case."));
 		msg_err = 1;
@@ -775,7 +776,7 @@ void on_complete(int ok)
 	/* the root the background's colour, so there's no black between this screen and the desktop */
 	XSetWindowBackground(dpy, DefaultRootWindow(dpy), pixel(bg_color));
 	XClearWindow(dpy, DefaultRootWindow(dpy));
-	const char *key = autologin || sess_combo->hidden || sess_combo->value < 0 ? NULL : sessions[sess_combo->value].key;
+	const char *key = autologin || sess_combo->value < 0 ? NULL : sessions[sess_combo->value].key;
 	char err[512] = "";
 	if (be_start_session(key, err, sizeof err) == 0) {
 		if (test)
@@ -1142,7 +1143,8 @@ int main(int argc, char **argv)
 	if (names)
 		ui_set_items(sess_combo, names, nsessions);
 	free(names);
-	sess_combo->hidden = nsessions < 2;   /* (one: nothing to choose) */
+	sess_combo->hidden = nsessions < 2;   /* (one: nothing to choose, it's that; LightDM's own default may not be there) */
+	sess_combo->value = nsessions == 1 ? 0 : -1;
 	int cur = -1;
 	nlayouts = strcmp(want_layouts, "none") ? be_layouts(dpy, want_layouts, &layouts, &cur) : 0;
 	names = calloc((size_t)nlayouts + 1, sizeof *names);
