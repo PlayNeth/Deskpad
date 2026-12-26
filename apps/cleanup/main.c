@@ -21,7 +21,7 @@
 #include <unistd.h>
 
 #define OLD (7 * 24 * 3600)   /* (temporary files and logs older than a week) */
-#define MAX_PATHS 4096
+#define BATCH 1024               /* (this many deleted by one rm: a command line holds only so much) */
 
 enum { C_TRASH, C_THUMBS, C_TEMP, C_CACHE, C_LOGS, C_PKGS, C_DUMPS, NCATS };
 
@@ -144,8 +144,6 @@ static unsigned long long du(const char *path)
 
 static void add_path(Cat *c, const char *path)
 {
-	if (c->npaths >= MAX_PATHS)
-		return;
 	char **np = realloc(c->paths, (size_t)(c->npaths + 1) * sizeof *np);
 	if (!np)
 		return;
@@ -412,24 +410,25 @@ static void cleaned(int ok, const char *out, void *arg);
 /* the next thing ticked, deleted: the user's one by one, then the system's together (one password) */
 static void clean_next(void)
 {
-	static int at;
+	static int at, from;   /* (the category, and how many of its paths have been seen to) */
 	while (at < nshown && (!checks[at] || cats[shown[at]].word || !cats[shown[at]].npaths))
 		at++;
 	if (at < nshown) {
-		Cat *c = &cats[shown[at++]];
+		Cat *c = &cats[shown[at]];
 		char t[200];
 		snprintf(t, sizeof t, _("Cleaning up: %s"), _(c->name));
 		ui_set_text(busy_cur, t);
-		bar->value++;
+		bar->value += !from;
 		ui_redraw(busy);
-		char **argv = calloc((size_t)c->npaths + 5, sizeof *argv);
+		int upto = c->npaths - from > BATCH ? from + BATCH : c->npaths;
+		char **argv = calloc((size_t)(upto - from) + 5, sizeof *argv);
 		int k = 0;
 		if (argv) {
 			argv[k++] = strdup("rm");
 			argv[k++] = strdup("-rf");
 			argv[k++] = strdup("--one-file-system");
 			argv[k++] = strdup("--");
-			for (int i = 0; i < c->npaths; i++)
+			for (int i = from; i < upto; i++)
 				argv[k++] = strdup(c->paths[i]);
 			for (int i = 0; i < k; i++)
 				if (!argv[i]) {
@@ -438,6 +437,9 @@ static void clean_next(void)
 					break;
 				}
 		}
+		from = upto;
+		if (from == c->npaths)
+			at++, from = 0;
 		job = job_run(argv, "/", NULL, 0, NULL, cleaned, NULL);
 		if (!job)
 			clean_next();
