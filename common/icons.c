@@ -513,16 +513,41 @@ static int resolve(const char *name, int size, char *out, size_t n)
 	return 0;
 }
 
+static int cached(const char *name, int size)   /* (where in the cache; -1: it isn't) */
+{
+	for (int i = 0; i < ncache; i++)
+		if (cache[i].size == size && !strcmp(cache[i].name, name))
+			return i;
+	return -1;
+}
+
+static int cache_add(const char *name, int size, Picture p, int own)   /* (0: there was no room for it) */
+{
+	if (ncache == ccache) {
+		int c = ccache ? ccache * 2 : 64;
+		Cached *nc = realloc(cache, (size_t)c * sizeof *nc);
+		if (!nc)
+			return 0;
+		cache = nc;
+		ccache = c;
+	}
+	char *copy = strdup(name);
+	if (!copy)
+		return 0;
+	cache[ncache++] = (Cached){copy, size, p, own, ++cache_clock};
+	return 1;
+}
+
 Picture icons_lookup(const char *name, int size)
 {
 	size = dpx(size);   /* (the picture's in the screen's pixels: crisp at any scale) */
 	if (!name || !*name || strlen(name) > 255 || size < 1 || size > MAX_SIZE)
 		return 0;
-	for (int i = 0; i < ncache; i++)
-		if (cache[i].size == size && !strcmp(cache[i].name, name)) {
-			cache[i].used = ++cache_clock;
-			return cache[i].pic;
-		}
+	int at = cached(name, size);
+	if (at >= 0) {
+		cache[at].used = ++cache_clock;
+		return cache[at].pic;
+	}
 	char path[1024];
 	Picture p = *name != '#' && resolve(name, size, path, sizeof path) ? load_png(path, size) : 0;
 	int found = 0, old = -1;
@@ -538,17 +563,7 @@ Picture icons_lookup(const char *name, int size)
 		free(cache[old].name);
 		cache[old] = cache[--ncache];
 	}
-	if (ncache == ccache) {
-		int c = ccache ? ccache * 2 : 64;
-		Cached *nc = realloc(cache, (size_t)c * sizeof *nc);
-		if (!nc)
-			return p;   /* (uncached: it'll be looked up again; not worth dying over) */
-		cache = nc;
-		ccache = c;
-	}
-	char *copy = strdup(name);
-	if (copy)
-		cache[ncache++] = (Cached){copy, size, p, 0, ++cache_clock};   /* (misses too: no second search for them) */
+	cache_add(name, size, p, 0);   /* (misses too: no second search for them; no room, it'll be looked up again) */
 	return p;
 }
 
@@ -626,29 +641,13 @@ void icons_register(const char *name, int size, const uint32_t *argb, int w, int
 	uint32_t out[MAX_SIZE * MAX_SIZE];
 	scale(argb, w, h, out, size);
 	Picture p = icons_picture(out, size);
-	for (int i = 0; i < ncache; i++)
-		if (cache[i].size == size && !strcmp(cache[i].name, name)) {
-			if (cache[i].pic)
-				XRenderFreePicture(draw_display(), cache[i].pic);
-			cache[i].pic = p;
-			cache[i].own = 1;
-			return;
-		}
-	if (ncache == ccache) {
-		int c = ccache ? ccache * 2 : 64;
-		Cached *nc = realloc(cache, (size_t)c * sizeof *nc);
-		if (!nc) {
-			if (p)
-				XRenderFreePicture(draw_display(), p);
-			return;
-		}
-		cache = nc;
-		ccache = c;
-	}
-	char *copy = strdup(name);
-	if (copy)
-		cache[ncache++] = (Cached){copy, size, p, 1, ++cache_clock};
-	else if (p)
+	int at = cached(name, size);
+	if (at >= 0) {
+		if (cache[at].pic)
+			XRenderFreePicture(draw_display(), cache[at].pic);
+		cache[at].pic = p;
+		cache[at].own = 1;
+	} else if (!cache_add(name, size, p, 1) && p)
 		XRenderFreePicture(draw_display(), p);
 }
 
@@ -757,10 +756,8 @@ int icons_show_off(Surface *s, const char *name, int x, int y, int size)
 {
 	char key[280];
 	snprintf(key, sizeof key, "#off %.255s", name);
-	int n = dpx(size), seen = 0;
-	for (int i = 0; i < ncache && !seen; i++)
-		seen = cache[i].size == n && !strcmp(cache[i].name, key);
-	if (!seen) {
+	int n = dpx(size);
+	if (cached(key, n) < 0) {
 		uint32_t px[MAX_SIZE * MAX_SIZE], sharp[MAX_SIZE * MAX_SIZE];
 		if (!icons_pixels(name, n, px))
 			return 0;
