@@ -314,8 +314,9 @@ static Time last_press;
 
 static int hook(XEvent *e)
 {
-	if (pop && e->type == ButtonPress && e->xbutton.window == pop->xwin &&
-	    (e->xbutton.x < 0 || e->xbutton.y < 0 || e->xbutton.x >= pop->w || e->xbutton.y >= pop->h)) {
+	if (pop && e->type == ButtonPress && e->xbutton.window != tray_win &&
+	    (e->xbutton.window != pop->xwin || e->xbutton.x < 0 || e->xbutton.y < 0 || e->xbutton.x >= pop->w ||
+	     e->xbutton.y >= pop->h)) {
 		pop_close();   /* (a click anywhere else closes it, and does nothing more) */
 		return 1;
 	}
