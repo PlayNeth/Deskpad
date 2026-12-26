@@ -1987,7 +1987,7 @@ static void numbering_out(ZipOut *z, const Doc *d)
 		for (int k = 0; k < 9; k++) {
 			const ListLevel *v = &d->list[i].lv[k];
 			zip_printf(z, "<w:lvl w:ilvl=\"%d\"><w:start w:val=\"%d\"/><w:numFmt w:val=\"%s\"/><w:lvlText", k, v->from, fmt[v->kind]), zip_attr(z, "w:val", v->text);
-			zip_printf(z, "/><w:lvlJc w:val=\"left\"/><w:pPr><w:ind w:left=\"%d\" w:hanging=\"%d\"/></w:pPr></w:lvl>", v->left, v->hang);
+			zip_printf(z, "/><w:lvlJc w:val=\"left\"/><w:pPr><w:ind w:left=\"%d\" w:%s=\"%d\"/></w:pPr></w:lvl>", v->left, v->hang < 0 ? "firstLine" : "hanging", abs(v->hang));
 		}
 		zip_put(z, "</w:abstractNum>");
 	}
