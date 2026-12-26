@@ -27,8 +27,8 @@ typedef struct {
 enum { A_SPEED, A_MTU, A_CLONE, A_LOCK, A_WOL, A_BSSID, A_BAND, A_CHANNEL, A_POWERSAVE, A_PROXY, A_PAC, A_N };
 
 typedef struct {
-	int id, choice;
-	char text[FORM_LEN];
+	int id, choice, changed;
+	char text[FORM_LEN], odd[32];   /* (odd: the value it has, when it's none of the choices: one more of them) */
 } Adv;
 
 typedef struct {
@@ -44,6 +44,8 @@ typedef struct {
 	/* wireless */
 	Widget *ssid, *hidden, *mode, *auth, *key1, *key2, *l_key1, *l_key2, *show, *ask_key, *wep_idx, *l_wep_idx;
 	char ssid_shown[SSID_SHOWN];   /* (the name as the box showed it: left as it was, bytes and all, unless edited) */
+	int key_new, x_pw_new;         /* (changed here: else they're left as they came, flags and all) */
+	int eap_new, inner_new, priv_new;
 	/* 802.1X */
 	Widget *x_on, *eap, *ident, *anon, *xpw, *inner, *ca, *ca_b, *sysca, *domain, *cert, *cert_b, *pkey, *pkey_b;
 	Widget *l_eap, *l_ident, *l_anon, *l_xpw, *l_inner, *l_ca, *l_domain, *l_cert, *l_pkey, *x_ask;

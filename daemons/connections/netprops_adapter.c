@@ -27,7 +27,7 @@ static const char *adv_label(int id)
 }
 
 /* the choices of one (none: a text box only); the last of the network address's takes the text box too */
-static int adv_choices(int id, const char **out)
+static int adv_known(int id, const char **out)
 {
 	switch (id) {
 	case A_SPEED:
@@ -53,6 +53,15 @@ static int adv_choices(int id, const char **out)
 		return 2;
 	}
 	return 0;
+}
+
+/* those, and the one it has when it's none of them, as it is */
+static int adv_choices(const Adv *a, const char **out)
+{
+	int n = adv_known(a->id, out);
+	if (*a->odd)
+		out[n++] = a->odd;
+	return n;
 }
 
 static const int speeds[] = {0, 0, 10, 10, 100, 100, 1000, 2500, 10000};
@@ -85,7 +94,7 @@ static void adv_read(Adv *a)
 {
 	NmConn *c = P->c;
 	const char *S = P->section;
-	a->choice = 0, a->text[0] = 0;
+	a->choice = 0, a->text[0] = a->odd[0] = 0;
 	switch (a->id) {
 	case A_SPEED: {
 		int an = (int)nmc_int(c, S, "auto-negotiate", 0), sp = (int)nmc_int(c, S, "speed", 0);
@@ -96,6 +105,8 @@ static void adv_read(Adv *a)
 			for (int i = 2; i < 9; i++)
 				if (speeds[i] == sp && (i == 2 || i == 4 ? !strcmp(dup, "half") : i == 3 || i == 5 ? strcmp(dup, "half") : 1))
 					a->choice = i;
+		if (sp && !a->choice)
+			snprintf(a->odd, sizeof a->odd, "%d Mbps%s%s", sp, *dup ? ", " : "", dup), a->choice = 9;
 		break;
 	}
 	case A_MTU: {
@@ -130,6 +141,8 @@ static void adv_read(Adv *a)
 	case A_BAND: {
 		const char *b = nmc_str(c, S, "band", "");
 		a->choice = !strcmp(b, "bg") ? 1 : !strcmp(b, "a") ? 2 : 0;
+		if (*b && !a->choice)   /* ("6GHz") */
+			snprintf(a->odd, sizeof a->odd, "%s", b), a->choice = 3;
 		break;
 	}
 	case A_CHANNEL: {
@@ -157,9 +170,20 @@ const char *np_adv_write(const Adv *a)
 	NmConn *c = P->c;
 	const char *S = P->section;
 	unsigned char mac[6];
+	if (!a->changed)   /* (as it came: there may be more in it than the page shows) */
+		return NULL;
 	switch (a->id) {
 	case A_SPEED:
-		if (a->choice == 0) {
+		if (a->choice == 9) {   /* (its own again) */
+			int sp = atoi(a->odd);
+			const char *dup = strchr(a->odd, ',');
+			nmc_set_bool(c, S, "auto-negotiate", 0);
+			nmc_set_u32(c, S, "speed", (uint32_t)sp);
+			if (dup)
+				nmc_set_str(c, S, "duplex", dup + 2);
+			else
+				nmc_unset(c, S, "duplex");
+		} else if (a->choice == 0) {
 			nmc_set_bool(c, S, "auto-negotiate", 0);
 			nmc_unset(c, S, "speed"), nmc_unset(c, S, "duplex");
 		} else if (a->choice == 1) {
@@ -208,7 +232,7 @@ const char *np_adv_write(const Adv *a)
 		break;
 	case A_BAND:
 		if (a->choice)
-			nmc_set_str(c, S, "band", a->choice == 1 ? "bg" : "a");
+			nmc_set_str(c, S, "band", a->choice == 1 ? "bg" : a->choice == 2 ? "a" : a->odd);
 		else
 			nmc_unset(c, S, "band"), nmc_unset(c, S, "channel");
 		break;
@@ -245,7 +269,7 @@ static void adv_show(void)
 		return;
 	Adv *a = &P->adv[i];
 	const char *ch[12] = {0};
-	int n = adv_choices(a->id, ch);
+	int n = adv_choices(a, ch);
 	np_show(P->adv_combo, n > 0);
 	ui_set_items(P->adv_combo, ch, n);
 	P->adv_combo->value = a->choice;
@@ -277,6 +301,10 @@ static void adv_value(Widget *w)
 		a->choice = w->value;
 	else
 		snprintf(a->text, sizeof a->text, "%s", w->text);
+	a->changed = 1;
+	if (a->id == A_BAND)   /* (a channel is the band's: looked at again with it) */
+		for (int k = 0; k < P->nadv; k++)
+			P->adv[k].changed |= P->adv[k].id == A_CHANNEL;
 	np_touched(w);
 	if (w == P->adv_combo && a->id == A_CLONE)
 		adv_show();
