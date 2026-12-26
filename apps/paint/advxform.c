@@ -180,14 +180,6 @@ static uint32_t *warped(const Piece *p, int best, int *x, int *y, int *w, int *h
 	return out;
 }
 
-static inline uint32_t less(uint32_t p, uint32_t keep)   /* (keep of 255 of it) */
-{
-	uint32_t o = 0;
-	for (int sh = 0; sh < 32; sh += 8)
-		o |= (((p >> sh & 255) * keep + 127) / 255) << sh;
-	return o;
-}
-
 static void put_mask(int best)
 {
 	int W = comp_width(D->ci), H = comp_height(D->ci), ntx = comp_tiles_x(D->ci), x, y, w, h, def = L->mask_default;

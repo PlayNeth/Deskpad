@@ -111,13 +111,7 @@ static void fill_sel(uint32_t c, int clear, const char *name)
 					int a = sel_at(adv_doc, x, y), k = (y % COMP_TILE) * COMP_TILE + x % COMP_TILE;
 					if (!a)
 						continue;
-					if (clear) {
-						uint32_t p = px[k], o = 0, keep = 255 - (uint32_t)a;
-						for (int sh = 0; sh < 32; sh += 8)
-							o |= (((p >> sh & 255) * keep + 127) / 255) << sh;
-						px[k] = o;
-					} else
-						px[k] = comp_blend_px(px[k], 0xff000000u | c, CB_NORMAL, a);
+					px[k] = clear ? less(px[k], 255u - (uint32_t)a) : comp_blend_px(px[k], 0xff000000u | c, CB_NORMAL, a);
 				}
 		}
 	comp_trim(adv_doc->ci, l);

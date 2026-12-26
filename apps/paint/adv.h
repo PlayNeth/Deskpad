@@ -89,6 +89,14 @@ void sel_wand(Doc *d, int x, int y, int tolerance, int contiguous, int all_layer
 void sel_bounds(Doc *d);
 static inline int sel_at(const Doc *d, int x, int y) { return d->sel ? d->sel[(size_t)y * (size_t)comp_width(d->ci) + (size_t)x] : 255; }
 
+static inline uint32_t less(uint32_t p, uint32_t keep)   /* (a pixel, premultiplied: keep of 255 of it) */
+{
+	uint32_t o = 0;
+	for (int sh = 0; sh < 32; sh += 8)
+		o |= (((p >> sh & 255) * keep + 127) / 255) << sh;
+	return o;
+}
+
 /* ---------- advview.c ---------- */
 enum { AT_MOVE, AT_MARQUEE, AT_ELLIPSE, AT_LASSO, AT_WAND, AT_CROP, AT_PICK, AT_BRUSH, AT_PENCIL, AT_ERASER,
        AT_GRADIENT, AT_BUCKET, AT_TEXT, AT_HAND, AT_ZOOM, AT_COUNT };

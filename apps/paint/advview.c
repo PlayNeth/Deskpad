@@ -499,12 +499,9 @@ static void dab(double x, double y)
 						continue;
 					*cov = (uint8_t)nc;
 					uint32_t o = st_orig[t][k];
-					if (AT.tool == AT_ERASER) {   /* (what was there, less the coverage) */
-						uint32_t keep = 255 - (uint32_t)nc, out = 0;
-						for (int sh = 0; sh < 32; sh += 8)
-							out |= (((o >> sh & 255) * keep + 127) / 255) << sh;
-						px[k] = out;
-					} else if (l->lock_alpha) {   /* (only where it had colour: its alpha kept) */
+					if (AT.tool == AT_ERASER)   /* (what was there, less the coverage) */
+						px[k] = less(o, 255 - (uint32_t)nc);
+					else if (l->lock_alpha) {   /* (only where it had colour: its alpha kept) */
 						uint32_t oa = o >> 24;
 						if (!oa)
 							continue;
@@ -673,17 +670,10 @@ static void move_to(int dx, int dy)
 						v = in ? mv_px[(size_t)sy * (size_t)W + (size_t)sx] : 0;
 					else {   /* (what wasn't selected stays; what was moves over it) */
 						size_t here = (size_t)yy * (size_t)W + (size_t)xx;
-						uint32_t base = mv_px[here], m = mv_sel[here];
-						uint32_t keep = 255 - m, b = 0;
-						for (int sh = 0; sh < 32; sh += 8)
-							b |= (((base >> sh & 255) * keep + 127) / 255) << sh;
-						v = b;
+						v = less(mv_px[here], 255u - mv_sel[here]);
 						if (in) {
 							size_t from = (size_t)sy * (size_t)W + (size_t)sx;
-							uint32_t s = mv_px[from], sm = mv_sel[from], sc = 0;
-							for (int sh = 0; sh < 32; sh += 8)
-								sc |= (((s >> sh & 255) * sm + 127) / 255) << sh;
-							v = comp_blend_px(b, sc, CB_NORMAL, 255);
+							v = comp_blend_px(v, less(mv_px[from], mv_sel[from]), CB_NORMAL, 255);
 						}
 					}
 					px[(yy % TS) * TS + xx % TS] = v;
