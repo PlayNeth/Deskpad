@@ -3,7 +3,7 @@
  * they differ from these), Build Settings to change them (with the tools found on this system), New from Template
  * (Deskpad's templates, and the files in ~/.local/share/deskpad/templates), and a little box asking for a name. */
 #define _GNU_SOURCE
-#include "notepad.h"
+#include "dev_internal.h"
 #include "browse.h"
 #include "config.h"
 #include "i18n.h"
@@ -121,10 +121,10 @@ static void bs_ok(Widget *w)
 	cmds_save();
 	dev_set_option(0, bs_save_first->value);
 	dev_set_option(1, bs_make->value);
-	UiWindow *owner = bs_owner;
 	ui_close(bs_win);
-	if (owner)
-		np_relayout(owner);   /* (its toolbar: what can be built now) */
+	for (Dev *dv = devs; dv; dv = dv->next)   /* (every window's toolbar: what can be built now, and with what) */
+		if (dv->on)
+			band_update(dv);
 }
 
 static void bs_cancel(Widget *w)
