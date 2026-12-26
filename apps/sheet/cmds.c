@@ -1079,14 +1079,12 @@ static char find_last[512], with_last[512];
 static const char *found_in(const char *t, const char *w, int whole, int cased)
 {
 	size_t l = strlen(w);
-	if (whole)
-		return (cased ? strcmp(t, w) : strcasecmp(t, w)) ? NULL : t;
 	if (cased)
-		return strstr(t, w);
+		return !whole ? strstr(t, w) : strcmp(t, w) ? NULL : t;
 	size_t n = strlen(t);
 	char *a = malloc(n * 2 + 8), *b = malloc(l * 2 + 8);   /* (a letter's other case can be longer) */
 	i18n_fold(t, a, n * 2 + 8), i18n_fold(w, b, l * 2 + 8);
-	const char *p = strstr(a, b);
+	const char *p = !whole ? strstr(a, b) : strcmp(a, b) ? NULL : a;
 	p = p && strlen(a) == n ? t + (p - a) : p ? strcasestr(t, w) ? strcasestr(t, w) : t : NULL;
 	free(a), free(b);
 	return p;
