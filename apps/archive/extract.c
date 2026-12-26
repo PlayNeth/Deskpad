@@ -204,6 +204,21 @@ static void ex_run(void)
 	}
 }
 
+/* a folder's path inside the archive, from its last ".." on: the tools leave those out of what they write, so that
+   nothing lands outside the folder extracted to, and what's looked for by it mustn't go up out of there either */
+static const char *after_dots(const char *path)
+{
+	const char *from = path;
+	for (const char *p = path; *p;) {
+		size_t l = strcspn(p, "/");
+		const char *next = p + l + (p[l] == '/');
+		if (l == 2 && !memcmp(p, "..", 2))
+			from = next;
+		p = next;
+	}
+	return from;
+}
+
 /* the rows chosen (n of them; n 0: everything in the archive) to dest */
 void extract(const int *sel, int n, const char *dest, int show, void (*after)(int ok))
 {
@@ -214,7 +229,7 @@ void extract(const int *sel, int n, const char *dest, int show, void (*after)(in
 	ex.after = after, ex.show = show, ex.total = arc.n, ex.quiet = ex_quiet;
 	int need_pw = arc.has_enc;
 	if (n > 0) {   /* (the names chosen and everything under them, as the tool lists them) */
-		snprintf(ex.base, sizeof ex.base, "%s", cur);
+		snprintf(ex.base, sizeof ex.base, "%s", after_dots(cur));
 		snprintf(ex.list, sizeof ex.list, "%s/list-%d", cache_dir(), serial++);
 		FILE *f = fopen(ex.list, "w");
 		if (!f) {
