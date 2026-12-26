@@ -40,6 +40,7 @@ typedef struct {
 #define S (&in->st[in->n])
 
 static void columns(In *in, Level *v);
+static void table_stop(In *in);
 
 /* into the table that's so deep, for what's next: one in the cell we're in begun, or those that are over put in theirs */
 static void level(In *in, int deep)
@@ -70,6 +71,14 @@ static Para *para(In *in)
 	return in->p;
 }
 
+/* the paragraph that what's come to goes in: what isn't in the table any more is after it */
+static Para *para_here(In *in)
+{
+	if (!in->p && in->text == BODY && in->t[0].tab && !S->intbl && in->t[0].tab->r > 0)
+		table_stop(in);
+	return para(in);
+}
+
 static uint16_t rev_of(In *in)   /* (what's come to: put in, or taken out) */
 {
 	const State *s = S;
@@ -93,7 +102,7 @@ static void put(In *in, const char *t, int n)
 		if (!s->hidden) {
 			Look l = s->l;
 			l.link = s->link, l.rev = rev_of(in);
-			para_add(para(in), t, n, doc_look(in->d, &l));
+			para_add(para_here(in), t, n, doc_look(in->d, &l));
 		}
 		break;
 	case D_FONTS: case D_STYLES: case D_TITLE: case D_LEVEL: case D_REVS: buf_add(&in->name, t, (size_t)n); break;
@@ -274,7 +283,7 @@ static void picture_end(In *in)
 		l.pw = in->pwg > 0 ? in->pwg * in->psx / 100 : w * 15, l.ph = in->phg > 0 ? in->phg * in->psy / 100 : h * 15;
 		l.pw = l.pw < 20 ? 20 : l.pw > 31000 ? 31000 : l.pw, l.ph = l.ph < 20 ? 20 : l.ph > 31000 ? 31000 : l.ph;
 		if (l.pic)
-			para_add(para(in), OBJECT, 3, doc_look(in->d, &l));
+			para_add(para_here(in), OBJECT, 3, doc_look(in->d, &l));
 	} else if (n)
 		in->d->lost |= LOST_SHAPES;
 	if (!in->bin)
@@ -343,7 +352,7 @@ static void group_end(In *in)
 				if (strstr(t, f[i].n)) {
 					Look l = was.l;
 					l.field = (uint16_t)f[i].k, l.pic = 0, l.rev = rev_of(in);
-					para_add(para(in), OBJECT, 3, doc_look(in->d, &l));
+					para_add(para_here(in), OBJECT, 3, doc_look(in->d, &l));
 					S->into = 1;   /* (its result isn't wanted) */
 					break;
 				}
@@ -363,7 +372,7 @@ static void note_begin(In *in)
 {
 	State *s = S;
 	Doc *d = in->d;
-	Para *p = para(in);
+	Para *p = para_here(in);
 	int last = p->n ? on_char(p->t, p->n, p->n, 1) : 0;
 	Look l = p->n ? d->look[para_look_at(p, last)] : s->l;
 	int numbered = p->n >= 3 && l.field == FIELD_NOTE && !l.note, n;
@@ -682,11 +691,11 @@ static void letter_word(In *in, const char *w)   /* (those that are a letter, or
 	else if (IS("chftn") && s->dest == D_TEXT && (in->text == BODY || note_with(d, in->text))) {
 		Look l = s->l;
 		l.field = in->text == BODY ? FIELD_NOTE : FIELD_MARK, l.note = (uint16_t)note_with(d, in->text), l.rev = rev_of(in);
-		para_add(para(in), OBJECT, 3, doc_look(d, &l));
+		para_add(para_here(in), OBJECT, 3, doc_look(d, &l));
 	} else if (IS("chpgn") && s->dest == D_TEXT) {
 		Look l = s->l;
 		l.field = FIELD_PAGE, l.rev = rev_of(in);
-		para_add(para(in), OBJECT, 3, doc_look(d, &l));
+		para_add(para_here(in), OBJECT, 3, doc_look(d, &l));
 	}
 }
 #undef IS
@@ -847,8 +856,6 @@ static void plain_letters(Reader *r, char c)
 	int plainly = 1;
 	for (size_t q = r->i; q < e; q++)
 		plainly &= (unsigned char)r->t[q] < 0x80;
-	if (S->dest == D_TEXT && in->t[0].tab && !S->intbl && in->text == BODY && !in->p && in->t[0].tab->r > 0)   /* (the table's over) */
-		table_stop(in);
 	if (plainly)
 		put(in, r->t + r->i, (int)(e - r->i));
 	else
