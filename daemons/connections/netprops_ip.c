@@ -208,16 +208,21 @@ void np_ip_write(const Ip *ip, NmConn *c)
 	int manual_ok = strcmp(ip->method, "disabled") && strcmp(ip->method, "ignore") && strcmp(ip->method, "link-local");
 	for (int i = 0; i < ip->addrs.n; i++)
 		snprintf(l[i], 256, "%.255s", ip->addrs.items[i]);
-	nmc_set_addresses(c, s, l, manual_ok ? ip->addrs.n : 0);   /* (no addresses where the method has none) */
+	nmc_set_addresses(c, s, l, manual_ok ? ip->addrs.n : -1);   /* (no addresses where the method has none) */
 	for (int i = 0; i < ip->dns.n; i++)
 		snprintf(l[i], 256, "%.255s", ip->dns.items[i]);
-	nmc_set_dns(c, s, l, manual_ok ? ip->dns.n : 0);
+	nmc_set_dns(c, s, l, manual_ok ? ip->dns.n : -1);
 	for (int i = 0; i < ip->search.n; i++)
 		snprintf(l[i], 256, "%.255s", ip->search.items[i]);
-	nmc_set_strv(c, s, "dns-search", l, manual_ok ? ip->search.n : 0);
+	char was[LE_MAX][256];
+	int n = manual_ok ? ip->search.n : 0, same = nmc_list(c, s, "dns-search", was, LE_MAX) == n;
+	for (int i = 0; same && i < n; i++)
+		same = !strcmp(was[i], l[i]);
+	if (!same || !n)
+		nmc_set_strv(c, s, "dns-search", l, n);
 	for (int i = 0; i < ip->routes.n; i++)
 		snprintf(l[i], 256, "%.255s", ip->routes.items[i]);
-	nmc_set_routes(c, s, l, manual_ok ? ip->routes.n : 0);
+	nmc_set_routes(c, s, l, manual_ok ? ip->routes.n : -1);
 	if (*ip->gateway && manual_ok && ip->addrs.n)
 		nmc_set_str(c, s, "gateway", ip->gateway);
 	else
@@ -280,7 +285,8 @@ static void ip_clicked(Widget *w)
 const char *np_ip_from_page(Ip *ip)
 {
 	if (!ip->enable->value) {
-		snprintf(ip->method, sizeof ip->method, "disabled");
+		if (!is_off(ip))
+			snprintf(ip->method, sizeof ip->method, "disabled");
 		return NULL;
 	}
 	if (ip->man_ip->value) {

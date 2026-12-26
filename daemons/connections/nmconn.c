@@ -390,27 +390,29 @@ static void as_text(const NmVal *v, char *out, size_t n)
 	}
 }
 
+static void dict_text(const NmVal *d, char *out, size_t n)
+{
+	size_t len = 0;
+	out[0] = 0;
+	for (int j = 0; j < d->n; j++) {
+		const NmVal *e = &d->kids[j];
+		if (e->n != 2 || e->kids[1].n != 1 || len >= n)
+			continue;
+		char t[1024];
+		as_text(&e->kids[1].kids[0], t, sizeof t);
+		len += (size_t)snprintf(out + len, n - len, "%s%s=%s", len ? "\x1f" : "", e->kids[0].x.s, t);
+		explicit_bzero(t, sizeof t);   /* (a preshared key among them) */
+	}
+}
+
 int nmc_dicts(const NmConn *c, const char *sec, const char *key, char (*out)[1024], int max)
 {
 	const NmVal *v = nmc_get(c, sec, key);
 	int k = 0;
 	if (!v || v->type != 'a' || strcmp(v->sig, "a{sv}"))
 		return 0;
-	for (int i = 0; i < v->n && k < max; i++) {
-		const NmVal *d = &v->kids[i];
-		size_t len = 0;
-		out[k][0] = 0;
-		for (int j = 0; j < d->n; j++) {
-			const NmVal *e = &d->kids[j];
-			if (e->n != 2 || e->kids[1].n != 1 || len >= 1024)
-				continue;
-			char t[1024];
-			as_text(&e->kids[1].kids[0], t, sizeof t);
-			len += (size_t)snprintf(out[k] + len, 1024 - len, "%s%s=%s", len ? "\x1f" : "", e->kids[0].x.s, t);
-			explicit_bzero(t, sizeof t);   /* (a preshared key among them) */
-		}
-		k++;
-	}
+	for (; k < v->n && k < max; k++)
+		dict_text(&v->kids[k], out[k], sizeof out[k]);
 	return k;
 }
 
@@ -533,142 +535,357 @@ void nmc_set_path(NmConn *c, const char *sec, const char *key, const char *file)
 		nmc_set_bytes(c, sec, key, t, (size_t)n + 1);
 }
 
-void nmc_set_dns(NmConn *c, const char *sec, char (*items)[256], int n)
+/* a list written again from the items a person sees, the first LE_MAX of it: an item that was there already keeps all that came
+   with it (a route's table, a server's name for DNS over TLS), and what wasn't shown stays after them. n -1: nothing in it,
+   nor what wasn't shown */
+typedef struct {
+	/* it's this item. how 0: just as it is; 1: changed, but the same one (a route's gateway): fill makes it as the item is */
+	int (*same)(const NmVal *v, const char *item, int how);
+	int (*fill)(NmVal *v, const char *item);   /* v empty, or the one that's the same; 0: the item isn't one */
+} Shape;
+
+static void refill(NmVal *list, NmVal *old, const char *items, size_t len, int n, const Shape *sh)
 {
-	int six = !strcmp(sec, "ipv6");
-	nmc_unset(c, sec, "dns-data");   /* (newer NetworkManagers' text form: the list below's enough) */
-	NmVal *v = put(c, sec, "dns", six ? "aay" : "au");
-	if (!v)
-		return;
-	mk_container(v, 'a', six ? "ay" : "u");
+	int from[LE_MAX], loose[LE_MAX] = {0}, used[LE_MAX] = {0}, shown = old->n < LE_MAX ? old->n : LE_MAX;
+	n = n < LE_MAX ? n : LE_MAX;
+	for (int i = 0; i < n; i++)
+		from[i] = -1;
+	for (int how = 0; how < 2; how++)
+		for (int i = 0; i < n; i++)
+			for (int k = 0; k < shown && from[i] < 0; k++)
+				if (!used[k] && sh->same(&old->kids[k], items + (size_t)i * len, how))
+					from[i] = k, used[k] = 1, loose[i] = how;
 	for (int i = 0; i < n; i++) {
-		unsigned char a[16];
-		if (inet_pton(six ? AF_INET6 : AF_INET, items[i], a) != 1)
-			continue;
-		NmVal *k = val_push(v);
-		if (!k)
+		NmVal *v = val_push(list);
+		if (!v)
 			return;
-		if (six)
-			fill_bytes(k, a, 16);
-		else {
-			mk_basic(k, 'u');
-			uint32_t u;
-			memcpy(&u, a, 4);
-			k->x.u = u;
+		if (from[i] >= 0) {
+			*v = old->kids[from[i]];
+			memset(&old->kids[from[i]], 0, sizeof *v);
+		}
+		if ((from[i] < 0 || loose[i]) && !sh->fill(v, items + (size_t)i * len)) {
+			val_clear(v);
+			list->n--;
 		}
 	}
+	for (int k = shown; n >= 0 && k < old->n; k++) {
+		NmVal *v = val_push(list);
+		if (!v)
+			return;
+		*v = old->kids[k];
+		memset(&old->kids[k], 0, sizeof *v);
+	}
+}
+
+/* a key's list, emptied to be filled again: what was in it goes to old (nothing, when it wasn't such a list) */
+static NmVal *put_list(NmConn *c, const char *sec, const char *key, const char *of, NmVal *old)
+{
+	char sig[16];
+	NmVal *v = (NmVal *)nmc_get(c, sec, key);
+	memset(old, 0, sizeof *old);
+	if (v && v->type == 'a' && !strcmp(v->sig, of)) {
+		*old = *v;
+		memset(v, 0, sizeof *v);
+	}
+	snprintf(sig, sizeof sig, "a%s", of);
+	if ((v = put(c, sec, key, sig)))
+		mk_container(v, 'a', of);
+	return v;
+}
+
+static void set_list(NmConn *c, const char *sec, const char *key, const char *of, const char *items, size_t len, int n,
+                     const Shape *sh)
+{
+	NmVal old, *v = put_list(c, sec, key, of, &old);
+	if (v)
+		refill(v, &old, items, len, n, sh);
+	val_clear(&old);
+}
+
+/* a value of an a{sv} */
+static const NmVal *field(const NmVal *d, const char *key)
+{
+	for (int i = 0; i < d->n; i++) {
+		const NmVal *e = &d->kids[i];
+		if (e->n == 2 && e->kids[0].x.s && !strcmp(e->kids[0].x.s, key) && e->kids[1].n == 1)
+			return &e->kids[1].kids[0];
+	}
+	return NULL;
+}
+
+static const char *field_s(const NmVal *d, const char *key)
+{
+	const NmVal *v = field(d, key);
+	return v && v->type == 's' && v->x.s ? v->x.s : "";
+}
+
+static long field_u(const NmVal *d, const char *key, long def)
+{
+	const NmVal *v = field(d, key);
+	return v && v->type == 'u' ? (long)v->x.u : def;
+}
+
+static void field_unset(NmVal *d, const char *key)
+{
+	for (int i = 0; i < d->n; i++)
+		if (d->kids[i].n == 2 && d->kids[i].kids[0].x.s && !strcmp(d->kids[i].kids[0].x.s, key)) {
+			val_clear(&d->kids[i]);
+			memmove(&d->kids[i], &d->kids[i + 1], sizeof *d->kids * (size_t)(--d->n - i));
+			return;
+		}
+}
+
+static void field_set_s(NmVal *d, const char *key, const char *s)
+{
+	field_unset(d, key);
+	NmVal *x = dict_add(d, key, "s");
+	if (x)
+		mk_str(x, s);
+}
+
+static void field_set_u(NmVal *d, const char *key, unsigned long u)
+{
+	field_unset(d, key);
+	NmVal *x = dict_add(d, key, "u");
+	if (x)
+		mk_basic(x, 'u'), x->x.u = u;
+}
+
+static int address_same(const NmVal *d, const char *item, int how)
+{
+	char a[128];
+	unsigned prefix = 0;
+	return sscanf(item, "%127[^/]/%u", a, &prefix) == 2 && !strcmp(field_s(d, "address"), a) &&
+	       (how || field_u(d, "prefix", -1) == (long)prefix);
+}
+
+static int address_fill(NmVal *d, const char *item)
+{
+	char a[128];
+	unsigned prefix = 0;
+	if (sscanf(item, "%127[^/]/%u", a, &prefix) != 2)
+		return 0;
+	if (!d->type)
+		mk_container(d, 'a', "{sv}");
+	field_set_s(d, "address", a);
+	field_set_u(d, "prefix", prefix);
+	return 1;
 }
 
 void nmc_set_addresses(NmConn *c, const char *sec, char (*items)[256], int n)
 {
+	static const Shape sh = {address_same, address_fill};
 	nmc_unset(c, sec, "addresses");   /* (the old form: address-data's used when both are there, but tidier) */
-	NmVal *v = put(c, sec, "address-data", "aa{sv}");
-	if (!v)
-		return;
-	mk_container(v, 'a', "a{sv}");
-	for (int i = 0; i < n; i++) {
-		char a[128];
-		unsigned prefix = 0;
-		if (sscanf(items[i], "%127[^/]/%u", a, &prefix) != 2)
-			continue;
-		NmVal *d = val_push(v), *x;
-		if (!d)
-			return;
+	set_list(c, sec, "address-data", "a{sv}", items[0], sizeof *items, n, &sh);
+}
+
+typedef struct { char dest[128], hop[128]; unsigned prefix; long metric; } Route;
+
+static int route_read(const char *item, Route *r)
+{
+	memset(r, 0, sizeof *r);
+	r->metric = -1;
+	int got = sscanf(item, "%127[^/]/%u %127s %ld", r->dest, &r->prefix, r->hop, &r->metric);
+	if (!strcmp(r->hop, "-"))
+		r->hop[0] = 0;
+	return got >= 2;
+}
+
+static int route_same(const NmVal *d, const char *item, int how)
+{
+	Route r;
+	return route_read(item, &r) && !strcmp(field_s(d, "dest"), r.dest) && field_u(d, "prefix", -1) == (long)r.prefix &&
+	       (how || (!strcmp(field_s(d, "next-hop"), r.hop) && field_u(d, "metric", -1) == (r.metric < 0 ? -1 : r.metric)));
+}
+
+static int route_fill(NmVal *d, const char *item)
+{
+	Route r;
+	if (!route_read(item, &r))
+		return 0;
+	if (!d->type)
 		mk_container(d, 'a', "{sv}");
-		if ((x = dict_add(d, "address", "s")))
-			mk_str(x, a);
-		if ((x = dict_add(d, "prefix", "u")))
-			mk_basic(x, 'u'), x->x.u = prefix;
-	}
+	field_set_s(d, "dest", r.dest);
+	field_set_u(d, "prefix", r.prefix);
+	field_unset(d, "next-hop"), field_unset(d, "metric");
+	if (*r.hop)
+		field_set_s(d, "next-hop", r.hop);
+	if (r.metric >= 0)
+		field_set_u(d, "metric", (unsigned long)r.metric);
+	return 1;
 }
 
 void nmc_set_routes(NmConn *c, const char *sec, char (*items)[256], int n)
 {
+	static const Shape sh = {route_same, route_fill};
 	nmc_unset(c, sec, "routes");
-	NmVal *v = put(c, sec, "route-data", "aa{sv}");
-	if (!v)
-		return;
-	mk_container(v, 'a', "a{sv}");
-	for (int i = 0; i < n; i++) {
-		char dest[128], hop[128] = "";
-		unsigned prefix = 0;
-		long metric = -1;
-		int got = sscanf(items[i], "%127[^/]/%u %127s %ld", dest, &prefix, hop, &metric);
-		if (got < 2)
-			continue;
-		NmVal *d = val_push(v), *x;
-		if (!d)
-			return;
-		mk_container(d, 'a', "{sv}");
-		if ((x = dict_add(d, "dest", "s")))
-			mk_str(x, dest);
-		if ((x = dict_add(d, "prefix", "u")))
-			mk_basic(x, 'u'), x->x.u = prefix;
-		if (got >= 3 && strcmp(hop, "-") && (x = dict_add(d, "next-hop", "s")))
-			mk_str(x, hop);
-		if (got >= 4 && metric >= 0 && (x = dict_add(d, "metric", "u")))
-			mk_basic(x, 'u'), x->x.u = (uint64_t)metric;
+	set_list(c, sec, "route-data", "a{sv}", items[0], sizeof *items, n, &sh);
+}
+
+/* a DNS server's address out of the way newer NetworkManagers write it: "tls://1.1.1.1:853#one.one.one.one",
+   "[2606:4700::1111]:53", or the address alone */
+static void dns_address(const char *s, char *out, size_t n)
+{
+	const char *p = strstr(s, "://");
+	p = p ? p + 3 : s;
+	if (*p == '[')
+		snprintf(out, n, "%.*s", (int)strcspn(p + 1, "]"), p + 1);
+	else {
+		int len = (int)strcspn(p, "#");
+		const char *colon = memchr(p, ':', (size_t)len);
+		if (colon && !memchr(colon + 1, ':', (size_t)(p + len - colon - 1)))   /* (one: a port; more: IPv6) */
+			len = (int)(colon - p);
+		snprintf(out, n, "%.*s", len, p);
 	}
+}
+
+static int dns_bytes(const char *s, int six, unsigned char a[16])
+{
+	return inet_pton(six ? AF_INET6 : AF_INET, s, a) == 1;
+}
+
+static int dns_text_same(const NmVal *v, const char *item, int how)
+{
+	char t[256];
+	unsigned char a[16], b[16];
+	int six = strchr(item, ':') != NULL;
+	if (how || v->type != 's' || !v->x.s)
+		return 0;
+	dns_address(v->x.s, t, sizeof t);
+	return dns_bytes(t, six, a) && dns_bytes(item, six, b) && !memcmp(a, b, six ? 16 : 4);
+}
+
+static int dns_text_fill(NmVal *v, const char *item)
+{
+	mk_str(v, item);
+	return *item != 0;
+}
+
+static int dns4_same(const NmVal *v, const char *item, int how)
+{
+	unsigned char a[16];
+	uint32_t u = (uint32_t)v->x.u;
+	return !how && dns_bytes(item, 0, a) && !memcmp(a, &u, 4);
+}
+
+static int dns4_fill(NmVal *v, const char *item)
+{
+	unsigned char a[16];
+	uint32_t u;
+	if (!dns_bytes(item, 0, a))
+		return 0;
+	memcpy(&u, a, 4);
+	mk_basic(v, 'u');
+	v->x.u = u;
+	return 1;
+}
+
+static int dns6_same(const NmVal *v, const char *item, int how)
+{
+	(void)v, (void)item, (void)how;
+	return 0;   /* (its bytes are all there is to it: made again) */
+}
+
+static int dns6_fill(NmVal *v, const char *item)
+{
+	unsigned char a[16];
+	if (!dns_bytes(item, 1, a))
+		return 0;
+	fill_bytes(v, a, 16);
+	return 1;
+}
+
+void nmc_set_dns(NmConn *c, const char *sec, char (*items)[256], int n)
+{
+	static const Shape text = {dns_text_same, dns_text_fill}, four = {dns4_same, dns4_fill}, six = {dns6_same, dns6_fill};
+	/* (newer NetworkManagers have them as text too, with more in it: only where it came so) */
+	if (n > 0 && nmc_get(c, sec, "dns-data"))
+		set_list(c, sec, "dns-data", "s", items[0], sizeof *items, n, &text);
+	else
+		nmc_unset(c, sec, "dns-data");
+	if (!strcmp(sec, "ipv6"))
+		set_list(c, sec, "dns", "ay", items[0], sizeof *items, n, &six);
+	else
+		set_list(c, sec, "dns", "u", items[0], sizeof *items, n, &four);
+}
+
+static int map_same(const NmVal *e, const char *item, int how)
+{
+	char t[LE_LEN];
+	if (how || e->n != 2)
+		return 0;
+	snprintf(t, sizeof t, "%s=%s", e->kids[0].x.s, e->kids[1].x.s);   /* (as it's shown: cut there) */
+	int same = !strcmp(t, item);
+	explicit_bzero(t, sizeof t);
+	return same;
+}
+
+static int map_fill(NmVal *e, const char *item)
+{
+	const char *eq = strchr(item, '=');
+	char key[LE_LEN];
+	NmVal *k;
+	if (!eq || eq == item)
+		return 0;
+	mk_container(e, 'e', "ss");
+	snprintf(key, sizeof key, "%.*s", (int)(eq - item), item);
+	if ((k = val_push(e)))
+		mk_str(k, key);
+	if ((k = val_push(e)))
+		mk_str(k, eq + 1);
+	return 1;
 }
 
 void nmc_set_map(NmConn *c, const char *sec, const char *key, char (*items)[1024], int n)
 {
-	NmVal *v = put(c, sec, key, "a{ss}");
-	if (!v)
-		return;
-	mk_container(v, 'a', "{ss}");
-	for (int i = 0; i < n; i++) {
-		char *eq = strchr(items[i], '=');
-		if (!eq || eq == items[i])
-			continue;
-		NmVal *e = val_push(v), *k;
-		if (!e)
-			return;
-		mk_container(e, 'e', "ss");
-		*eq = 0;
-		if ((k = val_push(e)))
-			mk_str(k, items[i]);
-		if ((k = val_push(e)))
-			mk_str(k, eq + 1);
-		*eq = '=';
+	static const Shape sh = {map_same, map_fill};
+	set_list(c, sec, key, "{ss}", items[0], sizeof *items, n, &sh);
+}
+
+static int peer_same(const NmVal *d, const char *item, int how)
+{
+	char t[LE_LEN];
+	if (how)
+		return 0;
+	dict_text(d, t, sizeof t);
+	int same = !strcmp(t, item);
+	explicit_bzero(t, sizeof t);
+	return same;
+}
+
+static int peer_fill(NmVal *d, const char *item)
+{
+	NmVal *x;
+	char t[LE_LEN], psk[8];
+	mk_container(d, 'a', "{sv}");
+	/* (each key with its type; the empty ones left out) */
+	static const char *const strs[] = {"public-key", "endpoint", "preshared-key"};
+	for (int k = 0; k < 3; k++)
+		if (nmc_dict_get(item, strs[k], t, sizeof t) && *t)
+			field_set_s(d, strs[k], t);
+	if (nmc_dict_get(item, "persistent-keepalive", t, sizeof t) && *t)
+		field_set_u(d, "persistent-keepalive", strtoul(t, NULL, 10));
+	/* (a preshared key's kept only with its flags said: 0, NetworkManager keeps it) */
+	int has_psk = nmc_dict_get(item, "preshared-key", psk, sizeof psk) && *psk;
+	int has_flags = nmc_dict_get(item, "preshared-key-flags", t, sizeof t) && *t;
+	if (has_flags || has_psk)
+		field_set_u(d, "preshared-key-flags", has_flags ? strtoul(t, NULL, 10) : 0);
+	if (nmc_dict_get(item, "allowed-ips", t, sizeof t) && (x = dict_add(d, "allowed-ips", "as"))) {
+		mk_container(x, 'a', "s");
+		for (char *save = NULL, *ip = strtok_r(t, ", ", &save); ip; ip = strtok_r(NULL, ", ", &save)) {
+			NmVal *s = val_push(x);
+			if (s)
+				mk_str(s, ip);
+		}
 	}
+	explicit_bzero(t, sizeof t), explicit_bzero(psk, sizeof psk);
+	return 1;
 }
 
 void nmc_set_peers(NmConn *c, char (*items)[1024], int n)
 {
-	NmVal *v = put(c, "wireguard", "peers", "aa{sv}");
-	if (!v)
-		return;
-	mk_container(v, 'a', "a{sv}");
-	for (int i = 0; i < n; i++) {
-		NmVal *d = val_push(v), *x;
-		if (!d)
-			return;
-		mk_container(d, 'a', "{sv}");
-		char t[1024];
-		/* (each key with its type; the empty ones left out) */
-		static const char *const strs[] = {"public-key", "endpoint", "preshared-key"};
-		for (int k = 0; k < 3; k++)
-			if (nmc_dict_get(items[i], strs[k], t, sizeof t) && *t && (x = dict_add(d, strs[k], "s")))
-				mk_str(x, t);
-		if (nmc_dict_get(items[i], "persistent-keepalive", t, sizeof t) && *t && (x = dict_add(d, "persistent-keepalive", "u")))
-			mk_basic(x, 'u'), x->x.u = strtoul(t, NULL, 10);
-		/* (a preshared key's kept only with its flags said: 0, NetworkManager keeps it) */
-		char psk[8];
-		int has_psk = nmc_dict_get(items[i], "preshared-key", psk, sizeof psk) && *psk;
-		int has_flags = nmc_dict_get(items[i], "preshared-key-flags", t, sizeof t) && *t;
-		if ((has_flags || has_psk) && (x = dict_add(d, "preshared-key-flags", "u")))
-			mk_basic(x, 'u'), x->x.u = has_flags ? strtoul(t, NULL, 10) : 0;
-		if (nmc_dict_get(items[i], "allowed-ips", t, sizeof t) && (x = dict_add(d, "allowed-ips", "as"))) {
-			mk_container(x, 'a', "s");
-			for (char *save = NULL, *ip = strtok_r(t, ", ", &save); ip; ip = strtok_r(NULL, ", ", &save)) {
-				NmVal *s = val_push(x);
-				if (s)
-					mk_str(s, ip);
-			}
-		}
-		explicit_bzero(t, sizeof t), explicit_bzero(psk, sizeof psk);
-	}
+	static const Shape sh = {peer_same, peer_fill};
+	set_list(c, "wireguard", "peers", "a{sv}", items[0], sizeof *items, n, &sh);
 }
 
 /* ---------- loading and saving ---------- */

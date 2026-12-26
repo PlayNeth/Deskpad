@@ -71,6 +71,8 @@ void nmc_set_bool(NmConn *c, const char *sec, const char *key, int v);
 void nmc_set_bytes(NmConn *c, const char *sec, const char *key, const void *p, size_t n);
 void nmc_set_strv(NmConn *c, const char *sec, const char *key, char (*items)[256], int n);
 void nmc_set_path(NmConn *c, const char *sec, const char *key, const char *file);   /* a certificate: file:// */
+/* the lists below, written from the items shown of them (the first LE_MAX): what's in one that isn't shown stays (a route's
+   other attributes, a DNS server's name for TLS, the items past LE_MAX). n -1: nothing in it at all */
 /* IP addresses: ipv4.dns (au) or ipv6.dns (aay) from text */
 void nmc_set_dns(NmConn *c, const char *sec, char (*items)[256], int n);
 /* address-data / route-data: "address/prefix", "dest/prefix next-hop metric" (the old addresses/routes keys go) */
