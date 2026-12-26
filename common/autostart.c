@@ -92,7 +92,8 @@ static void read_file(const char *path, Autostart *a)
 	/* (for another desktop only, or not for this one: not ours to start; KDE's, GNOME's own parts) */
 	a->other_desktop = (*only && !listed_in(only, DESKTOP_NAME)) || listed_in(not_in, DESKTOP_NAME);
 	char prog[512];
-	snprintf(prog, sizeof prog, "%.*s", (int)strcspn(a->exec, " \t"), a->exec);
+	const char *p = a->exec + (*a->exec == '"');   /* ("/opt/My Program/it" --quietly) */
+	snprintf(prog, sizeof prog, "%.*s", (int)strcspn(p, p > a->exec ? "\"" : " \t"), p);
 	a->missing = (*tryexec && !config_in_path(tryexec)) || !*prog || !config_in_path(prog);
 	if (!*a->name)
 		snprintf(a->name, sizeof a->name, "%.*s", (int)(strlen(a->id) > 8 ? strlen(a->id) - 8 : strlen(a->id)), a->id);
