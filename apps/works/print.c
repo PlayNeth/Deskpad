@@ -508,17 +508,7 @@ static PageShape shape;
 static int inches;
 
 static double unit(void) { return inches ? 72 : 72 / 2.54; }
-static void shown(char *t, size_t n, double pt)
-{
-	snprintf(t, n, "%.2f", pt / unit());
-	char *z = t + strlen(t);
-	while (z > t && z[-1] == '0')
-		*--z = 0;
-	if (z > t && (z[-1] == '.' || z[-1] == ','))
-		*--z = 0;
-	if ((z = strpbrk(t, ".,")))
-		*z = *i18n_radix();
-}
+static void shown(char *t, size_t n, double pt) { say(t, n, pt / unit()); }
 
 static double typed(const Widget *w)
 {
