@@ -744,20 +744,21 @@ void timeline_fade(int in_out, double secs)
 /* ---------- copy and paste (within the program: a list of events, kept here) ---------- */
 
 static Event *clip;
-static int *clip_track, nclip;
+static struct { int track; TrackKind kind; } *clip_from;
+static int nclip;
 static double clip_t0;
 
 void timeline_copy(int cut)
 {
 	for (int i = 0; i < nclip; i++)
 		event_free_fields(&clip[i]);
-	free(clip), free(clip_track);
-	clip = NULL, clip_track = NULL, nclip = 0;
+	free(clip), free(clip_from);
+	clip = NULL, clip_from = NULL, nclip = 0;
 	int n = 0;
 	for (int i = 0; i < P.ntr; i++)
 		for (int k = 0; k < P.tr[i].nev; k++)
 			n += P.tr[i].ev[k].selected;
-	if (!n || !(clip = calloc((size_t)n, sizeof *clip)) || !(clip_track = calloc((size_t)n, sizeof *clip_track))) {
+	if (!n || !(clip = calloc((size_t)n, sizeof *clip)) || !(clip_from = calloc((size_t)n, sizeof *clip_from))) {
 		free(clip);
 		clip = NULL;
 		return;
@@ -771,12 +772,14 @@ void timeline_copy(int cut)
 			clip[nclip] = *e;
 			clip[nclip].path = e->path ? strdup(e->path) : NULL;
 			clip[nclip].text = e->text ? strdup(e->text) : NULL;
-			clip_track[nclip++] = i;
+			clip_from[nclip].track = i, clip_from[nclip++].kind = P.tr[i].kind;
 			clip_t0 = e->start < clip_t0 ? e->start : clip_t0;
 		}
 	if (cut)
 		timeline_delete();
 }
+
+static int free_track(TrackKind kind, int want, int from, double t0, double t1);
 
 void timeline_paste(void)
 {
@@ -798,8 +801,10 @@ void timeline_paste(void)
 				gmap_from[ng] = e.group, gmap_to[ng] = mm_next_group++, ng++;
 			e.group = k < ng ? gmap_to[k] : 0;
 		}
-		if (clip_track[i] < P.ntr)   /* (the track it was copied from: still there after an undo or two, kinds kept) */
-			event_add(clip_track[i], &e);
+		int ti = clip_from[i].track;   /* (the track it was copied from; one put in or gone since: another of its kind) */
+		if (ti >= P.ntr || P.tr[ti].kind != clip_from[i].kind)
+			ti = free_track(clip_from[i].kind, -1, 0, e.start, e.start + e.length);
+		event_add(ti, &e);
 		end = e.start + e.length > end ? e.start + e.length : end;
 	}
 	cursor = end;
