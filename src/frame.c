@@ -383,6 +383,7 @@ void frame_moveresize(Client *c, int x_root, int y_root, long direction)
 			snap_outline(0, 0, 0, 0);
 			XUngrabPointer(dpy, CurrentTime);
 			drag.c = NULL;
+			c->pressed = c->hover = 0;
 			client_apply(c);
 		}
 		return;

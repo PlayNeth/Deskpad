@@ -1042,6 +1042,7 @@ void client_iconify(Client *c)
 	if (!c || c->iconic)
 		return;
 	switcher_snap(c);
+	frame_moveresize(c, 0, 0, 11);   /* (a drag of it: over, the pointer let go) */
 	sound_event("minimize");
 	c->iconic = 1;
 	if (client_on_desktop(c, cur_desktop))   /* (on another desktop it's unmapped already: no notice comes of it) */
@@ -1315,6 +1316,7 @@ void client_fullscreen(Client *c, int on)
 {
 	if (!c || !!on == c->fullscreen)
 		return;
+	frame_moveresize(c, 0, 0, 11);   /* (a drag of it: over, where it's got to) */
 	if (on) {
 		if (!c->maximized && !c->snapped)
 			c->sx = c->x, c->sy = c->y, c->sw = c->w, c->sh = c->h;
@@ -1523,6 +1525,7 @@ void client_set_desktop(Client *c, int d)
 	XChangeProperty(dpy, c->win, atoms[NET_WM_DESKTOP], XA_CARDINAL, 32, PropModeReplace, (unsigned char *)&dw, 1);
 	int now_vis = !c->iconic && client_on_desktop(c, cur_desktop);
 	if (was_vis && !now_vis) {
+		frame_moveresize(c, 0, 0, 11);
 		c->ignore_unmaps++;
 		XUnmapWindow(dpy, c->frame);
 		XUnmapWindow(dpy, c->win);
@@ -1553,6 +1556,7 @@ void desktop_switch(int d)
 			XMapWindow(dpy, c->win);
 			XMapWindow(dpy, c->frame);
 		} else if (c->desktop == old) {
+			frame_moveresize(c, 0, 0, 11);
 			c->ignore_unmaps++;
 			XUnmapWindow(dpy, c->frame);
 			XUnmapWindow(dpy, c->win);
