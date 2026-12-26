@@ -21,6 +21,7 @@ static UiWindow *dlg, *steps;   /* (the dialog; the steps after Make Permanent) 
 static Widget *status_l, *mode_l, *pref_c, *summary_l, *result_l, *save_b, *test_b, *undo_b, *perm_b;
 static char out_name[64], conn[32], tmp_path[512];
 static int card = -1, olen, nmodes, chosen_idx[MAX_MODES], nchosen, running, origin[MAX_MODES];
+static int native;   /* (the native mode chosen, among modes; -1: none yet) */
 static char ticks[MAX_MODES];
 static unsigned char orig[EDID_MAX];
 static EMode modes[MAX_MODES];
@@ -99,14 +100,13 @@ static int build(unsigned char *out, int max, char *err, size_t errn)
 
 static void refresh(void)
 {
+	/* the native mode: the one chosen before, if it still is; else the display's own, or the one in use */
+	if (pref_c->value >= 0 && pref_c->value < nchosen)
+		native = chosen_idx[pref_c->value];
 	nchosen = 0;
 	for (int i = 0; i < nmodes; i++)
 		if (ticks[i])
 			chosen_idx[nchosen++] = i;
-	/* the native mode: the one chosen before, if it still is; else the display's own, or the one in use */
-	static char was[80];
-	if (pref_c->value >= 0 && pref_c->value < pref_c->nitems)
-		snprintf(was, sizeof was, "%s", pref_c->items[pref_c->value]);
 	char texts[MAX_MODES][80];
 	const char *items[MAX_MODES] = {0};
 	int sel = -1;
@@ -114,7 +114,7 @@ static void refresh(void)
 		const EMode *m = &modes[chosen_idx[i]];
 		mode_text(m, texts[i], sizeof texts[i]);
 		items[i] = texts[i];
-		if (*was && !strcmp(texts[i], was))
+		if (chosen_idx[i] == native)
 			sel = i;
 	}
 	for (int i = 0; i < nchosen && sel < 0; i++)
@@ -473,6 +473,7 @@ void edid_override_open(UiWindow *owner, const char *output)
 	else if (access(HELPER, X_OK) != 0)
 		result(_("deskpad-edid-helper isn't installed: the mode list can only be saved as a file."));
 	show_status();
+	nchosen = 0, native = -1;
 	refresh();
 	dlg->focus = mode_l;
 	if (owner)
