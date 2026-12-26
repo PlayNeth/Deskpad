@@ -41,15 +41,17 @@ static void sort_rates(Mode *m)
 /* a mode line's rates, into the mode of its size (several lines can have one size: a custom mode's too) */
 static void add_rates(Output *o, char *line)
 {
-	int w, h, n = 0;
+	int w = 0, h = 0, n = 0;
 	char size[48];
-	if (sscanf(line, " %47s%n", size, &n) != 1 || sscanf(size, "%dx%d", &w, &h) != 2 || strchr(size, 'i'))
-		return;   /* (interlaced modes left out) */
+	if (sscanf(line, " %47s%n", size, &n) != 1)
+		return;
+	/* (interlaced modes, and names that don't say a size, left out of the list; the current one is known all the same) */
+	int listed = sscanf(size, "%dx%d", &w, &h) == 2 && !strchr(size, 'i');
 	Mode *m = NULL;
-	for (int i = 0; i < o->nmodes; i++)
+	for (int i = 0; listed && i < o->nmodes; i++)
 		if (o->modes[i].w == w && o->modes[i].h == h)
 			m = &o->modes[i];
-	if (!m) {
+	if (!m && listed) {
 		if (o->nmodes == MAX_MODES)
 			return;
 		m = &o->modes[o->nmodes++];
@@ -62,15 +64,17 @@ static void add_rates(Output *o, char *line)
 		if (r <= 0)
 			continue;
 		int dup = 0;
-		for (int k = 0; k < m->nrates; k++)
+		for (int k = 0; m && k < m->nrates; k++)
 			dup |= m->rates[k] > r - 0.005 && m->rates[k] < r + 0.005;
-		if (!dup && m->nrates < MAX_RATES) {
+		if (m && !dup && m->nrates < MAX_RATES) {
 			snprintf(m->names[m->nrates], sizeof m->names[0], "%s", size);
 			m->rates[m->nrates++] = r;
 		}
 		if (strchr(t, '*')) {
 			o->cur_rate = r;
 			snprintf(o->cur_mode, sizeof o->cur_mode, "%s", size);
+			if (listed)
+				o->cur_w = w, o->cur_h = h;   /* (the mode's: a rotated or scaled display covers another size) */
 		}
 	}
 }

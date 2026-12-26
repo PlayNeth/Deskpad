@@ -29,6 +29,7 @@ static int per_display;                                   /* (the X server has t
 static const int dpis[] = {96, 120, 144, 168, 192, 240, 288};
 #define NDPIS ((int)(sizeof dpis / sizeof *dpis))
 static int sel_out;            /* the output shown (index into outs) */
+static int mode_touched;       /* (a resolution or a rate was picked for it: only then does Apply set one) */
 
 /* the confirmation after a change, and what to go back to */
 static UiWindow *confirm;
@@ -243,6 +244,7 @@ static void show_output(void)
 	Output *o = cur();
 	if (!o)
 		return;
+	mode_touched = 0;
 	res_slider->min = 0;
 	res_slider->max = o->nmodes > 1 ? o->nmodes - 1 : 1;
 	res_slider->step = 1;
@@ -260,6 +262,7 @@ static void show_output(void)
 
 static void res_moved(Widget *wd)
 {
+	mode_touched = 1;
 	show_size_label();
 	show_rates();
 	ui_sheet_changed(sheet);
@@ -268,6 +271,7 @@ static void res_moved(Widget *wd)
 
 static void rate_chosen(Widget *wd)
 {
+	mode_touched = 1;
 	ui_sheet_changed(sheet);
 	ui_redraw(wd->win);
 }
@@ -632,7 +636,7 @@ static void apply(UiWindow *uw)
 	effects_apply();
 	apply_dpi();
 	Output *o = cur();
-	if (!o || !o->nmodes || confirm)   /* (one change at a time: the last one is still being asked about) */
+	if (!o || !o->nmodes || !mode_touched || confirm)   /* (one change at a time: the last one is still being asked about) */
 		return;
 	Mode *m = &o->modes[res_slider->value];
 	double rate = rate_combo->value >= 0 && rate_combo->value < m->nrates ? m->rates[rate_combo->value] : 0;

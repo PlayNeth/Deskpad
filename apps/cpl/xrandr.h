@@ -15,7 +15,7 @@ typedef struct {
 typedef struct {
 	char name[64];
 	int connected, active, primary;
-	int cur_w, cur_h;
+	int cur_w, cur_h;            /* (the mode's own, however it's rotated) */
 	double cur_rate;
 	char cur_mode[48];
 	Mode modes[MAX_MODES];       /* smallest first (Display's slider: Less to More) */
