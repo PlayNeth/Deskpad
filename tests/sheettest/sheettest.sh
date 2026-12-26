@@ -112,6 +112,12 @@ for name, last, other in (("themed.xlsx", b"4", b""), ("gradient.xlsx", b"5", gr
         z.writestr("xl/looks/one.xml", look)
         z.writestr("xl/looks/_rels/one.xml.rels", R % (one.replace(b"p1", b"pic") % (b"image", b"../media/image1.png")))
         z.writestr("xl/media/image1.png", b"a picture")
+# (a font said twice, as some write it: for themselves, and for the others)
+was = zipfile.ZipFile("styled.xlsx").read("xl/styles.xml")
+i = was.index(b"<font>")
+j = was.index(b"</font>", i) + 7
+twice = b'<mc:AlternateContent xmlns:mc="m"><mc:Choice Requires="hs"><font><sz val="33"/></font></mc:Choice><mc:Fallback>' + was[i:j] + b"</mc:Fallback></mc:AlternateContent>"
+changed("styled.xlsx", "choice.xlsx", "xl/styles.xml", was, was[:i] + twice + was[j:])
 P
 cat > files.txt <<'F'
 no|nosheet.xlsx
@@ -161,6 +167,8 @@ put|S1!A5|new
 save|themed2.xlsx
 load|themed2.xlsx
 save|themed3.xlsx
+load|choice.xlsx
+save|choice2.xlsx
 load|numbers.xlsx
 is|A1|Aé😀_x0041_ _x12_
 F
@@ -174,6 +182,8 @@ for t in ('<u val="double"/>', ' diagonalUp="1"', '<diagonal style="thin"><color
 n = zipfile.ZipFile("pivot2.xlsx").read("xl/styles.xml").count(b"<dxf>")
 if n != 99:
     print("a pivot table's looks:", n, "of 99")
+if b'<sz val="33"/>' in zipfile.ZipFile("choice2.xlsx").read("xl/styles.xml"):
+    print("a font that's only for others is taken")
 import re
 def part(s, name):
     return re.findall("<%s>.*?</%s>|<%s [^>]*>.*?</%s>|<%s/>" % ((name,) * 5), s, re.S)

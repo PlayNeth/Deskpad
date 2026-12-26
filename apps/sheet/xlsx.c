@@ -309,7 +309,7 @@ static void styles(In *in)
 	Edges *edge = NULL;
 	Text names = {0};
 	struct { int id; uint16_t fmt; } *fmt = NULL;
-	int nfont = 0, cfont = 0, nfill = 0, cfill = 0, nedge = 0, cedge = 0, nfmt = 0, cfmt = 0, cxf = 0, cdxf = 0, cnamed = 0, k, side = -1, diff = 0, without = 0;
+	int nfont = 0, cfont = 0, nfill = 0, cfill = 0, nedge = 0, cedge = 0, nfmt = 0, cfmt = 0, cxf = 0, cdxf = 0, cnamed = 0, k, side = -1, diff = 0, without = 0, other = 0;
 	enum { NOT, FONTS, FILLS, BORDERS, NAMED, XFS } at = NOT;
 	Style s = {0};
 	ZipIn f;
@@ -323,6 +323,10 @@ static void styles(In *in)
 			continue;
 		const char *n = xml_local(x.name), *a;
 		int on = k == XML_START;
+		if (!strcmp(n, "Choice"))   /* (for who knows more than the format has: what's for the others comes after it) */
+			other = on;
+		if (other)
+			continue;
 		if (!strcmp(n, "fonts")) at = on ? FONTS : NOT;
 		else if (!strcmp(n, "fills")) at = on ? FILLS : NOT;
 		else if (!strcmp(n, "borders")) at = on ? BORDERS : NOT;
