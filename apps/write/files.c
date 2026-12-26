@@ -539,6 +539,8 @@ static char *slurp(const char *path, size_t *n)
 	}
 	char *b = malloc((size_t)st.st_size + 1);
 	*n = b ? fread(b, 1, (size_t)st.st_size, f) : 0;
+	if (b && ferror(f))   /* (only some of it could be read: not to be taken for the whole, and saved over it) */
+		free(b), b = NULL;
 	fclose(f);
 	if (b)
 		b[*n] = 0;
