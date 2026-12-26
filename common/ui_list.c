@@ -834,12 +834,14 @@ void ui_list_press(UiWindow *uw, Widget *wd, XButtonEvent *e)
 		}
 		return;
 	}
-	if (i >= 0 && i == uw->last_item && e->time - uw->last_click < (Time)input_double_click() && !(e->state & (ShiftMask | ControlMask))) {
+	static Widget *last_wd;   /* (a window may have two lists: a click in each is no double-click) */
+	if (i >= 0 && i == uw->last_item && wd == last_wd && e->time - uw->last_click < (Time)input_double_click() && !(e->state & (ShiftMask | ControlMask))) {
 		uw->last_item = -1;
 		if (wd->on_activate)
 			wd->on_activate(wd);
 		return;   /* (it may have opened a window, or closed this one) */
 	}
+	last_wd = wd;
 	uw->last_item = i;
 	uw->last_click = e->time;
 	if (e->button == Button1 && (i >= 0 ? wd->on_drag != NULL : wd->multi && wd->sel != NULL)) {
