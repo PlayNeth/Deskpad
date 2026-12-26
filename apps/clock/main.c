@@ -7,7 +7,7 @@
 #include "config.h"
 #include "evsound.h"
 #include "i18n.h"
-#include "sdbus.h"
+#include "notice.h"
 #include "ui.h"
 #include "util.h"
 
@@ -64,14 +64,7 @@ static Widget *on(Widget *w, int page)
 
 static void notify(const char *title, const char *body)
 {
-	sd_bus *bus = NULL;
-	if (sd_bus_open_user(&bus) < 0)
-		return;
-	sd_bus_set_method_call_timeout(bus, 2000000);
-	sd_bus_call_method(bus, "org.freedesktop.Notifications", "/org/freedesktop/Notifications",
-	                   "org.freedesktop.Notifications", "Notify", NULL, NULL, "susssasa{sv}i", _("Alarms & Clock"),
-	                   (uint32_t)0, "deskpad-clock", title, body, 0, 0, 0);
-	sd_bus_flush_close_unref(bus);
+	notice(_("Alarms & Clock"), "deskpad-clock", title, body, 0);
 }
 
 typedef struct { UiWindow *uw; int alarm; double since; } Ring;   /* (alarm -1: the timer) */

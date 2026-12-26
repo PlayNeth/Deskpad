@@ -15,8 +15,8 @@
 #include "draw.h"
 #include "i18n.h"
 #include "monitors.h"
+#include "notice.h"
 #include "screenrec.h"
-#include "sdbus.h"
 #include "ui.h"
 #include "util.h"
 
@@ -374,14 +374,7 @@ static int pick_place(int drawn, int *px, int *py, int *pw, int *ph)
 
 static void notify(const char *title, const char *body)
 {
-	sd_bus *bus = NULL;
-	if (sd_bus_open_user(&bus) < 0)
-		return;
-	sd_bus_set_method_call_timeout(bus, 2000000);   /* (two seconds: a notifier that doesn't answer isn't waited on) */
-	sd_bus_call_method(bus, "org.freedesktop.Notifications", "/org/freedesktop/Notifications",
-	                   "org.freedesktop.Notifications", "Notify", NULL, NULL, "susssasa{sv}i", _("Recorder"),
-	                   (uint32_t)0, "deskpad-screenrec", title, body, 0, 0, 5000);
-	sd_bus_flush_close_unref(bus);
+	notice(_("Recorder"), "deskpad-screenrec", title, body, 5000);
 }
 
 /* something that went wrong: in a box when the window is what's being used, else (a hot key or the bar asked,

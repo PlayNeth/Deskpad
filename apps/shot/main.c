@@ -14,7 +14,7 @@
 #include "image.h"
 #include "imgio.h"
 #include "monitors.h"
-#include "sdbus.h"
+#include "notice.h"
 #include "sys.h"
 #include "ui.h"
 
@@ -37,14 +37,7 @@ static int have_taken;
 
 static void notify(const char *title, const char *body)
 {
-	sd_bus *bus = NULL;
-	if (sd_bus_open_user(&bus) < 0)
-		return;
-	sd_bus_set_method_call_timeout(bus, 2000000);   /* (two seconds: a notifier that doesn't answer isn't waited on) */
-	sd_bus_call_method(bus, "org.freedesktop.Notifications", "/org/freedesktop/Notifications",
-	                   "org.freedesktop.Notifications", "Notify", NULL, NULL, "susssasa{sv}i", _("Screenshot"),
-	                   (uint32_t)0, "camera-photo", title, body, 0, 0, 4000);
-	sd_bus_flush_close_unref(bus);
+	notice(_("Screenshot"), "camera-photo", title, body, 4000);
 }
 
 static void error(const char *what)

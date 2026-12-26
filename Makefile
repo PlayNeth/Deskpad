@@ -163,7 +163,9 @@ apps/works/recover.o: apps/works/recover.h
 apps/works/print.o: apps/works/print.h apps/works/paper.h common/job.h
 common/zip.o: common/zip.h
 common/xml.o: common/xml.h
+EXTRA_clock = common/notice.o
 LIBS_clock = $(BUS_LIBS)
+EXTRA_screenrec = common/notice.o
 LIBS_screenrec = $(BUS_LIBS)
 LIBS_cmd = -lutil
 LIBS_camera = -pthread
@@ -179,7 +181,7 @@ deskpad-$(1): $$($(1)_OBJ) $$(EXTRA_$(1)) $$(if $$(filter $(1),$$(WHOLE)),$$(COM
 $$($(1)_OBJ): $$(SMALL_HDR) $$(wildcard apps/$(1)/*.h)
 endef
 $(foreach p,$(SMALL),$(eval $(call small_program,$(p))))
-$(services_OBJ) $(clock_OBJ) $(screenrec_OBJ): DP_CFLAGS += $(BUS_CFLAGS)
+$(services_OBJ): DP_CFLAGS += $(BUS_CFLAGS)
 $(show_OBJ): $(wildcard apps/write/*.h)
 $(sheet_OBJ): common/image.h common/browse.h
 $(write_OBJ): apps/show/art.h apps/show/deck.h apps/works/plot.h
@@ -306,10 +308,9 @@ apps/media/mpris.o: common/bus.h common/sdbus.h
 $(MEDIA_OBJ): apps/media/media.h common/i18n.h common/ui.h common/draw.h common/font.h common/icons.h common/config.h common/browse.h common/version.h
 
 # Screenshot: the screen through Xlib, PNG and the others through FFmpeg, the notification over D-Bus
-deskpad-screenshot: $(SHOT_OBJ) $(PICS_OBJ) | libdeskpad.so
-	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(SHOT_OBJ) $(PICS_OBJ) $(DESKPAD_LIB) $(LDLIBS) $(shell pkg-config --libs libavformat libavcodec libavutil libswscale) $(BUS_LIBS) -lm
-$(SHOT_OBJ): DP_CFLAGS += $(BUS_CFLAGS)
-$(SHOT_OBJ): apps/shot/shot.h common/raster.h common/imgio.h common/clip.h common/browse.h common/i18n.h common/ui.h common/draw.h common/font.h common/config.h
+deskpad-screenshot: $(SHOT_OBJ) $(PICS_OBJ) common/notice.o | libdeskpad.so
+	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(SHOT_OBJ) $(PICS_OBJ) common/notice.o $(DESKPAD_LIB) $(LDLIBS) $(shell pkg-config --libs libavformat libavcodec libavutil libswscale) $(BUS_LIBS) -lm
+$(SHOT_OBJ): apps/shot/shot.h common/notice.h common/raster.h common/imgio.h common/clip.h common/browse.h common/i18n.h common/ui.h common/draw.h common/font.h common/config.h
 common/imgio.o: DP_CFLAGS += $(shell pkg-config --cflags libavformat libavcodec libavutil libswscale)
 $(PICS_OBJ): common/raster.h common/imgio.h common/draw.h common/font.h common/i18n.h
 
@@ -411,6 +412,8 @@ pot:
 common/bus.o $(CPL_OBJ) $(EXP_OBJ) $(NOTIFY_OBJ) $(POLKIT_OBJ) $(CONN_OBJ) $(TASKMGR_OBJ): DP_CFLAGS += $(BUS_CFLAGS)
 $(EXP_OBJ): DP_CFLAGS += -pthread
 common/bus.o: common/bus.h common/ui.h
+common/notice.o: DP_CFLAGS += $(BUS_CFLAGS)
+common/notice.o: common/notice.h common/sdbus.h
 common/thumbs.o: DP_CFLAGS += -pthread
 common/thumbs.o: common/thumbs.h common/checksum.h common/icons.h common/ui.h common/draw.h
 
