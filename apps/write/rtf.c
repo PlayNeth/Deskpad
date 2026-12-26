@@ -30,6 +30,8 @@ typedef struct {
 	Level t[LEVELS];                 /* (the body's table, one in its cell, one in that one's) */
 	int deep;                        /* (which of them we're in) */
 	RowIn row, outer;                /* (outer: the row's that the table in its cell is in, while that one's are told) */
+	int root;                        /* (the text those are in: the body, or a header while it's read) */
+	struct { Level t[LEVELS]; int deep; RowIn row, outer; } aside;   /* (the body's, meanwhile) */
 	int lists[256], sh;
 	struct { int id, mine; List l; } *kind; int nkind;   /* (the table of lists) */
 	struct { int id, ls; } over[LISTS]; int nover, lv;
@@ -60,10 +62,10 @@ static void level(In *in, int deep)
 static Para *para(In *in)
 {
 	if (!in->p) {
-		if (in->text == BODY)
+		if (in->text == in->root)
 			level(in, S->intbl ? S->itap - 1 : 0);
 		const Level *v = &in->t[in->deep];
-		int cells = in->text == BODY && v->tab;
+		int cells = in->text == in->root && v->tab;
 		in->p = text_push(&in->d->text[cells ? v->text : in->text]);
 		if (cells)
 			in->p->row = v->tab->r, in->p->col = v->col;
@@ -74,7 +76,7 @@ static Para *para(In *in)
 /* the paragraph that what's come to goes in: what isn't in the table any more is after it */
 static Para *para_here(In *in)
 {
-	if (!in->p && in->text == BODY && in->t[0].tab && !S->intbl && in->t[0].tab->r > 0)
+	if (!in->p && in->text == in->root && in->t[0].tab && !S->intbl && in->t[0].tab->r > 0)
 		table_stop(in);
 	return para(in);
 }
@@ -205,9 +207,30 @@ static void table_stop(In *in)
 	Level *v = in->t;
 	if (v->tab) {
 		level(in, 0), columns(in, v), v->nedge = 0;
-		tablein_end(in->d, &in->d->text[BODY], v->tab, (int)((in->d->page.w - in->d->page.left - in->d->page.right) * 20));
+		tablein_end(in->d, &in->d->text[v->text], v->tab, (int)((in->d->page.w - in->d->page.left - in->d->page.right) * 20));
 		v->tab = NULL, in->p = NULL;
 	}
+}
+
+/* a header's or a footer's text begins; and ends: the body goes on as it was */
+static void margin_begin(In *in, int text)
+{
+	if (in->root == BODY) {
+		memcpy(in->aside.t, in->t, sizeof in->t), memset(in->t, 0, sizeof in->t);
+		in->aside.deep = in->deep, in->aside.row = in->row, in->aside.outer = in->outer, in->deep = 0;
+	} else   /* (in another: that one's over) */
+		table_stop(in);
+	in->p = NULL, in->text = in->root = text;
+	text_clear(&in->d->text[text]);
+}
+
+static void margin_end(In *in)
+{
+	table_stop(in);
+	for (int i = 0; i < LEVELS; i++)
+		free(in->t[i].edge);
+	memcpy(in->t, in->aside.t, sizeof in->t);
+	in->deep = in->aside.deep, in->row = in->aside.row, in->outer = in->aside.outer, in->root = BODY;
 }
 
 static void plain(In *in)
@@ -373,6 +396,8 @@ static void group_end(In *in)
 		*S = was;
 		if (in->p)
 			para_end(in);
+		if (in->root != BODY)
+			margin_end(in);
 		*S = keep, in->text = BODY, in->p = in->held, in->held = NULL;
 	}
 }
@@ -472,10 +497,7 @@ static int group_word(In *in, const char *w, int v)   /* (what this group's for)
 	else if (IS("header") || IS("footer") || IS("headerr") || IS("footerr") || IS("headerf") || IS("footerf") || IS("headerl") || IS("footerl")) {
 		int t = (*w == 'h' ? HEADER : FOOTER) + (w[6] == 'f' ? 2 : w[6] == 'l' ? 4 : 0);
 		if (s->dest == D_TEXT) {
-			if (in->p)
-				in->p = NULL;
-			in->text = t, s->uc += 1000;
-			text_clear(&d->text[t]);
+			margin_begin(in, t), s->uc += 1000;
 		}
 	} else if (IS("ansicpg")) in->cp = v;
 	else if (IS("deff")) in->deff = v;
@@ -540,9 +562,9 @@ static int text_word(In *in, const char *w, int v)   /* (what ends, and what beg
 	if (IS("par") || IS("sect")) {
 		if (s->dest != D_TEXT)
 			return 1;
-		if (!s->intbl && in->t[0].tab && in->text == BODY && !in->row.ncell)
+		if (!s->intbl && in->t[0].tab && in->text == in->root && !in->row.ncell)
 			table_stop(in);
-		int ends = in->text == BODY && in->t[0].tab && !s->intbl;
+		int ends = in->text == in->root && in->t[0].tab && !s->intbl;
 		if (ends && !in->p)
 			table_stop(in);
 		para_end(in);
@@ -665,13 +687,13 @@ static int table_word(In *in, const char *w, int v)
 		in->row.vm = in->row.sit = 0;
 	} else if (IS("intbl")) {
 		s->intbl = 1;
-		if (!in->t[0].tab && in->text == BODY && s->dest == D_TEXT && !in->p)
-			in->t[0].tab = tablein_new(d->text[BODY].n), in->t[0].tab->r = 0, in->t[0].col = 0;
+		if (!in->t[0].tab && in->text == in->root && s->dest == D_TEXT && !in->p)
+			in->t[0].tab = tablein_new(d->text[in->root].n), in->t[0].tab->r = 0, in->t[0].col = 0, in->t[0].text = in->root;
 	} else if (IS("itap"))
 		s->itap = v < 0 ? 0 : v, s->intbl |= v > 1 && in->t[0].tab;
 	else if (IS("cell") && in->t[0].tab)
 		s->itap = 1, para_end(in), level(in, 0), in->t[0].col++;
-	else if (IS("nestcell") && in->t[0].tab && in->text == BODY)
+	else if (IS("nestcell") && in->t[0].tab && in->text == in->root)
 		s->intbl = 1, s->itap = s->itap < 2 ? 2 : s->itap, para_end(in), in->t[in->deep].col++;
 	else if (IS("nonesttables")) s->dest = D_SKIP;   /* (for those who know of none) */
 	else if (IS("nesttableprops")) in->outer = in->row;
@@ -955,6 +977,8 @@ int rtf_load(Doc *d, const char *t, size_t n)
 		group_end(in);
 	if (in->p)
 		para_end(in);
+	if (in->root != BODY)
+		margin_end(in);
 	table_stop(in);
 	for (int i = 0; i < LEVELS; i++)
 		free(in->t[i].edge);
@@ -1098,7 +1122,7 @@ static void para_rtf(Out *o, const Para *p, const char *end)
 	const Doc *d = o->d;
 	const Set *s = &d->set[p->set];
 	set_rtf(o, s);
-	if (p->table && o->text == BODY)
+	if (p->table && o->text < TEXTS)
 		buf_putf(&o->b, "\\intbl\\itap%d", o->deep + 1);
 	if (s->list) {
 		const ListLevel *v = &d->list[s->list - 1].lv[s->level];
@@ -1225,7 +1249,7 @@ static int cell_rtf(Out *o, const Para *p, const char *end)
 	for (; k >= 0; a = k + 3, k = cells_from(d, p, a)) {
 		if (k > a)
 			part_rtf(o, p, a, k, "\\par");
-		nest_rtf(o, d->drawn[d->look[para_look_at(p, k)].drawn - 1]->text, !p->table || o->text != BODY);
+		nest_rtf(o, d->drawn[d->look[para_look_at(p, k)].drawn - 1]->text, !p->table || o->text >= TEXTS);
 	}
 	if (!some)
 		para_rtf(o, p, end);
@@ -1264,7 +1288,7 @@ static void text_rtf(Out *o, int text, int from, int to)
 	o->text = text;
 	for (int i = from; i < to;) {
 		const Para *p = &b->p[i];
-		const Table *t = p->table && text == BODY ? o->d->table[p->table - 1] : NULL;
+		const Table *t = p->table && text < TEXTS ? o->d->table[p->table - 1] : NULL;
 		if (!t) {
 			cell_rtf(o, p, "\\par"), i++;
 			continue;

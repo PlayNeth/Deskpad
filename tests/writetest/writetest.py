@@ -105,6 +105,14 @@ table = "table 2x2 align 1 head 1 line 12 color c00000 heights 700 1234 places 1
 want("a table's rows", run("rows.docx", "rows.rtf"), table)
 want("a table's rows from rich text", run("rows.rtf", "rows.odt"), table)
 
+# a table in a header, with the body's own begun after it and a note in that
+rtf = (r"{\rtf1\ansi{\fonttbl{\f0 Arial;}}{\header \trowd\cellx2000\cellx4000\pard\intbl left\cell right\cell\row\pard under\par}"
+       r"\trowd\cellx3000\cellx6000\cellx9000\pard\intbl x{\super\chftn}{\footnote\pard\plain {\super\chftn} said}\cell y\cell z\cell\row\pard after\par}")
+open("head.rtf", "w").write(rtf)
+for a, b in (("head.rtf", "head2.rtf"), ("head2.rtf", "head.docx"), ("head.docx", "head3.rtf"), ("head3.rtf", "head.odt")):
+    out = run(a, b)
+    want("a table in a header, " + a, out, "left\tright\nunder", "x\ty\tz\nafter", "table 1x2 ", "table 1x3 ", "tables 2,")
+
 # Japanese and Chinese letters of two bytes, the second written as the ASCII letter it is: "ソート" is 83 5c 81 5b 83 67
 open("two.rtf", "wb").write(rb"{\rtf1\ansi\ansicpg1252{\fonttbl{\f0\fcharset128 MS Gothic;}{\f1\fcharset134 SimSun;}{\f2\fcharset0 Arial;}}"
                             rb"\f0 \'83\\\'81[\'83g \'83\'65\'83X\'83g " + rb"\'83e" * 50 + rb"\par \f1 \'b0\'a1\'81@x\par \f2 caf\'e9e\'e9{\'e9}\par}")
