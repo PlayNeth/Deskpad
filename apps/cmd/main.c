@@ -203,9 +203,12 @@ static int feeding;   /* (what the program wrote is being read into the terminal
 
 static void feed(const char *s, size_t n)
 {
+	long oldest = term_first(term);
 	feeding = 1;
 	term_feed(term, s, n);
 	feeding = 0;
+	if (!follow)   /* (looking back: the same lines stay in view as the oldest go) */
+		bar.first = (int)(term_first(term) - oldest < bar.first ? bar.first - (term_first(term) - oldest) : 0);
 }
 
 /* Written to the program. When it isn't taking any (a large paste into an editor that's busy drawing what it has
