@@ -46,6 +46,8 @@ for root, _, files in os.walk(repo):
                 continue
             for m in NAME.finditer(line):
                 n = m.group(1)
+                if re.match(r"\s*\.name = ", line) and n.startswith("deskpad-"):   # (a tray icon's window's name, no picture's)
+                    continue
                 if n.endswith((".desktop", ".png", ".svg", ".conf", ".so", ".txt", ".theme")) or "." in n and not n.startswith("application-vnd"):
                     continue
                 asked.setdefault(n, f"{os.path.relpath(p, repo)}:{no}")
