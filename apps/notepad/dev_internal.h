@@ -37,6 +37,7 @@ typedef struct Out {
 	OLine *l;
 	int n, cap, sel, open;      /* (open: the last line goes on: no newline yet) */
 	int cr;                     /* (a lone \r came: the line is written again from its start) */
+	char esc;                   /* (inside a colour code or a title, how it began: it may come in two parts) */
 	UiBar bar;
 	Time last_click;
 } Out;

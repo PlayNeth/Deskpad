@@ -16,7 +16,7 @@ void out_clear(Out *o)
 {
 	for (int i = 0; i < o->n; i++)
 		free(o->l[i].s);
-	o->n = 0, o->sel = -1, o->open = 0, o->cr = 0;
+	o->n = 0, o->sel = -1, o->open = 0, o->cr = 0, o->esc = 0;
 	o->bar.first = 0;
 	if (o->w)
 		ui_damage(o->w);
@@ -85,14 +85,20 @@ void out_feed(Dev *dv, int pane, const char *s, size_t n)
 	int follow = out_at_end(o);
 	for (size_t i = 0; i < n; i++) {
 		unsigned char c = (unsigned char)s[i];
-		if (c == 0x1b) {   /* (ESC [ ... a letter; ESC ] ... BEL: colours, titles) */
-			if (i + 1 < n && s[i + 1] == '[') {
-				for (i += 2; i < n && !(s[i] >= 0x40 && s[i] <= 0x7e); i++)
-					;
-			} else if (i + 1 < n && s[i + 1] == ']') {
-				for (i += 2; i < n && s[i] != 7 && !(s[i] == 0x1b && i + 1 < n && s[i + 1] == '\\'); i++)
-					;
-			}
+		if (o->esc && c != '\n') {   /* (ESC [ ... a letter; ESC ] ... BEL, or ESC \: colours, titles) */
+			char in = o->esc;
+			if (in == '[')
+				o->esc = c >= 0x40 && c <= 0x7e ? 0 : in;
+			else if (in == ']')
+				o->esc = c == 7 ? 0 : c == 0x1b ? 0x1b : in;
+			else
+				o->esc = c == '[' || c == ']' ? (char)c : 0;
+			if (in != 0x1b || o->esc || c == '\\')
+				continue;
+		}
+		o->esc = 0;
+		if (c == 0x1b) {
+			o->esc = 0x1b;
 			continue;
 		}
 		if (c == '\r') {
