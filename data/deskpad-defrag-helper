@@ -54,9 +54,10 @@ ntfs)
     case $arg in *[!A-Za-z0-9/_.-]*) die "not a device: $arg";; esac
     [ -b "$arg" ] || die "not a device: $arg"
     real=$(readlink -f -- "$arg")
-    if awk -v d="$real" '$1 == d { found = 1 } END { exit !found }' /proc/self/mounts; then
-        die "the volume is mounted: unmount it first"
-    fi
+    # (the mount table has a volume in a container by its other name: /dev/mapper/NAME, which is a link to this one)
+    while read -r src _; do
+        case $src in /dev/*) [ ! "$src" -ef "$real" ] || die "the volume is mounted: unmount it first";; esac
+    done < /proc/self/mounts
     [ "$(blkid -o value -s TYPE -- "$real" 2>/dev/null)" = ntfs ] || die "not an NTFS volume: $arg"
     command -v udefrag >/dev/null 2>&1 || die "udefrag isn't installed"
     mode=${3:-defrag}
