@@ -461,12 +461,13 @@ static void on_progress(void *arg)
 	char *line = buf, *nl;
 	while ((nl = strchr(line, '\n'))) {
 		*nl = 0;
+		int whole = 0, tenths = 0;   /* (read by hand: a point, whatever the language's is) */
 		if (!strncmp(line, "total_size=", 11))
 			out_bytes = atoll(line + 11);
 		else if (!strncmp(line, "drop_frames=", 12))
 			out_dropped = atoi(line + 12);
 		else if (!strncmp(line, "fps=", 4))
-			out_fps = atof(line + 4);
+			sscanf(line + 4, "%d.%1d", &whole, &tenths), out_fps = whole + tenths / 10.0;
 		line = nl + 1;
 	}
 	have = strlen(line);
