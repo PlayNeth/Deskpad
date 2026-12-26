@@ -38,6 +38,7 @@ static Widget *p3_title, *p3_summary, *p3_hint;
 static Widget *page_widgets[NPAGES][12];
 static int npage_w[NPAGES];
 static int page;
+static int dpi_was;   /* (the scaling the list began at) */
 static BFont *title_font;
 
 static void add_pw(int p, Widget *w)
@@ -153,7 +154,8 @@ static void save_and_finish(void)
 	config_set_bool(c, "taskbar", "multi_monitor", p1_multimon->value);
 	config_set_bool(c, "taskbar", "show_quick_launch", p1_ql->value);
 	config_set_int(c, "desktops", "count", d);
-	config_set(c, "display", "dpi", dpi_vals[di]);
+	if (di != dpi_was)   /* (one between the list's, set in Display Properties, isn't rounded to it) */
+		config_set(c, "display", "dpi", dpi_vals[di]);
 	config_set_bool(c, "effects", "menu_shadow", p2_shadow->value);
 	config_set_bool(c, "windows", "snap", p2_ffm->value);
 
@@ -287,7 +289,7 @@ int main(void)
 	p2_dpi = ui_add(win, UI_COMBO, cx, y, cw, 22, "");
 	const char *dpis[] = {"100% (96 DPI)", "125% (120 DPI)", "150% (144 DPI)", "200% (192 DPI)"};
 	ui_set_items(p2_dpi, dpis, 4);
-	p2_dpi->value = init_dpi;
+	p2_dpi->value = dpi_was = init_dpi;
 	y += 38;
 
 	p2_shadow = ui_add(win, UI_CHECK, lx, y, WIN_W - lx * 2, 20, _("Show shadows under menus"));
