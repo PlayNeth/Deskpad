@@ -197,7 +197,8 @@ static void scan_pci(void)
 static int usb_interfaces(const char *name, char *drivers, size_t n, int *nodriver)
 {
 	char pat[64];
-	setf(pat, sizeof pat, "%s:", name);
+	int root = !strncmp(name, "usb", 3);
+	setf(pat, sizeof pat, "%s%s:", root ? name + 3 : name, root ? "-0" : "");   /* (usb1's is 1-0:1.0) */
 	size_t pl = strlen(pat);
 	DIR *dir = opendir("/sys/bus/usb/devices");
 	struct dirent *e;
