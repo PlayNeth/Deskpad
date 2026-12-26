@@ -776,6 +776,8 @@ void ui_list_press(UiWindow *uw, Widget *wd, XButtonEvent *e)
 		return;
 	}
 	if (wd->view == UI_VIEW_DETAILS && wd->ncols && e->y < wd->y + 2 + LIST_HEAD_H(wd)) {
+		if (e->button != Button1)
+			return;
 		int hx = wd->x + 2 - wd->hscroll;
 		for (int c = 0; c < wd->ncols; c++) {
 			hx += wd->col_w[c];
