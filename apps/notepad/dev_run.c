@@ -90,10 +90,13 @@ const char *dev_tool_version(const char *prog)
 	for (int i = 0; i < nseen; i++)
 		if (!strcmp(seen[i].prog, prog))
 			return seen[i].ver;
-	char path[PATH_MAX], cmd[PATH_MAX + 32], line[512] = "";
+	char path[PATH_MAX], cmd[PATH_MAX + 64], line[512] = "";
 	if (!on_path(prog, path, sizeof path))
 		return "";
-	snprintf(cmd, sizeof cmd, "'%s' %s 2>&1", path, !strcmp(prog, "go") ? "version" : "--version");
+	if (strchr(path, '\''))
+		return "";
+	/* (one that doesn't know --version may start whatever it does: not waited for long, nor given anything to read) */
+	snprintf(cmd, sizeof cmd, "timeout -k 1 2 '%s' %s 2>&1 </dev/null", path, !strcmp(prog, "go") ? "version" : "--version");
 	FILE *f = popen(cmd, "r");
 	if (f) {
 		if (!fgets(line, sizeof line, f))
