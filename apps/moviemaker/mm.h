@@ -94,7 +94,7 @@ extern int mm_next_group;
 
 void project_new(void);    /* (an empty project: two video tracks, two audio tracks, 1920x1080 29.97) */
 void project_free(void);
-int project_load(const char *path, char *err, size_t errn);
+int project_load(const char *path, char *err, size_t errn);   /* (-1: it couldn't be, and the project there is stays) */
 int project_save(const char *path, char *err, size_t errn);
 double project_length(void);            /* (where the last event ends) */
 /* a copy of the tracks, events and size, for the threads that render and mix while the project is edited */

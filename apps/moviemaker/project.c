@@ -394,12 +394,13 @@ static void put_num(Buf *b, const char *key, double v)
 	put(b, " %s=%s", key, t);
 }
 
+static const char header[] = "deskpad-video ";   /* (a project's first word, then its version) */
 static const char *const tx_names[TX_COUNT] = {"crossfade", "dip", "wipe", "slide", "iris"};
 
 static char *serialize(void)
 {
 	Buf b = {0};
-	put(&b, "deskpad-video 1\n");
+	put(&b, "%s1\n", header);
 	put(&b, "video w=%d h=%d fps=%d/%d", P.w, P.h, P.fps_num, P.fps_den);
 	put_num(&b, "loop_a", P.loop_a);
 	put_num(&b, "loop_b", P.loop_b);
@@ -738,18 +739,14 @@ static void read_marker(char *rest)
 		P.mk = nm, P.mk[P.nmk++] = m;
 }
 
-static int deserialize(char *text, char *err, size_t errn)
+static void deserialize(char *text)
 {
 	char *save = NULL, *line = strtok_r(text, "\n", &save);
-	if (!line || strncmp(line, "deskpad-video ", 14)) {
-		snprintf(err, errn, "%s", _("This isn't a Movie Maker project."));
-		return -1;
-	}
 	tracks_free();
 	P.w = 1920, P.h = 1080, P.fps_num = 30000, P.fps_den = 1001;
 	P.loop_a = P.loop_b = 0;
 	int maxgroup = 0;
-	while ((line = strtok_r(NULL, "\n", &save))) {
+	while (line && (line = strtok_r(NULL, "\n", &save))) {
 		char *sp = strchr(line, ' ');
 		if (!sp)
 			continue;
@@ -768,7 +765,6 @@ static int deserialize(char *text, char *err, size_t errn)
 			read_marker(rest);
 	}
 	mm_next_group = maxgroup + 1;
-	return 0;
 }
 
 int project_load(const char *path, char *err, size_t errn)
@@ -803,24 +799,28 @@ int project_load(const char *path, char *err, size_t errn)
 		memcpy(text + n, chunk, k);
 		n += k;
 	}
-	fclose(f);
-	if (!text) {
-		snprintf(err, errn, "%s", _("This isn't a Movie Maker project."));
+	if (ferror(f)) {   /* (read halfway: not opened as if that were all of it) */
+		snprintf(err, errn, "%s", strerror(errno));
+		free(text);
+		fclose(f);
 		return -1;
 	}
-	text[n] = 0;
+	fclose(f);
+	if (text)
+		text[n] = 0;
+	if (!text || strncmp(text, header, strlen(header))) {   /* (the project there is stays) */
+		snprintf(err, errn, "%s", _("This isn't a Movie Maker project."));
+		free(text);
+		return -1;
+	}
 	undo_clear();
 	set_io_dir(path);
 	project_relinked = 0;
-	int r = deserialize(text, err, errn);
+	deserialize(text);
 	free(text);
-	if (r)
-		project_new();
-	else {
-		snprintf(P.path, sizeof P.path, "%s", path);
-		P.modified = 0;
-	}
-	return r;
+	snprintf(P.path, sizeof P.path, "%s", path);
+	P.modified = 0;
+	return 0;
 }
 
 int project_save(const char *path, char *err, size_t errn)
@@ -895,7 +895,7 @@ void undo_push(const char *what)
 	P.modified = 1;
 }
 
-/* (the state now kept on the other stack, the one popped put in place: selection and path survive) */
+/* (the state now kept on the other stack, the one popped put in place) */
 static int swap(Step *from, int *nfrom, Step *to, int *nto)
 {
 	if (!*nfrom)
@@ -912,10 +912,7 @@ static int swap(Step *from, int *nfrom, Step *to, int *nto)
 	to[*nto].state = now;
 	snprintf(to[*nto].what, sizeof to[*nto].what, "%s", s.what);
 	++*nto;
-	char path[sizeof P.path], err[128];
-	memcpy(path, P.path, sizeof path);
-	deserialize(s.state, err, sizeof err);
-	memcpy(P.path, path, sizeof path);
+	deserialize(s.state);
 	step_free(&s);
 	P.modified = 1;
 	return 1;

@@ -877,12 +877,11 @@ static void opened(const char *path)
 		char t[700];
 		snprintf(t, sizeof t, "%.400s\n\n%.250s", path, err);
 		ui_message(_("Movie Maker"), t);
+		return;
 	}
 	project_reset_view();
 	P.modified = project_relinked > 0;   /* (found somewhere else: saving keeps where) */
 	title();
-	memset(thumb_done, 0, sizeof thumb_done);
-	media_refill();
 	ui_timer(300, missing_check, NULL);   /* (once the window's up) */
 }
 
@@ -1235,11 +1234,8 @@ int main(int argc, char **argv)
 	P.modified = project_relinked > 0 && *P.path;
 	layout(win);
 	ui_show(win);
-	title();
 	set_page(0);
 	mm_changed(NULL);
-	P.modified = 0;
-	title();
 	ui_run();
 	trimmer_free();
 	play_free();
