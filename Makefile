@@ -84,7 +84,8 @@ ARCHIVE_OBJ = $(ARCHIVE:.c=.o)
 CALC_OBJ = $(CALC:.c=.o)
 
 NOTEPAD = apps/notepad/main.c apps/notepad/text.c apps/notepad/view.c apps/notepad/file.c apps/notepad/dialogs.c \
-          apps/notepad/syntax.c apps/notepad/dev.c apps/notepad/devdlg.c apps/notepad/colors.c apps/notepad/colordlg.c
+          apps/notepad/syntax.c apps/notepad/dev.c apps/notepad/dev_run.c apps/notepad/dev_out.c apps/notepad/dev_diag.c \
+          apps/notepad/dev_band.c apps/notepad/dev_files.c apps/notepad/devdlg.c apps/notepad/colors.c apps/notepad/colordlg.c
 NOTEPAD_OBJ = $(NOTEPAD:.c=.o)
 
 PAINT = apps/paint/main.c apps/paint/canvas.c apps/paint/adv.c apps/paint/advtools.c apps/paint/advpanels.c apps/paint/advdlg.c \
@@ -322,7 +323,7 @@ $(PAINT_OBJ): apps/paint/paint.h apps/paint/adv.h apps/paint/advwin.h common/com
 # Notepad
 deskpad-notepad: $(NOTEPAD_OBJ) $(PROOF_OBJ) | libdeskpad.so
 	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -pthread -o $@ $(NOTEPAD_OBJ) $(PROOF_OBJ) $(DESKPAD_LIB) $(LDLIBS) -ldl
-$(NOTEPAD_OBJ): apps/notepad/notepad.h apps/notepad/text.h common/proof.h common/clip.h common/browse.h common/toolband.h common/i18n.h common/ui.h common/draw.h common/font.h common/config.h common/version.h
+$(NOTEPAD_OBJ): $(wildcard apps/notepad/*.h) common/proof.h common/clip.h common/browse.h common/toolband.h common/i18n.h common/ui.h common/draw.h common/font.h common/config.h common/version.h
 
 # Archives
 deskpad-archive: $(ARCHIVE_OBJ) apps/explorer/fs.o apps/explorer/xsel.o common/job.o | libdeskpad.so
