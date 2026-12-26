@@ -451,6 +451,8 @@ static void pasted(const char *s, size_t len)
 			char fm[80];
 			if (!f.n)
 				v = (Val){0}, *fm = 0;
+			else if (!strcmp(book->fmt[own_style(r + i, c + j)->fmt], "@"))   /* (a cell for text: as it's written) */
+				v = val_str(book, f.p, f.n), *fm = 0;
 			else if (!parse_typed(book, f.p, &v, fm, sizeof fm))
 				v = val_str(book, f.p, f.n);
 			edit_value(book, gcol(c + j), r + i, v);
