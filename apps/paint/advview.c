@@ -21,7 +21,7 @@
 #define TS COMP_TILE
 #define SB UI_SCROLL_W
 
-AdvTools AT = {AT_BRUSH, 0x000000, 0xffffff, 13, 100, 100, 100, 0, 0, 32, 1, 0, 1, 0, 0};
+AdvTools AT = {AT_BRUSH, 0x000000, 0xffffff, 13, 100, 100, 100, 0, 32, 1, 0, 0, 0};
 
 static Widget *cw;
 static Doc *D;

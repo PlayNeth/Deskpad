@@ -105,7 +105,7 @@ typedef struct {
 	int tool;
 	uint32_t fg, bg;           /* (plain 0xRRGGBB, opaque) */
 	int size, hardness, opacity, flow;   /* (the brush: size in pixels; the rest 0..100) */
-	int sel_mode, feather, tolerance, contiguous, sample_all, anti_alias;
+	int sel_mode, tolerance, contiguous, sample_all;
 	int grad_kind;             /* (0 linear, 1 radial) */
 	int auto_select;
 } AdvTools;
