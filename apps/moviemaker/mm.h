@@ -233,6 +233,7 @@ void trimmer_free(void);
 /* ---------- main.c ---------- */
 
 void mm_changed(const char *what);   /* (an edit made: undo kept beforehand by the caller; the title, the preview) */
+extern const char *const trans_names[TX_COUNT];   /* (the transitions, as they're said: for _()) */
 void mm_status(const char *s);
 Config *mm_conf(void);           /* (moviemaker.conf: config_free'd, or let go with mm_conf_save) */
 void mm_conf_save(Config *c);

@@ -378,7 +378,7 @@ static void media_drag(Widget *w, int xr, int yr)
 /* ---------- the docked panels' own drawing ---------- */
 
 static const char *const tab_names[3] = {N_("Project Media"), N_("Transitions"), N_("Media Generators")};
-static const char *const trans_names[TX_COUNT] = {N_("Crossfade"), N_("Dip to Black"), N_("Wipe"), N_("Slide"), N_("Iris")};
+const char *const trans_names[TX_COUNT] = {N_("Crossfade"), N_("Dip to Black"), N_("Wipe"), N_("Slide"), N_("Iris")};
 
 static void draw_dock_tabs(Surface *s, int x, int y, int w, const char *const *names, int n, int active, int *tx)
 {

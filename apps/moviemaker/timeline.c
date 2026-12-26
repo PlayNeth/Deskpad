@@ -184,16 +184,11 @@ static void draw_ruler(Surface *s)
 		draw_unclip(s);
 	}
 	line(s->pm, x0, y + RULER_H - 1, x0 + w, y + RULER_H - 1, C_SHADOW);
-	/* (the time, big, over the headers) */
+	/* (the time, in a black box as Vegas's counter, over the headers) */
 	fill(s->pm, tl->x, y, HW, RULER_H, C_FACE);
 	tc_format(cursor, buf, sizeof buf);
 	BFont *big = ui_font(1);
-	int tw = font_width(big, buf, -1) * 2;
-	(void)tw;
 	draw_clip(s, tl->x, y, HW, RULER_H);
-	XSetForeground(ui_display(), draw_gc(), pixel(C_TEXT));
-	/* (twice as tall as the toolkit's text: drawn by font_draw at its size, then scaled by drawing each pixel...
-	   simpler: the bold font, and a frame round it as Vegas's counter has) */
 	int bw = font_width(big, buf, -1) + 16;
 	fill(s->pm, tl->x + HW - bw - 10, y + 5, bw, RULER_H - 10, (RGB){0, 0, 0});
 	font_draw(big, s, tl->x + HW - bw - 2, y + 5 + (RULER_H - 10 - font_height(big)) / 2 + font_ascent(big), (RGB){120, 255, 120}, buf, -1);
@@ -233,10 +228,9 @@ static void level_text(const Track *t, char *buf, size_t n)
 static double vol_to_pos(double lin) { return lin <= 0.001 ? 0 : (20 * log10(lin) + 60) / 72; }
 static double pos_to_vol(double p) { return p <= 0.001 ? 0 : pow(10, (p * 72 - 60) / 20); }
 
-static void hdr_buttons(const Track *t, int y, int *mx, int *sx_, int *by)
+static void hdr_buttons(int y, int *mx, int *sx, int *by)   /* (Mute's and Solo's places) */
 {
-	*by = y + 3, *mx = tl->x + HW - 46, *sx_ = tl->x + HW - 24;
-	(void)t;
+	*by = y + 3, *mx = tl->x + HW - 46, *sx = tl->x + HW - 24;
 }
 
 static void draw_header(Surface *s, int i, int y)
@@ -254,7 +248,7 @@ static void draw_header(Surface *s, int i, int y)
 	draw_text(s, tl->x + 26, y + 3, C_TEXT, t->name, 1);
 	draw_unclip(s);
 	int mx, sx, by;
-	hdr_buttons(t, y, &mx, &sx, &by);
+	hdr_buttons(y, &mx, &sx, &by);
 	/* (mute and solo: square buttons, held in while on) */
 	const char *ml = "M", *sl = "S";
 	for (int b = 0; b < 2; b++) {
@@ -953,14 +947,13 @@ static void ensure_visible(double t)
 }
 
 static void context_chosen(UiWindow *w, int id);
-static int ctx_id, ctx_track;   /* (the event right-clicked: 0 none) */
+static int ctx_id;   /* (the event right-clicked: 0 none) */
 
 static void context_menu(int x_root, int y_root)
 {
 	static UiMenuItem tx[TX_COUNT];
-	static const char *const tx_names[TX_COUNT] = {N_("Crossfade"), N_("Dip to Black"), N_("Wipe"), N_("Slide"), N_("Iris")};
 	for (int i = 0; i < TX_COUNT; i++)
-		tx[i] = (UiMenuItem){.label = _(tx_names[i]), .id = 100 + i};
+		tx[i] = (UiMenuItem){.label = _(trans_names[i]), .id = 100 + i};
 	int sel = timeline_has_selection();
 	int ti;
 	const Event *ce = ctx_id ? event_find(ctx_id, &ti, NULL) : NULL;
@@ -1095,7 +1088,7 @@ static int header_hit(int x, int y, int *ti, int *what)   /* (what: 1 mute, 2 so
 	if (i < 0)
 		return 0;
 	int ty = track_y(i), mx, sx, by;
-	hdr_buttons(&P.tr[i], ty, &mx, &sx, &by);
+	hdr_buttons(ty, &mx, &sx, &by);
 	*ti = i, *what = 0;
 	if (y >= by && y < by + 18 && x >= mx && x < mx + 20)
 		*what = 1;
@@ -1298,7 +1291,7 @@ static void press_lane(XEvent *e)
 		return;
 	}
 	if (e->xbutton.button == Button3) {
-		ctx_id = ev ? ev->id : 0, ctx_track = ev ? ti : -1;
+		ctx_id = ev ? ev->id : 0;
 		clicked_id = ctx_id;
 		if (ev && !ev->selected) {
 			select_none();

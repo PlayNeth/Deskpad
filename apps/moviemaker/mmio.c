@@ -374,13 +374,12 @@ static int seek_to(AVFormatContext *fmt, int idx, int64_t ts, int64_t first)
 	return av_seek_frame(fmt, idx, 0, AVSEEK_FLAG_BYTE);
 }
 
-static int64_t stream_first(MmMedia *m, AVFormatContext *fmt, AVStream *st)
+static int64_t stream_first(AVFormatContext *fmt, AVStream *st)
 {
 	if (st->start_time != AV_NOPTS_VALUE)
 		return st->start_time;
 	if (fmt->start_time != AV_NOPTS_VALUE)
 		return av_rescale_q(fmt->start_time, AV_TIME_BASE_Q, st->time_base);
-	(void)m;
 	return 0;
 }
 
@@ -388,7 +387,7 @@ static int video_seek(MmMedia *m, double t, int attempt)
 {
 	static const double back[LAST_ATTEMPT] = {0, 1, 4};
 	AVStream *st = m->fmt->streams[m->vidx];
-	int64_t first = stream_first(m, m->fmt, st);
+	int64_t first = stream_first(m->fmt, st);
 	int64_t ts = attempt < LAST_ATTEMPT ? sec_ts(m, st, t - back[attempt]) : first;
 	if (seek_to(m->fmt, m->vidx, ts, first) < 0)
 		return -1;
@@ -1036,7 +1035,7 @@ static int audio_seek(MmMedia *m, int64_t s)
 {
 	static const double back[] = {A_PREROLL, 2, 8};
 	AVStream *st = m->afmt->streams[m->aidx];
-	int64_t first = stream_first(m, m->afmt, st);
+	int64_t first = stream_first(m->afmt, st);
 	double first_s = ts_sec(m, st, first) * MM_RATE;
 	for (int attempt = 0; attempt <= 3; attempt++) {
 		int64_t ts = attempt < 3 ? sec_ts(m, st, (double)s / MM_RATE - back[attempt]) : first;
@@ -1165,7 +1164,7 @@ int mm_peaks(MmMedia *m, int per_second, float **peaks, int *count, volatile int
 	if (!pk)
 		return -1;
 	AVStream *st = m->afmt->streams[m->aidx];
-	int64_t first = stream_first(m, m->afmt, st);
+	int64_t first = stream_first(m->afmt, st);
 	int ok = seek_to(m->afmt, m->aidx, first, first) >= 0;
 	avcodec_flush_buffers(m->ac);
 	m->a_live = 0;   /* (the sound's reading starts again wherever it's next asked for) */
