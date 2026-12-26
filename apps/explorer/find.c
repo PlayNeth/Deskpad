@@ -94,46 +94,48 @@ static void search_refresh(void *arg)
 		load(1);
 }
 
+static void entry_add(const char *path)   /* (one more in sres; not when it's gone) */
+{
+	struct stat st, lst;
+	if (lstat(path, &lst) != 0)
+		return;
+	if (stat(path, &st) != 0)
+		st = lst;
+	if (nsres == csres) {
+		int c = csres ? csres * 2 : 64;
+		Entry *ne = realloc(sres, (size_t)c * sizeof *ne);
+		if (!ne)
+			return;
+		sres = ne, csres = c;
+	}
+	const char *b = strrchr(path, '/');
+	Entry *x = &sres[nsres];
+	memset(x, 0, sizeof *x);
+	x->name = strdup(b && b[1] ? b + 1 : path);
+	x->path = strdup(path);
+	if (!x->name || !x->path) {
+		free(x->name), free(x->path);
+		return;
+	}
+	x->dir = S_ISDIR(st.st_mode);
+	x->link = S_ISLNK(lst.st_mode);
+	x->hidden = x->name[0] == '.';
+	x->size = x->dir ? 0 : st.st_size;
+	x->mtime = st.st_mtime;
+	fs_describe(x->path, x->dir, x);
+	nsres++;
+}
+
 /* results came in (or the search ended): to the list, a few times a second at most */
 static void search_found(void)
 {
 	char **paths;
 	int n = search_take(&paths);
-	if (!in_search) {   /* (a search ended meanwhile: nothing to show them in) */
-		for (int i = 0; i < n; i++)
-			free(paths[i]);
-		free(paths);
+	for (int i = 0; in_search && i < n; i++)
+		entry_add(paths[i]);
+	xsel_free_paths(paths, n);
+	if (!in_search)   /* (a search ended meanwhile: nothing to show them in) */
 		return;
-	}
-	for (int i = 0; i < n; i++) {
-		struct stat st, lst;
-		int ok = lstat(paths[i], &lst) == 0;
-		if (ok && stat(paths[i], &st) != 0)
-			st = lst;
-		if (ok && nsres == csres) {
-			int c = csres ? csres * 2 : 256;
-			Entry *ne = realloc(sres, (size_t)c * sizeof *ne);
-			if (ne)
-				sres = ne, csres = c;
-		}
-		const char *b = strrchr(paths[i], '/');
-		char *name = ok && nsres < csres ? strdup(b ? b + 1 : paths[i]) : NULL;
-		if (!name) {
-			free(paths[i]);
-			continue;
-		}
-		Entry *x = &sres[nsres++];
-		memset(x, 0, sizeof *x);
-		x->name = name;
-		x->path = paths[i];
-		x->dir = S_ISDIR(st.st_mode);
-		x->link = S_ISLNK(lst.st_mode);
-		x->hidden = name[0] == '.';
-		x->size = x->dir ? 0 : st.st_size;
-		x->mtime = st.st_mtime;
-		fs_describe(x->path, x->dir, x);
-	}
-	free(paths);
 	if (n && !search_pending) {   /* (the list again in a moment, the ones after these with it; not put off for ever) */
 		search_pending = 1;
 		ui_timer(150, search_refresh, NULL);
@@ -200,37 +202,6 @@ void search_escape(Widget *wd)
 }
 
 /* Quick access, as Windows 10 opens it: its folders, then what was opened lately (newest first) */
-static void entry_add(const char *path)
-{
-	struct stat st, lst;
-	if (lstat(path, &lst) != 0)
-		return;
-	if (stat(path, &st) != 0)
-		st = lst;
-	if (nsres == csres) {
-		int c = csres ? csres * 2 : 64;
-		Entry *ne = realloc(sres, (size_t)c * sizeof *ne);
-		if (!ne)
-			return;
-		sres = ne, csres = c;
-	}
-	const char *b = strrchr(path, '/');
-	Entry *x = &sres[nsres];
-	memset(x, 0, sizeof *x);
-	x->name = strdup(b && b[1] ? b + 1 : path);
-	x->path = strdup(path);
-	if (!x->name || !x->path) {
-		free(x->name), free(x->path);
-		return;
-	}
-	x->dir = S_ISDIR(st.st_mode);
-	x->link = S_ISLNK(lst.st_mode);
-	x->size = x->dir ? 0 : st.st_size;
-	x->mtime = st.st_mtime;
-	fs_describe(x->path, x->dir, x);
-	nsres++;
-}
-
 void quick_show(void)
 {
 	if (renaming >= 0)
