@@ -994,16 +994,8 @@ UiWindow *notify_owner(void)
 	return owner;
 }
 
-static int hook(XEvent *e)
+static void note_event(Note *n, XEvent *e)
 {
-	lowdisk_event(e);
-	if (center_event(e))
-		return 1;
-	if (battery_tray_event(e) || keepawake_event(e))
-		return 1;
-	Note *n = note_of(e->xany.window);
-	if (!n)
-		return 0;
 	switch (e->type) {
 	case Expose:
 		if (e->xexpose.count == 0 && n->buf.pm)
@@ -1043,6 +1035,8 @@ static int hook(XEvent *e)
 			draw_note(n);
 			break;
 		}
+		if (part >= PART_ACTION || (part == PART_BODY && n->has_default))
+			center_close();   /* (what it opens isn't kept from the pointer) */
 		if (part >= PART_ACTION)
 			invoke(n, n->act_key[part - PART_ACTION]);
 		else if (part == PART_BODY && n->has_default)
@@ -1052,7 +1046,57 @@ static int hook(XEvent *e)
 		break;
 	}
 	}
+}
+
+int notify_over_panel(const XEvent *e)
+{
+	static Window under, held;   /* (the balloon the pointer's on; the one its button went down on, till it's let go) */
+	int rx = e->type == MotionNotify ? e->xmotion.x_root : e->xbutton.x_root;
+	int ry = e->type == MotionNotify ? e->xmotion.y_root : e->xbutton.y_root, x, y;
+	Window top = None;
+	XTranslateCoordinates(dpy, root, root, dpx(rx), dpx(ry), &x, &y, &top);   /* (the uppermost window there) */
+	Note *n = top ? note_of(top) : NULL, *was = under ? note_of(under) : NULL;
+	XEvent c = *e;
+	if (was && was != n) {
+		c.type = LeaveNotify;
+		note_event(was, &c);
+	}
+	under = n ? n->win : None;
+	if (n && was != n) {
+		c.type = EnterNotify;
+		note_event(n, &c);
+	}
+	if (held && e->type != ButtonPress) {   /* (as its own grab would have it) */
+		n = note_of(held);
+		if (e->type == ButtonRelease && e->xbutton.button == Button1)
+			held = None;
+		if (!n)
+			return 1;
+	}
+	if (!n)
+		return 0;
+	if (e->type == ButtonPress && e->xbutton.button == Button1)
+		held = n->win;
+	c = *e;
+	if (e->type == MotionNotify)
+		c.xmotion.window = n->win, c.xmotion.x = rx - n->x, c.xmotion.y = ry - n->y;
+	else
+		c.xbutton.window = n->win, c.xbutton.x = rx - n->x, c.xbutton.y = ry - n->y;
+	note_event(n, &c);
 	return 1;
+}
+
+static int hook(XEvent *e)
+{
+	lowdisk_event(e);
+	if (center_event(e))
+		return 1;
+	if (battery_tray_event(e) || keepawake_event(e))
+		return 1;
+	Note *n = note_of(e->xany.window);
+	if (n)
+		note_event(n, e);
+	return n != NULL;
 }
 
 int main(int argc, char **argv)

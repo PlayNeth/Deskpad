@@ -820,8 +820,18 @@ static void remove_card(int i)
 	save();
 }
 
+void center_close(void) { panel_close(); }
+
 static int panel_event(XEvent *e)
 {
+	int free_hand = !dragging_bright && pressed_tile < 0 && pressed_card < 0 && !pressed_clear;
+	if (free_hand && (e->type == MotionNotify || e->type == ButtonPress || e->type == ButtonRelease) && notify_over_panel(e)) {
+		if (panel && (hover_card >= 0 || hover_tile >= 0)) {   /* (a balloon came up over what the pointer was on) */
+			hover_card = hover_tile = -1;
+			panel_draw();
+		}
+		return 1;
+	}
 	switch (e->type) {
 	case Expose:
 		if (e->xexpose.window == panel && !e->xexpose.count)

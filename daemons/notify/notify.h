@@ -20,6 +20,9 @@ void notify_send_open(const char *title, const char *body, const char *icon, int
 /* a picture sent with a notification, no longer on a card: freed unless a balloon still has it */
 void notify_picture_unused(const char *name);
 
+/* the Action Center holds the pointer while it's open: a pointer's event that's a balloon's, over the panel, done there (1) */
+int notify_over_panel(const XEvent *e);
+
 /* (a window that's never shown: menus belong to it, and selections) */
 UiWindow *notify_owner(void);
 /* the monitor that point (the screen's pixels) is on, as its logical edges */
@@ -41,6 +44,7 @@ void center_gone(uint32_t id);
 int center_has_picture(const char *name);   /* (a card has it) */
 int center_dnd(void);
 int center_event(XEvent *e);
+void center_close(void);   /* (its panel, if it's open) */
 void center_awake_changed(void);   /* (Keep Awake, on or off: its tile) */
 
 /* keepawake.c: the screen kept on and the computer up, till it's turned off or for so many hours (0: no end) */
