@@ -15,7 +15,7 @@
 #   BUS=1                   the sweeps with the private D-Bus buses and the fake services on them (harness/bus)
 T=$(dirname "$(readlink -f "$0")")
 R=$(dirname "$T")
-STEPS="compilers asan plain sweep100 sweep150 wallcheck wallpreview pocheck helpcheck iconcheck installcheck filetest sheettest writetest roundtrip syntest proof comptest oratest psdtest fxtest mmfxtest overtest mtptest traytest fadetest blinktest shadowtest opentest idletest awaketest slidetest desktest montest exptest imtest pastetest emojitest cleantest pkgtest accesstest cliptest warptest pivottest mmkeys paintkeys projtest mmtest playtest fwtest badfiles libtest barcheck"
+STEPS="compilers asan plain sweep100 sweep150 wallcheck wallpreview pocheck helpcheck iconcheck installcheck filetest sheettest writetest roundtrip syntest proof comptest oratest psdtest fxtest mmfxtest overtest mtptest traytest fadetest blinktest shadowtest opentest idletest awaketest slidetest desktest montest polkittest greettest exptest imtest pastetest emojitest cleantest pkgtest accesstest cliptest warptest pivottest mmkeys paintkeys projtest mmtest playtest fwtest badfiles libtest barcheck"
 case ${1:-all} in
 -l) echo $STEPS | tr ' ' '\n'; exit 0;;
 -*) sed -n '2,/^T=/p' "$0" | grep '^#' | sed 's/^# \{0,1\}//'; exit 0;;
@@ -375,6 +375,23 @@ step() {
 		need_fix || { skip pkgtest "the plain build and what's made from it (see $LOG/install.log)"; return; }
 		rm -rf "$WORK/pkgtest"; mkdir -p "$WORK/pkgtest"
 		simple pkgtest problems sess env LD_LIBRARY_PATH="$WORK/plain" python3 "$T/pkgtest/pkgtest.py" "$WORK/plain" "$WORK/pkgtest" "$XSERVER";;
+	# (the password prompt, with a polkit and a helper that are pretended)
+	polkittest)
+		m=$(missing $XSERVER xdotool dbus-daemon) || m=$(pymissing PIL) && { skip polkittest "$m"; return; }
+		need_fix || { skip polkittest "the plain build and what's made from it (see $LOG/install.log)"; return; }
+		rm -rf "$WORK/polkittest"; mkdir -p "$WORK/polkittest"
+		cc -O1 -o "$WORK/polkittest/polkitd" "$T/polkittest/polkitd.c" $(pkg-config --cflags --libs libsystemd) > "$LOG/polkittest.txt" 2>&1 ||
+			{ say polkittest "the pretend polkit doesn't build (see $LOG/polkittest.txt)"; return; }
+		simple polkittest problems sess env LD_LIBRARY_PATH="$WORK/plain" python3 "$T/polkittest/polkittest.py" "$WORK/plain" "$WORK/polkittest" "$XSERVER";;
+	# (the login screen, LightDM's library pretended)
+	greettest)
+		m=$(missing $XSERVER xdotool pkill) || m=$(pymissing PIL) && { skip greettest "$m"; return; }
+		need_fix || { skip greettest "the plain build and what's made from it (see $LOG/install.log)"; return; }
+		[ -x "$WORK/plain/deskpad-greeter" ] || { skip greettest "lightdm (the login screen isn't built without it)"; return; }
+		rm -rf "$WORK/greettest"; mkdir -p "$WORK/greettest"
+		cc -shared -fPIC -O1 -o "$WORK/greettest/lightdm.so" "$T/greettest/lightdm.c" $(pkg-config --cflags --libs gobject-2.0) > "$LOG/greettest.txt" 2>&1 ||
+			{ say greettest "the pretend LightDM doesn't build (see $LOG/greettest.txt)"; return; }
+		simple greettest problems sess env LD_LIBRARY_PATH="$WORK/plain" python3 "$T/greettest/greettest.py" "$WORK/plain" "$WORK/greettest" "$XSERVER";;
 	# (two monitors, the taskbar on the main one)
 	montest)
 		m=$(missing $XSERVER xdotool xprop xwininfo xrandr) && { skip montest "$m"; return; }
