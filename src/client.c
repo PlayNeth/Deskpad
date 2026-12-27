@@ -964,6 +964,22 @@ static int stays_above(const Client *c)
 	return p && p != c && p->above;
 }
 
+/* the lowest full-screen window that's always on top too, as long as no ordinary window is over it (Alt+Esc sends one to the
+ * back): the taskbar goes under it (None: over everything) */
+Window client_over_taskbar(void)
+{
+	Window over = None;
+	for (int i = nz - 1; i >= 0; i--) {
+		if (zorder[i]->iconic || !client_on_desktop(zorder[i], cur_desktop))
+			continue;
+		if (!stays_above(zorder[i]))
+			break;
+		if (zorder[i]->fullscreen)
+			over = zorder[i]->frame;
+	}
+	return over;
+}
+
 static void raise_with_dialogs(Client *c)
 {
 	XRaiseWindow(dpy, c->frame);
@@ -1303,6 +1319,19 @@ void clients_restack(void)
 		taskbar_on_top();
 }
 
+/* a place and size asked for while full screen: the ones it goes back to when that ends (a game going to a window, under
+ * Wine: it asks for its size first, then to be full screen no more). Not the monitor's own size asked for again */
+void client_asked_while_full(Client *c, const XConfigureRequestEvent *e)
+{
+	int x = e->value_mask & CWX ? e->x : c->sx, y = e->value_mask & CWY ? e->y : c->sy;
+	int w = e->value_mask & CWWidth ? e->width : c->sw, h = e->value_mask & CWHeight ? e->height : c->sh;
+	int mx, my, mw, mh;
+	monitor_rect(monitor_at(x + w / 2, y + h / 2), &mx, &my, &mw, &mh);
+	if (x <= mx && y <= my && x + w >= mx + mw && y + h >= my + mh)
+		return;
+	c->sx = x, c->sy = y, c->sw = w, c->sh = h;
+}
+
 void client_fullscreen(Client *c, int on)
 {
 	if (!c || !!on == c->fullscreen)
@@ -1325,6 +1354,7 @@ void client_fullscreen(Client *c, int on)
 			maximized_geometry(c);
 		} else {
 			c->x = c->sx, c->y = c->sy, c->w = c->sw, c->h = c->sh;
+			client_constrain(c, &c->w, &c->h);   /* (its size limits may have changed meanwhile) */
 		}
 		taskbar_on_top();
 	}

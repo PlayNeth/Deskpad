@@ -248,10 +248,14 @@ static void tip_show(void)
 void taskbar_on_top(void)
 {
 	if (settings.always_on_top) {
-		XRaiseWindow(dpy, tb_bar);
+		/* (right under a full-screen window that's always on top itself, a game's behind its own small window) */
+		Window over = client_over_taskbar();
+		XWindowChanges wc = {.sibling = over, .stack_mode = over ? Below : Above};
+		unsigned mask = CWStackMode | (over ? CWSibling : 0);
+		XConfigureWindow(dpy, tb_bar, mask, &wc);
 		for (int i = 0; i < tb_nsub_bars; i++)
 			if (tb_sub_bars[i].w)
-				XRaiseWindow(dpy, tb_sub_bars[i].w);
+				XConfigureWindow(dpy, tb_sub_bars[i].w, mask, &wc);
 	}
 }
 

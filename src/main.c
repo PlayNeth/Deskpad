@@ -963,7 +963,8 @@ static void on_configure_request(XConfigureRequestEvent *e)
 		if (e->value_mask & CWHeight)
 			c->h = e->height;
 		client_constrain(c, &c->w, &c->h);
-	}
+	} else if (c->fullscreen && !c->maximized)
+		client_asked_while_full(c, e);
 	if (client_covers_screen(c)) {
 		client_fullscreen(c, 1);
 		c->auto_fullscreen = 1;
