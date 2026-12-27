@@ -15,7 +15,7 @@
 #   BUS=1                   the sweeps with the private D-Bus buses and the fake services on them (harness/bus)
 T=$(dirname "$(readlink -f "$0")")
 R=$(dirname "$T")
-STEPS="compilers asan plain sweep100 sweep150 wallcheck wallpreview pocheck helpcheck iconcheck installcheck filetest sheettest writetest roundtrip syntest proof comptest oratest psdtest fxtest mmfxtest overtest mtptest traytest fadetest blinktest shadowtest opentest idletest awaketest slidetest desktest montest polkittest greettest exptest imtest pastetest emojitest cleantest pkgtest accesstest cliptest warptest pivottest mmkeys paintkeys projtest mmtest playtest fwtest firewalltest badfiles libtest barcheck"
+STEPS="compilers asan plain sweep100 sweep150 wallcheck wallpreview pocheck helpcheck iconcheck installcheck filetest sheettest writetest roundtrip syntest proof comptest oratest psdtest fxtest mmfxtest overtest mtptest traytest fadetest blinktest shadowtest opentest idletest awaketest slidetest desktest montest polkittest greettest exptest imtest pastetest emojitest cleantest pkgtest accesstest cliptest warptest pivottest mmkeys paintkeys projtest mmtest playtest fwtest firewalltest padstest badfiles libtest barcheck"
 case ${1:-all} in
 -l) echo $STEPS | tr ' ' '\n'; exit 0;;
 -*) sed -n '2,/^T=/p' "$0" | grep '^#' | sed 's/^# \{0,1\}//'; exit 0;;
@@ -521,6 +521,10 @@ step() {
 		simple playtest problems bash "$T/playtest/playtest.sh" "$R" "$WORK/plain";;
 	fwtest) simple fwtest problems bash "$T/fwtest/fwtest.sh" "$R";;
 	firewalltest) simple firewalltest problems bash "$T/firewalltest/firewalltest.sh" "$R";;
+	padstest)
+		need_plain || { skip padstest "the plain build"; return; }
+		cc -shared -fPIC -O1 -o "$WORK/padstest.so" "$T/padstest/shim.c" -ldl > "$LOG/padstest.txt" 2>&1 || { line "padstest: 1 (shim.c didn't build)"; bad; return; }
+		simple padstest problems python3 "$T/padstest/padstest.py" "$WORK/plain/deskpad-pads" "$R/data/deskpad-controller-hide" "$WORK/padstest.so";;
 	badfiles)
 		m=$(missing $XSERVER xdotool) && { skip badfiles "$m"; return; }
 		need_asan || { skip badfiles "the asan build"; return; }

@@ -104,6 +104,7 @@ One line per step is printed, and kept in `summary.txt` in the work folder:
 | `mmtest` | Movie Maker's reading, writing and playing, with files made by `ffmpeg`; then the same code broken on purpose, which must be caught |
 | `fwtest` | Device Manager's firmware versions, read from folders made as the kernel makes them (a board, a processor, a graphics card, disks, USB and Bluetooth devices, broken ones), with sanitizers |
 | `firewalltest` | the Firewall window's reading of ufw's listings, on and off (rules in, out and passed on, logged, with comments, IPv6, too many), and of what's typed, with sanitizers; and its helper with a pretend ufw: what each command runs, what it refuses, both protocols or neither, a rule deleted only when it's still that one, the window closed in the middle |
+| `padstest` | the controller service with controllers that are made up (their files a folder's, the calls to devices answered by a preloaded library, a pretend `pkexec`): what games get, events lost and layouts changed with a button down, rumble, what's told to a DualShock 4 and a DualSense over USB and Bluetooth, several, unplugged and plugged in again, no permission yet, settings that make no sense, wake-ups; the real one hidden, and given back whatever happens; and what the helper that hides them refuses |
 | `badfiles` | documents that brought Write, Sheet or Show down once (a watermark, a list with nothing in it, a cell over two billion rows ...), opened in the sanitized build |
 | `libtest` | the library most programs share (`libdeskpad.so`): driven with random windows, events, texts and broken files, with sanitizers (what's set is what's read back, nothing left in memory or in the X server); how each program is linked; the library missing, cut short or an older one (the desktop, the lock screen and the Command Prompt come up all the same, the others say why they don't); replaced 40 times under running programs; fifteen programs started at once, some killed |
 | `barcheck` | every scroll bar of Write, Show, Folio, Sheet and Paint pressed, held and dragged |
@@ -154,7 +155,7 @@ together). The builds scale with the cores; the sweeps and `barcheck` are mostly
     run.sh              the entry point: the builds, the session, the steps, the summary
     checks/             the sweep, and the checks that are one file each
     nptest/ syntest/ filetest/ sheettest/ writetest/ comptest/ oratest/ psdtest/ fxtest/ mmfxtest/ mmproj/ mmtest/ playtest/ mtptest/ traytest/
-    awaketest/
+    awaketest/ firewalltest/ padstest/
                         one test each: its script, and the C program it builds
     barcheck/           the scroll bar check's documents (those that can't be made on the spot), and mkfiles.py
     harness/env.sh      the throwaway session's environment
