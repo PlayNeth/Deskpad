@@ -290,7 +290,7 @@ void client_appear(Client *c);    /* one that was waited for: on the screen now 
 int clients_waiting_tick(void);   /* those waited for too long put there; the ms until the next (-1: none) */
 void client_fullscreen(Client *c, int on);
 void client_asked_while_full(Client *c, const XConfigureRequestEvent *e);
-Window client_over_taskbar(void);
+Window client_over_taskbar(int m);
 int client_covers_screen(const Client *c);   /* (borderless and the whole screen: a game, full screen) */
 /* the part of it (root coordinates) on the screen and not under another window, a taskbar's edge trimmed; 0: none */
 int client_visible_part(const Client *c, int *x, int *y, int *w, int *h, Window skip);   /* (skip: not counted over it) */

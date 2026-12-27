@@ -964,18 +964,19 @@ static int stays_above(const Client *c)
 	return p && p != c && p->above;
 }
 
-/* the lowest full-screen window that's always on top too, as long as no ordinary window is over it (Alt+Esc sends one to the
- * back): the taskbar goes under it (None: over everything) */
-Window client_over_taskbar(void)
+/* the lowest full-screen window on monitor m (or across them all) that's always on top too, as long as no ordinary window is
+   over it (Alt+Esc sends one to the back): the taskbar there goes under it (None: over everything) */
+Window client_over_taskbar(int m)
 {
 	Window over = None;
 	for (int i = nz - 1; i >= 0; i--) {
-		if (zorder[i]->iconic || !client_on_desktop(zorder[i], cur_desktop))
+		const Client *c = zorder[i];
+		if (c->iconic || !client_on_desktop(c, cur_desktop))
 			continue;
-		if (!stays_above(zorder[i]))
+		if (!stays_above(c))
 			break;
-		if (zorder[i]->fullscreen)
-			over = zorder[i]->frame;
+		if (c->fullscreen && (monitor_of(c) == m || (c->w >= sw && c->h >= sh)))
+			over = c->frame;
 	}
 	return over;
 }
@@ -1320,16 +1321,24 @@ void clients_restack(void)
 }
 
 /* a place and size asked for while full screen: the ones it goes back to when that ends (a game going to a window, under
- * Wine: it asks for its size first, then to be full screen no more). Not the monitor's own size asked for again */
+ * Wine: it asks for its size first, then to be full screen no more). Not the monitor's own asked for again, its corner or its
+ * size: they may come one at a time, and what isn't asked for stays */
 void client_asked_while_full(Client *c, const XConfigureRequestEvent *e)
 {
-	int x = e->value_mask & CWX ? e->x : c->sx, y = e->value_mask & CWY ? e->y : c->sy;
-	int w = e->value_mask & CWWidth ? e->width : c->sw, h = e->value_mask & CWHeight ? e->height : c->sh;
+	int place = (e->value_mask & (CWX | CWY)) != 0, size = (e->value_mask & (CWWidth | CWHeight)) != 0;
+	int x = e->value_mask & CWX ? e->x : c->x, y = e->value_mask & CWY ? e->y : c->y;
+	int w = e->value_mask & CWWidth ? e->width : size ? c->sw : c->w, h = e->value_mask & CWHeight ? e->height : size ? c->sh : c->h;
 	int mx, my, mw, mh;
 	monitor_rect(monitor_at(x + w / 2, y + h / 2), &mx, &my, &mw, &mh);
-	if (x <= mx && y <= my && x + w >= mx + mw && y + h >= my + mh)
+	if ((!place && !size) || (size ? w >= mw && h >= mh : x == mx && y == my))
 		return;
-	c->sx = x, c->sy = y, c->sw = w, c->sh = h;
+	if (e->value_mask & CWX)
+		c->sx = x;
+	if (e->value_mask & CWY)
+		c->sy = y;
+	if (size)
+		c->sw = w, c->sh = h;
+	keep_on_screen(&c->sx, &c->sy, c->sw, c->sh, !c->no_frame);   /* (a size in the corner: its title bar too) */
 }
 
 void client_fullscreen(Client *c, int on)
@@ -1354,7 +1363,12 @@ void client_fullscreen(Client *c, int on)
 			maximized_geometry(c);
 		} else {
 			c->x = c->sx, c->y = c->sy, c->w = c->sw, c->h = c->sh;
-			client_constrain(c, &c->w, &c->h);   /* (its size limits may have changed meanwhile) */
+			/* (its size limits may have changed meanwhile; not if they're still those of its being full screen) */
+			int w = c->w, h = c->h, mx, my, mw, mh;
+			client_constrain(c, &w, &h);
+			monitor_rect(monitor_of(c), &mx, &my, &mw, &mh);
+			if (w < mw || h < mh)
+				c->w = w, c->h = h;
 		}
 		taskbar_on_top();
 	}

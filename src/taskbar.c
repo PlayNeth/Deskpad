@@ -245,17 +245,21 @@ static void tip_show(void)
 
 /* ---- drawing ---- */
 
+/* (right under a full-screen window that's always on top itself, a game's behind its own small window) */
+static void bar_on_top(Window bar, int m)
+{
+	Window over = client_over_taskbar(m);
+	XWindowChanges wc = {.sibling = over, .stack_mode = over ? Below : Above};
+	XConfigureWindow(dpy, bar, CWStackMode | (over ? CWSibling : 0), &wc);
+}
+
 void taskbar_on_top(void)
 {
 	if (settings.always_on_top) {
-		/* (right under a full-screen window that's always on top itself, a game's behind its own small window) */
-		Window over = client_over_taskbar();
-		XWindowChanges wc = {.sibling = over, .stack_mode = over ? Below : Above};
-		unsigned mask = CWStackMode | (over ? CWSibling : 0);
-		XConfigureWindow(dpy, tb_bar, mask, &wc);
+		bar_on_top(tb_bar, taskbar_mon_index());
 		for (int i = 0; i < tb_nsub_bars; i++)
 			if (tb_sub_bars[i].w)
-				XConfigureWindow(dpy, tb_sub_bars[i].w, mask, &wc);
+				bar_on_top(tb_sub_bars[i].w, tb_sub_bars[i].mon);
 	}
 }
 
