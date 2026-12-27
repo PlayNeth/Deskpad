@@ -1,6 +1,7 @@
 /* Programs that ask for the screen to stay on (a video playing, a call, slides), or for the computer to stay up:
  *   org.freedesktop.ScreenSaver on the session bus, which browsers and players call: Inhibit, UnInhibit, and the rest of
- *   it that's asked for (is the screen saver up, how long nobody's been there, somebody is, lock);
+ *   it that's asked for (is the screen saver up, how long nobody's been there, somebody is, lock), with its signal when
+ *   the lock screen or the screen saver comes and goes, which password managers lock themselves by;
  *   org.deskpad.KeepAwake, the same for our portal (daemons/portal), which has requests for the computer alone too;
  *   logind's idle inhibitors (systemd-inhibit --what=idle), from the system bus.
  * Keep Awake's way does the holding back (keepawake.c, src/power.c), without its cup by the clock: the Action Center says
@@ -13,6 +14,8 @@
 #include "idle.h"
 #include "util.h"
 
+#include <X11/Xatom.h>
+#include <X11/extensions/Xfixes.h>
 #include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -257,11 +260,59 @@ static int do_uninhibit(sd_bus_message *m, void *ud, sd_bus_error *err)
 
 /* ---- the rest of org.freedesktop.ScreenSaver ---- */
 
+/* is deskpad-lock up (locked, or a screen saver: it owns _DESKPAD_LOCK)? Those who listen are told when that's changed: what
+   they were told last is kept on the root window, for this program started again (it may have come or gone meanwhile) */
+static int lock_look(void)
+{
+	Display *d = ui_display();
+	Window root = DefaultRootWindow(d);
+	Atom told = XInternAtom(d, "_DESKPAD_LOCK_TOLD", False), type;
+	int up = XGetSelectionOwner(d, XInternAtom(d, "_DESKPAD_LOCK", False)) != None, fmt;
+	unsigned long n, after;
+	unsigned char *p = NULL;
+	long was = 0, now = up;
+	if (XGetWindowProperty(d, root, told, 0, 1, False, XA_CARDINAL, &type, &fmt, &n, &after, &p) == Success && p && fmt == 32 && n)
+		was = *(long *)p;
+	if (p)
+		XFree(p);
+	if (was != now && bus_session()) {
+		XChangeProperty(d, root, told, XA_CARDINAL, 32, PropModeReplace, (unsigned char *)&now, 1);
+		XFlush(d);
+		sd_bus_emit_signal(bus_session(), "/org/freedesktop/ScreenSaver", SAVER, "ActiveChanged", "b", up);
+		sd_bus_emit_signal(bus_session(), "/ScreenSaver", SAVER, "ActiveChanged", "b", up);
+		bus_kick();
+	}
+	return up;
+}
+
+static int fixes_event = -1;
+
+static void lock_watch(void)
+{
+	Display *d = ui_display();
+	int ev, err;
+	if (XFixesQueryExtension(d, &ev, &err)) {
+		fixes_event = ev + XFixesSelectionNotify;
+		XFixesSelectSelectionInput(d, DefaultRootWindow(d), XInternAtom(d, "_DESKPAD_LOCK", False),
+		                           XFixesSetSelectionOwnerNotifyMask | XFixesSelectionWindowDestroyNotifyMask |
+		                           XFixesSelectionClientCloseNotifyMask);
+	}
+	lock_look();
+}
+
+int holds_event(const XEvent *e)
+{
+	if (fixes_event < 0 || e->type != fixes_event ||
+	    ((const XFixesSelectionNotifyEvent *)e)->selection != XInternAtom(ui_display(), "_DESKPAD_LOCK", False))
+		return 0;
+	lock_look();
+	return 1;
+}
+
 static int do_active(sd_bus_message *m, void *ud, sd_bus_error *err)
 {
 	(void)ud, (void)err;
-	Display *d = ui_display();
-	return sd_bus_reply_method_return(m, "b", XGetSelectionOwner(d, XInternAtom(d, "_DESKPAD_LOCK", False)) != None);
+	return sd_bus_reply_method_return(m, "b", lock_look());
 }
 
 static int do_idle_time(sd_bus_message *m, void *ud, sd_bus_error *err)   /* (in seconds) */
@@ -295,6 +346,7 @@ static const sd_bus_vtable saver_vt[] = {
     SD_BUS_METHOD("GetSessionIdleTime", "", "u", do_idle_time, SD_BUS_VTABLE_UNPRIVILEGED),
     SD_BUS_METHOD("SimulateUserActivity", "", "", do_somebody, SD_BUS_VTABLE_UNPRIVILEGED),
     SD_BUS_METHOD("Lock", "", "", do_lock, SD_BUS_VTABLE_UNPRIVILEGED),
+    SD_BUS_SIGNAL("ActiveChanged", "b", 0),
     SD_BUS_VTABLE_END
 };
 
@@ -395,6 +447,7 @@ void holds_start(void)
 		/* (in line behind another that has the name already) */
 		sd_bus_request_name(b, SAVER, SD_BUS_NAME_QUEUE);
 		sd_bus_request_name(b, OURS, SD_BUS_NAME_QUEUE);
+		lock_watch();   /* (with the name ours already: who listens to it hears only its owner) */
 	}
 	bus_on_changed(LOGIN1, LOGIN1_PATH, MANAGER, login_ask, NULL);
 	bus_on_owner(LOGIN1, login_owner, NULL);

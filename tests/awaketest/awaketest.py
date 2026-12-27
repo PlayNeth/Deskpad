@@ -231,6 +231,45 @@ def asks(nt):
     return nt
 
 
+def locks(nt):   # (what a password manager hears)
+    ears = open(WORK + '/heard', 'w+')
+    p = subprocess.Popen([WORK + '/ask', 'listen'], stdout=ears)
+    started.append(p)
+    ask = Asker()
+    time.sleep(0.5)
+
+    def heard(want, what):   # (each at both paths, and nothing else)
+        lines = sorted(f'{path} {v}' for v in want for path in ('/ScreenSaver', '/org/freedesktop/ScreenSaver'))
+        got = lambda: open(WORK + '/heard').read().split('\n')[1:-1]
+        soon(lambda: len(got()) >= len(lines))
+        time.sleep(0.4)
+        check(sorted(got()) == lines, f'{what}: ActiveChanged {got()}, not {lines}')
+        ears.seek(0), ears.truncate(), ears.write('1\n'), ears.flush()
+
+    def up():
+        run(PROGS + '/deskpad-lock', '--saver', 'blank', '--no-password')
+        soon(lambda: state()[LOCK] == 1)
+
+    def down():
+        subprocess.run([WORK + '/state', 'end'])
+        soon(lambda: state()[LOCK] == 0)
+    up()
+    heard([1], 'the screen saver up')
+    check(ask('get GetActive') == 1, 'GetActive, with the screen saver up')
+    end(nt, signal.SIGKILL)
+    nt = notify()
+    heard([], 'deskpad-notify started again, nothing having changed')
+    end(nt, signal.SIGKILL)
+    down()
+    nt = notify()
+    heard([0], 'the screen saver gone while deskpad-notify was')
+    check(ask('get GetActive') == 0, 'GetActive, with the screen saver gone')
+    up(), heard([1], 'the screen saver up again')
+    down(), heard([0], 'the screen saver gone')
+    end(p)
+    return nt
+
+
 def saver(wm, nt, pad):   # (really left alone, for the one minute the screen saver waits)
     ask = Asker()
     ask('inhibit /ScreenSaver Film')
@@ -280,6 +319,7 @@ try:
     pad = pads(wm)
     nt = notify()
     nt = asks(nt)
+    nt = locks(nt)
     if '-q' not in sys.argv:
         wm = saver(wm, nt, pad)
     check(wm.poll() is None, 'the desktop is gone')

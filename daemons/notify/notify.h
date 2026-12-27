@@ -57,6 +57,7 @@ void keepawake_held(int held);   /* (a program asks for the same: holds.c. Not s
 /* holds.c: programs that ask for the screen to stay on: who they are, now ("Firefox, VLC"; "" none) */
 void holds_start(void);
 void holds_names(char *out, size_t n);
+int holds_event(const XEvent *e);   /* (the lock screen come or gone: 1) */
 
 /* session.c: deskpad-lock when logind says lock, or before sleeping (Display Properties > Screen Saver) */
 void session_start(void);

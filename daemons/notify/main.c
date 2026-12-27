@@ -1090,7 +1090,7 @@ static int hook(XEvent *e)
 	lowdisk_event(e);
 	if (center_event(e))
 		return 1;
-	if (battery_tray_event(e) || keepawake_event(e))
+	if (battery_tray_event(e) || keepawake_event(e) || holds_event(e))
 		return 1;
 	Note *n = note_of(e->xany.window);
 	if (n)

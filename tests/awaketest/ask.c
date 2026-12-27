@@ -4,6 +4,8 @@
  *   get METHOD              one of its methods with an answer (GetActive, GetSessionIdleTime): the number (-1: it failed)
  *   do METHOD               one with none: 1 when it worked
  *   portal HANDLE NAME FLAGS / close HANDLE   the portal's Inhibit, as xdg-desktop-portal asks its backend, and its end
+ * ask listen: what org.freedesktop.ScreenSaver's ActiveChanged says, a line each: "PATH 1" or "PATH 0" (as KeePassXC hears
+ *   it: from whoever has the name)
  * ask login: a logind on the system bus, whose list of inhibitors is told on its input: "hold WHAT WHO MODE", "none" */
 #include "sdbus.h"
 
@@ -68,11 +70,33 @@ static int be_login(void)
 	}
 }
 
+static int told(sd_bus_message *m, void *ud, sd_bus_error *err)
+{
+	(void)ud, (void)err;
+	int up = -1;
+	sd_bus_message_read(m, "b", &up);
+	printf("%s %d\n", sd_bus_message_get_path(m), up);
+	return 0;
+}
+
+static int listen_on(void)
+{
+	sd_bus *b;
+	if (sd_bus_open_user(&b) < 0 || sd_bus_match_signal(b, NULL, SAVER, NULL, SAVER, "ActiveChanged", told, NULL) < 0)
+		return 1;
+	puts("1");
+	while (sd_bus_process(b, NULL) >= 0)
+		sd_bus_wait(b, (uint64_t)-1);
+	return 0;
+}
+
 int main(int argc, char **argv)
 {
 	setvbuf(stdout, NULL, _IOLBF, 0);
 	if (argc > 1 && !strcmp(argv[1], "login"))
 		return be_login();
+	if (argc > 1 && !strcmp(argv[1], "listen"))
+		return listen_on();
 	sd_bus *b;
 	char line[300], a[100], s[100];
 	unsigned n;
