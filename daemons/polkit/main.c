@@ -13,6 +13,7 @@
 #include "bus.h"
 #include "i18n.h"
 #include "ui.h"
+#include "util.h"
 
 #include <errno.h>
 #include <fcntl.h>
@@ -52,6 +53,7 @@ static Req *queue, *cur;
 static UiWindow *dlg;
 static Widget *who, *pw, *pw_label, *status, *ok;
 static int helper_fd = -1, prompted, tries_unprompted;
+static long long keys_from;     /* (when typing begins to count: see m_cancel) */
 static int asked, sent, said;   /* (this helper has asked something, been answered, said something of its own) */
 static pid_t helper_pid;
 static char line_buf[2048];
@@ -63,7 +65,7 @@ static void start_helper(void);
 /* ---------- the helper ---------- */
 
 /* helpers told to go, collected once they have (until then their pids are still theirs) */
-static pid_t going[8];
+static pid_t going[64];
 static int ngoing;
 
 static void collect(void *arg)
@@ -86,13 +88,8 @@ static void stop_helper(void)
 	if (helper_pid > 0) {
 		kill(helper_pid, SIGTERM);   /* (not collected yet: it's ours still, whatever it's doing) */
 		if (waitpid(helper_pid, NULL, WNOHANG) == 0) {
-			if (ngoing == (int)(sizeof going / sizeof *going)) {   /* (no room: the oldest waited for) */
-				pid_t old = going[0];
-				going[0] = going[--ngoing];
-				while (waitpid(old, NULL, 0) < 0 && errno == EINTR)
-					;
-			}
-			going[ngoing++] = helper_pid;
+			if (ngoing < LEN(going))   /* (no room: never collected, rather than waited for with everything stopped) */
+				going[ngoing++] = helper_pid;
 			ui_timer_cancel(collect, NULL);
 			ui_timer(500, collect, NULL);
 		}
@@ -217,6 +214,22 @@ static void unescape(char *s)
 
 static void finish(int granted);
 
+static void let_type(void *arg)
+{
+	(void)arg;
+	ui_timer_cancel(let_type, NULL);
+	if (!dlg || !prompted)
+		return;
+	long long wait = keys_from - now_ms();
+	if (wait > 0)
+		ui_timer((int)wait, let_type, NULL);
+	else {
+		pw->disabled = ok->disabled = 0;
+		dlg->focus = pw;
+	}
+	ui_redraw(dlg);
+}
+
 static void failed(const char *why)
 {
 	int reason = said && !asked;   /* (turned down before it was asked for anything: what PAM said is why) */
@@ -249,14 +262,16 @@ static void helper_line(char *l)
 		/* ("Password:" is said in the user's language; another question, as PAM asks it) */
 		ui_set_text(pw_label, !strcasecmp(text, "Password:") || !*text ? _("Password:") : text);
 		pw->password = !echo;
-		pw->disabled = ok->disabled = 0;
+		if (sent == 1)   /* (a second question: the first's "Checking..." is over) */
+			set_status("");
+		sent = 0;
 		prompted = asked = 1;
 		tries_unprompted = 0;
-		dlg->focus = pw;
-		ui_redraw(dlg);
+		let_type(NULL);
 	} else if (!strncmp(l, "PAM_ERROR_MSG ", 14) || !strncmp(l, "PAM_TEXT_INFO ", 14)) {
 		set_status(l + 14);   /* (a fingerprint reader asking for a finger, an account that's locked...) */
 		said |= l[14] != 0;
+		sent = sent ? 2 : 0;   /* (and it stays for a question that comes with it) */
 	} else if (!strcmp(l, "SUCCESS"))
 		finish(1);
 	else if (!strcmp(l, "FAILURE"))
@@ -420,6 +435,16 @@ static void user_label(const char *login, char *out, size_t n)
 		snprintf(out, n, "%s", login);
 }
 
+/* somebody still typing as a prompt takes another's place: its keys count once they've stopped */
+static int key_down(UiWindow *uw, KeySym sym, unsigned state)
+{
+	(void)uw, (void)sym, (void)state;
+	long long now = now_ms();
+	if (now < keys_from && keys_from < now + 700)
+		keys_from = now + 700;
+	return 0;
+}
+
 static void show_next(void)
 {
 	if (cur || !queue)
@@ -435,6 +460,7 @@ static void show_next(void)
 	}
 	dlg->on_destroy = dlg_gone;
 	dlg->on_close = cancel_window;
+	dlg->on_key = key_down;
 	Widget *ic = ui_add(dlg, UI_ICON, 14, 14, 32, 32, "");
 	snprintf(ic->icon_name, sizeof ic->icon_name, "%s", "dialog-password");
 	ui_add(dlg, UI_LABEL, 60, 14, DW - 74, 44, cur->message)->value = 1;
@@ -612,9 +638,10 @@ static int m_cancel(sd_bus_message *m, void *ud, sd_bus_error *err)
 	int k = sd_bus_message_read(m, "s", &cookie);
 	if (k < 0)
 		return k;
-	if (cur && !strcmp(cur->cookie, cookie))
+	if (cur && !strcmp(cur->cookie, cookie)) {
+		keys_from = now_ms() + 1000;   /* (the next one comes up in its place: what's typed just then was for this one) */
 		finish(0);
-	else
+	} else
 		for (Req **p = &queue; *p; p = &(*p)->next)
 			if (!strcmp((*p)->cookie, cookie)) {
 				Req *r = *p;
