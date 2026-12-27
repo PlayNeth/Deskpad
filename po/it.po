@@ -22057,3 +22057,6 @@ msgstr "Nelle ultime righe o colonne del foglio c'è qualcosa che verrebbe spint
 
 msgid "Kept awake by %s"
 msgstr "Mantenuto attivo da %s"
+
+msgid "Forwarded"
+msgstr "Inoltrate"

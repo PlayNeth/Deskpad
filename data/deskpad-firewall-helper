@@ -1,15 +1,18 @@
 #!/bin/sh
 # deskpad-firewall-helper: the Firewall window's hands on ufw (run through pkexec: ufw is root's).
 #
-#   status                          "ufw status verbose", then "ufw status numbered", then the profiles
+#   status                          "ufw status verbose", then "ufw status numbered", then the profiles. Off, ufw says
+#                                   only that: then its settings from its files, worded the same, and "ufw show added"
 #   enable | disable
 #   default incoming|outgoing allow|deny|reject
 #   logging off|low|medium|high
 #   rule ACTION DIR PORT PROTO FROM   ACTION allow|deny|reject|limit, DIR in|out, PORT a port, a range
 #                                   (5000:5010) or several (80,443), PROTO tcp|udp|any, FROM an address,
-#                                   a network (192.168.0.0/24) or any
+#                                   a network (192.168.0.0/24) or any. A range or a list for any is two rules,
+#                                   tcp's and udp's (ufw's rule): both, or neither
 #   app ACTION NAME                 one of ufw's application profiles
-#   delete NUMBER                   a rule, by its number in "status numbered"
+#   delete NUMBER LINE              a rule, by its number in "status numbered", when that line's still there as it was
+#   delete-added RULE               one of "show added", as it words it
 #   reset                           everything back to how ufw comes
 set -eu
 case ${LC_ALL:-} in ?*) LANG=$LC_ALL; unset LC_ALL;; esac
@@ -20,29 +23,54 @@ die() { echo "deskpad-firewall-helper: $*" >&2; exit 1; }
 command -v ufw >/dev/null 2>&1 || die "ufw isn't installed"
 [ $# -ge 1 ] || die "usage: status | enable | disable | default ... | logging ... | rule ... | app ... | delete N | reset"
 
+# ufw run to its end, whoever's listening: its words come after (the window closed, it would be stopped at the next line
+# it says, half done: a reset, say)
+trap '' PIPE HUP
+run() {
+    if said=$(ufw "$@" 2>&1); then code=0; else code=$?; fi
+    printf '%s\n' "$said" 2>/dev/null || :
+    return "$code"
+}
+
+setting() { sed -n "s/^[[:space:]]*$2=[\"']\{0,1\}\([A-Za-z]*\).*/\1/p" "$1" 2>/dev/null | tail -n 1; }
+policy() {
+    case $(setting /etc/default/ufw "$1") in ACCEPT) echo allow;; REJECT) echo reject;; *) echo deny;; esac
+}
+
 action_ok() { case $1 in allow|deny|reject|limit) ;; *) die "invalid action: $1";; esac; }
 
 cmd=$1; shift
 case $cmd in
 status)
-    ufw status verbose
-    echo "--numbered--"
-    ufw status numbered
+    state=$(ufw status verbose)
+    printf '%s\n' "$state"
+    case $state in *"Status: inactive"*)
+        level=$(setting /etc/ufw/ufw.conf LOGLEVEL)
+        case $level in ''|off) echo "Logging: off";; *) echo "Logging: on ($level)";; esac
+        echo "Default: $(policy DEFAULT_INPUT_POLICY) (incoming), $(policy DEFAULT_OUTPUT_POLICY) (outgoing)"
+        echo "--added--"
+        ufw show added
+        ;;
+    *)
+        echo "--numbered--"
+        ufw status numbered
+        ;;
+    esac
     echo "--apps--"
     ufw app list 2>/dev/null || true
     ;;
-enable) exec ufw --force enable;;
-disable) exec ufw disable;;
+enable) run --force enable;;
+disable) run disable;;
 default)
     [ $# -eq 2 ] || die "default incoming|outgoing allow|deny|reject"
     case $1 in incoming|outgoing) ;; *) die "invalid direction: $1";; esac
     case $2 in allow|deny|reject) ;; *) die "invalid policy: $2";; esac
-    exec ufw default "$2" "$1"
+    run default "$2" "$1"
     ;;
 logging)
     [ $# -eq 1 ] || die "logging off|low|medium|high"
     case $1 in off|low|medium|high) ;; *) die "invalid level: $1";; esac
-    exec ufw logging "$1"
+    run logging "$1"
     ;;
 rule)
     [ $# -eq 5 ] || die "rule ACTION DIR PORT PROTO FROM"
@@ -51,25 +79,43 @@ rule)
     case $3 in ''|*[!0-9:,]*) die "invalid port: $3";; esac
     case $4 in tcp|udp|any) ;; *) die "invalid protocol: $4";; esac
     case $5 in ''|*[!0-9A-Fa-f:./ny]*) die "invalid address: $5";; esac
-    # (a range or a list needs its protocol said: ufw's rule)
-    case $3 in *[:,]*) [ "$4" != any ] || die "a range or a list of ports needs tcp or udp";; esac
-    if [ "$4" = any ]; then
-        exec ufw "$1" "$2" from "$5" to any port "$3"
-    else
-        exec ufw "$1" "$2" from "$5" to any port "$3" proto "$4"
-    fi
+    case $4,$3 in
+    any,*[:,]*)
+        run "$1" "$2" from "$5" to any port "$3" proto tcp
+        case $said in *Skipping*) mine=0;; *) mine=1;; esac   # (it was there already, in part or whole: left)
+        if run "$1" "$2" from "$5" to any port "$3" proto udp; then :; else
+            code=$?
+            [ $mine = 0 ] || ufw --force delete "$1" "$2" from "$5" to any port "$3" proto tcp >/dev/null 2>&1 || :
+            exit "$code"
+        fi
+        ;;
+    any,*) run "$1" "$2" from "$5" to any port "$3";;
+    *) run "$1" "$2" from "$5" to any port "$3" proto "$4";;
+    esac
     ;;
 app)
     [ $# -eq 2 ] || die "app ACTION NAME"
     action_ok "$1"
-    case $2 in ''|-*|*[!A-Za-z0-9\ ._-]*) die "invalid profile name";; esac
-    exec ufw "$1" "$2"
+    case $2 in ''|-*|*[!A-Za-z0-9\ ._+-]*) die "invalid profile name";; esac
+    run "$1" "$2"
     ;;
 delete)
-    [ $# -eq 1 ] || die "delete NUMBER"
+    [ $# -eq 2 ] || die "delete NUMBER LINE"
     case $1 in ''|*[!0-9]*) die "invalid rule number";; esac
-    exec ufw --force delete "$1"
+    case $2 in "[$1]"*|"[ $1]"*) ;; *) die "not that rule's line";; esac
+    ufw status numbered | grep -Fx -e "$2" >/dev/null || die "the rules have changed since; nothing was deleted"
+    run --force delete "$1"
     ;;
-reset) exec ufw --force reset;;
+delete-added)
+    [ $# -eq 1 ] || die "delete-added RULE"
+    case $1 in ''|-*) die "invalid rule";; esac
+    ufw show added | grep -Fx -e "ufw $1" >/dev/null || die "the rules have changed since; nothing was deleted"
+    # (its words, quotes undone: by xargs, which runs nothing it finds in them; a comment doesn't tell rules apart)
+    rule=${1%%" comment '"*}
+    case $rule in "route "*) set -- route delete; rule=${rule#route };; *) set -- delete;; esac
+    said=$(printf '%s\n' "$rule" | xargs ufw --force "$@" 2>&1) || { printf '%s\n' "$said"; exit 1; }
+    printf '%s\n' "$said" 2>/dev/null || :
+    ;;
+reset) run --force reset;;
 *) die "unknown command: $cmd";;
 esac

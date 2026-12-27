@@ -21982,3 +21982,6 @@ msgstr "工作表的最后几行或几列中有内容，会被推出工作表末
 
 msgid "Kept awake by %s"
 msgstr "由 %s 保持唤醒"
+
+msgid "Forwarded"
+msgstr "转发"

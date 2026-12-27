@@ -73,7 +73,7 @@ TASKMGR_OBJ = $(TASKMGR:.c=.o)
 
 CALC = apps/calc/main.c apps/calc/engine.c
 DEFRAG_OBJ = apps/defrag/main.o
-FIREWALL_OBJ = apps/firewall/main.o
+FIREWALL_OBJ = apps/firewall/main.o apps/firewall/ufw.o
 CLIPBOARD_OBJ = apps/clipboard/main.o
 SECURITY = apps/security/main.c
 SECURITY_OBJ = $(SECURITY:.c=.o)
@@ -358,7 +358,7 @@ deskpad-fragscan: apps/defrag/fragscan.c $(SAN_STAMP)
 
 deskpad-firewall: $(FIREWALL_OBJ) common/job.o | libdeskpad.so
 	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(FIREWALL_OBJ) common/job.o $(DESKPAD_LIB) $(LDLIBS) -lm
-$(FIREWALL_OBJ): common/job.h common/i18n.h common/ui.h common/draw.h common/font.h common/version.h
+$(FIREWALL_OBJ): apps/firewall/ufw.h common/job.h common/i18n.h common/ui.h common/draw.h common/font.h common/version.h
 
 # the clipboard's history: XFIXES tells of what's copied, XTest types the Ctrl+V that pastes a choice
 deskpad-clipboard: $(CLIPBOARD_OBJ) | libdeskpad.so

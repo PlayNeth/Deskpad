@@ -22132,3 +22132,6 @@ msgstr "W ostatnich wierszach lub kolumnach arkusza coś jest i zostałoby wypch
 
 msgid "Kept awake by %s"
 msgstr "Aktywność podtrzymuje: %s"
+
+msgid "Forwarded"
+msgstr "Przekazywane"

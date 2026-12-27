@@ -4,11 +4,11 @@
 #define _GNU_SOURCE
 #include "i18n.h"
 #include "job.h"
+#include "ufw.h"
 #include "ui.h"
 #include "util.h"
 #include "version.h"
 
-#include <ctype.h>
 #include <limits.h>
 #include <signal.h>
 #include <stdarg.h>
@@ -20,25 +20,17 @@
 #define W 460
 #define H 470
 enum { P_GENERAL, P_EXCEPTIONS, P_ADVANCED };
-#define MAX_RULES 512
-#define MAX_APPS 128
-
-typedef struct { int number; char to[96], action[24], from[96]; int out; } Rule;
 
 static UiWindow *win;
 static Widget *tabs, *banner, *r_on, *r_off, *c_in, *c_out, *l_state;
 static Widget *x_list, *x_add, *x_app, *x_del;
 static Widget *a_log, *a_reset;
 /* ufw's state, as last read */
-static int known, active, pol_in, pol_out, log_level;   /* (policies: 0 allow, 1 deny, 2 reject) */
-static Rule rules[MAX_RULES];
-static int nrules;
-static char apps[MAX_APPS][64];
-static int napps;
+static int known;
+static Ufw fw;
 static Job *job;
 static int reads;          /* (how many times the state has been read) */
 static char problem[400];   /* (why the state isn't known) */
-static char **second_rule;  /* (a rule for UDP that waits for its TCP twin to be added) */
 
 static const char *const pol_id[3] = {"allow", "deny", "reject"};
 static const char *const log_id[4] = {"off", "low", "medium", "high"};
@@ -73,41 +65,14 @@ static char **helper_argv(int n, ...)
 	return v;
 }
 
-/* "[ 3] 25    DENY OUT    Anywhere    (out)": a rule */
-static void parse_rule(char *line)
+/* the end of what was printed, whole characters of it */
+static const char *last_of(const char *s, size_t most)
 {
-	if (nrules == MAX_RULES || line[0] != '[')
-		return;
-	char *end = strchr(line, ']');
-	if (!end)
-		return;
-	Rule *r = &rules[nrules];
-	memset(r, 0, sizeof *r);
-	r->number = atoi(line + 1);
-	static const char *const acts[] = {" ALLOW ", " DENY ", " REJECT ", " LIMIT "};
-	char *act = NULL;
-	size_t al = 0;
-	for (int i = 0; i < 4 && !act; i++)
-		if ((act = strstr(end, acts[i])))
-			al = strlen(acts[i]);
-	if (!act)
-		return;
-	*act = 0;
-	snprintf(r->to, sizeof r->to, "%.95s", trimmed(end + 1));
-	snprintf(r->action, sizeof r->action, "%.*s", (int)al - 2, act + 1);
-	char *rest = act + al;
-	rest = trimmed(rest);
-	if (!strncmp(rest, "IN", 2) && (rest[2] == ' ' || !rest[2]))
-		rest += 2;
-	else if (!strncmp(rest, "OUT", 3) && (rest[3] == ' ' || !rest[3]))
-		rest += 3, r->out = 1;
-	else if (!strncmp(rest, "FWD", 3) && (rest[3] == ' ' || !rest[3]))
-		rest += 3;
-	char *tail = strstr(rest, "(out)");
-	if (tail)
-		*tail = 0;
-	snprintf(r->from, sizeof r->from, "%.95s", trimmed(rest));
-	nrules++;
+	size_t n = strlen(s);
+	s += n > most ? n - most : 0;
+	while (((unsigned char)*s & 0xc0) == 0x80)
+		s++;
+	return s;
 }
 
 static void status_read(int ok, const char *out, void *arg)
@@ -115,7 +80,7 @@ static void status_read(int ok, const char *out, void *arg)
 	(void)arg;
 	int status = job_status(job);
 	job = NULL;
-	if (!ok) {
+	if (!ok || !ufw_read(&fw, out)) {
 		known = 0;
 		if (status == 126 || status == 127)
 			snprintf(problem, sizeof problem, "%s", _("The firewall's settings are the administrator's: a password is needed to "
@@ -124,48 +89,14 @@ static void status_read(int ok, const char *out, void *arg)
 			snprintf(problem, sizeof problem, "%s", _("ufw, the firewall this window works with, isn't installed.\n"
 			                                          "Install the ufw package."));
 		else {
-			size_t n = strlen(out);
-			snprintf(problem, sizeof problem, "%s\n%.200s", _("The firewall's state couldn't be read."),
-			         out + (n > 200 ? n - 200 : 0));
+			snprintf(problem, sizeof problem, "%s\n%.200s", _("The firewall's state couldn't be read."), last_of(out, 200));
 		}
 		show();
 		return;
 	}
 	reads++;
-	known = 1, active = 0, pol_in = 1, pol_out = 0, log_level = 0, nrules = napps = 0;
+	known = 1;
 	problem[0] = 0;
-	int part = 0;
-	char *copy = strdup(out);
-	for (char *save = NULL, *line = copy ? strtok_r(copy, "\n", &save) : NULL; line; line = strtok_r(NULL, "\n", &save)) {
-		if (!strcmp(line, "--numbered--")) {
-			part = 1;
-			continue;
-		}
-		if (!strcmp(line, "--apps--")) {
-			part = 2;
-			continue;
-		}
-		if (part == 0) {
-			if (!strncmp(line, "Status: ", 8))
-				active = !strncmp(line + 8, "active", 6);
-			else if (!strncmp(line, "Logging: ", 9)) {
-				log_level = !strncmp(line + 9, "off", 3) ? 0 : strstr(line, "(medium)") ? 2 : strstr(line, "(high)") || strstr(line, "(full)") ? 3 : 1;
-			} else if (!strncmp(line, "Default: ", 9)) {
-				const char *in = strstr(line, "(incoming)"), *o = strstr(line, "(outgoing)");
-				for (int i = 0; i < 3; i++) {
-					size_t l = strlen(pol_id[i]);
-					if (in && in - line > (long)l + 1 && !strncmp(in - l - 1, pol_id[i], l))
-						pol_in = i;
-					if (o && o - line > (long)l + 1 && !strncmp(o - l - 1, pol_id[i], l))
-						pol_out = i;
-				}
-			}
-		} else if (part == 1)
-			parse_rule(line);
-		else if (part == 2 && line[0] == ' ' && napps < MAX_APPS)
-			snprintf(apps[napps++], sizeof apps[0], "%.63s", trimmed(line));
-	}
-	free(copy);
 	show();
 }
 
@@ -186,17 +117,13 @@ static void changed(int ok, const char *out, void *arg)
 	(void)arg;
 	int status = job_status(job);
 	job = NULL;
-	if (!ok) {   /* (its twin isn't tried after it) */
-		argv_free(second_rule);
-		second_rule = NULL;
-	}
 	if (!ok && status != 126 && status != 127) {
 		char t[700];
-		size_t n = strlen(out);
-		while (n && (out[n - 1] == '\n' || out[n - 1] == ' '))
+		const char *end = last_of(out, 300);
+		size_t n = strlen(end);
+		while (n && (end[n - 1] == '\n' || end[n - 1] == ' '))
 			n--;
-		size_t from = n > 300 ? n - 300 : 0;
-		snprintf(t, sizeof t, "%s\n\n%.*s", _("The firewall couldn't be changed."), (int)(n - from), out + from);
+		snprintf(t, sizeof t, "%s\n\n%.*s", _("The firewall couldn't be changed."), (int)n, end);
 		ui_message(_("Firewall"), t);
 	}
 	read_state();
@@ -218,7 +145,7 @@ static void draw_banner(Widget *wd, Surface *s)
 {
 	fill(s->pm, wd->x, wd->y, wd->w, wd->h, C_WINDOW);
 	bevel(s->pm, wd->x, wd->y, wd->w, wd->h, BEVEL_SUNKEN);
-	RGB c = !known ? (RGB){128, 128, 128} : active ? (RGB){0, 140, 60} : (RGB){200, 30, 30};
+	RGB c = !known ? (RGB){128, 128, 128} : fw.active ? (RGB){0, 140, 60} : (RGB){200, 30, 30};
 	fill(s->pm, wd->x + 2, wd->y + 2, 6, wd->h - 4, c);
 	/* a wall of bricks, in the state's colour */
 	int bx = wd->x + 20, by = wd->y + (wd->h - 30) / 2;
@@ -229,9 +156,9 @@ static void draw_banner(Widget *wd, Surface *s)
 			line(s->pm, bx + k, by + r * 6, bx + k, by + r * 6 + 6, C_WINDOW);
 	}
 	BFont *f = ui_font(0), *fb = ui_font(1);
-	const char *title = !known ? _("The firewall's state isn't known") : active ? _("The firewall is on") : _("The firewall is off");
+	const char *title = !known ? _("The firewall's state isn't known") : fw.active ? _("The firewall is on") : _("The firewall is off");
 	const char *text = !known ? (job ? _("Reading it...") : "")
-	                   : active ? _("Connections from outside are handled as set below.")
+	                   : fw.active ? _("Connections from outside are handled as set below.")
 	                            : _("Every connection is let through. Turning it on is recommended.");
 	font_draw(fb, s, wd->x + 64, wd->y + 14 + font_ascent(fb), C_TEXT, title, -1);
 	font_draw_fit(f, s, wd->x + 64, wd->y + 16 + font_height(fb) + font_ascent(f), wd->w - 72, C_TEXT, text);
@@ -241,7 +168,7 @@ static void onoff_changed(Widget *w)
 {
 	if (!w->value || !known)
 		return;
-	if ((w == r_on) != active)
+	if ((w == r_on) != fw.active)
 		change(helper_argv(1, w == r_on ? "enable" : "disable"));
 }
 
@@ -253,7 +180,7 @@ static void policy_changed(Widget *w)
 	if (!known || w->value < 0 || w->value > 2)
 		return;
 	int pol = out ? out_map[w->value] : in_map[w->value];
-	if (pol != (out ? pol_out : pol_in))
+	if (pol != (out ? fw.out : fw.in))
 		change(helper_argv(3, "default", out ? "outgoing" : "incoming", pol_id[pol]));
 }
 
@@ -306,31 +233,17 @@ static void port_ok(Widget *w)
 	if (job)   /* (one thing at a time: again when what's being done is) */
 		return;
 	const char *port = d_port->text, *from = *d_from->text ? d_from->text : "any";
-	int bad = !*port, many = 0;
-	for (const char *p = port; *p; p++) {
-		bad |= !isdigit((unsigned char)*p) && *p != ':' && *p != ',';
-		many |= *p == ':' || *p == ',';
-	}
-	if (bad) {
+	if (!ufw_ports_ok(port)) {
 		ui_message(_("Add a Port"), _("Type a port number (22), a range (5000:5010) or several (80,443)."));
 		return;
 	}
-	for (const char *p = from; *p; p++)
-		if (!isxdigit((unsigned char)*p) && !strchr(":./ny", *p)) {
-			ui_message(_("Add a Port"), _("Type an address (192.168.0.10), a network (192.168.0.0/24), or any."));
-			return;
-		}
-	char **a, **b = NULL;
-	const char *act = act_id[d_action->value], *dir = d_dir->value ? "out" : "in";
-	/* (both protocols: one rule for a single port; ufw wants two for a range or a list) */
-	if (d_proto->value == 2 && many) {
-		a = helper_argv(6, "rule", act, dir, port, "tcp", from);
-		b = helper_argv(6, "rule", act, dir, port, "udp", from);
-	} else
-		a = helper_argv(6, "rule", act, dir, port, d_proto->value == 0 ? "tcp" : d_proto->value == 1 ? "udp" : "any", from);
+	if (!ufw_address_ok(from)) {
+		ui_message(_("Add a Port"), _("Type an address (192.168.0.10), a network (192.168.0.0/24), or any."));
+		return;
+	}
+	char **a = helper_argv(6, "rule", act_id[d_action->value], d_dir->value ? "out" : "in", port,
+	                       d_proto->value == 0 ? "tcp" : d_proto->value == 1 ? "udp" : "any", from);
 	ui_close(dlg);
-	argv_free(second_rule);
-	second_rule = b;   /* (it goes after the first: one thing at a time) */
 	change(a);
 }
 
@@ -386,9 +299,9 @@ static void app_ok(Widget *w)
 {
 	(void)w;
 	int i = d_apps->value;
-	if (job || i < 0 || i >= napps)
+	if (job || i < 0 || i >= fw.napps)
 		return;
-	char **a = helper_argv(3, "app", act_id[d_action->value], apps[i]);
+	char **a = helper_argv(3, "app", act_id[d_action->value], fw.apps[i]);
 	ui_close(dlg);
 	change(a);
 }
@@ -396,7 +309,7 @@ static void app_ok(Widget *w)
 static void add_app(Widget *w)
 {
 	(void)w;
-	if (dlg || job || !known || !napps)
+	if (dlg || job || !known || !fw.napps)
 		return;
 	int w_ = 340, h = 320;
 	dlg = ui_window(_("Add a Program"), w_, h, 1);
@@ -407,9 +320,9 @@ static void add_app(Widget *w)
 	d_apps = ui_add(dlg, UI_LIST, 12, 46, w_ - 24, h - 46 - 80, "");
 	d_apps->view = UI_VIEW_PLAIN;
 	const char *names[MAX_APPS];
-	for (int i = 0; i < napps; i++)
-		names[i] = apps[i];
-	ui_set_items(d_apps, names, napps);
+	for (int i = 0; i < fw.napps; i++)
+		names[i] = fw.apps[i];
+	ui_set_items(d_apps, names, fw.napps);
 	d_apps->value = 0;
 	d_apps->on_activate = app_ok;
 	ui_add(dlg, UI_LABEL, 12, h - 70, 60, 16, _("Action:"));
@@ -422,29 +335,33 @@ static void add_app(Widget *w)
 	ui_show(dlg);
 }
 
-static int del_number, del_reads;   /* (the rule asked about, and which reading of the rules its number is from) */
+static Rule del_rule;   /* (the one asked about, and which reading of the rules it's from) */
+static int del_reads;
 static void delete_answered(int yes, void *arg)
 {
 	(void)arg;
 	if (!yes || job || del_reads != reads)   /* (read again since: the numbers may be other rules' now) */
 		return;
 	char n[16];
-	snprintf(n, sizeof n, "%d", del_number);
-	change(helper_argv(2, "delete", n));
+	snprintf(n, sizeof n, "%d", del_rule.number);
+	if (del_rule.number)   /* (with its line: another program may have changed them since) */
+		change(helper_argv(3, "delete", n, del_rule.line));
+	else
+		change(helper_argv(2, "delete-added", del_rule.line));
 }
 
 static void delete_rule(Widget *w)
 {
 	(void)w;
-	if (x_list->value < 0 || x_list->value >= nrules || job)
+	if (x_list->value < 0 || x_list->value >= fw.nrules || job)
 		return;
-	del_number = rules[x_list->value].number, del_reads = reads;
+	del_rule = fw.rules[x_list->value], del_reads = reads;
 	ui_confirm(_("Firewall"), _("Delete this exception?"), "dialog-question", _("Yes"), _("No"), delete_answered, NULL);
 }
 
 static void rule_selected(Widget *w)
 {
-	x_del->disabled = job != NULL || w->value < 0 || w->value >= nrules;
+	x_del->disabled = job != NULL || w->value < 0 || w->value >= fw.nrules;
 	ui_redraw(win);
 }
 
@@ -452,7 +369,7 @@ static void rule_selected(Widget *w)
 
 static void log_changed(Widget *w)
 {
-	if (known && w->value >= 0 && (size_t)w->value < sizeof log_id / sizeof *log_id && w->value != log_level)
+	if (known && w->value >= 0 && (size_t)w->value < sizeof log_id / sizeof *log_id && w->value != fw.log)
 		change(helper_argv(2, "logging", log_id[w->value]));
 }
 
@@ -480,41 +397,49 @@ static const char *action_name(const char *a)
 	       : !strcmp(a, "LIMIT") ? _("Limit") : a;
 }
 
+/* a place as ufw words it: "Anywhere", "Anywhere (v6)", "Anywhere on eth0" */
+static const char *place_name(const char *s, char *t, size_t n)
+{
+	size_t l = strlen("Anywhere");
+	if (strncmp(s, "Anywhere", l) || (s[l] && !strchr(" /", s[l])))
+		return s;
+	setf(t, n, "%s%s", _("Anywhere"), s + l);
+	return t;
+}
+
 static void show(void)
 {
-	if (!job && second_rule) {
-		char **v = second_rule;
-		second_rule = NULL;
-		change(v);
-		return;
-	}
 	int busy = job != NULL, off = !known || busy;
 	static const int in_pos[3] = {2, 0, 1}, out_pos[3] = {0, 1, 2};
-	r_on->value = known && active, r_off->value = known && !active;
+	r_on->value = known && fw.active, r_off->value = known && !fw.active;
 	r_on->disabled = r_off->disabled = c_in->disabled = c_out->disabled = off;
-	c_in->value = known ? in_pos[pol_in] : -1;
-	c_out->value = known ? out_pos[pol_out] : -1;
+	c_in->value = known ? in_pos[fw.in] : -1;
+	c_out->value = known ? out_pos[fw.out] : -1;
 	ui_set_text(l_state, known ? "" : problem);
 	char *items[MAX_RULES] = {0};
 	const char *icons[MAX_RULES];
 	int sel = x_list->value;
-	for (int i = 0; i < nrules && known; i++) {
-		if (asprintf(&items[i], "%s\t%s\t%s\t%s", rules[i].to, action_name(rules[i].action),
-		             rules[i].out ? _("Outgoing") : _("Incoming"), !strcmp(rules[i].from, "Anywhere") ? _("Anywhere") : rules[i].from) < 0)
+	for (int i = 0; i < fw.nrules && known; i++) {
+		const Rule *r = &fw.rules[i];
+		char to[200], from[260];
+		/* TRANSLATORS: Forwarded: the direction of a rule for what this computer passes on, as a router */
+		if (asprintf(&items[i], "%s\t%s\t%s\t%s", place_name(r->to, to, sizeof to), action_name(r->action),
+		             r->way == TO_OUT ? _("Outgoing") : r->way == TO_THROUGH ? _("Forwarded") : _("Incoming"),
+		             place_name(r->from, from, sizeof from)) < 0)
 			items[i] = NULL;
-		icons[i] = !strcmp(rules[i].action, "ALLOW") || !strcmp(rules[i].action, "LIMIT") ? "network-transmit-receive" : "dialog-error";
+		icons[i] = !strcmp(r->action, "ALLOW") || !strcmp(r->action, "LIMIT") ? "network-transmit-receive" : "dialog-error";
 	}
-	int n = known ? nrules : 0;
+	int n = known ? fw.nrules : 0;
 	ui_list_refill(x_list, (const char *const *)items, n);
 	ui_set_item_icons(x_list, icons, n);
 	for (int i = 0; i < n; i++)
 		free(items[i]);
 	x_list->value = sel >= 0 && sel < n ? sel : -1;
 	x_add->disabled = off;
-	x_app->disabled = off || !napps;
+	x_app->disabled = off || !fw.napps;
 	x_del->disabled = off || x_list->value < 0;
 	a_log->disabled = a_reset->disabled = off;
-	a_log->value = known ? log_level : -1;
+	a_log->value = known ? fw.log : -1;
 	ui_redraw(win);
 }
 
@@ -560,8 +485,8 @@ int main(void)
 	ui_set_items(tabs, names, 3);
 	Widget *cl = ui_add(win, UI_BUTTON, W - 8 - 75, H - 8 - 23, 75, 23, _("Close"));
 	cl->on_change = close_clicked;
-	int fw = ui_text_w(_("Refresh"), 0) + 16;
-	Widget *again = ui_add(win, UI_BUTTON, 8, H - 8 - 23, fw < 90 ? 90 : fw, 23, _("Refresh"));
+	int rfw = ui_text_w(_("Refresh"), 0) + 16;
+	Widget *again = ui_add(win, UI_BUTTON, 8, H - 8 - 23, rfw < 90 ? 90 : rfw, 23, _("Refresh"));
 	again->on_change = retry_clicked;
 	int px = 22, py = 42, pw = W - 44;
 	/* General */
@@ -592,6 +517,7 @@ int main(void)
 	x_list = on(ui_add(win, UI_LIST, px, py + 34, pw, H - 16 - 34 - py - 34 - 50, ""), P_EXCEPTIONS);
 	x_list->view = UI_VIEW_DETAILS;
 	x_list->full_row = 1;
+	x_list->sort_col = -1;   /* (in the firewall's own order, which counts: no heading sorts) */
 	const char *const cols[] = {_("Port or Program"), _("Action"), _("Direction"), _("From")};
 	const int widths[] = {150, 70, 80, 110}, right[] = {0, 0, 0, 0};
 	ui_list_columns(x_list, cols, widths, right, 4);

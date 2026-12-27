@@ -22057,3 +22057,6 @@ msgstr "Hay algo en las últimas filas o columnas de la hoja que quedaría fuera
 
 msgid "Kept awake by %s"
 msgstr "Mantenido activo por %s"
+
+msgid "Forwarded"
+msgstr "Reenviados"

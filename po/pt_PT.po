@@ -22057,3 +22057,6 @@ msgstr "Existe algo nas últimas linhas ou colunas da folha, que seria empurrado
 
 msgid "Kept awake by %s"
 msgstr "Mantido ativo por %s"
+
+msgid "Forwarded"
+msgstr "Reencaminhada"

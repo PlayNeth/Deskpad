@@ -22132,3 +22132,6 @@ msgstr "В последних строках или столбцах листа 
 
 msgid "Kept awake by %s"
 msgstr "Не дает заснуть: %s"
+
+msgid "Forwarded"
+msgstr "Транзитные"

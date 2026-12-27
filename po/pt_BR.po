@@ -19652,3 +19652,6 @@ msgstr "Há algo nas últimas linhas ou colunas da planilha, que seria empurrado
 
 msgid "Kept awake by %s"
 msgstr "Mantido ativo por %s"
+
+msgid "Forwarded"
+msgstr "Encaminhada"

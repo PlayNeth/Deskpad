@@ -22357,3 +22357,6 @@ msgstr "هناك محتوى في آخر صفوف الورقة أو أعمدته�
 
 msgid "Kept awake by %s"
 msgstr "يبقيه نشطاً: %s"
+
+msgid "Forwarded"
+msgstr "مُعاد توجيهه"

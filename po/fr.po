@@ -22057,3 +22057,6 @@ msgstr "Les dernières lignes ou colonnes de la feuille contiennent quelque chos
 
 msgid "Kept awake by %s"
 msgstr "Gardé actif par %s"
+
+msgid "Forwarded"
+msgstr "Transféré"

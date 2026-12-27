@@ -21982,3 +21982,6 @@ msgstr "シートの最後の行または列にデータがあり、シートの
 
 msgid "Kept awake by %s"
 msgstr "%s がスリープを防いでいます"
+
+msgid "Forwarded"
+msgstr "転送"
