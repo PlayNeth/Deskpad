@@ -8,11 +8,11 @@
 #include <stddef.h>
 
 typedef struct {
-	char name[64];      /* the login name */
+	char name[256];     /* the login name (any whole: a cut one is another user's) */
 	char title[128];    /* what's shown: the real name, else the login */
 	char face[1024];    /* their picture's file ("": none known; ~/.face is looked for too) */
 	char home[512];
-	char session[64];   /* the session they last chose ("": none) */
+	char session[128];   /* the session they last chose ("": none) */
 } GUser;
 
 typedef struct { char key[128], name[128]; } GSession;
@@ -41,6 +41,7 @@ void be_authenticate(const char *name, int guest);
 void be_respond(const char *text);
 void be_cancel(void);
 void be_autologin(void);
+void be_cancel_autologin(void);   /* (the one LightDM has a timer running for: someone's here) */
 /* the authenticated user's session started: 0; else -1 and why (into err) */
 int be_start_session(const char *key, char *err, size_t n);
 int be_can(int what);

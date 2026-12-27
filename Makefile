@@ -289,7 +289,7 @@ deskpad-greeter: $(GREETER_OBJ) $(COMMON_OBJ)
 	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(GREETER_OBJ) $(COMMON_OBJ) $(LDLIBS) $(shell pkg-config --libs $(GREETER_PKGS)) -lm
 daemons/greeter/backend.o: DP_CFLAGS += $(shell pkg-config --cflags $(GREETER_PKGS))
 daemons/greeter/main.o apps/cpl/display.o: DP_CFLAGS += -DSYSCONFDIR='"$(SYSCONFDIR)"'
-$(GREETER_OBJ): daemons/greeter/greeter.h common/i18n.h common/ui.h common/draw.h common/font.h common/image.h common/monitors.h common/config.h common/icons.h
+$(GREETER_OBJ): common/sys.h daemons/greeter/greeter.h common/i18n.h common/ui.h common/draw.h common/font.h common/image.h common/monitors.h common/config.h common/icons.h
 
 # Task Manager: /proc and /sys; Wi-Fi's network name from NetworkManager (the system bus); NVIDIA's cards through
 # NVML, opened at run time

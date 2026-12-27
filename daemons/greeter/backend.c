@@ -71,7 +71,7 @@ static int glib_poll(struct pollfd *fds, int n, int timeout)
 
 static guint fake_source;
 static int fake_step;              /* 0 nothing asked, 1 the user's name asked for, 2 the password */
-static char fake_user[64];
+static char fake_user[256];
 
 static void fake_stop(void)
 {
@@ -513,6 +513,12 @@ void be_autologin(void)
 {
 	if (!test)
 		lightdm_greeter_authenticate_autologin(greeter, NULL);
+}
+
+void be_cancel_autologin(void)
+{
+	if (!test)
+		lightdm_greeter_cancel_autologin(greeter);
 }
 
 int be_start_session(const char *key, char *err, size_t n)

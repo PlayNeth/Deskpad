@@ -18,13 +18,13 @@
 #include "icons.h"
 #include "image.h"
 #include "monitors.h"
+#include "sys.h"
 #include "ui.h"
 
 #include <X11/XKBlib.h>
 #include <X11/cursorfont.h>
 #include <X11/extensions/Xrandr.h>
 #include <X11/keysym.h>
-#include <errno.h>
 #include <signal.h>
 #include <stdio.h>
 #include <spawn.h>
@@ -45,7 +45,7 @@ static const RGB white = {255, 255, 255}, rule_lit = {166, 202, 240}, rule_dark 
 enum { ROW_USER, ROW_GUEST, ROW_OTHER };
 typedef struct {
 	int kind;
-	char login[64], title[128], session[128];
+	char login[256], title[128], session[128];
 	Pixmap face[2];   /* (its picture: 46 pixels, and 56 for the one chosen) */
 	int has_face;
 } Row;
@@ -538,8 +538,10 @@ static void load_face(Row *r, const GUser *u)
 	snprintf(paths[1], sizeof paths[1], "%s/.face", u->home);
 	snprintf(paths[2], sizeof paths[2], "%s/.face.icon", u->home);
 	Image img;
-	for (int k = 0; k < 3 && !r->has_face; k++) {
-		if (!*paths[k] || (k && !*u->home) || image_load(paths[k], &img) != 0)
+	int w, h;
+	for (int k = 0; k < 3 && !r->has_face; k++) {   /* (not one that's huge once unpacked: it's everyone's login screen) */
+		if (!*paths[k] || (k && !*u->home) || image_size(paths[k], &w, &h) != 0 || (long)w * h > 6000L * 6000 ||
+		    image_load(paths[k], &img) != 0)
 			continue;
 		for (int b = 0; b < 2; b++) {
 			int size = b ? 56 : 46;
@@ -622,6 +624,9 @@ static void ask_again(void)
 	nsecret = asked_name = 0;
 	*pam_err = 0;
 	Row *r = &rows[sel];
+	/* (as it'll be asked, as a rule: what's typed before it is asked for is kept) */
+	secret = pw->password = r->kind != ROW_OTHER;
+	snprintf(prompt, sizeof prompt, "%s", secret ? _("Type your password") : _("User name:"));
 	if (r->kind == ROW_GUEST) {
 		prompted = 1, waiting = 0;
 		win->focus = go;
@@ -638,8 +643,6 @@ static void choose(int i)
 	sel = i;
 	*msg = 0;
 	msg_err = checking = autologin = 0;
-	snprintf(prompt, sizeof prompt, "%s", _("Type your password"));
-	secret = pw->password = 1;
 	explicit_bzero(pw->text, sizeof pw->text);
 	ui_set_text(pw, "");
 	pw->disabled = go->disabled = 0;
@@ -662,8 +665,11 @@ void on_prompt(const char *text, int is_secret)
 		snprintf(prompt, sizeof prompt, "%s", _("User name:"));
 	else   /* (anything further: a new password asked for, a code...) */
 		snprintf(prompt, sizeof prompt, "%s", text);
+	if (pw->password != is_secret) {   /* (typed for another question: not to be shown, nor given to this one) */
+		explicit_bzero(pw->text, sizeof pw->text);
+		ui_set_text(pw, "");
+	}
 	pw->password = is_secret;
-	ui_set_text(pw, "");
 	pw->disabled = go->disabled = 0;
 	prompted = 1, waiting = 0;
 	if (checking)
@@ -684,12 +690,7 @@ void on_message(const char *text, int error)
 static void stop_helpers(void)
 {
 	for (int i = 0; i < 2; i++)
-		if (helpers[i] > 0) {
-			kill(helpers[i], SIGTERM);
-			while (waitpid(helpers[i], NULL, 0) < 0 && errno == EINTR)
-				;
-			helpers[i] = 0;
-		}
+		sys_end(&helpers[i]);
 }
 
 /* the last one to log on, chosen first next time (the greeter's own: $HOME is LightDM's) */
@@ -700,7 +701,7 @@ static void state_path(char *out, size_t n)
 
 static void remember(void)
 {
-	if (sel < 0 || rows[sel].kind != ROW_USER)
+	if (sel < 0 || rows[sel].kind != ROW_USER || autologin)   /* (nobody chose that one) */
 		return;
 	char path[1024];
 	state_path(path, sizeof path);
@@ -754,7 +755,7 @@ void on_complete(int ok)
 
 void on_users_changed(void)
 {
-	char was[64] = "";
+	char was[256] = "";
 	int kind = sel >= 0 ? rows[sel].kind : -1;
 	if (sel >= 0)
 		snprintf(was, sizeof was, "%s", rows[sel].login);
@@ -809,12 +810,22 @@ static void pw_escape(Widget *w)
 	ui_set_text(w, "");
 }
 
+/* the keys back to the password once a button of the bottom's has done its work (the on-screen keyboard's, for one) */
+static void keys_back(void)
+{
+	if (sel >= 0)
+		win->focus = guest_chosen() ? go : pw;
+}
+
 static void power_chosen(UiWindow *uw, int id)
 {
 	(void)uw;
 	char err[512] = "";
-	if (be_power(id - 1, err, sizeof err) != 0 && *err)
-		on_message(err, 1);
+	if (be_power(id - 1, err, sizeof err) != 0 && *err) {   /* (not PAM's: not why a password's wrong, later) */
+		snprintf(msg, sizeof msg, "%s", err);
+		msg_err = 1;
+		redraw_chosen();
+	}
 }
 
 static void shut_clicked(Widget *w)
@@ -831,6 +842,7 @@ static void shut_clicked(Widget *w)
 	int x, y;
 	ui_root_pos(w, &x, &y);
 	ui_menu(win, items, n, x, y - ui_menu_height(items, n), power_chosen);   /* (above the button) */
+	keys_back();
 }
 
 static int helper_running(int i)
@@ -852,10 +864,7 @@ static void access_chosen(UiWindow *uw, int id)
 	if (i < 0 || i > 1)
 		return;
 	if (helper_running(i)) {
-		kill(helpers[i], SIGTERM);
-		while (waitpid(helpers[i], NULL, 0) < 0 && errno == EINTR)
-			;
-		helpers[i] = 0;
+		sys_end(&helpers[i]);
 		return;
 	}
 	/* (spawned, not forked: LightDM's library has a thread of its own; in a session of its own, and none of this
@@ -884,6 +893,7 @@ static void acc_clicked(Widget *w)
 	int x, y;
 	ui_root_pos(w, &x, &y);
 	ui_menu(win, items, 2, x, y - ui_menu_height(items, 2), access_chosen);
+	keys_back();
 }
 
 static void session_changed(Widget *w)
@@ -966,6 +976,11 @@ static void measure(void)
 
 static int hook(XEvent *e)
 {
+	static int here;
+	if ((e->type == KeyPress || e->type == ButtonPress) && !here) {   /* (someone is: nobody else logged on by the clock) */
+		here = 1;
+		be_cancel_autologin();
+	}
 	if (xkb_event >= 0 && e->type == xkb_event) {
 		XkbEvent *k = (XkbEvent *)e;
 		if (k->any.xkb_type == XkbStateNotify) {
@@ -1018,7 +1033,7 @@ static void load_settings(void)
 static int first_choice(void)
 {
 	const char *hint = be_select_user();
-	char path[1024], last[64] = "";
+	char path[1024], last[256] = "";
 	state_path(path, sizeof path);
 	Config *c = config_load(path);
 	snprintf(last, sizeof last, "%s", config_get(c, "last", "user", ""));
