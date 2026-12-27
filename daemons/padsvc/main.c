@@ -422,6 +422,7 @@ typedef struct Ctl {
 	Gestures gest;
 	int phys[4];           /* the real sticks: X Y RX RY */
 	int ff[MAX_FF];        /* the virtual pad's effects: the real one's ids */
+	int dropped[3];        /* (events of the gamepad, sensors or touchpad lost: nothing's right till the next report) */
 	int seq, rate_n, rate, triggers_ok, poll_ok;
 	double rate_since;
 	char error[128], hide_error[200], mouse_error[128];
@@ -495,6 +496,8 @@ static void sticks(Ctl *c, int right, int left, Ev *out, int *n)
 			out[(*n)++] = (Ev){EV_ABS, codes[i], axis_value(c, codes[i])};
 }
 
+static void catch_up(Ctl *c, int role);
+
 static void ctl_apply(Ctl *c, const PadLayout *l)
 {
 	if (c->pad.bt && !c->pad.dualsense)
@@ -503,8 +506,15 @@ static void ctl_apply(Ctl *c, const PadLayout *l)
 		c->triggers_ok = set_triggers(c->raw, c->pad.bt, &l->trig[0], &l->trig[1], c->seq);
 		c->seq = (c->seq + 1) & 0x0f;
 	}
-	if (c->mapping && memcmp(c->map.map, l->map, sizeof l->map))
-		mapper_init(&c->map, l->map);   /* (another game's layout, or edited) */
+	if (c->mapping && memcmp(c->map.map, l->map, sizeof l->map)) {   /* (another game's layout, or edited) */
+		mapper_init(&c->map, l->map);
+		catch_up(c, R_GAMEPAD);   /* (what's held now, where this one has it, and let go where the other had it) */
+		Ev click[EV_MAX_OUT];
+		int k = 0;
+		if (c->gest.clicked >= 0)
+			mapper_press(&c->map, c->gest.clicked, 1, click, &k);
+		send_events(c->fd[R_VIRTUAL], click, k);
+	}
 	Ev out[EV_MAX_OUT];
 	int n = 0;
 	int old_side = c->gest.s.stick;
@@ -598,6 +608,7 @@ static Ctl *ctl_new(const SPad *pad, int player)
 			open_node(c, pad->touchpad, R_TOUCHPAD, !cfg.touchpad_mouse, 0);
 			mapper_init(&c->map, l->map);
 			c->mapping = 1;
+			catch_up(c, R_GAMEPAD);
 			if (cfg.hide_real) {
 				c->nhidden = hide_nodes(pad, c->hidden);
 				hide(c);
@@ -702,6 +713,70 @@ static void activation(Ctl *c, int role, int type, int code, int value)
 		gyro_press(&c->gyro, value != 0);
 }
 
+/* one event of the gamepad's or the touchpad's, as games get it */
+static void feed(Ctl *c, int role, int t, int code, int v, Ev *out, int *n)
+{
+	if (t != EV_SYN)
+		activation(c, role, t, code, v);
+	if (!c->mapping)
+		return;
+	if (role == R_TOUCHPAD) {
+		GAction a[2];
+		int k = gestures_feed(&c->gest, t, code, v, a);
+		for (int j = 0; j < k; j++) {
+			if (a[j].kind == G_PRESS)
+				mapper_press(&c->map, a[j].source, a[j].down, out, n);
+			else
+				sticks(c, c->gest.s.stick == TSTICK_RIGHT, c->gest.s.stick == TSTICK_LEFT, out, n);
+		}
+		return;
+	}
+	int first = *n;
+	mapper_feed(&c->map, t, code, v, out, n);
+	for (int j = first; j < *n; j++) {   /* (the sticks: the real one, the gyro, the touchpad) */
+		int a = out[j].code;
+		if (out[j].type == EV_ABS && (a == ABS_X || a == ABS_Y || a == ABS_RX || a == ABS_RY)) {
+			c->phys[a == ABS_X ? 0 : a == ABS_Y ? 1 : a == ABS_RX ? 2 : 3] = out[j].value;
+			out[j].value = axis_value(c, a);
+		}
+	}
+}
+
+/* how one of its devices is now, asked of the kernel: after events were lost (it wasn't read for a while: a password was
+   being asked for, say), when it's just been opened, and when what's held has to be told again */
+static void catch_up(Ctl *c, int role)
+{
+	int fd = c->fd[role], dx, dy;
+	if (fd < 0)
+		return;
+	static const int gamepad[] = {ABS_X, ABS_Y, ABS_RX, ABS_RY, ABS_Z, ABS_RZ, ABS_HAT0X, ABS_HAT0Y};
+	static const int sensors[] = {ABS_X, ABS_Y, ABS_Z, ABS_RX, ABS_RY, ABS_RZ};
+	const int *axes = role == R_SENSORS ? sensors : gamepad, naxes = role == R_SENSORS ? 6 : role == R_TOUCHPAD ? 2 : 8;
+	Ev out[EV_MAX_OUT];
+	int n = 0;
+	for (int i = 0; i < naxes; i++) {
+		struct input_absinfo a;
+		if (ioctl(fd, EVIOCGABS(axes[i]), &a) < 0)
+			continue;
+		if (role == R_SENSORS)
+			gyro_feed(&c->gyro, EV_ABS, axes[i], a.value, &dx, &dy);
+		else
+			feed(c, role, EV_ABS, axes[i], a.value, out, &n);
+	}
+	unsigned char keys[KEY_MAX / 8 + 1] = {0};
+	if (role != R_SENSORS && ioctl(fd, EVIOCGKEY(sizeof keys), keys) >= 0)
+		for (int code = BTN_MISC; code <= BTN_TRIGGER_HAPPY4; code++) {
+			if (role == R_GAMEPAD && code == BTN_LEFT)   /* (the touchpad's to say) */
+				continue;
+			feed(c, role, EV_KEY, code, keys[code / 8] >> (code % 8) & 1, out, &n);
+			if (n > EV_MAX_OUT / 2)
+				send_events(c->fd[R_VIRTUAL], out, n), n = 0;
+		}
+	if (role == R_TOUCHPAD)
+		feed(c, role, EV_SYN, SYN_REPORT, 0, out, &n);
+	send_events(c->fd[R_VIRTUAL], out, n);
+}
+
 /* what came from one of its devices; 0 when it's gone (unplugged) */
 static int ctl_read(Ctl *c, int role)
 {
@@ -715,6 +790,17 @@ static int ctl_read(Ctl *c, int role)
 	int n = 0;
 	for (size_t i = 0; i < (size_t)got / sizeof *ev; i++) {
 		int t = ev[i].type, code = ev[i].code, v = ev[i].value;
+		if (role != R_VIRTUAL && t == EV_SYN && code == SYN_DROPPED)
+			c->dropped[role] = 1;
+		if (role != R_VIRTUAL && c->dropped[role]) {   /* (what's left of a report that lost its start) */
+			if (t == EV_SYN && code == SYN_REPORT) {
+				c->dropped[role] = 0;
+				send_events(c->fd[R_VIRTUAL], out, n);
+				n = 0;
+				catch_up(c, role);
+			}
+			continue;
+		}
 		if (role == R_SENSORS) {
 			if (t == EV_SYN && code == SYN_REPORT)
 				c->rate_n++;
@@ -731,35 +817,11 @@ static int ctl_read(Ctl *c, int role)
 				sticks(c, 1, 0, out, &n);
 		} else if (role == R_VIRTUAL)
 			rumble(c, t, code, v);
-		else {
-			if (t == EV_SYN && !(role == R_TOUCHPAD && c->mapping && code == SYN_REPORT))
-				continue;
-			if (t != EV_SYN)
-				activation(c, role, t, code, v);
-			if (!c->mapping)
-				continue;
-			if (role == R_TOUCHPAD) {
-				GAction a[2];
-				int k = gestures_feed(&c->gest, t, code, v, a);
-				for (int j = 0; j < k; j++) {
-					if (a[j].kind == G_PRESS)
-						mapper_press(&c->map, a[j].source, a[j].down, out, &n);
-					else
-						sticks(c, c->gest.s.stick == TSTICK_RIGHT, c->gest.s.stick == TSTICK_LEFT, out, &n);
-				}
-				continue;
-			}
-			int first = n;
-			mapper_feed(&c->map, t, code, v, out, &n);
-			for (int j = first; j < n; j++) {   /* (the sticks: the real one, the gyro, the touchpad) */
-				int a = out[j].code;
-				if (out[j].type == EV_ABS && (a == ABS_X || a == ABS_Y || a == ABS_RX || a == ABS_RY)) {
-					c->phys[a == ABS_X ? 0 : a == ABS_Y ? 1 : a == ABS_RX ? 2 : 3] = out[j].value;
-					out[j].value = axis_value(c, a);
-				}
-			}
-		}
-		if (n > EV_MAX_OUT / 2) {   /* (a long read: sent as it goes; an event adds 34 at the most) */
+		else
+			feed(c, role, t, code, v, out, &n);
+		/* (a report's end is one there too: a button pressed and let go in one read isn't both at once. A long read is sent as
+		   it goes; an event adds 34 at the most) */
+		if (n > EV_MAX_OUT / 2 || (role != R_SENSORS && t == EV_SYN && code == SYN_REPORT)) {
 			send_events(c->fd[R_VIRTUAL], out, n);
 			n = 0;
 		}
