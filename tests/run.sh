@@ -15,7 +15,7 @@
 #   BUS=1                   the sweeps with the private D-Bus buses and the fake services on them (harness/bus)
 T=$(dirname "$(readlink -f "$0")")
 R=$(dirname "$T")
-STEPS="compilers asan plain sweep100 sweep150 wallcheck wallpreview pocheck helpcheck iconcheck installcheck filetest sheettest writetest roundtrip syntest proof comptest oratest psdtest fxtest mmfxtest overtest mtptest traytest fadetest blinktest shadowtest opentest idletest awaketest slidetest desktest montest polkittest greettest exptest imtest pastetest emojitest cleantest pkgtest accesstest cliptest warptest pivottest mmkeys paintkeys projtest mmtest playtest fwtest badfiles libtest barcheck"
+STEPS="compilers asan plain sweep100 sweep150 wallcheck wallpreview pocheck helpcheck iconcheck installcheck filetest sheettest writetest roundtrip syntest proof comptest oratest psdtest fxtest mmfxtest overtest mtptest traytest fadetest blinktest shadowtest opentest idletest awaketest slidetest desktest montest polkittest greettest exptest imtest pastetest emojitest cleantest pkgtest accesstest cliptest warptest pivottest mmkeys paintkeys projtest mmtest playtest fwtest firewalltest badfiles libtest barcheck"
 case ${1:-all} in
 -l) echo $STEPS | tr ' ' '\n'; exit 0;;
 -*) sed -n '2,/^T=/p' "$0" | grep '^#' | sed 's/^# \{0,1\}//'; exit 0;;
@@ -520,6 +520,7 @@ step() {
 		need_plain || { skip playtest "the plain build"; return; }
 		simple playtest problems bash "$T/playtest/playtest.sh" "$R" "$WORK/plain";;
 	fwtest) simple fwtest problems bash "$T/fwtest/fwtest.sh" "$R";;
+	firewalltest) simple firewalltest problems bash "$T/firewalltest/firewalltest.sh" "$R";;
 	badfiles)
 		m=$(missing $XSERVER xdotool) && { skip badfiles "$m"; return; }
 		need_asan || { skip badfiles "the asan build"; return; }
