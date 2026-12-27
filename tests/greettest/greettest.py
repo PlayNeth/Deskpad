@@ -51,6 +51,9 @@ class Greeter:
                                        'FAKE_USERS': users.replace('%s', WORK), **{'FAKE_' + k.upper(): str(v) for k, v in env.items()}})
         started.append(self.p)
         check(first, what + ': started', 8)
+        end = time.time() + 5   # (it asks LightDM a moment before it's on the screen, with the keys)
+        while run('xdotool', 'getwindowfocus', 'getwindowname').strip() in ('', 'None') and time.time() < end:
+            time.sleep(0.05)
 
     def __enter__(self):
         return self
