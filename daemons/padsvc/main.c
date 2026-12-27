@@ -496,6 +496,7 @@ typedef struct Ctl {
 	Gestures gest;
 	int phys[4];           /* the real sticks: X Y RX RY */
 	int ff[MAX_FF];        /* the virtual pad's effects: the real one's ids */
+	int refused;           /* (which of them couldn't be opened for want of permission: a bit each) */
 	int dropped[3];        /* (events of the gamepad, sensors or touchpad lost: nothing's right till the next report) */
 	int seq, rate_n, rate, triggers_ok, poll_ok;
 	double rate_since;
@@ -527,6 +528,7 @@ static int open_node(Ctl *c, const char *path, int role, int grab, int write_too
 	if (fd < 0 && write_too)   /* (rumble needs writing; the rest only reading) */
 		fd = open(path, O_RDONLY | O_NONBLOCK | O_CLOEXEC);
 	if (fd < 0) {
+		c->refused |= (errno == EACCES) << role;
 		if (!*c->error)
 			snprintf(c->error, sizeof c->error, "%s: %s", strrchr(path, '/') + 1, strerror(errno));
 		return -1;
@@ -598,9 +600,10 @@ static void ctl_apply(Ctl *c, const PadLayout *l)
 		sticks(c, 1, 1, out, &n);
 	}
 	gyro_set(&c->gyro, &l->gyro);
-	if (l->gyro.output == GYRO_MOUSE && c->mouse < 0)
+	if (l->gyro.output == GYRO_MOUSE && c->mouse < 0) {
+		*c->mouse_error = 0;
 		c->mouse = vmouse_new(c->mouse_error, sizeof c->mouse_error);
-	else if (l->gyro.output != GYRO_MOUSE && c->mouse >= 0) {
+	} else if (l->gyro.output != GYRO_MOUSE && c->mouse >= 0) {
 		vdestroy(c->mouse);
 		c->mouse = -1;
 	}
@@ -691,6 +694,7 @@ static Ctl *ctl_new(const SPad *pad, int player)
 	open_node(c, pad->sensors, R_SENSORS, 0, 0);
 	if (cfg.emulate) {
 		c->fd[R_VIRTUAL] = vpad_new(c->error, sizeof c->error);
+		c->refused |= (c->fd[R_VIRTUAL] < 0 && access("/dev/uinput", W_OK) != 0) << R_VIRTUAL;
 		if (c->fd[R_VIRTUAL] >= 0) {
 			c->real = open_node(c, pad->gamepad, R_GAMEPAD, cfg.hide_real, 1);
 			open_node(c, pad->touchpad, R_TOUCHPAD, !cfg.touchpad_mouse, 0);
@@ -715,6 +719,8 @@ static void ctl_free(Ctl *c)
 			close(c->fd[i]);
 	vdestroy(c->fd[R_VIRTUAL]);
 	vdestroy(c->mouse);
+	if (c->pad.bt && !c->pad.dualsense && cfg.bt_poll_ms)   /* (the driver's own rate) */
+		set_bt_poll(c->raw, 0);
 	if (c->pad.dualsense && c->raw >= 0) {   /* (the triggers back to normal) */
 		PadTrigger off = {TRIG_OFF, 0, 1, 1, 1};
 		set_triggers(c->raw, c->pad.bt, &off, &off, c->seq);
@@ -1099,14 +1105,27 @@ static void close_all(void)
 	}
 }
 
+/* one that couldn't be opened can be now: logind and udev give them to the user a moment after they're there, or when the
+   session comes to the front (this started, or the controller was plugged in, while another was) */
+static int allowed_now(const Ctl *c)
+{
+	const char *const paths[4] = {c->pad.gamepad, c->pad.sensors, c->pad.touchpad, "/dev/uinput"};
+	for (int r = 0; r < 4; r++)
+		if (c->refused >> r & 1 && access(paths[r], r == R_VIRTUAL ? W_OK : R_OK) == 0)
+			return 1;
+	return 0;
+}
+
 static void scan(void)
 {
 	SPad found[8];
 	int n = discover(found, 8);
-	for (Ctl **p = &ctls; *p;) {   /* (gone) */
+	for (Ctl **p = &ctls; *p;) {   /* (gone, or its files aren't the same: plugged in again meanwhile) */
 		int still = 0;
 		for (int i = 0; i < n && !still; i++)
-			still = !strcmp(found[i].key, (*p)->pad.key);
+			still = !memcmp(&found[i], &(*p)->pad, sizeof found[i]);
+		if (still && allowed_now(*p))
+			still = 0;
 		if (!still) {
 			Ctl *c = *p;
 			*p = c->next;

@@ -80,7 +80,7 @@ static void read_layout(const Config *cf, const char *sec, PadLayout *l)
 	const char *s = config_get(cf, sec, "gyro_sens", NULL);
 	if (s) {
 		double v = strtod(s, NULL);
-		g->sens = v < 0.5 ? 0.5 : v > 60 ? 60 : v;
+		g->sens = v > 60 ? 60 : v >= 0.5 ? v : 0.5;   /* (what's no number at all too: "nan" is one to strtod) */
 	}
 	g->stick_speed = clampi(config_int(cf, sec, "gyro_stick_speed", g->stick_speed), 30, 720);
 	g->stick_dz = clampi(config_int(cf, sec, "gyro_stick_dz", g->stick_dz), 0, 50);
