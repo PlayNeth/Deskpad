@@ -48,6 +48,8 @@
 static int debug;
 #define LOG(...) do { if (debug) { fprintf(stderr, "deskpad-pads: " __VA_ARGS__); fputc('\n', stderr); } } while (0)
 
+static sigset_t signals_as_usual;   /* (ours are let in only while the loop waits: none goes by between a look and the wait) */
+
 /* ---------- finding them ---------- */
 
 typedef struct {
@@ -352,6 +354,7 @@ static int set_hidden(char nodes[][64], int n, int hide, char *err, size_t errn)
 	}
 	pid_t pid = fork();
 	if (pid == 0) {
+		sigprocmask(SIG_SETMASK, &signals_as_usual, NULL);
 		int null = open("/dev/null", O_RDONLY);
 		if (null >= 0) {
 			dup2(null, 0);
@@ -424,6 +427,7 @@ static void keeper_start(void)
 		return;
 	pid_t pid = fork();
 	if (pid == 0) {
+		sigprocmask(SIG_SETMASK, &signals_as_usual, NULL);
 		dup2(p[0], 0);
 		execl("/proc/self/exe", "deskpad-pads", "--give-back", (char *)NULL);
 		_exit(127);
@@ -500,6 +504,8 @@ typedef struct Ctl {
 	int dropped[3];        /* (events of the gamepad, sensors or touchpad lost: nothing's right till the next report) */
 	int seq, rate_n, rate, triggers_ok, poll_ok;
 	double rate_since;
+	int deaf;              /* (the motion sensors not listened to: see sensors_tick) */
+	double count_at;       /* (when their reports are counted next) */
 	char error[128], hide_error[200], mouse_error[128];
 	char hidden[5][64];
 	int nhidden, hiding, rehide;   /* (hiding: hidden, or to be when the session's in front again) */
@@ -577,7 +583,7 @@ static void catch_up(Ctl *c, int role);
 static void ctl_apply(Ctl *c, const PadLayout *l)
 {
 	if (c->pad.bt && !c->pad.dualsense)
-		c->poll_ok = set_bt_poll(c->raw, cfg.bt_poll_ms);
+		c->poll_ok = set_bt_poll(c->raw, cfg.bt_poll_ms), c->count_at = now_s();   /* (another rate: counted anew) */
 	if (c->pad.dualsense) {
 		c->triggers_ok = set_triggers(c->raw, c->pad.bt, &l->trig[0], &l->trig[1], c->seq);
 		c->seq = (c->seq + 1) & 0x0f;
@@ -708,6 +714,7 @@ static Ctl *ctl_new(const SPad *pad, int player)
 		}
 	}
 	ctl_apply(c, l);
+	c->count_at = now_s();   /* (after the wait for the helper) */
 	LOG("connected: %s (%s)", pad->name, pad->bt ? "Bluetooth" : "USB");
 	return c;
 }
@@ -921,12 +928,60 @@ static int ctl_read(Ctl *c, int role)
 	}
 	send_events(c->fd[R_VIRTUAL], out, n);
 	double t = now_s();
-	if (t - c->rate_since >= 1.0) {
+	if (!c->deaf && t - c->rate_since >= 1.0) {
 		c->rate = (int)lround(c->rate_n / (t - c->rate_since));
 		c->rate_n = 0;
 		c->rate_since = t;
 	}
 	return 1;
+}
+
+/* the motion sensors say something at every report, moved or not, 250 to 1000 times a second. They're listened to while some
+   layout has the gyro (its drift is learned all the time), or it's being calibrated; else only for a moment now and then,
+   to count the reports (Game Controllers shows how many). Until when (0: nothing's due) */
+#define COUNT_FOR 1.1
+#define COUNT_EVERY 30.0
+
+static int gyro_used(void)
+{
+	int used = cfg.def.gyro.output != GYRO_OFF;
+	for (int i = 0; i < cfg.nlayouts; i++)
+		used |= cfg.layouts[i].gyro.output != GYRO_OFF;
+	return used;
+}
+
+static void sensors_deaf(Ctl *c, int deaf)
+{
+	if (c->fd[R_SENSORS] < 0 || c->deaf == deaf)
+		return;
+	unsigned char codes[8];   /* (whole longs, or it's refused; both kinds' fit) */
+	memset(codes, deaf ? 0 : 0xff, sizeof codes);
+	/* (a report with nothing left in it isn't one: the kernel doesn't wake us for it) */
+	struct input_mask abs = {EV_ABS, sizeof codes, (__u64)(uintptr_t)codes}, msc = {EV_MSC, sizeof codes, (__u64)(uintptr_t)codes};
+	if (ioctl(c->fd[R_SENSORS], EVIOCSMASK, &abs) < 0 || ioctl(c->fd[R_SENSORS], EVIOCSMASK, &msc) < 0)
+		return;
+	c->deaf = deaf;
+	if (!deaf) {
+		c->gyro.have_stamp = 0;
+		c->rate_n = 0, c->rate_since = now_s();
+	}
+}
+
+static double sensors_tick(Ctl *c, double t)
+{
+	if (c->fd[R_SENSORS] < 0)
+		return 0;
+	if (gyro_used() || c->gyro.manual_on) {
+		sensors_deaf(c, 0);
+		c->count_at = t;
+		return 0;
+	}
+	if (t >= c->count_at + COUNT_FOR)
+		c->count_at += COUNT_FOR + COUNT_EVERY;
+	if (t >= c->count_at + COUNT_FOR)   /* (long past: the computer was asleep) */
+		c->count_at = t;
+	sensors_deaf(c, t < c->count_at);
+	return t < c->count_at ? c->count_at : c->count_at + COUNT_FOR;
 }
 
 static void ctl_tick(Ctl *c)
@@ -1172,6 +1227,10 @@ int main(int argc, char **argv)
 	if (lfd < 0 || flock(lfd, LOCK_EX | LOCK_NB) < 0)
 		return 0;
 	struct sigaction sa = {.sa_handler = on_signal};
+	sigset_t ours;
+	sigemptyset(&ours);
+	sigaddset(&ours, SIGHUP), sigaddset(&ours, SIGUSR1), sigaddset(&ours, SIGTERM), sigaddset(&ours, SIGINT);
+	sigprocmask(SIG_BLOCK, &ours, &signals_as_usual);
 	sigaction(SIGHUP, &sa, NULL);
 	sigaction(SIGUSR1, &sa, NULL);
 	sigaction(SIGTERM, &sa, NULL);
@@ -1184,12 +1243,12 @@ int main(int argc, char **argv)
 		a_active = XInternAtom(dpy, "_NET_ACTIVE_WINDOW", False);
 		XSelectInput(dpy, DefaultRootWindow(dpy), PropertyChangeMask);
 	}
-	int ino = inotify_init1(IN_NONBLOCK | IN_CLOEXEC), run_wd = -1;
+	int ino = inotify_init1(IN_NONBLOCK | IN_CLOEXEC), run_wd = -1, dev_wd = -1;
 	char xc_path[1100];
 	padcfg_xcontrol_path(xc_path, sizeof xc_path);
 	const char *xc_name = strrchr(xc_path, '/') + 1;
 	if (ino >= 0) {
-		inotify_add_watch(ino, "/dev/input", IN_CREATE | IN_DELETE | IN_ATTRIB);
+		dev_wd = inotify_add_watch(ino, "/dev/input", IN_CREATE | IN_DELETE | IN_ATTRIB);
 		char dir[1100];   /* (XControl's state file coming or going: written anew, so moved in, each time) */
 		snprintf(dir, sizeof dir, "%.*s", (int)(xc_name - 1 - xc_path), xc_path);
 		run_wd = inotify_add_watch(ino, dir, IN_CREATE | IN_MOVED_TO | IN_DELETE | IN_MOVED_FROM);
@@ -1197,7 +1256,7 @@ int main(int argc, char **argv)
 	if (padcfg_xcontrol_wanted())
 		xcontrol_until = now_s() + XCONTROL_GRACE;
 	double scan_at = 0, state_at = 0, xcontrol_at = 0;
-	int emulate = -1, hide = -1, tmouse = -1;
+	int emulate = -1, hide = -1, tmouse = -1, was_listening = 0;
 	while (!quit && !x_lost) {
 		if (reload) {
 			reload = 0;
@@ -1228,22 +1287,35 @@ int main(int argc, char **argv)
 				gyro_calibrate(&c->gyro);
 		}
 		double t = now_s();
-		if (t >= xcontrol_at) {   /* (also every few seconds: a crash leaves its file, and the wait ends) */
+		if (t >= xcontrol_at) {   /* (every few seconds while it has them: a crash leaves its file, and the wait ends) */
 			int was = xcontrol;
 			xcontrol_check();
-			xcontrol_at = t + 3;
+			xcontrol_at = t + (xcontrol || run_wd < 0 ? 3 : 60);
 			if (was != xcontrol)
 				scan_at = state_at = 0;
 		}
 		if (t >= scan_at && !xcontrol) {
 			scan();
-			scan_at = t + 5;
+			t = now_s();   /* (a password may have been waited for) */
+			int refused = 0;
+			for (Ctl *c = ctls; c; c = c->next)
+				refused |= c->refused || (c->hiding && c->rehide && access(c->hidden[0], R_OK) == 0);
+			scan_at = t + (refused || dev_wd < 0 ? 5 : 60);   /* (nothing to try again: /dev/input says when) */
 			state_at = 0;
 		}
-		if (t >= state_at) {
-			write_state(0);
-			state_at = t + (ctls ? 1 : 60);   /* (with none there, only what's in front changes: written then) */
+		double sensors_at = 0;
+		int listening = 0;
+		for (Ctl *c = ctls; c; c = c->next) {
+			double due = sensors_tick(c, t);
+			if (due && (!sensors_at || due < sensors_at))
+				sensors_at = due;
+			listening |= c->fd[R_SENSORS] >= 0 && !c->deaf;
 		}
+		if (t >= state_at || (was_listening && !listening)) {
+			write_state(0);
+			state_at = t + (listening ? 1 : 60);   /* (else only what's in front changes: written then) */
+		}
+		was_listening = listening;
 		struct pollfd pfd[MAX_FDS];
 		Ctl *owner[MAX_FDS];
 		int role[MAX_FDS], n = 0;
@@ -1251,13 +1323,12 @@ int main(int argc, char **argv)
 			pfd[n] = (struct pollfd){ConnectionNumber(dpy), POLLIN, 0}, owner[n++] = NULL;
 		if (ino >= 0)
 			pfd[n] = (struct pollfd){ino, POLLIN, 0}, owner[n] = NULL, role[n++] = -1;
-		double wait = 0.5;
-		if (!ctls) {   /* (nothing to follow: till something's due) */
-			wait = fmin(state_at, xcontrol_at);
-			if (!xcontrol)
-				wait = fmin(wait, scan_at);
-			wait = fmax(0, wait - now_s());
-		}
+		double wait = fmin(state_at, xcontrol_at);   /* (till something's due) */
+		if (!xcontrol)
+			wait = fmin(wait, scan_at);
+		if (sensors_at)
+			wait = fmin(wait, sensors_at);
+		wait = fmax(0, wait - now_s());
 		for (Ctl *c = ctls; c; c = c->next) {
 			for (int r = 0; r < 4 && n < MAX_FDS; r++)
 				if (c->fd[r] >= 0)
@@ -1268,14 +1339,18 @@ int main(int argc, char **argv)
 		}
 		if (dpy && XPending(dpy))
 			wait = 0;
-		int ready = poll(pfd, (nfds_t)n, (int)ceil(wait * 1000));
+		if (quit || reload || calibrate)
+			wait = 0;
+		int ms = (int)ceil(wait * 1000);
+		struct timespec ts = {ms / 1000, ms % 1000 * 1000000L};
+		int ready = ppoll(pfd, (nfds_t)n, &ts, &signals_as_usual);
 		if (dpy) {
 			while (!x_lost && XPending(dpy)) {
 				XEvent e;
 				XNextEvent(dpy, &e);
 				if (e.type == PropertyNotify && e.xproperty.atom == a_active) {
 					front_changed();
-					state_at = ctls ? state_at : 0;
+					state_at = listening ? state_at : 0;
 				}
 			}
 		}
