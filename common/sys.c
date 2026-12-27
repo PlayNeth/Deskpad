@@ -4,12 +4,14 @@
 #include "i18n.h"
 
 #include <dirent.h>
+#include <fcntl.h>
 #include <errno.h>
 #include <limits.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -33,6 +35,37 @@ int sys_spawn_in(char *const argv[], const char *dir, void (*ready)(void *arg), 
 		while (waitpid(p, NULL, 0) < 0 && errno == EINTR)
 			;
 	return p > 0 ? 0 : -1;
+}
+
+void sys_end(pid_t *p)
+{
+	if (*p <= 0)
+		return;
+	kill(*p, SIGTERM);
+	for (int i = 0; i < 100; i++) {
+		pid_t r = waitpid(*p, NULL, WNOHANG);
+		if (r > 0 || (r < 0 && errno != EINTR)) {
+			*p = 0;
+			return;
+		}
+		usleep(10000);
+	}
+	kill(*p, SIGKILL);
+	while (waitpid(*p, NULL, 0) < 0 && errno == EINTR)
+		;
+	*p = 0;
+}
+
+FILE *sys_open_file(const char *path, long long most)
+{
+	int fd = open(path, O_RDONLY | O_NONBLOCK | O_CLOEXEC);
+	struct stat st;
+	if (fd < 0)
+		return NULL;
+	FILE *f = fstat(fd, &st) == 0 && S_ISREG(st.st_mode) && st.st_size <= most ? fdopen(fd, "rb") : NULL;
+	if (!f)
+		close(fd);
+	return f;
 }
 
 void sys_spawn(char *const argv[]) { sys_spawn_in(argv, NULL, NULL, NULL); }

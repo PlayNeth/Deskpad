@@ -5,6 +5,7 @@
 #endif
 #include "icons.h"
 #include "config.h"
+#include "sys.h"
 
 #include <X11/Xatom.h>
 #include <png.h>
@@ -152,15 +153,9 @@ static void scale(const uint32_t *src, int w, int h, uint32_t *dst, int size)
    file's (a launcher's Icon= can name a FIFO or a device: it's not read, so it can't hold the window up) */
 static int read_png(const char *path, int size, uint32_t *out)
 {
-	int fd = open(path, O_RDONLY | O_NONBLOCK | O_CLOEXEC);
-	struct stat st;
-	if (fd < 0)
+	FILE *f = sys_open_file(path, 32 << 20);
+	if (!f)
 		return 0;
-	FILE *f = fstat(fd, &st) == 0 && S_ISREG(st.st_mode) && st.st_size <= 32 << 20 ? fdopen(fd, "rb") : NULL;
-	if (!f) {
-		close(fd);
-		return 0;
-	}
 	png_image img;
 	memset(&img, 0, sizeof img);
 	img.version = PNG_IMAGE_VERSION;

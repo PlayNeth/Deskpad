@@ -2,6 +2,7 @@
 #include "image.h"
 #include "draw.h"
 #include "monitors.h"
+#include "sys.h"
 
 #include <X11/extensions/Xrender.h>
 #include <dirent.h>
@@ -400,11 +401,11 @@ int image_read(const void *data, size_t n, Image *img)
 int image_load(const char *path, Image *img)
 {
 	memset(img, 0, sizeof *img);
-	FILE *f = fopen(path, "rb");
+	FILE *f = sys_open_file(path, 1L << 30);
 	if (!f)
 		return -1;
 	long size = fseek(f, 0, SEEK_END) == 0 ? ftell(f) : -1;
-	uint8_t *all = size > 0 && size <= 1L << 30 ? malloc((size_t)size) : NULL;
+	uint8_t *all = size > 0 ? malloc((size_t)size) : NULL;
 	rewind(f);
 	size_t n = all ? fread(all, 1, (size_t)size, f) : 0;
 	int r = n ? image_read(all, n, img) : -1;
@@ -414,7 +415,7 @@ int image_load(const char *path, Image *img)
 
 int image_size(const char *path, int *w, int *h)
 {
-	FILE *f = fopen(path, "rb");
+	FILE *f = sys_open_file(path, 1L << 30);
 	unsigned char magic[26] = {0};
 	if (!f)
 		return -1;
@@ -430,14 +431,16 @@ int image_size(const char *path, int *w, int *h)
 		return bmp_size(magic, n, w, h, &down);
 	}
 	if (n >= 4 && magic[0] == 0x89 && magic[1] == 'P' && magic[2] == 'N' && magic[3] == 'G') {
-		fclose(f);
 		png_image p;
 		memset(&p, 0, sizeof p);
 		p.version = PNG_IMAGE_VERSION;
-		if (!png_image_begin_read_from_file(&p, path))
-			return -1;
-		*w = (int)p.width, *h = (int)p.height;
+		rewind(f);
+		if (png_image_begin_read_from_stdio(&p, f))
+			*w = (int)p.width, *h = (int)p.height;
+		else
+			*w = *h = 0;
 		png_image_free(&p);
+		fclose(f);
 		return *w > 0 && *h > 0 ? 0 : -1;
 	}
 	if (n < 3 || magic[0] != 0xff || magic[1] != 0xd8 || magic[2] != 0xff) {
