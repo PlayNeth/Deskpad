@@ -3,9 +3,10 @@
 (lightdm.c, built in WORK): nobody's password nor the machine's LightDM comes into it. A password right and wrong, the user and the
 session it starts, who's chosen first next time; what's typed before PAM asks; a name typed in; the automatic log on called off by
 somebody there; a picture that isn't a file; a helper that won't end; Hibernate failing not being why a password is wrong; users changing
-while one types. Prints problems only."""
-import os, shutil, subprocess, sys, time
-from PIL import ImageGrab
+while one types; PAM turning everybody down at once, or asking for two things together; somebody who needs no password, and the guest,
+let in only when told to; pictures made to crash whoever reads them, or to take for ever. Prints problems only."""
+import os, shutil, struct, subprocess, sys, time
+from PIL import Image, ImageGrab
 
 PROGS, WORK, XSERVER = sys.argv[1:4]
 LOG, ERR = WORK + '/log', WORK + '/err'
@@ -122,6 +123,11 @@ try:
         answer('right')
         check('starts deskpad', 'Other User')
 
+    with Greeter('an automatic log on for nobody', auto=600, nobody=1):
+        check('automatic', 'an automatic log on for nobody')
+        time.sleep(0.3)
+        answer('right')
+        check('starts deskpad', 'an automatic log on for nobody, then a password')
     with Greeter('nobody there', auto=1500):
         check('automatic', 'nobody there')
         check('starts the default', "LightDM's automatic log on")
@@ -168,6 +174,83 @@ try:
         answer('right')
         check('starts deskpad', "a picture that's a pipe")
     os.unlink(WORK + '/bob/.face')
+
+    # a BMP whose moves go round past the end of a number and back before its start, and one that never ends
+    head = b'BM' + struct.pack('<IHHI', 0, 0, 0, 1078) + struct.pack('<IiiHHIIiiII', 40, 100, 100, 1, 8, 1, 0, 0, 0, 256, 0) + b'\x41\x42\x43\0' * 256
+    with open(WORK + '/bob/.face', 'wb') as f:
+        f.write(head + b'\0\2\xff\0' * 8421505 + b'\xff\1' * 100)
+    with Greeter("a picture that's made to crash"):
+        time.sleep(1.5)
+        answer('right')
+        check('starts deskpad', "a picture that's made to crash")
+    Image.new('RGB', (3000, 3000), (90, 90, 90)).save(WORK + '/slow.jpg', progressive=True)
+    d = open(WORK + '/slow.jpg', 'rb').read()
+    last = d.rindex(b'\xff\xda')
+    with open(WORK + '/ann/.face', 'wb') as f:
+        f.write(d[:-2] + d[last:-2] * 20000 + b'\xff\xd9')
+    Image.new('RGB', (60, 60), (250, 0, 0)).save(WORK + '/bob/.face', 'PNG')
+    with Greeter('a picture that takes for ever'):
+        answer('right')
+        check('starts deskpad', 'a picture that takes for ever: logging on', 2)
+        for i in range(80):   # (the one after it is read once it's had its time)
+            if (250, 0, 0) in {c for _, c in ImageGrab.grab(bbox=(536, 90, 976, 600), xdisplay=os.environ['DISPLAY']).convert('RGB').getcolors(1 << 20)}:
+                break
+            time.sleep(0.1)
+        else:
+            say("a picture that takes for ever: the next user's isn't shown")
+    os.unlink(WORK + '/ann/.face')
+
+    with Greeter('turned down at once', refuse=1):
+        time.sleep(1.5)
+        n = log().count('asks for ann')
+        if n > 1:
+            say(f'PAM turns everybody down at once: asked {n} times in a second and a half')
+        key('Return')
+        time.sleep(0.4)
+        if log().count('asks for ann') != n + 1:
+            say('PAM turns everybody down at once: Enter does not try again')
+    with Greeter('needs no password', first='asks for free', users='free:Ann:%s/ann,bob:Bob:%s/bob'):
+        time.sleep(0.8)
+        if any(l.startswith('starts') for l in log()):
+            say('somebody who needs no password is logged on with nobody asking')
+        key('Down')
+        check('asks for bob', 'Down from somebody who needs no password')
+        time.sleep(0.3)
+        key('Up')
+        time.sleep(0.5)
+        key('Return')
+        check('starts deskpad', 'somebody who needs no password')
+    with Greeter('two questions at once', twice=1):
+        time.sleep(0.3)
+        answer('right')
+        time.sleep(0.2)
+        answer('123')
+        check('password [123]', 'two questions at once')
+        check('starts deskpad', 'two questions at once')
+        if log()[1:3] != ['password [right]', 'password [123]']:
+            say('two questions at once:', log())
+    with Greeter('the guest', guest=1, check=500, users='ann:Ann:%s/ann'):
+        time.sleep(0.3)
+        answer('right')
+        time.sleep(0.1)
+        key('Down')
+        time.sleep(1.2)
+        if any(l.startswith('starts') for l in log()):
+            say("the guest chosen: the user before's session starts")
+        key('Return')
+        check('guest', 'the guest')
+        check('starts deskpad', 'the guest')
+    with Greeter('an automatic log on that fails', auto=300, broken=1):   # (its session can't start: then somebody chooses another)
+        check('starts the default', "LightDM's automatic log on, no session")
+        time.sleep(0.4)
+        run('xdotool', 'mousemove', 525, 729, 'click', 1)
+        time.sleep(0.4)
+        run('xdotool', 'mousemove', 500, 709, 'click', 1)   # (the list's second, above the box)
+        time.sleep(0.4)
+        run('xdotool', 'mousemove', 1, 1)
+        answer('right')   # (the keys back in the password)
+        check('password [right]', 'a session chosen, then the password')
+        check('starts other', 'a session chosen once the automatic one failed')
 
     with Greeter('a helper that stays'):
         run('xdotool', 'mousemove', 220, 729, 'click', 1)

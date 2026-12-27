@@ -1,7 +1,9 @@
 /* LightDM's library, pretended, loaded before the real one (LD_PRELOAD): deskpad-greeter as it is, with no LightDM. What it's asked
  * goes to $FAKE_LOG, a line each. $FAKE_USERS: "login:Name:home" separated by commas. $FAKE_SLOW: ms before PAM asks for anything.
  * $FAKE_AUTO: ms until its timer logs its automatic user on. The password "right" is. Any line in $FAKE_LOG.do: the users have
- * changed. Hibernating never works. */
+ * changed. $FAKE_REFUSE: everybody turned down before anything's asked. $FAKE_TWICE: a code asked for along with the password, and
+ * nothing done till both are answered. $FAKE_NOBODY: the timer runs out, but there's nobody to log on by itself. $FAKE_GUEST: there's a guest. $FAKE_BROKEN: only the session "other" starts. A user called
+ * "free" needs no password. What's given up is said to be complete, as LightDM's own library does. Hibernating never works. */
 #include <glib-object.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -11,7 +13,7 @@ typedef struct { char *login, *name, *home; } User;
 static GObject *greeter, *list;
 static GList *users;
 static guint timer, automatic;
-static int step, in_auth;   /* (step: 1 the name is asked for, 2 the password) */
+static int step, in_auth, answers;   /* (step: 1 the name is asked for, 2 the password) */
 
 static void note(const char *what, const char *more)
 {
@@ -45,6 +47,8 @@ static gboolean asks(gpointer a)
 	(void)a;
 	timer = 0;
 	g_signal_emit_by_name(greeter, "show-prompt", step == 1 ? "login:" : "Password: ", step == 1 ? 0 : 1);
+	if (step == 2 && number("FAKE_TWICE"))
+		g_signal_emit_by_name(greeter, "show-prompt", "Code: ", 0);
 	return FALSE;
 }
 
@@ -92,26 +96,33 @@ gboolean lightdm_greeter_connect_to_daemon_sync(void *g, GError **e)
 }
 gboolean lightdm_greeter_get_is_authenticated(void *g) { (void)g; return let_in; }
 gboolean lightdm_greeter_get_in_authentication(void *g) { (void)g; return in_auth; }
-gboolean lightdm_greeter_cancel_authentication(void *g, GError **e) { (void)g, (void)e; in_auth = 0, later(0, NULL); return TRUE; }
+gboolean lightdm_greeter_cancel_authentication(void *g, GError **e) {
+	(void)g, (void)e;
+	if (in_auth)
+		let_in = 0, later(20, done);
+	return TRUE;
+}
 gboolean lightdm_greeter_authenticate(void *g, const char *who, GError **e)
 {
 	(void)g, (void)e;
 	note("asks for", who ? who : "a name");
-	step = who ? 2 : 1, in_auth = 1, let_in = 0;
-	later(number("FAKE_SLOW") + 1, asks);
+	step = who ? 2 : 1, in_auth = 1, let_in = who && !strcmp(who, "free"), answers = 0;
+	later(number("FAKE_SLOW") + 1, let_in || number("FAKE_REFUSE") ? done : asks);
 	return TRUE;
 }
 gboolean lightdm_greeter_authenticate_as_guest(void *g, GError **e)
 {
 	(void)g, (void)e;
 	note("guest", NULL);
-	let_in = 1, later(50, done);
+	in_auth = let_in = 1, later(50, done);
 	return TRUE;
 }
 gboolean lightdm_greeter_authenticate_autologin(void *g, GError **e)
 {
 	(void)g, (void)e;
 	note("automatic", NULL);
+	if (number("FAKE_NOBODY"))
+		return FALSE;
 	let_in = 1, later(50, done);
 	return TRUE;
 }
@@ -129,20 +140,24 @@ gboolean lightdm_greeter_respond(void *g, const char *text, GError **e)
 	note(step == 1 ? "name" : "password", t);
 	if (step == 1)
 		step = 2, later(1, asks);
-	else
-		let_in = !strcmp(text, "right"), later(100, done);
+	else {
+		if (!answers++)
+			let_in = !strcmp(text, "right");
+		if (answers > number("FAKE_TWICE"))
+			later(100 + number("FAKE_CHECK"), done);
+	}
 	return TRUE;
 }
 gboolean lightdm_greeter_start_session_sync(void *g, const char *key, GError **e)
 {
 	(void)g, (void)e;
 	note("starts", key ? key : "the default");
-	return TRUE;
+	return !number("FAKE_BROKEN") || (key && !strcmp(key, "other"));
 }
 const char *lightdm_greeter_get_default_session_hint(void *g) { (void)g; return "deskpad"; }
 const char *lightdm_greeter_get_select_user_hint(void *g) { (void)g; return NULL; }
 gboolean lightdm_greeter_get_select_guest_hint(void *g) { (void)g; return FALSE; }
-gboolean lightdm_greeter_get_has_guest_account_hint(void *g) { (void)g; return FALSE; }
+gboolean lightdm_greeter_get_has_guest_account_hint(void *g) { (void)g; return number("FAKE_GUEST"); }
 gboolean lightdm_greeter_get_show_manual_login_hint(void *g) { (void)g; return number("FAKE_MANUAL"); }
 gboolean lightdm_greeter_get_hide_users_hint(void *g) { (void)g; return FALSE; }
 

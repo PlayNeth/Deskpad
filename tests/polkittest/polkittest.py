@@ -14,6 +14,7 @@ echo "$1 $cookie" >> "%s/helped"
 case $cookie in
 locked*) echo "PAM_TEXT_INFO The account is locked due to 3 failed logins."; echo FAILURE; exit 1;;
 broken*) exit 1;;
+twice*) echo "PAM_PROMPT_ECHO_OFF Password: "; read -r p; echo "PAM_PROMPT_ECHO_OFF Password: "; read -r p; echo SUCCESS; exit;;
 silent*) echo "PAM_PROMPT_ECHO_OFF Password: "; read -r p; exit 1;;
 esac
 echo "PAM_PROMPT_ECHO_OFF Password: "
@@ -70,6 +71,12 @@ def picture():   # (what it says under the password)
     g = dict(l.split('=') for l in run('xdotool', 'getwindowgeometry', '--shell', windows()[0]).splitlines() if '=' in l)
     x, y = int(g['X']), int(g['Y'])
     return ImageGrab.grab(bbox=(x + 56, y + 160, x + 396, y + 200), xdisplay=os.environ['DISPLAY']).convert('RGB')
+
+
+def white():   # (the password box, as it's drawn: its middle, white when it can be typed in)
+    g = dict(l.split('=') for l in run('xdotool', 'getwindowgeometry', '--shell', windows()[0]).splitlines() if '=' in l)
+    x, y = int(g['X']) + 300, int(g['Y']) + 145
+    return ImageGrab.grab(bbox=(x, y, x + 1, y + 1), xdisplay=os.environ['DISPLAY']).convert('RGB').getpixel((0, 0)) == (255, 255, 255)
 
 
 def type_(t):
@@ -142,6 +149,39 @@ try:
     tell('stop five')
     hears('five ' + CANCELLED, 'called off by polkit')
     gone('called off by polkit')
+
+    tell('ask off A')
+    tell('ask next B')
+    if shown('one to be called off, one waiting'):
+        run('xdotool', 'type', '--delay', 10, 'right')
+        n = len(open(WORK + '/helped').read().splitlines())
+        tell('stop off')
+        hears('off ' + CANCELLED, 'called off while one types')
+        until(windows)
+        run('xdotool', 'windowfocus', windows()[0])
+        for k in 'abcdefg':   # (still for the one before, and past the first second)
+            run('xdotool', 'key', k)
+            time.sleep(0.2)
+        type_('right one')
+        time.sleep(0.3)
+        got = [l for l in open(WORK + '/helped').read().splitlines()[n:] if l.startswith('said')]
+        if got or not heard.empty():
+            say('what was typed for the one called off answers the next:', got)
+        time.sleep(1)
+        if not white():
+            say('the next one: its password box is drawn as if it took nothing')
+        type_('right one')
+    hears('next ok', 'the one that takes its place')
+
+    tell('ask twice-1 The same words')
+    if shown('two questions'):
+        before = picture().tobytes()
+        type_('one')
+        time.sleep(0.5)
+        if picture().tobytes() != before:
+            say('a second question: "Checking..." stays')
+        type_('two')
+    hears('twice-1 ok', 'two questions')
 
     tell('stranger')
     hears('stranger org.freedesktop.DBus.Error.AccessDenied', 'a program that is not polkit asks')
