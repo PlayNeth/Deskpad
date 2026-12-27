@@ -52,6 +52,7 @@ static Req *queue, *cur;
 static UiWindow *dlg;
 static Widget *who, *pw, *pw_label, *status, *ok;
 static int helper_fd = -1, prompted, tries_unprompted;
+static int asked, sent, said;   /* (this helper has asked something, been answered, said something of its own) */
 static pid_t helper_pid;
 static char line_buf[2048];
 static size_t line_len;
@@ -98,7 +99,7 @@ static void stop_helper(void)
 	}
 	helper_pid = 0;
 	line_len = 0;
-	prompted = 0;
+	prompted = asked = sent = said = 0;
 }
 
 static const char *helper_path(void)
@@ -218,14 +219,17 @@ static void finish(int granted);
 
 static void failed(const char *why)
 {
+	int reason = said && !asked;   /* (turned down before it was asked for anything: what PAM said is why) */
 	stop_helper();
 	if (!dlg)
 		return;
-	set_status(why);
+	if (!reason)
+		set_status(why);
 	explicit_bzero(pw->text, sizeof pw->text);   /* (all of it: a new text is only written over its start) */
 	ui_set_text(pw, "");
-	if (++tries_unprompted >= 3) {   /* (it never got as far as asking: it can't be run) */
-		set_status(_("The password can't be checked: polkit's helper (polkit-agent-helper-1) couldn't be run."));
+	if (++tries_unprompted >= 3) {   /* (it never got as far as asking: it can't be run, unless it's said why) */
+		if (!reason)
+			set_status(_("The password can't be checked: polkit's helper (polkit-agent-helper-1) couldn't be run."));
 		pw->disabled = ok->disabled = 1;
 		ui_redraw(dlg);
 		return;
@@ -246,13 +250,14 @@ static void helper_line(char *l)
 		ui_set_text(pw_label, !strcasecmp(text, "Password:") || !*text ? _("Password:") : text);
 		pw->password = !echo;
 		pw->disabled = ok->disabled = 0;
-		prompted = 1;
+		prompted = asked = 1;
 		tries_unprompted = 0;
 		dlg->focus = pw;
 		ui_redraw(dlg);
-	} else if (!strncmp(l, "PAM_ERROR_MSG ", 14) || !strncmp(l, "PAM_TEXT_INFO ", 14))
+	} else if (!strncmp(l, "PAM_ERROR_MSG ", 14) || !strncmp(l, "PAM_TEXT_INFO ", 14)) {
 		set_status(l + 14);   /* (a fingerprint reader asking for a finger, an account that's locked...) */
-	else if (!strcmp(l, "SUCCESS"))
+		said |= l[14] != 0;
+	} else if (!strcmp(l, "SUCCESS"))
 		finish(1);
 	else if (!strcmp(l, "FAILURE"))
 		failed(_("That password didn't work. Try again."));
@@ -265,7 +270,7 @@ static void helper_readable(void *arg)
 	if (k <= 0) {
 		if (k < 0 && (errno == EINTR || errno == EAGAIN || errno == EWOULDBLOCK))
 			return;
-		failed(prompted ? _("That password didn't work. Try again.") : "");
+		failed(prompted || sent ? _("That password didn't work. Try again.") : "");
 		return;
 	}
 	line_len += (size_t)k;
@@ -314,7 +319,7 @@ static void send_password(Widget *wd)
 	int bad = write_all(helper_fd, pw->text, n) || write_all(helper_fd, "\n", 1);
 	explicit_bzero(pw->text, sizeof pw->text);
 	pw->caret = 0;
-	prompted = 0;
+	prompted = 0, sent = 1;
 	pw->disabled = ok->disabled = 1;
 	set_status(_("Checking..."));
 	ui_redraw(dlg);
@@ -698,12 +703,21 @@ static int register_agent(int wait)
 	return k < 0 ? -1 : 0;
 }
 
-/* polkitd restarted: register again with the new one */
+/* polkitd gone: with it, all it had asked; a new one: registered with again */
 static void authority_changed(int here, void *ud)
 {
 	(void)ud;
-	if (here)
+	if (here) {
 		register_agent(0);
+		return;
+	}
+	while (queue) {
+		Req *r = queue;
+		queue = r->next;
+		req_free(r);
+	}
+	if (cur)
+		finish(0);
 }
 
 int main(int argc, char **argv)
