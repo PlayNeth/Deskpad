@@ -311,6 +311,8 @@ static void bmp_runs(Bytes *b, Image *img, const uint32_t *pal, int bits, int do
 			if (dx < 0 || dy < 0)
 				return;
 			x += dx, y += dy;
+			if (x > img->w)   /* (as at a run's end: it doesn't go on and on till it's come round) */
+				x = img->w;
 			continue;
 		}
 		int own = !n, count = own ? v : n, c = v;
@@ -591,10 +593,9 @@ const char *image_default_wallpaper(void)
 	return p;
 }
 
-/* a picture shrunk to w x h (no bigger either way than it is), each pixel the average of all it covers: XRender's
-   bilinear filter reads only the four pixels nearest each one, so a picture shrunk far loses its thin lines and
-   its edges go jagged. One way, then the other; NULL when there's no memory for it */
-static uint32_t *shrink(const Image *img, int w, int h)
+/* (each pixel the average of all it covers: XRender's bilinear filter reads only the four pixels nearest each one, so a picture
+   shrunk far loses its thin lines and its edges go jagged. One way, then the other) */
+uint32_t *image_shrink(const Image *img, int w, int h)
 {
 	/* (a row at a time: the source rows an output row covers, each shrunk across into `row` and added into `acc`;
 	   only two rows' worth of memory, however big the picture) */
@@ -671,7 +672,7 @@ static void draw_phys(Display *dpy, Drawable d, const Image *img, int fit, int x
 			sx = sy = fit == FIT_FILL ? (sx > sy ? sx : sy) : (sx < sy ? sx : sy);
 		int dw = (int)(img->w * sx + 0.5), dh = (int)(img->h * sy + 0.5);
 		if (dw >= 1 && dh >= 1 && dw <= img->w && dh <= img->h && (dw < img->w || dh < img->h)) {
-			Image small = {dw, dh, shrink(img, dw, dh)};
+			Image small = {dw, dh, image_shrink(img, dw, dh)};
 			if (small.px) {
 				draw_phys(dpy, d, &small, FIT_CENTER, x, y, w, h);
 				free(small.px);
