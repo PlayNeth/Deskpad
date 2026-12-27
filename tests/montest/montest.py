@@ -108,6 +108,12 @@ os.close(w)
 num = os.read(r, 16).decode().strip()
 os.environ.update(PATH=PROGS + ':' + os.environ['PATH'], DISPLAY=':' + num, HOME=home, XDG_CONFIG_HOME=home + '/c', XDG_STATE_HOME=home + '/s',
                   XDG_DATA_HOME=home + '/d', XDG_CACHE_HOME=home + '/k', LANG='en_US.UTF-8')
+# (XLibre 25's Xvfb leaves its output at 1280x1024 whatever the screen is, and the pointer can't leave that: made the screen's size)
+if not re.search(r' 1600x768\+0\+0', run('xrandr')):
+    run('xrandr', '--newmode', 'whole', 73, 1600, 1600, 1600, 1600, 768, 768, 768, 768), run('xrandr', '--addmode', 'screen', 'whole')
+    run('xrandr', '--fb', '1600x768', '--output', 'screen', '--mode', 'whole')
+    if not re.search(r' 1600x768\+0\+0', run('xrandr')):
+        print("the X server's output can't be made 1600x768:", run('xrandr'))
 run('xprop', '-root', '-f', '_DESKPAD_AUTOSTARTED', '32c', '-set', '_DESKPAD_AUTOSTARTED', '1')
 wm = subprocess.Popen([PROGS + '/deskpad'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
 L, R = (0, 0, 800, 768), (800, 0, 800, 600)   # (the main one the shorter, on the right)
