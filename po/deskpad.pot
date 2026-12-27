@@ -77,11 +77,11 @@ msgstr ""
 msgid "Open:"
 msgstr ""
 
-#: src/run.c:200 apps/cpl/advdisplay.c:279 apps/cpl/controllers.c:40 apps/cpl/desktop_pages.c:596 apps/cpl/desktop_pages.c:888 apps/cpl/edidoverride.c:280 apps/cpl/hotkeys_page.c:264 apps/cpl/keyboard.c:318 apps/cpl/looks.c:510 apps/cpl/mousedev.c:499 apps/cpl/padservice.c:299 apps/cpl/slideshow.c:324 apps/cpl/sounds.c:698 apps/cpl/system.c:257 apps/cpl/taskbar.c:419 apps/cpl/users.c:346 apps/cpl/winfonts.c:295 daemons/polkit/main.c:487 daemons/lock/main.c:536 daemons/connections/bluetooth.c:403 daemons/connections/form.c:126 apps/taskmgr/main.c:237 apps/taskmgr/procs.c:555 apps/media/viewer.c:892 apps/moviemaker/export.c:626 apps/moviemaker/fxdlg.c:313 apps/moviemaker/titles.c:349 apps/notepad/colordlg.c:244 apps/notepad/devdlg.c:208 apps/notepad/devdlg.c:612 apps/notepad/devdlg.c:675 apps/notepad/dialogs.c:456 apps/paint/advdlg.c:111 apps/paint/advdlg.c:199 apps/paint/advtools.c:367 apps/paint/main.c:705 apps/paint/main.c:1028 apps/archive/extract.c:374 apps/archive/main.c:373 apps/archive/newarc.c:340 apps/disks/main.c:816 apps/disks/main.c:874 apps/disks/main.c:939 apps/disks/main.c:1049 apps/disks/main.c:1099 apps/firewall/main.c:289 apps/firewall/main.c:330 apps/cleanup/main.c:572 apps/cleanup/main.c:694 apps/clock/main.c:434 apps/programs/run.c:264 apps/folio/boxes.c:83 apps/folio/boxes.c:321 apps/sheet/chartui.c:442 apps/sheet/cmds.c:1378 apps/sheet/condui.c:616 apps/sheet/filter.c:303 apps/works/box.c:49 apps/works/print.c:296 apps/works/tools.c:658 common/browse.c:375 common/openwith.c:157 common/openwith.c:203 common/ui_dialog.c:60 common/ui_dialog.c:205 common/ui_dialog.c:213 common/ui_keys.c:264
+#: src/run.c:200 apps/cpl/advdisplay.c:279 apps/cpl/controllers.c:40 apps/cpl/desktop_pages.c:596 apps/cpl/desktop_pages.c:888 apps/cpl/edidoverride.c:280 apps/cpl/hotkeys_page.c:264 apps/cpl/keyboard.c:318 apps/cpl/looks.c:510 apps/cpl/mousedev.c:499 apps/cpl/padservice.c:299 apps/cpl/slideshow.c:324 apps/cpl/sounds.c:698 apps/cpl/system.c:257 apps/cpl/taskbar.c:419 apps/cpl/users.c:346 apps/cpl/winfonts.c:295 daemons/polkit/main.c:498 daemons/lock/main.c:536 daemons/connections/bluetooth.c:403 daemons/connections/form.c:126 apps/taskmgr/main.c:237 apps/taskmgr/procs.c:555 apps/media/viewer.c:892 apps/moviemaker/export.c:626 apps/moviemaker/fxdlg.c:313 apps/moviemaker/titles.c:349 apps/notepad/colordlg.c:244 apps/notepad/devdlg.c:208 apps/notepad/devdlg.c:612 apps/notepad/devdlg.c:675 apps/notepad/dialogs.c:456 apps/paint/advdlg.c:111 apps/paint/advdlg.c:199 apps/paint/advtools.c:367 apps/paint/main.c:705 apps/paint/main.c:1028 apps/archive/extract.c:374 apps/archive/main.c:373 apps/archive/newarc.c:340 apps/disks/main.c:816 apps/disks/main.c:874 apps/disks/main.c:939 apps/disks/main.c:1049 apps/disks/main.c:1099 apps/firewall/main.c:289 apps/firewall/main.c:330 apps/cleanup/main.c:572 apps/cleanup/main.c:694 apps/clock/main.c:434 apps/programs/run.c:264 apps/folio/boxes.c:83 apps/folio/boxes.c:321 apps/sheet/chartui.c:442 apps/sheet/cmds.c:1378 apps/sheet/condui.c:616 apps/sheet/filter.c:303 apps/works/box.c:49 apps/works/print.c:296 apps/works/tools.c:658 common/browse.c:375 common/openwith.c:157 common/openwith.c:203 common/ui_dialog.c:60 common/ui_dialog.c:205 common/ui_dialog.c:213 common/ui_keys.c:264
 msgid "OK"
 msgstr ""
 
-#: src/run.c:201 apps/cpl/advdisplay.c:282 apps/cpl/desktop_pages.c:599 apps/cpl/desktop_pages.c:891 apps/cpl/graphics.c:292 apps/cpl/graphics.c:341 apps/cpl/hotkeys_page.c:268 apps/cpl/keyboard.c:321 apps/cpl/looks.c:513 apps/cpl/mousedev.c:500 apps/cpl/padservice.c:302 apps/cpl/printers.c:306 apps/cpl/printers.c:444 apps/cpl/regional.c:533 apps/cpl/shutdown.c:224 apps/cpl/slideshow.c:326 apps/cpl/sounds.c:699 apps/cpl/system.c:260 apps/cpl/taskbar.c:420 apps/cpl/tasks.c:277 apps/cpl/tasks.c:470 apps/cpl/users.c:349 apps/cpl/winfonts.c:298 apps/explorer/desktop_ops.c:637 apps/explorer/open.c:231 apps/explorer/open.c:353 apps/explorer/progress.c:97 apps/explorer/progress.c:328 daemons/polkit/main.c:490 daemons/lock/main.c:539 daemons/connections/bluetooth.c:406 daemons/connections/form.c:129 daemons/connections/newconn.c:485 daemons/connections/wireless.c:152 daemons/connections/wireless.c:329 apps/taskmgr/apps.c:923 apps/taskmgr/main.c:147 apps/taskmgr/main.c:238 apps/taskmgr/main.c:597 apps/taskmgr/procs.c:484 apps/taskmgr/procs.c:556 apps/moviemaker/export.c:222 apps/moviemaker/export.c:539 apps/moviemaker/export.c:628 apps/moviemaker/fxdlg.c:315 apps/moviemaker/titles.c:351 apps/notepad/colordlg.c:246 apps/notepad/devdlg.c:211 apps/notepad/devdlg.c:615 apps/notepad/devdlg.c:678 apps/notepad/dialogs.c:185 apps/notepad/dialogs.c:307 apps/notepad/dialogs.c:459 apps/paint/adv.c:193 apps/paint/advdlg.c:113 apps/paint/advdlg.c:201 apps/paint/advtools.c:367 apps/paint/main.c:633 apps/paint/main.c:656 apps/paint/main.c:708 apps/paint/main.c:1031 apps/archive/edit.c:214 apps/archive/extract.c:376 apps/archive/main.c:375 apps/archive/newarc.c:342 apps/archive/progress.c:80 apps/disks/main.c:744 apps/security/main.c:750 apps/security/main.c:1052 apps/firewall/main.c:291 apps/firewall/main.c:332 apps/cleanup/main.c:393 apps/cleanup/main.c:521 apps/cleanup/main.c:575 apps/clock/main.c:437 apps/programs/main.c:362 apps/programs/main.c:1333 apps/programs/main.c:1359 apps/programs/main.c:1392 apps/programs/main.c:1411 apps/programs/run.c:854 apps/folio/boxes.c:85 apps/folio/boxes.c:323 apps/welcome/main.c:364 apps/screenrec/main.c:437 apps/screenrec/overlay.c:43 apps/screenrec/overlay.c:80 apps/scanner/main.c:745 apps/sheet/chartui.c:444 apps/sheet/cmds.c:1378 apps/sheet/condui.c:616 apps/sheet/filter.c:305 apps/works/box.c:51 apps/works/print.c:298 apps/works/tools.c:660 common/browse.c:398 common/openwith.c:160 common/openwith.c:206 common/ui_dialog.c:59 common/ui_dialog.c:326 common/ui_keys.c:264
+#: src/run.c:201 apps/cpl/advdisplay.c:282 apps/cpl/desktop_pages.c:599 apps/cpl/desktop_pages.c:891 apps/cpl/graphics.c:292 apps/cpl/graphics.c:341 apps/cpl/hotkeys_page.c:268 apps/cpl/keyboard.c:321 apps/cpl/looks.c:513 apps/cpl/mousedev.c:500 apps/cpl/padservice.c:302 apps/cpl/printers.c:306 apps/cpl/printers.c:444 apps/cpl/regional.c:533 apps/cpl/shutdown.c:224 apps/cpl/slideshow.c:326 apps/cpl/sounds.c:699 apps/cpl/system.c:260 apps/cpl/taskbar.c:420 apps/cpl/tasks.c:277 apps/cpl/tasks.c:470 apps/cpl/users.c:349 apps/cpl/winfonts.c:298 apps/explorer/desktop_ops.c:637 apps/explorer/open.c:231 apps/explorer/open.c:353 apps/explorer/progress.c:97 apps/explorer/progress.c:328 daemons/polkit/main.c:501 daemons/lock/main.c:539 daemons/connections/bluetooth.c:406 daemons/connections/form.c:129 daemons/connections/newconn.c:485 daemons/connections/wireless.c:152 daemons/connections/wireless.c:329 apps/taskmgr/apps.c:923 apps/taskmgr/main.c:147 apps/taskmgr/main.c:238 apps/taskmgr/main.c:597 apps/taskmgr/procs.c:484 apps/taskmgr/procs.c:556 apps/moviemaker/export.c:222 apps/moviemaker/export.c:539 apps/moviemaker/export.c:628 apps/moviemaker/fxdlg.c:315 apps/moviemaker/titles.c:351 apps/notepad/colordlg.c:246 apps/notepad/devdlg.c:211 apps/notepad/devdlg.c:615 apps/notepad/devdlg.c:678 apps/notepad/dialogs.c:185 apps/notepad/dialogs.c:307 apps/notepad/dialogs.c:459 apps/paint/adv.c:193 apps/paint/advdlg.c:113 apps/paint/advdlg.c:201 apps/paint/advtools.c:367 apps/paint/main.c:633 apps/paint/main.c:656 apps/paint/main.c:708 apps/paint/main.c:1031 apps/archive/edit.c:214 apps/archive/extract.c:376 apps/archive/main.c:375 apps/archive/newarc.c:342 apps/archive/progress.c:80 apps/disks/main.c:744 apps/security/main.c:750 apps/security/main.c:1052 apps/firewall/main.c:291 apps/firewall/main.c:332 apps/cleanup/main.c:393 apps/cleanup/main.c:521 apps/cleanup/main.c:575 apps/clock/main.c:437 apps/programs/main.c:362 apps/programs/main.c:1333 apps/programs/main.c:1359 apps/programs/main.c:1392 apps/programs/main.c:1411 apps/programs/run.c:854 apps/folio/boxes.c:85 apps/folio/boxes.c:323 apps/welcome/main.c:364 apps/screenrec/main.c:437 apps/screenrec/overlay.c:43 apps/screenrec/overlay.c:80 apps/scanner/main.c:745 apps/sheet/chartui.c:444 apps/sheet/cmds.c:1378 apps/sheet/condui.c:616 apps/sheet/filter.c:305 apps/works/box.c:51 apps/works/print.c:298 apps/works/tools.c:660 common/browse.c:398 common/openwith.c:160 common/openwith.c:206 common/ui_dialog.c:59 common/ui_dialog.c:326 common/ui_keys.c:264
 msgid "Cancel"
 msgstr ""
 
@@ -245,7 +245,7 @@ msgstr ""
 msgid "All Programs"
 msgstr ""
 
-#: src/taskbar_menus.c:722 daemons/greeter/main.c:1219
+#: src/taskbar_menus.c:722 daemons/greeter/main.c:1220
 msgid "Shut Down..."
 msgstr ""
 
@@ -2858,7 +2858,7 @@ msgstr ""
 msgid "GTK programs follow these at once, except the dark preference: programs that are open take it when they're started again."
 msgstr ""
 
-#: apps/cpl/main.c:89 daemons/greeter/main.c:997 apps/magnifier/main.c:255
+#: apps/cpl/main.c:89 daemons/greeter/main.c:998 apps/magnifier/main.c:255
 msgid "Magnifier"
 msgstr ""
 
@@ -2866,7 +2866,7 @@ msgstr ""
 msgid "Show the part of the screen around the pointer bigger, in a window of its own."
 msgstr ""
 
-#: apps/cpl/main.c:91 daemons/greeter/main.c:996 apps/osk/main.c:303
+#: apps/cpl/main.c:91 daemons/greeter/main.c:997 apps/osk/main.c:303
 msgid "On-Screen Keyboard"
 msgstr ""
 
@@ -4224,15 +4224,15 @@ msgstr ""
 msgid "Ask me what to do"
 msgstr ""
 
-#: apps/cpl/power.c:73 daemons/greeter/main.c:942
+#: apps/cpl/power.c:73 daemons/greeter/main.c:943
 msgid "Stand by"
 msgstr ""
 
-#: apps/cpl/power.c:75 apps/cpl/power.c:487 apps/cpl/power.c:680 apps/cpl/shutdown.c:240 apps/cpl/shutdown.c:242 daemons/greeter/main.c:942
+#: apps/cpl/power.c:75 apps/cpl/power.c:487 apps/cpl/power.c:680 apps/cpl/shutdown.c:240 apps/cpl/shutdown.c:242 daemons/greeter/main.c:943
 msgid "Hibernate"
 msgstr ""
 
-#: apps/cpl/power.c:76 daemons/greeter/main.c:942
+#: apps/cpl/power.c:76 daemons/greeter/main.c:943
 msgid "Shut down"
 msgstr ""
 
@@ -4794,7 +4794,7 @@ msgstr ""
 msgid "Shut Down"
 msgstr ""
 
-#: apps/cpl/shutdown.c:246 daemons/greeter/main.c:942 apps/services/main.c:552 apps/services/main.c:637 apps/services/main.c:769
+#: apps/cpl/shutdown.c:246 daemons/greeter/main.c:943 apps/services/main.c:552 apps/services/main.c:637 apps/services/main.c:769
 msgid "Restart"
 msgstr ""
 
@@ -5680,7 +5680,7 @@ msgstr ""
 msgid "Type the name and password for the new user."
 msgstr ""
 
-#: apps/cpl/users.c:408 apps/cpl/users.c:696 daemons/polkit/main.c:459 daemons/polkit/main.c:463 daemons/lock/main.c:526 daemons/lock/main.c:528 daemons/connections/iwd.c:439 daemons/connections/netprops_vpn.c:89 daemons/connections/netprops_vpn.c:356 daemons/connections/netprops_vpn.c:425 daemons/greeter/main.c:668 daemons/greeter/main.c:718
+#: apps/cpl/users.c:408 apps/cpl/users.c:696 daemons/polkit/main.c:470 daemons/polkit/main.c:474 daemons/lock/main.c:526 daemons/lock/main.c:528 daemons/connections/iwd.c:439 daemons/connections/netprops_vpn.c:89 daemons/connections/netprops_vpn.c:356 daemons/connections/netprops_vpn.c:425 daemons/greeter/main.c:668 daemons/greeter/main.c:718
 msgid "User name:"
 msgstr ""
 
@@ -5688,7 +5688,7 @@ msgstr ""
 msgid "Full name:"
 msgstr ""
 
-#: apps/cpl/users.c:410 daemons/polkit/main.c:263 daemons/polkit/main.c:460 daemons/polkit/main.c:461 daemons/polkit/main.c:480 daemons/lock/main.c:526 daemons/lock/main.c:531 daemons/connections/agent.c:497 daemons/connections/agent.c:578 daemons/connections/agent.c:590 daemons/connections/iwd.c:440 daemons/connections/iwd.c:444 daemons/connections/netprops_general.c:69 daemons/connections/netprops_general.c:140 daemons/connections/netprops_vpn.c:89 daemons/connections/netprops_vpn.c:356 daemons/connections/netprops_vpn.c:425 apps/archive/newarc.c:323
+#: apps/cpl/users.c:410 daemons/polkit/main.c:263 daemons/polkit/main.c:471 daemons/polkit/main.c:472 daemons/polkit/main.c:491 daemons/lock/main.c:526 daemons/lock/main.c:531 daemons/connections/agent.c:497 daemons/connections/agent.c:578 daemons/connections/agent.c:590 daemons/connections/iwd.c:440 daemons/connections/iwd.c:444 daemons/connections/netprops_general.c:69 daemons/connections/netprops_general.c:140 daemons/connections/netprops_vpn.c:89 daemons/connections/netprops_vpn.c:356 daemons/connections/netprops_vpn.c:425 apps/archive/newarc.c:323
 msgid "Password:"
 msgstr ""
 
@@ -7748,15 +7748,15 @@ msgstr ""
 msgid "Action: %s"
 msgstr ""
 
-#: daemons/polkit/main.c:446
+#: daemons/polkit/main.c:456
 msgid "Authentication Required"
 msgstr ""
 
-#: daemons/polkit/main.c:457
+#: daemons/polkit/main.c:468
 msgid "A program wants to do something that needs permission. Type the password of one of these users to allow it."
 msgstr ""
 
-#: daemons/polkit/main.c:485 daemons/connections/network.c:721 daemons/connections/network.c:752
+#: daemons/polkit/main.c:496 daemons/connections/network.c:721 daemons/connections/network.c:752
 msgid "Details..."
 msgstr ""
 
@@ -7768,7 +7768,7 @@ msgstr ""
 msgid "The password couldn't be checked. Try again."
 msgstr ""
 
-#: daemons/lock/main.c:272 daemons/greeter/main.c:907
+#: daemons/lock/main.c:272 daemons/greeter/main.c:908
 msgid "Checking the password..."
 msgstr ""
 
@@ -15184,7 +15184,7 @@ msgstr ""
 msgid "Other User"
 msgstr ""
 
-#: daemons/greeter/main.c:668 daemons/greeter/main.c:716 daemons/greeter/main.c:1249
+#: daemons/greeter/main.c:668 daemons/greeter/main.c:716 daemons/greeter/main.c:1250
 msgid "Type your password"
 msgstr ""
 
@@ -15200,11 +15200,11 @@ msgstr ""
 msgid "The session couldn't be started."
 msgstr ""
 
-#: daemons/greeter/main.c:1136
+#: daemons/greeter/main.c:1137
 msgid "After you log on, you can add or change accounts in Control Panel, Users and Passwords."
 msgstr ""
 
-#: daemons/greeter/main.c:1222
+#: daemons/greeter/main.c:1223
 msgid "Accessibility"
 msgstr ""
 
