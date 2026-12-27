@@ -7,6 +7,8 @@
  * Layouts per game: the one for the program in front is used. The light bar and player lights are
  * Deskpad's own (common/pads.c), as before.
  *
+ * What's hidden is given back when it ends, however it ends: a second process waits for that (give_back).
+ *
  * Deskpad starts it when it's turned on (Control Panel > Game Controllers > Advanced). SIGHUP: the settings
  * again; SIGUSR1: calibrate the gyros now. It says what it's doing in $XDG_RUNTIME_DIR/deskpad-pads.state. */
 #define _GNU_SOURCE
@@ -407,6 +409,78 @@ static int set_hidden(char nodes[][64], int n, int hide, char *err, size_t errn)
 	return 0;
 }
 
+/* what's hidden now, told to a process of our own that has nothing else to do: should this one be killed, or crash, that one
+   gives them back (the controller would be dead to everything until it was plugged in again). It's this program again,
+   started with the first one hidden, reading a pipe that ends when we do */
+#define MAX_HIDDEN 40
+
+static char hidden_now[MAX_HIDDEN][64];
+static int nhidden_now, keeper = -1;
+
+static void keeper_start(void)
+{
+	int p[2];
+	if (pipe2(p, O_CLOEXEC) < 0)
+		return;
+	pid_t pid = fork();
+	if (pid == 0) {
+		dup2(p[0], 0);
+		execl("/proc/self/exe", "deskpad-pads", "--give-back", (char *)NULL);
+		_exit(127);
+	}
+	close(p[0]);
+	if (pid < 0)
+		close(p[1]);
+	else
+		keeper = p[1];
+}
+
+static void hidden_note(char nodes[][64], int n, int hide)
+{
+	for (int i = 0; i < n; i++) {
+		int at = 0;
+		while (at < nhidden_now && strcmp(hidden_now[at], nodes[i]))
+			at++;
+		if (hide && at == nhidden_now && nhidden_now < MAX_HIDDEN)
+			snprintf(hidden_now[nhidden_now++], sizeof hidden_now[0], "%s", nodes[i]);
+		else if (!hide && at < nhidden_now)
+			memcpy(hidden_now[at], hidden_now[nhidden_now - 1], sizeof hidden_now[0]), nhidden_now--;
+	}
+	if (hide && keeper < 0)
+		keeper_start();
+	char line[MAX_HIDDEN * 64 + 2] = "";   /* (all of it at once: less than a pipe takes whole) */
+	size_t k = 0;
+	for (int i = 0; i < nhidden_now; i++)
+		k += (size_t)snprintf(line + k, sizeof line - k, "%s ", hidden_now[i]);
+	line[k++] = '\n';
+	if (keeper >= 0 && write(keeper, line, k) < 0) {   /* (gone: another, with the next one hidden) */
+		close(keeper);
+		keeper = -1;
+	}
+}
+
+/* that process: the last line's the ones that are hidden */
+static int give_back(void)
+{
+	signal(SIGINT, SIG_IGN), signal(SIGTERM, SIG_IGN), signal(SIGHUP, SIG_IGN), signal(SIGUSR1, SIG_IGN);
+	char line[MAX_HIDDEN * 64 + 2], last[sizeof line] = "", err[200];
+	while (fgets(line, sizeof line, stdin))
+		snprintf(last, sizeof last, "%s", line);
+	char nodes[8][64];   /* (the helper takes so many at a time) */
+	int n = 0;
+	for (char *save = NULL, *t = strtok_r(last, " \n", &save); t || n; t = strtok_r(NULL, " \n", &save)) {
+		if (t && access(t, F_OK) == 0 && access(t, R_OK) != 0)
+			snprintf(nodes[n++], sizeof nodes[0], "%s", t);
+		if (n && (n == 8 || !t)) {
+			set_hidden(nodes, n, 0, err, sizeof err);
+			n = 0;
+		}
+		if (!t)
+			break;
+	}
+	return 0;
+}
+
 /* ---------- one controller ---------- */
 
 enum { R_GAMEPAD, R_SENSORS, R_TOUCHPAD, R_VIRTUAL };
@@ -542,13 +616,27 @@ static void ctl_apply(Ctl *c, const PadLayout *l)
 	send_events(c->fd[R_VIRTUAL], out, n);
 }
 
+/* the real one given back: whatever of it isn't there to be read */
+static void show(Ctl *c)
+{
+	char err[200];
+	for (int i = 0; i < c->nhidden; i++)
+		if (access(c->hidden[i], F_OK) == 0 && access(c->hidden[i], R_OK) != 0) {
+			set_hidden(c->hidden, c->nhidden, 0, err, sizeof err);
+			break;
+		}
+	hidden_note(c->hidden, c->nhidden, 0);
+}
+
 /* the real one hidden from games */
 static void hide(Ctl *c)
 {
+	hidden_note(c->hidden, c->nhidden, 1);
 	int r = set_hidden(c->hidden, c->nhidden, 1, c->hide_error, sizeof c->hide_error);
 	c->hiding = r >= 0;
 	if (r < 0) {
 		LOG("couldn't hide %s: %s", c->pad.key, c->hide_error);
+		show(c);   /* (some of it may have been, or be yet: it gave no answer in time) */
 		return;
 	}
 	*c->hide_error = 0;
@@ -633,9 +721,8 @@ static void ctl_free(Ctl *c)
 	}
 	if (c->raw >= 0)
 		close(c->raw);
-	char err[200];
 	if (c->hiding)
-		set_hidden(c->hidden, c->nhidden, 0, err, sizeof err);   /* (gone already when it was unplugged) */
+		show(c);   /* (nothing left of it when it was unplugged) */
 	free(c);
 }
 
@@ -979,7 +1066,7 @@ static void write_state(int final)
 		PUT("\n[pad %d]\nkey = %s\nname = %s\nbus = %s\nrate = %d\nvirtual = %s\nhidden = %s\nerror = %s\n"
 		    "hide_error = %s\ngyro = %s\ngyro_error = %s\ntriggers = %s\n",
 		    i + 1, c->pad.key, c->pad.name, c->pad.bt ? "bluetooth" : "usb", c->rate,
-		    c->fd[R_VIRTUAL] >= 0 ? "true" : "false", c->hiding ? "true" : "false", c->error, c->hide_error,
+		    c->fd[R_VIRTUAL] >= 0 ? "true" : "false", c->hiding && c->rehide ? "true" : "false", c->error, c->hide_error,
 		    c->gyro.s.output != GYRO_OFF ? gyro_status(&c->gyro) : "", c->mouse_error,
 		    c->pad.dualsense ? (c->triggers_ok ? "true" : "false") : "");
 #undef PUT
@@ -1055,6 +1142,8 @@ static void scan(void)
 
 int main(int argc, char **argv)
 {
+	if (argc > 1 && !strcmp(argv[1], "--give-back"))
+		return give_back();
 	debug = (argc > 1 && !strcmp(argv[1], "--debug")) || getenv("DESKPAD_DEBUG");
 	/* one a user */
 	char lock[1100];
