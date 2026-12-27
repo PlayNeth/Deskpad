@@ -111,7 +111,7 @@ LOCK_OBJ = $(LOCK:.c=.o)
 SYSCONFDIR ?= /etc
 # the login screen, for LightDM: built only when pkg-config finds liblightdm-gobject-1 (quietly left out otherwise)
 GREETER_PKG := $(shell pkg-config --exists liblightdm-gobject-1 2>/dev/null && echo liblightdm-gobject-1)
-GREETER = daemons/greeter/main.c daemons/greeter/backend.c
+GREETER = daemons/greeter/main.c daemons/greeter/backend.c daemons/greeter/faces.c
 GREETER_OBJ = $(GREETER:.c=.o)
 GREETER_BIN = $(if $(GREETER_PKG),deskpad-greeter)
 # (GLib's own calls are made too: its loop, its signals)

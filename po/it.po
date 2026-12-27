@@ -14199,6 +14199,9 @@ msgstr "Accesso in corso..."
 msgid "The session couldn't be started."
 msgstr "Impossibile avviare la sessione."
 
+msgid "Logging on isn't possible right now."
+msgstr "Al momento non è possibile accedere."
+
 #: daemons/greeter/main.c:1042
 msgid "After you log on, you can add or change accounts in Control Panel, Users and Passwords."
 msgstr "Dopo l'accesso, è possibile aggiungere o modificare gli account in Pannello di controllo, Utenti e password."

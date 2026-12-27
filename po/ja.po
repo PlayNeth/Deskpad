@@ -14148,6 +14148,9 @@ msgstr "ログオンしています..."
 msgid "The session couldn't be started."
 msgstr "セッションを開始できませんでした。"
 
+msgid "Logging on isn't possible right now."
+msgstr "現在ログオンできません。"
+
 #: daemons/greeter/main.c:1042
 msgid "After you log on, you can add or change accounts in Control Panel, Users and Passwords."
 msgstr "ログオン後、コントロール パネルの [ユーザーとパスワード] でアカウントを追加または変更できます。"

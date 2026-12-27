@@ -14199,6 +14199,9 @@ msgstr "Ouverture de session..."
 msgid "The session couldn't be started."
 msgstr "La session n'a pas pu être démarrée."
 
+msgid "Logging on isn't possible right now."
+msgstr "Il est impossible d'ouvrir une session pour le moment."
+
 #: daemons/greeter/main.c:1042
 msgid "After you log on, you can add or change accounts in Control Panel, Users and Passwords."
 msgstr "Une fois la session ouverte, vous pouvez ajouter ou modifier des comptes dans Panneau de configuration, Utilisateurs et mots de passe."

@@ -14199,6 +14199,9 @@ msgstr "Iniciando sesión..."
 msgid "The session couldn't be started."
 msgstr "No se pudo iniciar la sesión."
 
+msgid "Logging on isn't possible right now."
+msgstr "No es posible iniciar sesión en este momento."
+
 #: daemons/greeter/main.c:1042
 msgid "After you log on, you can add or change accounts in Control Panel, Users and Passwords."
 msgstr "Después de iniciar sesión, puede agregar o cambiar cuentas en Panel de control, Usuarios y contraseñas."

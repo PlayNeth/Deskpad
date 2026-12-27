@@ -14403,6 +14403,9 @@ msgstr "جارٍ تسجيل الدخول..."
 msgid "The session couldn't be started."
 msgstr "تعذر بدء الجلسة."
 
+msgid "Logging on isn't possible right now."
+msgstr "لا يمكن تسجيل الدخول الآن."
+
 #: daemons/greeter/main.c:1042
 msgid "After you log on, you can add or change accounts in Control Panel, Users and Passwords."
 msgstr "بعد تسجيل الدخول، يمكنك إضافة الحسابات أو تغييرها في لوحة التحكم، المستخدمون وكلمات المرور."

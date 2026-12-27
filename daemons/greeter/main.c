@@ -20,6 +20,7 @@
 #include "monitors.h"
 #include "sys.h"
 #include "ui.h"
+#include "util.h"
 
 #include <X11/XKBlib.h>
 #include <X11/cursorfont.h>
@@ -45,9 +46,9 @@ static const RGB white = {255, 255, 255}, rule_lit = {166, 202, 240}, rule_dark 
 enum { ROW_USER, ROW_GUEST, ROW_OTHER };
 typedef struct {
 	int kind;
-	char login[256], title[128], session[128];
+	char login[256], title[128], session[128], picture[1024], home[512];
 	Pixmap face[2];   /* (its picture: 46 pixels, and 56 for the one chosen) */
-	int has_face;
+	int has_face, want_face;   /* (want: to be read, or read again) */
 } Row;
 
 static int test;
@@ -69,6 +70,13 @@ static int nlayouts;
 /* what's being asked and said */
 static char prompt[256], msg[512], pam_err[512];
 static int secret = 1, prompted, waiting, nsecret, asked_name, msg_err, checking, caps, autologin;
+static int asked;       /* (PAM has asked something this time) */
+/* what waits for the arrow (a click on it, or Enter), nothing being asked: somebody who needs no password let in, or PAM
+   turned down before it asked for anything (nobody may log on now) tried again */
+static enum { HELD_NOT, HELD_READY, HELD_REFUSED } held;
+static struct { char text[256]; int secret; } more[8];   /* (questions that came with the one that's shown, for after it) */
+static int nmore;
+static int by_key;      /* (the last thing done was with the keyboard) */
 
 /* the settings */
 static RGB bg_color = {58, 110, 165};
@@ -232,14 +240,16 @@ static void draw_background(Surface *s)
 	draw_under(s, bg_pm, scr_w, scr_h);
 }
 
-static int fields_shown(void)   /* (the chosen one is asked something: not the guest, who needs no password) */
+static int guest_chosen(void) { return sel >= 0 && rows[sel].kind == ROW_GUEST; }
+
+static int arrow_alone(void)   /* (under the name, for who needs no password: clicked, or Enter, logs on) */
 {
-	return sel >= 0 && rows[sel].kind != ROW_GUEST;
+	return sel >= 0 && (rows[sel].kind == ROW_GUEST || held);
 }
 
-static int guest_chosen(void)   /* (then the arrow alone, under the name: clicked, or Enter, logs on) */
+static int fields_shown(void)   /* (the chosen one is asked something) */
 {
-	return sel >= 0 && rows[sel].kind == ROW_GUEST;
+	return sel >= 0 && !arrow_alone();
 }
 
 static int caps_shown(void)
@@ -263,7 +273,7 @@ static int chosen_height(void)
 	int nh = font_height(f_name), lh = font_height(ui_font(0)), h = 10 + nh;
 	if (fields_shown())
 		h += 6 + lh + 6 + 22;
-	else if (guest_chosen())
+	else if (arrow_alone())
 		h += 6 + 22;
 	const char *lines[6];
 	char buf[600];
@@ -308,7 +318,7 @@ static void draw_list(Surface *s)
 		if (fields_shown()) {
 			font_draw_fit(f, s, tx, y + 6 + font_ascent(f), list_w - (tx - list_x) - 14, white, prompt);
 			y += 6 + lh + 6 + 22;
-		} else if (guest_chosen())
+		} else if (arrow_alone())
 			y += 6 + 22;
 		const char *lines[6];
 		char buf[600];
@@ -444,7 +454,7 @@ static void place(void)
 
 	/* the password box and its button, in the chosen row (hidden when it's scrolled out of the list) */
 	int nh = font_height(f_name), lh = font_height(ui_font(0));
-	int hide = !fields_shown() && !guest_chosen();
+	int hide = sel < 0;
 	if (sel >= 0 && sel < 512) {
 		int ry = list_y - scroll + row_y[sel];
 		int room = list_w - 90 - 6 - 28 - 8 - (total_h > list_h ? UI_SCROLL_W + 2 : 0);
@@ -453,7 +463,7 @@ static void place(void)
 			pw->w = 60;
 		pw->x = list_x + 90, pw->y = ry + 10 + nh + 6 + lh + 6;
 		go->x = pw->x + pw->w + 6, go->y = pw->y;
-		if (guest_chosen())
+		if (arrow_alone())
 			go->x = pw->x, go->y = ry + 10 + nh + 6;
 		hide |= go->y < list_y || go->y + 22 > list_y + list_h;
 	}
@@ -531,41 +541,59 @@ static void show_chosen(void)
 
 /* ---- the users ---- */
 
-static void load_face(Row *r, const GUser *u)
+static void next_face(void);
+static char face_of[256];   /* (whose is being read) */
+
+static void face_came(Image *img)
 {
-	char paths[3][1100];
-	snprintf(paths[0], sizeof paths[0], "%s", u->face);
-	snprintf(paths[1], sizeof paths[1], "%s/.face", u->home);
-	snprintf(paths[2], sizeof paths[2], "%s/.face.icon", u->home);
-	Image img;
-	int w, h;
-	for (int k = 0; k < 3 && !r->has_face; k++) {   /* (not one that's huge once unpacked: it's everyone's login screen) */
-		if (!*paths[k] || (k && !*u->home) || image_size(paths[k], &w, &h) != 0 || (long)w * h > 6000L * 6000 ||
-		    image_load(paths[k], &img) != 0)
+	for (int i = 0; i < nrows; i++) {
+		Row *r = &rows[i];
+		if (r->kind != ROW_USER || strcmp(r->login, face_of))
 			continue;
-		for (int b = 0; b < 2; b++) {
+		for (int b = 0; img && b < 2; b++) {
 			int size = b ? 56 : 46;
-			r->face[b] = XCreatePixmap(dpy, DefaultRootWindow(dpy), (unsigned)size, (unsigned)size,
-			                           (unsigned)DefaultDepth(dpy, DefaultScreen(dpy)));
+			if (!r->face[b])
+				r->face[b] = XCreatePixmap(dpy, DefaultRootWindow(dpy), (unsigned)size, (unsigned)size,
+				                           (unsigned)DefaultDepth(dpy, DefaultScreen(dpy)));
 			draw_scratch_begin();
 			fill(r->face[b], 0, 0, size, size, C_WINDOW);
 			draw_scratch_end();
-			image_draw(dpy, r->face[b], &img, FIT_FILL, 0, 0, size, size);
+			image_draw(dpy, r->face[b], img, FIT_FILL, 0, 0, size, size);
 		}
-		free(img.px);
-		r->has_face = 1;
+		r->has_face = img != NULL;   /* (one that's been taken away goes) */
+		ui_redraw(win);
+		break;
+	}
+	next_face();
+}
+
+/* the pictures, one after another, the chosen user's first */
+static void next_face(void)
+{
+	for (int i = sel >= 0 ? -1 : 0; i < nrows; i++) {
+		Row *r = &rows[i < 0 ? sel : i];
+		if (!r->want_face)
+			continue;
+		char paths[3][1100] = {""};
+		snprintf(paths[0], sizeof paths[0], "%s", r->picture);
+		if (*r->home) {
+			snprintf(paths[1], sizeof paths[1], "%s/.face", r->home);
+			snprintf(paths[2], sizeof paths[2], "%s/.face.icon", r->home);
+		}
+		snprintf(face_of, sizeof face_of, "%s", r->login);
+		if (face_read(paths, 3, face_came) == 0)   /* (else one's being read: after that) */
+			r->want_face = 0;
+		return;
 	}
 }
 
-static void free_rows(void)
+static void free_rows(Row *r, int n)
 {
-	for (int i = 0; i < nrows; i++)
+	for (int i = 0; i < n; i++)
 		for (int b = 0; b < 2; b++)
-			if (rows[i].face[b])
-				XFreePixmap(dpy, rows[i].face[b]);
-	free(rows);
-	rows = NULL;
-	nrows = 0;
+			if (r[i].face[b])
+				XFreePixmap(dpy, r[i].face[b]);
+	free(r);
 }
 
 static int by_title(const void *a, const void *b)   /* (as people read them: "user2" before "user10") */
@@ -575,11 +603,13 @@ static int by_title(const void *a, const void *b)   /* (as people read them: "us
 
 static void build_rows(void)
 {
-	free_rows();
 	GUser *u = NULL;
-	int n = be_hide_users() ? 0 : be_users(&u);
+	int n = be_hide_users() ? 0 : be_users(&u), nold = nrows;
+	Row *old = rows;
+	nrows = 0;
 	rows = calloc((size_t)n + 2, sizeof *rows);
 	if (!rows) {
+		free_rows(old, nold);
 		free(u);
 		return;
 	}
@@ -589,8 +619,16 @@ static void build_rows(void)
 		snprintf(r->login, sizeof r->login, "%s", u[i].name);
 		snprintf(r->title, sizeof r->title, "%s", u[i].title);
 		snprintf(r->session, sizeof r->session, "%s", u[i].session);
-		load_face(r, &u[i]);
+		snprintf(r->picture, sizeof r->picture, "%s", u[i].face);
+		snprintf(r->home, sizeof r->home, "%s", u[i].home);
+		r->want_face = 1;
+		for (int k = 0; k < nold; k++)   /* (the picture it had, till it's read again) */
+			if (old[k].has_face && !strcmp(old[k].login, r->login)) {
+				memcpy(r->face, old[k].face, sizeof r->face), r->has_face = 1;
+				old[k].face[0] = old[k].face[1] = None, old[k].has_face = 0;
+			}
 	}
+	free_rows(old, nold);
 	free(u);
 	qsort(rows, (size_t)nrows, sizeof *rows, by_title);
 	if (be_has_guest()) {
@@ -621,13 +659,15 @@ static void sync_session(void)
    only once the arrow's clicked: there's nothing to ask, the session would start as soon as it's chosen */
 static void ask_again(void)
 {
-	nsecret = asked_name = 0;
+	nsecret = asked_name = asked = nmore = 0;
+	held = HELD_NOT;
 	*pam_err = 0;
 	Row *r = &rows[sel];
 	/* (as it'll be asked, as a rule: what's typed before it is asked for is kept) */
 	secret = pw->password = r->kind != ROW_OTHER;
 	snprintf(prompt, sizeof prompt, "%s", secret ? _("Type your password") : _("User name:"));
 	if (r->kind == ROW_GUEST) {
+		be_cancel();   /* (whoever was being let in till now) */
 		prompted = 1, waiting = 0;
 		win->focus = go;
 		return;
@@ -654,10 +694,23 @@ static void choose(int i)
 
 /* ---- what LightDM says ---- */
 
+static int not_for_now(void)   /* (nothing's being asked of LightDM: what comes is of what was given up) */
+{
+	return sel < 0 || (!waiting && arrow_alone());
+}
+
 void on_prompt(const char *text, int is_secret)
 {
-	if (sel < 0)
+	if (not_for_now())
 		return;
+	if (prompted && !waiting) {   /* (one more, before the last was answered: PAM may ask several at once) */
+		if (nmore < LEN(more)) {
+			snprintf(more[nmore].text, sizeof more[0].text, "%s", text);
+			more[nmore++].secret = is_secret;
+		}
+		return;
+	}
+	asked = 1;
 	secret = is_secret;
 	if (is_secret && !nsecret++)   /* (the password: in the screen's own words, whatever PAM's are) */
 		snprintf(prompt, sizeof prompt, "%s", _("Type your password"));
@@ -699,6 +752,17 @@ static void state_path(char *out, size_t n)
 	config_cache_path(out, n, "deskpad-greeter/state");
 }
 
+/* nothing to type: the arrow alone, till it's clicked */
+static void hold(int what)
+{
+	held = what;
+	prompted = 1, waiting = checking = 0;
+	msg_err |= what == HELD_REFUSED;
+	go->disabled = 0;
+	win->focus = go;
+	redraw_chosen();
+}
+
 static void remember(void)
 {
 	if (sel < 0 || rows[sel].kind != ROW_USER || autologin)   /* (nobody chose that one) */
@@ -711,16 +775,24 @@ static void remember(void)
 	config_free(c);
 }
 
+static void start_session(void);
+
 void on_complete(int ok)
 {
-	if (sel < 0)
+	if (not_for_now())
 		return;
+	int by_itself = autologin;
 	waiting = 1;
 	checking = 0;
 	if (!ok) {
 		autologin = 0;   /* (whoever logs on now has chosen their session) */
-		snprintf(msg, sizeof msg, "%s", *pam_err ? pam_err
-		         : _("The password is incorrect. Letters in passwords must be typed using the correct case."));
+		if (*pam_err || asked || !*msg)   /* (else what PAM said last stays) */
+			snprintf(msg, sizeof msg, "%s", *pam_err ? pam_err : !asked ? _("Logging on isn't possible right now.")
+			         : _("The password is incorrect. Letters in passwords must be typed using the correct case."));
+		if (!asked && !by_itself && !guest_chosen()) {   /* (it'd be turned down again at once, over and over) */
+			hold(HELD_REFUSED);
+			return;
+		}
 		msg_err = 1;
 		explicit_bzero(pw->text, sizeof pw->text);
 		ui_set_text(pw, "");
@@ -729,8 +801,18 @@ void on_complete(int ok)
 		redraw_chosen();
 		return;
 	}
+	if (!asked && !by_itself && !guest_chosen()) {   /* (needs no password: let in once somebody says so) */
+		hold(HELD_READY);
+		return;
+	}
+	start_session();
+}
+
+static void start_session(void)
+{
 	snprintf(msg, sizeof msg, "%s", _("Logging on..."));
 	msg_err = 0;
+	waiting = 1;
 	pw->disabled = go->disabled = 1;
 	redraw_chosen();
 	XSync(dpy, False);
@@ -748,6 +830,7 @@ void on_complete(int ok)
 	}
 	snprintf(msg, sizeof msg, "%s", *err ? err : _("The session couldn't be started."));
 	msg_err = 1;
+	autologin = 0;   /* (from here on, the session chosen) */
 	pw->disabled = go->disabled = 0;
 	ask_again();
 	redraw_chosen();
@@ -767,15 +850,20 @@ void on_users_changed(void)
 	if (sel < 0 && nrows) {
 		sel = -1;
 		choose(0);
-		return;
 	}
 	redraw();
+	next_face();
 }
 
 void on_autologin(void)
 {
-	autologin = 1;
-	be_autologin();
+	if (be_autologin() != 0)   /* (its timer runs out all the same) */
+		return;
+	autologin = waiting = 1;
+	prompted = asked = nmore = msg_err = 0;
+	held = HELD_NOT;
+	*msg = *pam_err = 0;
+	redraw_chosen();
 }
 
 /* ---- the controls ---- */
@@ -785,6 +873,17 @@ static void submit(Widget *w)
 	(void)w;
 	if (!prompted || waiting || go->disabled || sel < 0)
 		return;
+	if (held == HELD_READY) {
+		start_session();
+		return;
+	}
+	if (held == HELD_REFUSED) {
+		*msg = 0, msg_err = 0;
+		win->focus = pw;
+		ask_again();
+		redraw_chosen();
+		return;
+	}
 	if (guest_chosen()) {
 		waiting = 1;
 		go->disabled = 1;
@@ -796,6 +895,14 @@ static void submit(Widget *w)
 	explicit_bzero(pw->text, sizeof pw->text);
 	ui_set_text(pw, "");
 	waiting = 1;
+	if (nmore) {   /* (PAM waits for the answers to all it asked) */
+		char next[256];
+		int s = more[0].secret;
+		snprintf(next, sizeof next, "%s", more[0].text);
+		memmove(more, more + 1, (size_t)--nmore * sizeof *more);
+		on_prompt(next, s);
+		return;
+	}
 	pw->disabled = go->disabled = 1;
 	if (secret) {
 		snprintf(msg, sizeof msg, "%s", _("Checking the password..."));
@@ -814,7 +921,7 @@ static void pw_escape(Widget *w)
 static void keys_back(void)
 {
 	if (sel >= 0)
-		win->focus = guest_chosen() ? go : pw;
+		win->focus = arrow_alone() ? go : pw;
 }
 
 static void power_chosen(UiWindow *uw, int id)
@@ -900,11 +1007,15 @@ static void session_changed(Widget *w)
 {
 	if (sel >= 0 && w->value >= 0 && w->value < nsessions)
 		snprintf(rows[sel].session, sizeof rows[sel].session, "%s", sessions[w->value].key);
+	if (!by_key)
+		keys_back();
 }
 
 static void layout_changed(Widget *w)
 {
 	be_set_layout(w->value);
+	if (!by_key)
+		keys_back();
 }
 
 /* the users' rows: a click chooses one; the wheel and the scroll bar scroll them */
@@ -977,6 +1088,8 @@ static void measure(void)
 static int hook(XEvent *e)
 {
 	static int here;
+	if (e->type == KeyPress || e->type == ButtonPress)
+		by_key = e->type == KeyPress;
 	if ((e->type == KeyPress || e->type == ButtonPress) && !here) {   /* (someone is: nobody else logged on by the clock) */
 		here = 1;
 		be_cancel_autologin();
@@ -1156,14 +1269,16 @@ int main(int argc, char **argv)
 	if (nrows)
 		choose(first_choice());
 	ui_show(win);
+	next_face();
 	XSetInputFocus(dpy, win->xwin, RevertToParent, CurrentTime);
 	ui_run();
 
 	stop_helpers();
+	face_stop();
 	be_cancel();
 	if (win && ui_display())
 		ui_close(win);
-	free_rows();
+	free_rows(rows, nrows);
 	free(sessions);
 	free(layouts);
 	free(bg_img.px);

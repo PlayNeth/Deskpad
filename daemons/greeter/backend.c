@@ -509,10 +509,9 @@ void be_cancel(void)
 		lightdm_greeter_cancel_authentication(greeter, NULL);
 }
 
-void be_autologin(void)
+int be_autologin(void)
 {
-	if (!test)
-		lightdm_greeter_authenticate_autologin(greeter, NULL);
+	return !test && lightdm_greeter_authenticate_autologin(greeter, NULL) ? 0 : -1;
 }
 
 void be_cancel_autologin(void)

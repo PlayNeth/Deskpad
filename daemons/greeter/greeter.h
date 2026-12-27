@@ -4,6 +4,8 @@
 #ifndef DESKPAD_GREETER_H
 #define DESKPAD_GREETER_H
 
+#include "image.h"
+
 #include <X11/Xlib.h>
 #include <stddef.h>
 
@@ -40,12 +42,17 @@ int be_hide_users(void);
 void be_authenticate(const char *name, int guest);
 void be_respond(const char *text);
 void be_cancel(void);
-void be_autologin(void);
+int be_autologin(void);   /* (-1: LightDM has nobody to log on by itself; what was being asked goes on) */
 void be_cancel_autologin(void);   /* (the one LightDM has a timer running for: someone's here) */
 /* the authenticated user's session started: 0; else -1 and why (into err) */
 int be_start_session(const char *key, char *err, size_t n);
 int be_can(int what);
 int be_power(int what, char *err, size_t n);
+
+/* the first of these files that's a picture read in a process of its own (faces.c), and done told of it (NULL: none is; freed
+   after): one at a time, -1 when one's being read. face_stop: given up, done not told */
+int face_read(char paths[][1100], int n, void (*done)(Image *img));
+void face_stop(void);
 
 /* told by the backend, in main.c */
 void on_prompt(const char *text, int secret);

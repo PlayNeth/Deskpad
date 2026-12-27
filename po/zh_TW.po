@@ -14148,6 +14148,9 @@ msgstr "正在登入..."
 msgid "The session couldn't be started."
 msgstr "無法啟動工作階段。"
 
+msgid "Logging on isn't possible right now."
+msgstr "目前無法登入。"
+
 #: daemons/greeter/main.c:1042
 msgid "After you log on, you can add or change accounts in Control Panel, Users and Passwords."
 msgstr "登入後，可以在「控制台」的「使用者和密碼」中新增或更改帳戶。"

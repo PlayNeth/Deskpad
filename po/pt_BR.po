@@ -13183,6 +13183,9 @@ msgstr "Fazendo logon..."
 msgid "The session couldn't be started."
 msgstr "Não foi possível iniciar a sessão."
 
+msgid "Logging on isn't possible right now."
+msgstr "Não é possível fazer logon no momento."
+
 msgid "Accessibility"
 msgstr "Acessibilidade"
 
