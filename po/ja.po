@@ -1250,6 +1250,486 @@ msgstr "変更できませんでした:\n%s"
 msgid "Date/Time Properties"
 msgstr "日付と時刻のプロパティ"
 
+msgid "Preview Pane\tAlt+P"
+msgstr "プレビュー ウィンドウ\tAlt+P"
+
+msgid "Select a file to preview it."
+msgstr "プレビューするファイルを選択してください。"
+
+msgid "Additional Clocks"
+msgstr "追加の時計"
+
+msgid "Additional clocks can show the time in other time zones. To see them, click the taskbar's clock or point to it."
+msgstr "追加の時計には、ほかのタイム ゾーンの時刻を表示できます。タスク バーの時計をクリックするか、ポイントすると表示されます。"
+
+msgid "Show this clock"
+msgstr "この時計を表示する"
+
+msgid "Time zone:"
+msgstr "タイム ゾーン:"
+
+msgid "Unit Conversion"
+msgstr "単位の変換"
+
+msgid "Unit Conversion...\tCtrl+U"
+msgstr "単位の変換...\tCtrl+U"
+
+msgid "Swap"
+msgstr "入れ替え"
+
+msgid "Use in Calculator"
+msgstr "電卓で使う"
+
+msgctxt "units"
+msgid "Time"
+msgstr "時間"
+
+msgctxt "units"
+msgid "Power"
+msgstr "仕事率"
+
+msgctxt "units"
+msgid "Volume"
+msgstr "体積"
+
+msgid "Length"
+msgstr "長さ"
+
+msgid "Area"
+msgstr "面積"
+
+msgid "Weight and mass"
+msgstr "重さと質量"
+
+msgid "Energy"
+msgstr "エネルギー"
+
+msgid "Pressure"
+msgstr "圧力"
+
+msgid "Angle"
+msgstr "角度"
+
+msgid "Data size"
+msgstr "データ量"
+
+msgid "Fuel economy"
+msgstr "燃費"
+
+msgid "Nanometers"
+msgstr "ナノメートル"
+
+msgid "Micrometers"
+msgstr "マイクロメートル"
+
+msgid "Millimeters"
+msgstr "ミリメートル"
+
+msgid "Centimeters"
+msgstr "センチメートル"
+
+msgid "Meters"
+msgstr "メートル"
+
+msgid "Kilometers"
+msgstr "キロメートル"
+
+msgid "Inches"
+msgstr "インチ"
+
+msgid "Feet"
+msgstr "フィート"
+
+msgid "Yards"
+msgstr "ヤード"
+
+msgid "Miles"
+msgstr "マイル"
+
+msgid "Nautical miles"
+msgstr "海里"
+
+msgid "Astronomical units"
+msgstr "天文単位"
+
+msgid "Light-years"
+msgstr "光年"
+
+msgid "Square millimeters"
+msgstr "平方ミリメートル"
+
+msgid "Square centimeters"
+msgstr "平方センチメートル"
+
+msgid "Square meters"
+msgstr "平方メートル"
+
+msgid "Hectares"
+msgstr "ヘクタール"
+
+msgid "Square kilometers"
+msgstr "平方キロメートル"
+
+msgid "Square inches"
+msgstr "平方インチ"
+
+msgid "Square feet"
+msgstr "平方フィート"
+
+msgid "Square yards"
+msgstr "平方ヤード"
+
+msgid "Acres"
+msgstr "エーカー"
+
+msgid "Square miles"
+msgstr "平方マイル"
+
+msgid "Milliliters"
+msgstr "ミリリットル"
+
+msgid "Liters"
+msgstr "リットル"
+
+msgid "Cubic meters"
+msgstr "立方メートル"
+
+msgid "Cubic inches"
+msgstr "立方インチ"
+
+msgid "Cubic feet"
+msgstr "立方フィート"
+
+msgid "Teaspoons (US)"
+msgstr "小さじ (米国)"
+
+msgid "Tablespoons (US)"
+msgstr "大さじ (米国)"
+
+msgid "Fluid ounces (US)"
+msgstr "液量オンス (米国)"
+
+msgid "Cups (US)"
+msgstr "カップ (米国)"
+
+msgid "Pints (US)"
+msgstr "パイント (米国)"
+
+msgid "Quarts (US)"
+msgstr "クォート (米国)"
+
+msgid "Gallons (US)"
+msgstr "ガロン (米国)"
+
+msgid "Fluid ounces (UK)"
+msgstr "液量オンス (英国)"
+
+msgid "Pints (UK)"
+msgstr "パイント (英国)"
+
+msgid "Gallons (UK)"
+msgstr "ガロン (英国)"
+
+msgid "Milligrams"
+msgstr "ミリグラム"
+
+msgid "Carats"
+msgstr "カラット"
+
+msgid "Grams"
+msgstr "グラム"
+
+msgid "Kilograms"
+msgstr "キログラム"
+
+msgid "Metric tons"
+msgstr "トン"
+
+msgid "Ounces"
+msgstr "オンス"
+
+msgid "Pounds"
+msgstr "ポンド"
+
+msgid "Stone"
+msgstr "ストーン"
+
+msgid "Short tons (US)"
+msgstr "米トン"
+
+msgid "Long tons (UK)"
+msgstr "英トン"
+
+msgid "Degrees Celsius"
+msgstr "摂氏"
+
+msgid "Degrees Fahrenheit"
+msgstr "華氏"
+
+msgid "Kelvins"
+msgstr "ケルビン"
+
+msgid "Meters per second"
+msgstr "メートル毎秒"
+
+msgid "Kilometers per hour"
+msgstr "キロメートル毎時"
+
+msgid "Feet per second"
+msgstr "フィート毎秒"
+
+msgid "Miles per hour"
+msgstr "マイル毎時"
+
+msgid "Knots"
+msgstr "ノット"
+
+msgid "Microseconds"
+msgstr "マイクロ秒"
+
+msgid "Milliseconds"
+msgstr "ミリ秒"
+
+msgid "Days"
+msgstr "日"
+
+msgid "Weeks"
+msgstr "週"
+
+msgid "Years"
+msgstr "年"
+
+msgid "Joules"
+msgstr "ジュール"
+
+msgid "Kilojoules"
+msgstr "キロジュール"
+
+msgid "Calories"
+msgstr "カロリー"
+
+msgid "Kilocalories"
+msgstr "キロカロリー"
+
+msgid "Watt-hours"
+msgstr "ワット時"
+
+msgid "Kilowatt-hours"
+msgstr "キロワット時"
+
+msgid "British thermal units"
+msgstr "英熱量"
+
+msgid "Foot-pounds"
+msgstr "フィート ポンド"
+
+msgid "Electronvolts"
+msgstr "電子ボルト"
+
+msgid "Watts"
+msgstr "ワット"
+
+msgid "Kilowatts"
+msgstr "キロワット"
+
+msgid "Megawatts"
+msgstr "メガワット"
+
+msgid "Horsepower"
+msgstr "英馬力"
+
+msgid "Metric horsepower"
+msgstr "仏馬力"
+
+msgid "BTUs per hour"
+msgstr "BTU 毎時"
+
+msgid "Pascals"
+msgstr "パスカル"
+
+msgid "Hectopascals"
+msgstr "ヘクトパスカル"
+
+msgid "Kilopascals"
+msgstr "キロパスカル"
+
+msgctxt "units"
+msgid "Bars"
+msgstr "バール"
+
+msgid "Atmospheres"
+msgstr "気圧"
+
+msgid "Millimeters of mercury"
+msgstr "水銀柱ミリメートル"
+
+msgid "Inches of mercury"
+msgstr "水銀柱インチ"
+
+msgid "Pounds per square inch"
+msgstr "重量ポンド毎平方インチ"
+
+msgid "Minutes of arc"
+msgstr "分 (角度)"
+
+msgid "Seconds of arc"
+msgstr "秒 (角度)"
+
+msgid "Turns"
+msgstr "回転"
+
+msgid "Bits"
+msgstr "ビット"
+
+msgid "Bytes"
+msgstr "バイト"
+
+msgid "Kilobytes (1000 bytes)"
+msgstr "キロバイト (1000 バイト)"
+
+msgid "Megabytes (1000 KB)"
+msgstr "メガバイト (1000 KB)"
+
+msgid "Gigabytes (1000 MB)"
+msgstr "ギガバイト (1000 MB)"
+
+msgid "Terabytes (1000 GB)"
+msgstr "テラバイト (1000 GB)"
+
+msgid "Kibibytes (1024 bytes)"
+msgstr "キビバイト (1024 バイト)"
+
+msgid "Mebibytes (1024 KiB)"
+msgstr "メビバイト (1024 KiB)"
+
+msgid "Gibibytes (1024 MiB)"
+msgstr "ギビバイト (1024 MiB)"
+
+msgid "Tebibytes (1024 GiB)"
+msgstr "テビバイト (1024 GiB)"
+
+msgid "Kilobits (1000 bits)"
+msgstr "キロビット (1000 ビット)"
+
+msgid "Megabits (1000 kilobits)"
+msgstr "メガビット (1000 キロビット)"
+
+msgid "Gigabits (1000 megabits)"
+msgstr "ギガビット (1000 メガビット)"
+
+msgid "Kilometers per liter"
+msgstr "キロメートル毎リットル"
+
+msgid "Liters per 100 kilometers"
+msgstr "リットル毎 100 キロメートル"
+
+msgid "Miles per gallon (US)"
+msgstr "マイル毎ガロン (米国)"
+
+msgid "Miles per gallon (UK)"
+msgstr "マイル毎ガロン (英国)"
+
+msgctxt "units"
+msgid "From:"
+msgstr "変換元:"
+
+msgctxt "units"
+msgid "To:"
+msgstr "変換先:"
+
+msgid "Restore previous folder windows at logon"
+msgstr "ログオン時に以前のフォルダー ウィンドウを開く"
+
+msgid "%s (default: %s)"
+msgstr "%s (既定: %s)"
+
+msgid "Asking the OpenGL driver for its options..."
+msgstr "OpenGL ドライバにオプションを問い合わせています..."
+
+msgid "Debugging"
+msgstr "デバッグ"
+
+msgid "Default (%s)"
+msgstr "既定 (%s)"
+
+msgid "Driver: %s"
+msgstr "ドライバ: %s"
+
+msgid "Edges smoothed after each frame (0: off; 8: the usual quality)"
+msgstr "フレームごとに輪郭を滑らかにする (0: オフ、8: 通常の品質)"
+
+msgid "From %s to %s"
+msgstr "%s から %s まで"
+
+msgid "Image Quality"
+msgstr "画質"
+
+msgid "Miscellaneous"
+msgstr "その他"
+
+msgid "Newer OpenGL versions (3.1 and later) for programs that ask for them with the old functions too"
+msgstr "古い関数も含めて要求するプログラムに、新しい OpenGL (3.1 以降) を提供する"
+
+msgid "No checks for a program's own errors: a little faster, but one that makes errors may crash"
+msgstr "プログラム自身のエラーを確認しない: 少し速くなるが、エラーのあるプログラムは落ちることがある"
+
+msgid "Not in this driver"
+msgstr "このドライバにないもの"
+
+msgid "OpenGL's work done in a thread of its own: faster in many games"
+msgstr "OpenGL の処理を専用のスレッドで行う: 多くのゲームで速くなる"
+
+msgid "Restore All Defaults"
+msgstr "すべて既定値に戻す"
+
+msgid "Restore Default"
+msgstr "既定値に戻す"
+
+msgid "Shader variables a program forgot to set start at zero: may cure flicker and garbage"
+msgstr "プログラムが設定し忘れたシェーダ変数を 0 で始める: ちらつきや表示の乱れが直ることがある"
+
+msgid "The OpenGL driver didn't answer: it stopped or took too long, so its options can't be shown."
+msgstr "OpenGL ドライバが応答しませんでした。停止したか時間がかかりすぎたため、オプションを表示できません。"
+
+msgid "The OpenGL driver here (%s) isn't one of Mesa's, and it has no options to be set this way."
+msgstr "ここの OpenGL ドライバ (%s) は Mesa のものではなく、この方法で設定できるオプションはありません。"
+
+msgid "The OpenGL driver's answer can't be understood, so its options can't be shown."
+msgstr "OpenGL ドライバの応答を解釈できないため、オプションを表示できません。"
+
+msgid "The OpenGL driver's own options, for getting round problems in particular programs. A wrong one can keep a program from working."
+msgstr "OpenGL ドライバ自身のオプションです。特定のプログラムの問題を回避するためのもので、誤った設定をするとプログラムが動かなくなることがあります。"
+
+msgid "The card's maker, as told to programs"
+msgstr "プログラムに伝えるカードの製造元"
+
+msgid "The card's name, as told to programs"
+msgstr "プログラムに伝えるカードの名前"
+
+msgid "The driver can't be asked for its options: EGL (libEGL.so.1), which comes with Mesa or libglvnd, isn't installed."
+msgstr "ドライバにオプションを問い合わせられません。Mesa または libglvnd に含まれる EGL (libEGL.so.1) がインストールされていません。"
+
+msgid "The driver can't be asked for its options: OpenGL (EGL) doesn't start on this display."
+msgstr "ドライバにオプションを問い合わせられません。このディスプレイでは OpenGL (EGL) を開始できません。"
+
+msgid "The driver has no option with this name (Mesa may have been updated since). It isn't used; Restore Default takes it out of this profile."
+msgstr "この名前のオプションはドライバにありません (Mesa が更新された可能性があります)。使用されません。[既定値に戻す] でこのプロファイルから削除されます。"
+
+msgid "The old OpenGL functions kept for every program, even with a newer version"
+msgstr "新しいバージョンでも、すべてのプログラムに古い OpenGL 関数を残す"
+
+msgid "The shading language version for shaders that don't say theirs (130, 330...; 0: as usual)"
+msgstr "バージョンを指定していないシェーダに使うシェーダ言語のバージョン (130、330 など。0: 通常どおり)"
+
+msgid "The video memory told to programs, in MB (-1: what there is)"
+msgstr "プログラムに伝えるビデオ メモリ (MB、-1: 実際の量)"
+
+msgid "Video memory cleared before it's used: may cure garbage on the screen"
+msgstr "ビデオ メモリを使う前に消去する: 画面の乱れが直ることがある"
+
+msgid "What's set here wins over ~/.drirc."
+msgstr "ここでの設定は ~/.drirc より優先されます。"
+
 #: apps/cpl/datetime.c:360
 msgid "That isn't a time: type it as the box showed it (14:05:00)."
 msgstr "時刻ではありません: ボックスに表示されていた形式 (14:05:00) で入力してください。"

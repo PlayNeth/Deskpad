@@ -45,9 +45,11 @@ Fare clic con il pulsante destro su un elemento per altre opzioni: Proprietà di
 @ taskbar | La barra delle applicazioni | barra delle applicazioni; systray; orologio; Avvio veloce; area di notifica; pulsanti delle finestre
 La barra delle applicazioni si trova lungo un bordo dello schermo. Contiene il pulsante Start, le icone di Avvio veloce, un pulsante per ogni finestra aperta e l'area di notifica con l'orologio.
 - Fare clic sul pulsante di una finestra per portarla in primo piano; fare di nuovo clic per ridurla a icona.
+- Quando un programma richiede attenzione, il pulsante della sua finestra lampeggia tre volte e resta evidenziato finché non si apre la finestra.
 - Fare clic con il pulsante destro su un pulsante per il menu della finestra.
 - Fare clic con il pulsante destro su una parte vuota della barra per Task Manager e le proprietà della barra delle applicazioni.
 - Fare clic sull'orologio per visualizzare un calendario.
+- Puntare l'orologio per vedere la data. Può mostrare anche l'ora di uno o due altri luoghi, lì e nel calendario: sceglierli in Data e ora, nel Pannello di controllo, nella scheda Orologi aggiuntivi.
 - Le proprietà della barra delle applicazioni stabiliscono su quale bordo dello schermo si trova e se si nasconde automaticamente.
 - Con più monitor, la barra delle applicazioni è su quello principale, che si sceglie in Schermo. Dalle sue proprietà se ne può mettere una anche su ciascuno degli altri.
 - Sempre lì, Mostra i secondi aggiunge i secondi all'orologio e Mostra i numeri delle settimane nel calendario mette il numero di ogni settimana (ISO 8601) prima dei suoi giorni.
@@ -110,9 +112,11 @@ I nomi digitati in precedenza vengono conservati nell'elenco.
 Esplora risorse mostra il contenuto del computer: i dischi, le cartelle e i file in esse contenuti. Aprirlo da Risorse del computer o da Documenti sul desktop, oppure premere Win+E.
 - Fare doppio clic su una cartella per aprirla; i pulsanti Indietro e Livello superiore consentono di tornare indietro.
 - Il menu Visualizza cambia il modo in cui vengono mostrati i file: icone grandi, icone piccole, elenco, dettagli o anteprime.
+- Visualizza > Riquadro di anteprima (Alt+P) mostra accanto all'elenco il contenuto del file selezionato: un'immagine, un fotogramma di un film, la prima pagina di un documento, l'inizio di un testo o un suono con un pulsante Riproduci. Trascinarne il bordo per allargarlo.
 - Digitare un percorso nella barra Indirizzo per raggiungerlo direttamente.
 - Le cartelle possono essere aperte in schede, ciascuna con la propria posizione.
 - CTRL+T apre una nuova scheda e CTRL+W chiude quella visualizzata. CTRL+MAIUSC+T, o Riapri scheda chiusa nel menu visualizzato facendo clic con il pulsante destro sulle schede, ripristina l'ultima chiusa; di nuovo, quella precedente.
+- Per ritrovare al prossimo accesso le finestre delle cartelle che erano aperte, attivare Ripristina all'accesso le finestre delle cartelle aperte in precedenza in Opzioni cartella, nella scheda Visualizza.
 > copy-move
 > find
 > properties
@@ -171,6 +175,7 @@ Risorse del computer elenca i dischi. Un'unità USB o un CD vi compare quando vi
 - Fotocamera: ciò che vede la webcam, con foto e video
 - Paint: immagini e una modalità avanzata con livelli, filtri e regolazioni
 - Calcolatrice: standard e scientifica
+- Per convertire unità nella Calcolatrice, come miglia, libbre o gradi Fahrenheit, scegliere Conversione di unità dal menu Visualizza (Ctrl+U). Il risultato può essere copiato o usato nella calcolatrice.
 - Media Player: musica e video, e un visualizzatore di immagini
 - Movie Maker: modifica video, con titoli, transizioni e musica
 - Sticky Notes: note conservate sul desktop
@@ -280,7 +285,7 @@ Deskpad Sheet gestisce tabelle, esegue calcoli e disegna grafici. Apre e salva f
 - Formato > Celle stabilisce come vengono mostrati numeri e date, i bordi, i colori e l'allineamento.
 - Dati > Filtro mette una freccia su ogni intestazione, per mostrare solo le righe scelte. La copia esclude quelle nascoste.
 - Formato > Formattazione condizionale mette in risalto le celle in base al contenuto: le più alte, quelle sopra un valore, quelle ripetute, o tutte con una scala di colori, barre dei dati o icone. Le regole seguono i valori quando cambiano.
-- Le formule possono leggere una tabella di Excel dai suoi nomi, come =SUM(Vendite[Prezzo]). Le tabelle restano quando salvi come .xlsx. Anche le tabelle pivot, finché le loro celle non vengono modificate.
+- Le formule possono leggere una tabella di Excel dai suoi nomi, come =SUM(Vendite[Prezzo]). Le tabelle restano quando salvi come .xlsx. Anche le tabelle pivot, finché le loro celle non vengono modificate. Anche il riempimento sfumato di una cella resta in un .xlsx; in un .ods al suo posto c'è un solo colore.
 - Dati > Aggiorna tabella pivot (Alt+F5), o Aggiorna nel menu del tasto destro, ricalcola una tabella pivot dalla sua origine; Aggiorna tutto lo fa per tutte. Una che non può essere calcolata correttamente, come quelle con date raggruppate, campi calcolati o percentuali, resta com'è, e Deskpad Sheet dice perché.
 - Visualizza > Blocca riquadri tiene in vista le righe sopra e le colonne a sinistra della cella scelta.
 - Selezionare una tabella e scegliere Inserisci > Grafico per disegnarlo. Il grafico cambia insieme ai numeri.
@@ -581,6 +586,7 @@ Proprietà - Schermo modifica l'aspetto del desktop. Fare clic con il pulsante d
 - Screen saver: ciò che viene visualizzato quando il computer non viene utilizzato e dopo quanto tempo.
 - Aspetto: i colori e i caratteri delle finestre e i temi utilizzati dagli altri programmi. Icone classiche, accanto all'elenco delle icone, riporta quelle disegnate pixel per pixel, come in Windows 2000. Anche la schermata di accesso di Deskpad cambia, dopo aver immesso la password dell'amministratore. Da Caratteri ed effetti, nella stessa scheda, si possono dare pulsanti e barre di scorrimento classici anche ai programmi Qt, dal prossimo avvio di ciascuno.
 - Impostazioni: la risoluzione e la frequenza di aggiornamento dello schermo, la grandezza di ciò che si vede e, con più monitor, qual è quello principale (con la barra delle applicazioni e il menu Start).
+- Grafica 3D, nel Pannello di controllo, ha le impostazioni per i giochi, per tutti o per ciascuno. La scheda Avanzate elenca le opzioni proprie del driver OpenGL (di Mesa), per aggirare un problema di un certo programma: meglio nel profilo di quel programma. Un gioco avviato da Steam le riceve con deskpad-run %command% nelle opzioni di avvio.
 ! deskpad-control display | Apri Proprietà - Schermo
 
 @ sounds | Audio e volume | suono; audio; volume; disattiva audio; altoparlanti; microfono

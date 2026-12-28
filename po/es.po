@@ -1252,6 +1252,486 @@ msgstr "No se pudo realizar el cambio:\n%s"
 msgid "Date/Time Properties"
 msgstr "Propiedades de Fecha y hora"
 
+msgid "Preview Pane\tAlt+P"
+msgstr "Panel de vista previa\tAlt+P"
+
+msgid "Select a file to preview it."
+msgstr "Seleccione un archivo para ver una vista previa."
+
+msgid "Additional Clocks"
+msgstr "Relojes adicionales"
+
+msgid "Additional clocks can show the time in other time zones. To see them, click the taskbar's clock or point to it."
+msgstr "Los relojes adicionales pueden mostrar la hora de otras zonas horarias. Para verlos, haga clic en el reloj de la barra de tareas o señálelo."
+
+msgid "Show this clock"
+msgstr "Mostrar este reloj"
+
+msgid "Time zone:"
+msgstr "Zona horaria:"
+
+msgid "Unit Conversion"
+msgstr "Conversión de unidades"
+
+msgid "Unit Conversion...\tCtrl+U"
+msgstr "Conversión de unidades...\tCtrl+U"
+
+msgid "Swap"
+msgstr "Intercambiar"
+
+msgid "Use in Calculator"
+msgstr "Usar en la calculadora"
+
+msgctxt "units"
+msgid "Time"
+msgstr "Tiempo"
+
+msgctxt "units"
+msgid "Power"
+msgstr "Potencia"
+
+msgctxt "units"
+msgid "Volume"
+msgstr "Volumen"
+
+msgid "Length"
+msgstr "Longitud"
+
+msgid "Area"
+msgstr "Superficie"
+
+msgid "Weight and mass"
+msgstr "Peso y masa"
+
+msgid "Energy"
+msgstr "Energía"
+
+msgid "Pressure"
+msgstr "Presión"
+
+msgid "Angle"
+msgstr "Ángulo"
+
+msgid "Data size"
+msgstr "Tamaño de datos"
+
+msgid "Fuel economy"
+msgstr "Consumo de combustible"
+
+msgid "Nanometers"
+msgstr "Nanómetros"
+
+msgid "Micrometers"
+msgstr "Micrómetros"
+
+msgid "Millimeters"
+msgstr "Milímetros"
+
+msgid "Centimeters"
+msgstr "Centímetros"
+
+msgid "Meters"
+msgstr "Metros"
+
+msgid "Kilometers"
+msgstr "Kilómetros"
+
+msgid "Inches"
+msgstr "Pulgadas"
+
+msgid "Feet"
+msgstr "Pies"
+
+msgid "Yards"
+msgstr "Yardas"
+
+msgid "Miles"
+msgstr "Millas"
+
+msgid "Nautical miles"
+msgstr "Millas náuticas"
+
+msgid "Astronomical units"
+msgstr "Unidades astronómicas"
+
+msgid "Light-years"
+msgstr "Años luz"
+
+msgid "Square millimeters"
+msgstr "Milímetros cuadrados"
+
+msgid "Square centimeters"
+msgstr "Centímetros cuadrados"
+
+msgid "Square meters"
+msgstr "Metros cuadrados"
+
+msgid "Hectares"
+msgstr "Hectáreas"
+
+msgid "Square kilometers"
+msgstr "Kilómetros cuadrados"
+
+msgid "Square inches"
+msgstr "Pulgadas cuadradas"
+
+msgid "Square feet"
+msgstr "Pies cuadrados"
+
+msgid "Square yards"
+msgstr "Yardas cuadradas"
+
+msgid "Acres"
+msgstr "Acres"
+
+msgid "Square miles"
+msgstr "Millas cuadradas"
+
+msgid "Milliliters"
+msgstr "Mililitros"
+
+msgid "Liters"
+msgstr "Litros"
+
+msgid "Cubic meters"
+msgstr "Metros cúbicos"
+
+msgid "Cubic inches"
+msgstr "Pulgadas cúbicas"
+
+msgid "Cubic feet"
+msgstr "Pies cúbicos"
+
+msgid "Teaspoons (US)"
+msgstr "Cucharaditas (EE. UU.)"
+
+msgid "Tablespoons (US)"
+msgstr "Cucharadas (EE. UU.)"
+
+msgid "Fluid ounces (US)"
+msgstr "Onzas líquidas (EE. UU.)"
+
+msgid "Cups (US)"
+msgstr "Tazas (EE. UU.)"
+
+msgid "Pints (US)"
+msgstr "Pintas (EE. UU.)"
+
+msgid "Quarts (US)"
+msgstr "Cuartos (EE. UU.)"
+
+msgid "Gallons (US)"
+msgstr "Galones (EE. UU.)"
+
+msgid "Fluid ounces (UK)"
+msgstr "Onzas líquidas (R. U.)"
+
+msgid "Pints (UK)"
+msgstr "Pintas (R. U.)"
+
+msgid "Gallons (UK)"
+msgstr "Galones (R. U.)"
+
+msgid "Milligrams"
+msgstr "Miligramos"
+
+msgid "Carats"
+msgstr "Quilates"
+
+msgid "Grams"
+msgstr "Gramos"
+
+msgid "Kilograms"
+msgstr "Kilogramos"
+
+msgid "Metric tons"
+msgstr "Toneladas"
+
+msgid "Ounces"
+msgstr "Onzas"
+
+msgid "Pounds"
+msgstr "Libras"
+
+msgid "Stone"
+msgstr "Stones"
+
+msgid "Short tons (US)"
+msgstr "Toneladas cortas (EE. UU.)"
+
+msgid "Long tons (UK)"
+msgstr "Toneladas largas (R. U.)"
+
+msgid "Degrees Celsius"
+msgstr "Grados Celsius"
+
+msgid "Degrees Fahrenheit"
+msgstr "Grados Fahrenheit"
+
+msgid "Kelvins"
+msgstr "Kelvin"
+
+msgid "Meters per second"
+msgstr "Metros por segundo"
+
+msgid "Kilometers per hour"
+msgstr "Kilómetros por hora"
+
+msgid "Feet per second"
+msgstr "Pies por segundo"
+
+msgid "Miles per hour"
+msgstr "Millas por hora"
+
+msgid "Knots"
+msgstr "Nudos"
+
+msgid "Microseconds"
+msgstr "Microsegundos"
+
+msgid "Milliseconds"
+msgstr "Milisegundos"
+
+msgid "Days"
+msgstr "Días"
+
+msgid "Weeks"
+msgstr "Semanas"
+
+msgid "Years"
+msgstr "Años"
+
+msgid "Joules"
+msgstr "Julios"
+
+msgid "Kilojoules"
+msgstr "Kilojulios"
+
+msgid "Calories"
+msgstr "Calorías"
+
+msgid "Kilocalories"
+msgstr "Kilocalorías"
+
+msgid "Watt-hours"
+msgstr "Vatios hora"
+
+msgid "Kilowatt-hours"
+msgstr "Kilovatios hora"
+
+msgid "British thermal units"
+msgstr "Unidades térmicas británicas"
+
+msgid "Foot-pounds"
+msgstr "Libras-pie"
+
+msgid "Electronvolts"
+msgstr "Electronvoltios"
+
+msgid "Watts"
+msgstr "Vatios"
+
+msgid "Kilowatts"
+msgstr "Kilovatios"
+
+msgid "Megawatts"
+msgstr "Megavatios"
+
+msgid "Horsepower"
+msgstr "Caballos de fuerza (hp)"
+
+msgid "Metric horsepower"
+msgstr "Caballos de vapor (CV)"
+
+msgid "BTUs per hour"
+msgstr "BTU por hora"
+
+msgid "Pascals"
+msgstr "Pascales"
+
+msgid "Hectopascals"
+msgstr "Hectopascales"
+
+msgid "Kilopascals"
+msgstr "Kilopascales"
+
+msgctxt "units"
+msgid "Bars"
+msgstr "Bares"
+
+msgid "Atmospheres"
+msgstr "Atmósferas"
+
+msgid "Millimeters of mercury"
+msgstr "Milímetros de mercurio"
+
+msgid "Inches of mercury"
+msgstr "Pulgadas de mercurio"
+
+msgid "Pounds per square inch"
+msgstr "Libras por pulgada cuadrada"
+
+msgid "Minutes of arc"
+msgstr "Minutos de arco"
+
+msgid "Seconds of arc"
+msgstr "Segundos de arco"
+
+msgid "Turns"
+msgstr "Vueltas"
+
+msgid "Bits"
+msgstr "Bits"
+
+msgid "Bytes"
+msgstr "Bytes"
+
+msgid "Kilobytes (1000 bytes)"
+msgstr "Kilobytes (1000 bytes)"
+
+msgid "Megabytes (1000 KB)"
+msgstr "Megabytes (1000 KB)"
+
+msgid "Gigabytes (1000 MB)"
+msgstr "Gigabytes (1000 MB)"
+
+msgid "Terabytes (1000 GB)"
+msgstr "Terabytes (1000 GB)"
+
+msgid "Kibibytes (1024 bytes)"
+msgstr "Kibibytes (1024 bytes)"
+
+msgid "Mebibytes (1024 KiB)"
+msgstr "Mebibytes (1024 KiB)"
+
+msgid "Gibibytes (1024 MiB)"
+msgstr "Gibibytes (1024 MiB)"
+
+msgid "Tebibytes (1024 GiB)"
+msgstr "Tebibytes (1024 GiB)"
+
+msgid "Kilobits (1000 bits)"
+msgstr "Kilobits (1000 bits)"
+
+msgid "Megabits (1000 kilobits)"
+msgstr "Megabits (1000 kilobits)"
+
+msgid "Gigabits (1000 megabits)"
+msgstr "Gigabits (1000 megabits)"
+
+msgid "Kilometers per liter"
+msgstr "Kilómetros por litro"
+
+msgid "Liters per 100 kilometers"
+msgstr "Litros por 100 kilómetros"
+
+msgid "Miles per gallon (US)"
+msgstr "Millas por galón (EE. UU.)"
+
+msgid "Miles per gallon (UK)"
+msgstr "Millas por galón (R. U.)"
+
+msgctxt "units"
+msgid "From:"
+msgstr "De:"
+
+msgctxt "units"
+msgid "To:"
+msgstr "A:"
+
+msgid "Restore previous folder windows at logon"
+msgstr "Restaurar las ventanas de carpetas anteriores al iniciar sesión"
+
+msgid "%s (default: %s)"
+msgstr "%s (predeterminado: %s)"
+
+msgid "Asking the OpenGL driver for its options..."
+msgstr "Pidiendo sus opciones al controlador de OpenGL..."
+
+msgid "Debugging"
+msgstr "Depuración"
+
+msgid "Default (%s)"
+msgstr "Predeterminado (%s)"
+
+msgid "Driver: %s"
+msgstr "Controlador: %s"
+
+msgid "Edges smoothed after each frame (0: off; 8: the usual quality)"
+msgstr "Bordes suavizados después de cada fotograma (0: desactivado; 8: la calidad habitual)"
+
+msgid "From %s to %s"
+msgstr "De %s a %s"
+
+msgid "Image Quality"
+msgstr "Calidad de imagen"
+
+msgid "Miscellaneous"
+msgstr "Varios"
+
+msgid "Newer OpenGL versions (3.1 and later) for programs that ask for them with the old functions too"
+msgstr "Versiones más nuevas de OpenGL (3.1 y posteriores) para los programas que las piden también con las funciones antiguas"
+
+msgid "No checks for a program's own errors: a little faster, but one that makes errors may crash"
+msgstr "Sin comprobar los errores del propio programa: algo más rápido, pero uno que los cometa puede bloquearse"
+
+msgid "Not in this driver"
+msgstr "No están en este controlador"
+
+msgid "OpenGL's work done in a thread of its own: faster in many games"
+msgstr "El trabajo de OpenGL en un hilo propio: más rápido en muchos juegos"
+
+msgid "Restore All Defaults"
+msgstr "Restaurar todas"
+
+msgid "Restore Default"
+msgstr "Restaurar esta"
+
+msgid "Shader variables a program forgot to set start at zero: may cure flicker and garbage"
+msgstr "Las variables de sombreador que un programa olvidó definir empiezan en cero: puede quitar parpadeos y basura en la imagen"
+
+msgid "The OpenGL driver didn't answer: it stopped or took too long, so its options can't be shown."
+msgstr "El controlador de OpenGL no respondió: se detuvo o tardó demasiado, así que no se pueden mostrar sus opciones."
+
+msgid "The OpenGL driver here (%s) isn't one of Mesa's, and it has no options to be set this way."
+msgstr "El controlador de OpenGL de este equipo (%s) no es de Mesa y no tiene opciones que se puedan configurar así."
+
+msgid "The OpenGL driver's answer can't be understood, so its options can't be shown."
+msgstr "No se entiende la respuesta del controlador de OpenGL, así que no se pueden mostrar sus opciones."
+
+msgid "The OpenGL driver's own options, for getting round problems in particular programs. A wrong one can keep a program from working."
+msgstr "Las opciones propias del controlador de OpenGL, para evitar problemas de ciertos programas. Una incorrecta puede impedir que un programa funcione."
+
+msgid "The card's maker, as told to programs"
+msgstr "El fabricante de la tarjeta que se indica a los programas"
+
+msgid "The card's name, as told to programs"
+msgstr "El nombre de la tarjeta que se indica a los programas"
+
+msgid "The driver can't be asked for its options: EGL (libEGL.so.1), which comes with Mesa or libglvnd, isn't installed."
+msgstr "No se pueden pedir sus opciones al controlador: EGL (libEGL.so.1), que viene con Mesa o libglvnd, no está instalado."
+
+msgid "The driver can't be asked for its options: OpenGL (EGL) doesn't start on this display."
+msgstr "No se pueden pedir sus opciones al controlador: OpenGL (EGL) no se inicia en esta pantalla."
+
+msgid "The driver has no option with this name (Mesa may have been updated since). It isn't used; Restore Default takes it out of this profile."
+msgstr "El controlador no tiene ninguna opción con este nombre (quizá se actualizó Mesa). No se usa; Restaurar esta la quita de este perfil."
+
+msgid "The old OpenGL functions kept for every program, even with a newer version"
+msgstr "Las funciones antiguas de OpenGL se mantienen para todos los programas, incluso con una versión más nueva"
+
+msgid "The shading language version for shaders that don't say theirs (130, 330...; 0: as usual)"
+msgstr "La versión del lenguaje de sombreado para los sombreadores que no indican la suya (130, 330...; 0: como siempre)"
+
+msgid "The video memory told to programs, in MB (-1: what there is)"
+msgstr "La memoria de vídeo que se indica a los programas, en MB (-1: la que hay)"
+
+msgid "Video memory cleared before it's used: may cure garbage on the screen"
+msgstr "Memoria de vídeo borrada antes de usarse: puede quitar basura en la pantalla"
+
+msgid "What's set here wins over ~/.drirc."
+msgstr "Lo que se configura aquí prevalece sobre ~/.drirc."
+
 #: apps/cpl/datetime.c:360
 msgid "That isn't a time: type it as the box showed it (14:05:00)."
 msgstr "No es una hora válida: escríbala como la mostraba el cuadro (14:05:00)."

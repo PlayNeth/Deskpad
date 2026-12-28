@@ -45,9 +45,11 @@ Klicken Sie mit der rechten Maustaste auf ein Element für weitere Befehle: "Eig
 @ taskbar | Die Taskleiste | Taskleiste; Infobereich; Uhr; Schnellstartleiste; Benachrichtigungsbereich; Fensterschaltflächen
 Die Taskleiste verläuft an einem Bildschirmrand. Sie enthält die Startschaltfläche, die Symbole der Schnellstartleiste, eine Schaltfläche für jedes geöffnete Fenster und den Infobereich mit der Uhr.
 - Klicken Sie auf die Schaltfläche eines Fensters, um es in den Vordergrund zu holen; klicken Sie erneut, um es zu minimieren.
+- Wenn ein Programm Ihre Aufmerksamkeit braucht, blinkt die Schaltfläche seines Fensters dreimal und bleibt hervorgehoben, bis Sie das Fenster öffnen.
 - Klicken Sie mit der rechten Maustaste auf eine Schaltfläche, um das Fenstermenü zu öffnen.
 - Klicken Sie mit der rechten Maustaste auf eine freie Stelle der Taskleiste, um den Task-Manager und die Eigenschaften der Taskleiste aufzurufen.
 - Klicken Sie auf die Uhr, um einen Kalender anzuzeigen.
+- Zeigen Sie auf die Uhr, um das Datum zu sehen. Dort und im Kalender kann sie auch die Zeit an ein oder zwei anderen Orten anzeigen: Wählen Sie diese in der Systemsteuerung unter Datum/Uhrzeit auf der Registerkarte Weitere Uhren aus.
 - In den Eigenschaften der Taskleiste legen Sie fest, an welchem Bildschirmrand sie liegt und ob sie automatisch ausgeblendet wird.
 - Bei mehreren Monitoren liegt die Taskleiste auf dem Hauptbildschirm, der unter Anzeige festgelegt wird. In ihren Eigenschaften lässt sich auch auf jedem der anderen eine anzeigen.
 - Dort fügt "Sekunden anzeigen" der Uhr die Sekunden hinzu, und "Kalenderwochen im Kalender anzeigen" stellt den Tagen jeder Woche ihre Nummer (ISO 8601) voran.
@@ -110,9 +112,11 @@ Zuvor eingegebene Namen bleiben in der Liste erhalten.
 Der Explorer zeigt, was sich auf dem Computer befindet: Datenträger, Ordner und die darin enthaltenen Dateien. Öffnen Sie ihn über "Arbeitsplatz" oder "Eigene Dateien" auf dem Desktop, oder drücken Sie Win+E.
 - Doppelklicken Sie auf einen Ordner, um ihn zu öffnen; die Schaltflächen "Zurück" und "Aufwärts" führen zurück.
 - Das Menü "Ansicht" ändert die Darstellung der Dateien: große Symbole, kleine Symbole, Liste, Details oder Miniaturansicht.
+- Ansicht > Vorschaubereich (Alt+P) zeigt neben der Liste, was in der ausgewählten Datei ist: ein Bild, ein Einzelbild eines Films, die erste Seite eines Dokuments, den Anfang eines Textes oder einen Klang mit der Schaltfläche Wiedergabe. Ziehen Sie am Rand, um ihn zu verbreitern.
 - Geben Sie einen Pfad in die Adressleiste ein, um direkt dorthin zu gelangen.
 - Ordner können in Registerkarten geöffnet werden, jede mit eigenem Ort.
 - Strg+T öffnet eine neue Registerkarte, Strg+W schließt die angezeigte. Strg+Umschalt+T oder "Geschlossene Registerkarte wieder öffnen" im Kontextmenü der Registerkarten bringt die zuletzt geschlossene zurück, beim nächsten Mal die davor.
+- Damit die geöffneten Ordnerfenster bei der nächsten Anmeldung wieder da sind, aktivieren Sie in den Ordneroptionen auf der Registerkarte Ansicht die Option Vorherige Ordnerfenster bei der Anmeldung wiederherstellen.
 > copy-move
 > find
 > properties
@@ -171,6 +175,7 @@ Der Arbeitsplatz listet die Datenträger auf. Ein USB-Laufwerk oder eine CD ersc
 - Kamera: was die Webcam sieht, mit Fotos und Videos davon
 - Paint: Bilder und ein erweiterter Modus mit Ebenen, Filtern und Korrekturen
 - Rechner: Standard und wissenschaftlich
+- Um im Rechner Einheiten umzurechnen, etwa Meilen, Pfund oder Grad Fahrenheit, wählen Sie Einheiten umrechnen im Menü Ansicht (Strg+U). Das Ergebnis lässt sich kopieren oder im Rechner verwenden.
 - Media Player: Musik und Video sowie eine Bildanzeige
 - Movie Maker: bearbeitet Videos mit Titeln, Übergängen und Musik
 - Kurznotizen: Notizen auf dem Desktop
@@ -280,7 +285,7 @@ Deskpad Sheet verwaltet Tabellen, rechnet und zeichnet Diagramme. Es öffnet und
 - Format > Zellen legt fest, wie Zahlen und Datumsangaben angezeigt werden, sowie Rahmen, Farben und Ausrichtung.
 - Daten > Filter setzt einen Pfeil an jede Überschrift, um nur die gewünschten Zeilen anzuzeigen. Beim Kopieren werden die ausgeblendeten ausgelassen.
 - Format > Bedingte Formatierung hebt Zellen nach ihrem Inhalt hervor: die höchsten, die über einem Wert, mehrfach vorhandene oder alle mit einer Farbskala, Datenbalken oder Symbolen. Die Regeln folgen, wenn sich Werte ändern.
-- Formeln können eine Excel-Tabelle über ihre Namen lesen, etwa =SUM(Verkauf[Preis]). Tabellen bleiben beim Speichern als .xlsx erhalten. Pivot-Tabellen ebenso, solange ihre Zellen nicht geändert werden.
+- Formeln können eine Excel-Tabelle über ihre Namen lesen, etwa =SUM(Verkauf[Preis]). Tabellen bleiben beim Speichern als .xlsx erhalten. Pivot-Tabellen ebenso, solange ihre Zellen nicht geändert werden. Auch der Farbverlauf einer Zelle bleibt in einer .xlsx erhalten; in einer .ods steht an seiner Stelle eine einzige Farbe.
 - Daten > Pivot-Tabelle aktualisieren (Alt+F5) oder Aktualisieren im Kontextmenü berechnet eine Pivot-Tabelle aus ihrer Quelle neu; Alle aktualisieren macht das für alle. Eine, die sich nicht richtig berechnen lässt, etwa mit gruppierten Datumswerten, berechneten Feldern oder Prozentsätzen, bleibt, wie sie ist, und Deskpad Sheet sagt, warum.
 - Ansicht > Fenster fixieren hält die Zeilen oberhalb und die Spalten links der gewählten Zelle im Blick.
 - Markieren Sie eine Tabelle und wählen Sie Einfügen > Diagramm, um sie darzustellen. Das Diagramm ändert sich mit den Zahlen.
@@ -581,6 +586,7 @@ Sie öffnet sich mit Kategorien: Wählen Sie eine aus, um ihre Symbole zu sehen,
 - Bildschirmschoner: was angezeigt wird, wenn der Computer nicht benutzt wird, und nach welcher Zeit.
 - Darstellung: Farben und Schriftarten der Fenster sowie die Designs, die andere Programme verwenden. Klassische Symbole, neben der Symbolliste, bringt die Pixel für Pixel gezeichneten zurück, wie in Windows 2000. Der Anmeldebildschirm von Deskpad ändert sich mit, sobald das Administratorkennwort eingegeben wurde. Unter „Schriftarten und Effekte“ dort können auch Qt-Programme klassische Schaltflächen und Bildlaufleisten bekommen, jeweils ab dem nächsten Start.
 - Einstellungen: Auflösung und Bildwiederholfrequenz des Bildschirms, wie groß alles ist, und bei mehreren Monitoren, welcher der Hauptbildschirm ist (mit der Taskleiste und dem Startmenü).
+- 3D-Grafik in der Systemsteuerung enthält Einstellungen für Spiele, für alle oder für jedes einzelne. Die Registerkarte Erweitert zeigt die eigenen Optionen des OpenGL-Treibers (von Mesa), um ein Problem eines bestimmten Programms zu umgehen: am besten im Profil dieses Programms. Ein aus Steam gestartetes Spiel erhält sie mit deskpad-run %command% als Startoptionen.
 ! deskpad-control display | Eigenschaften von Anzeige öffnen
 
 @ sounds | Sound und Lautstärke | Sound; Ton; Lautstärke; Ton aus; Lautsprecher; Mikrofon; Audio

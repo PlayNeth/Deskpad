@@ -45,9 +45,11 @@ Clique com o botão direito em um item para ver mais opções: as Propriedades d
 @ taskbar | A barra de tarefas | barra de tarefas; bandeja; relógio; Inicialização rápida; área de notificação; botões das janelas
 A barra de tarefas fica em uma das bordas da tela. Ela contém o botão Iniciar, os ícones da Inicialização rápida, um botão para cada janela aberta e a área de notificação, com o relógio.
 - Clique no botão de uma janela para trazê-la para a frente; clique de novo para minimizá-la.
+- Quando um programa pede sua atenção, o botão da janela dele pisca três vezes e fica aceso até você abrir a janela.
 - Clique com o botão direito em um botão para ver o menu da janela.
 - Clique com o botão direito em uma parte vazia da barra de tarefas para abrir o Gerenciador de Tarefas e as propriedades da barra.
 - Clique no relógio para ver um calendário.
+- Aponte para o relógio para ver a data. Ele também pode mostrar a hora em um ou dois outros lugares, ali e no calendário: escolha-os em Data/hora, no Painel de controle, na guia Relógios adicionais.
 - As propriedades da barra de tarefas escolhem em qual borda da tela ela fica e se ela se oculta sozinha.
 - Com vários monitores, a barra de tarefas fica no principal, que se escolhe em Vídeo. Nas propriedades dela dá para pôr uma em cada um dos outros também.
 - Lá também, Mostrar os segundos acrescenta os segundos ao relógio, e Mostrar os números das semanas no calendário põe o número de cada semana (ISO 8601) antes dos seus dias.
@@ -110,9 +112,11 @@ Os nomes digitados antes ficam guardados na lista.
 O Explorer mostra o que há no computador: os discos, as pastas e os arquivos dentro delas. Abra-o por Meu computador ou Meus documentos, na área de trabalho, ou pressione Win+E.
 - Clique duas vezes em uma pasta para abri-la; os botões Voltar e Acima retornam.
 - O menu Exibir muda como os arquivos aparecem: ícones grandes, ícones pequenos, lista, detalhes ou miniaturas.
+- Exibir > Painel de visualização (Alt+P) mostra ao lado da lista o conteúdo do arquivo selecionado: uma imagem, um quadro de um filme, a primeira página de um documento, o começo de um texto ou um som com um botão Tocar. Arraste a borda dele para alargá-lo.
 - Digite um caminho na barra de endereços para ir direto a ele.
 - As pastas podem ser abertas em guias, cada uma em seu lugar.
 - Ctrl+T abre uma nova guia e Ctrl+W fecha a que está à mostra. Ctrl+Shift+T, ou Reabrir guia fechada no menu do botão direito sobre as guias, traz de volta a última que foi fechada; de novo, a anterior a ela.
+- Para encontrar de novo, no próximo logon, as janelas de pastas que estavam abertas, ative Restaurar as janelas de pastas anteriores ao fazer logon em Opções de pasta, na guia Exibir.
 > copy-move
 > find
 > properties
@@ -171,6 +175,7 @@ Meu computador lista os discos. Um pen drive ou um CD aparece ali quando é colo
 - Câmera: o que a webcam vê, com fotos e vídeos
 - Paint: imagens, e um modo avançado com camadas, filtros e ajustes
 - Calculadora: padrão e científica
+- Para converter unidades na Calculadora, como milhas, libras ou graus Fahrenheit, escolha Conversão de unidades no menu Exibir (Ctrl+U). O resultado pode ser copiado ou usado na calculadora.
 - Media Player: música e vídeo, e um visualizador de imagens
 - Movie Maker: edita vídeos, com títulos, transições e música
 - Notas Autoadesivas: lembretes que ficam na área de trabalho
@@ -280,7 +285,7 @@ O Deskpad Sheet guarda tabelas, faz contas e desenha gráficos. Ele abre e salva
 - Formatar > Células define como os números e as datas aparecem, as bordas, as cores e o alinhamento.
 - Dados > Filtro coloca uma seta em cada título, para mostrar só as linhas que você escolher. Copiar deixa de fora as ocultas.
 - Formatar > Formatação condicional destaca as células pelo que elas têm: as maiores, as acima de um valor, as repetidas, ou todas por uma escala de cores, barras de dados ou ícones. As regras acompanham as mudanças nos valores.
-- As fórmulas podem ler uma tabela do Excel pelos nomes dela, como =SOMA(Vendas[Preço]). As tabelas são mantidas ao salvar como .xlsx. As tabelas dinâmicas também, enquanto as células delas não forem alteradas.
+- As fórmulas podem ler uma tabela do Excel pelos nomes dela, como =SOMA(Vendas[Preço]). As tabelas são mantidas ao salvar como .xlsx. As tabelas dinâmicas também, enquanto as células delas não forem alteradas. O preenchimento gradiente de uma célula também é mantido em um .xlsx; em um .ods fica uma só cor no lugar dele.
 - Dados > Atualizar tabela dinâmica (Alt+F5), ou Atualizar no menu do botão direito, recalcula uma tabela dinâmica a partir da origem dela; Atualizar tudo faz isso com todas. Uma que não possa ser calculada corretamente, como as que têm datas agrupadas, campos calculados ou porcentagens, fica como está, e o Deskpad Sheet diz por quê.
 - Exibir > Congelar painéis mantém à vista as linhas acima e as colunas à esquerda da célula escolhida.
 - Selecione uma tabela e escolha Inserir > Gráfico para desenhá-la. O gráfico muda com os números.
@@ -581,6 +586,7 @@ As Propriedades de Vídeo mudam a aparência da área de trabalho. Clique com o 
 - Proteção de tela: o que aparece quando o computador fica parado, e depois de quanto tempo.
 - Aparência: as cores e as fontes das janelas, e os temas usados pelos outros programas. Ícones clássicos, ao lado da lista de ícones, traz de volta os desenhados pixel a pixel, como no Windows 2000. A tela de login do Deskpad muda junto, depois de informada a senha do administrador. Em Fontes e efeitos, ali mesmo, os programas Qt também podem ter botões e barras de rolagem clássicos, a partir da próxima vez que cada um for iniciado.
 - Configurações: a resolução e a taxa de atualização da tela, o tamanho do que aparece nela e, com vários monitores, qual é o principal (o da barra de tarefas e do menu Iniciar).
+- Gráficos 3D, no Painel de controle, tem configurações para os jogos, para todos ou para cada um. A guia Avançado lista as opções do próprio driver do OpenGL (do Mesa), para contornar um problema de um certo programa: de preferência no perfil desse programa. Um jogo iniciado pelo Steam as recebe com deskpad-run %command% nas opções de inicialização.
 ! deskpad-control display | Abrir as Propriedades de Vídeo
 
 @ sounds | Som e volume | som; volume; mudo; alto-falantes; microfone; áudio

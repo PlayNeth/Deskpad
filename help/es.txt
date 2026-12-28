@@ -45,9 +45,11 @@ Haga clic con el botón secundario en un elemento para ver más opciones: Propie
 @ taskbar | La barra de tareas | barra de tareas; bandeja; reloj; Inicio rápido; área de notificación; botones de ventana
 La barra de tareas recorre un borde de la pantalla. Contiene el botón Inicio, los iconos de Inicio rápido, un botón por cada ventana abierta y el área de notificación con el reloj.
 - Haga clic en el botón de una ventana para traerla al frente; vuelva a hacer clic para minimizarla.
+- Cuando un programa requiere su atención, el botón de su ventana parpadea tres veces y queda resaltado hasta que usted abre la ventana.
 - Haga clic con el botón secundario en un botón para ver el menú de la ventana.
 - Haga clic con el botón secundario en una parte vacía de la barra de tareas para abrir el Administrador de tareas y las propiedades de la barra de tareas.
 - Haga clic en el reloj para ver un calendario.
+- Señale el reloj para ver la fecha. También puede mostrar la hora de uno o dos lugares más, ahí y en su calendario: elíjalos en Fecha y hora, en el Panel de control, en la ficha Relojes adicionales.
 - Las propiedades de la barra de tareas eligen en qué borde de la pantalla está y si se oculta sola.
 - Con varios monitores, la barra de tareas está en el principal, que se elige en Pantalla. En sus propiedades se puede poner una en cada uno de los demás.
 - Allí también, Mostrar los segundos agrega los segundos al reloj y Mostrar los números de semana en el calendario pone el número de cada semana (ISO 8601) delante de sus días.
@@ -110,9 +112,11 @@ Los nombres escritos antes se conservan en la lista.
 El Explorador muestra lo que hay en el equipo: sus discos, sus carpetas y los archivos que contienen. Ábralo desde Mi PC o Mis documentos en el escritorio, o presione Win+E.
 - Haga doble clic en una carpeta para abrirla; los botones Atrás y Subir un nivel vuelven atrás.
 - El menú Ver cambia cómo se muestran los archivos: iconos grandes, iconos pequeños, lista, detalles o vistas en miniatura.
+- Ver > Panel de vista previa (Alt+P) muestra junto a la lista el contenido del archivo seleccionado: una imagen, un fotograma de una película, la primera página de un documento, el comienzo de un texto o un sonido con un botón Reproducir. Arrastre su borde para ensancharlo.
 - Escriba una ruta en la barra Dirección para ir directamente a ella.
 - Las carpetas se pueden abrir en pestañas, cada una con su propia ubicación.
 - Ctrl+T abre una pestaña nueva y Ctrl+W cierra la que se muestra. Ctrl+Mayús+T, o Volver a abrir pestaña cerrada en el menú que aparece al hacer clic con el botón secundario en las pestañas, recupera la última cerrada; otra vez, la anterior.
+- Para encontrar de nuevo las ventanas de carpetas que tenía abiertas la próxima vez que inicie sesión, active Restaurar las ventanas de carpetas anteriores al iniciar sesión en Opciones de carpeta, en la ficha Ver.
 > copy-move
 > find
 > properties
@@ -171,6 +175,7 @@ Mi PC muestra los discos. Una unidad USB o un CD aparece ahí al insertarlo.
 - Cámara: lo que ve la cámara web, con fotos y vídeos
 - Paint: imágenes, y un modo avanzado con capas, filtros y ajustes
 - Calculadora: estándar y científica
+- Para convertir unidades en la Calculadora, como millas, libras o grados Fahrenheit, elija Conversión de unidades en el menú Ver (Ctrl+U). El resultado puede copiarse o usarse en la calculadora.
 - Reproductor multimedia: música y vídeo, y un visor de imágenes
 - Movie Maker: edita vídeos, con títulos, transiciones y música
 - Notas rápidas: notas que se quedan en el escritorio
@@ -280,7 +285,7 @@ Deskpad Sheet guarda tablas, hace cálculos y dibuja gráficos. Abre y guarda Op
 - Formato > Celdas define cómo se muestran los números y las fechas, los bordes, los colores y la alineación.
 - Datos > Filtro pone una flecha en cada encabezado, para mostrar solo las filas que elija. Al copiar, las ocultas se quedan fuera.
 - Formato > Formato condicional destaca las celdas según lo que contienen: las mayores, las que superan un valor, las repetidas, o todas con una escala de colores, barras de datos o iconos. Las reglas siguen los cambios de los valores.
-- Las fórmulas pueden leer una tabla de Excel por sus nombres, como =SUM(Ventas[Precio]). Las tablas se conservan al guardar como .xlsx. También las tablas dinámicas, mientras no se cambien sus celdas.
+- Las fórmulas pueden leer una tabla de Excel por sus nombres, como =SUM(Ventas[Precio]). Las tablas se conservan al guardar como .xlsx. También las tablas dinámicas, mientras no se cambien sus celdas. El relleno degradado de una celda también se conserva en un .xlsx; en un .ods queda un solo color en su lugar.
 - Datos > Actualizar tabla dinámica (Alt+F5), o Actualizar en el menú del botón derecho, vuelve a calcular una tabla dinámica a partir de su origen; Actualizar todo lo hace con todas. Una que no se pueda calcular bien, como las que tienen fechas agrupadas, campos calculados o porcentajes, se deja como está, y Deskpad Sheet dice por qué.
 - Ver > Inmovilizar paneles mantiene a la vista las filas que están encima de la celda elegida y las columnas que están a su izquierda.
 - Seleccione una tabla y elija Insertar > Gráfico para dibujarlo. El gráfico cambia con los números.
@@ -581,6 +586,7 @@ Propiedades de Pantalla cambia el aspecto del escritorio. Haga clic con el botó
 - Protector de pantalla: lo que se muestra cuando el equipo se deja sin usar, y al cabo de cuánto tiempo.
 - Apariencia: los colores y las fuentes de las ventanas, y los temas que usan los demás programas. Iconos clásicos, junto a la lista de iconos, recupera los dibujados píxel a píxel, como en Windows 2000. La pantalla de inicio de sesión de Deskpad cambia también, una vez indicada la contraseña del administrador. En Fuentes y efectos, ahí mismo, también se pueden dar botones y barras de desplazamiento clásicos a los programas Qt, desde la próxima vez que se inicie cada uno.
 - Configuración: la resolución y la frecuencia de actualización de la pantalla, el tamaño de lo que se ve y, con varios monitores, cuál es el principal (el que tiene la barra de tareas y el menú Inicio).
+- Gráficos 3D, en el Panel de control, tiene ajustes para los juegos, para todos o para cada uno. Su ficha Opciones avanzadas muestra las opciones propias del controlador de OpenGL (de Mesa), para evitar un problema de un programa concreto: mejor en el perfil de ese programa. Un juego iniciado desde Steam las recibe con deskpad-run %command% en sus opciones de lanzamiento.
 ! deskpad-control display | Abrir Propiedades de Pantalla
 
 @ sounds | Sonido y volumen | sonido; volumen; silencio; altavoces; micrófono; audio

@@ -1250,6 +1250,486 @@ msgstr "無法進行更改：\n%s"
 msgid "Date/Time Properties"
 msgstr "日期/時間 內容"
 
+msgid "Preview Pane\tAlt+P"
+msgstr "預覽窗格\tAlt+P"
+
+msgid "Select a file to preview it."
+msgstr "選取一個檔案以預覽。"
+
+msgid "Additional Clocks"
+msgstr "其他時鐘"
+
+msgid "Additional clocks can show the time in other time zones. To see them, click the taskbar's clock or point to it."
+msgstr "其他時鐘可以顯示其他時區的時間。按一下工作列的時鐘或指向它即可檢視。"
+
+msgid "Show this clock"
+msgstr "顯示此時鐘"
+
+msgid "Time zone:"
+msgstr "時區:"
+
+msgid "Unit Conversion"
+msgstr "單位換算"
+
+msgid "Unit Conversion...\tCtrl+U"
+msgstr "單位換算...\tCtrl+U"
+
+msgid "Swap"
+msgstr "互換"
+
+msgid "Use in Calculator"
+msgstr "用於小算盤"
+
+msgctxt "units"
+msgid "Time"
+msgstr "時間"
+
+msgctxt "units"
+msgid "Power"
+msgstr "功率"
+
+msgctxt "units"
+msgid "Volume"
+msgstr "體積"
+
+msgid "Length"
+msgstr "長度"
+
+msgid "Area"
+msgstr "面積"
+
+msgid "Weight and mass"
+msgstr "重量和質量"
+
+msgid "Energy"
+msgstr "能量"
+
+msgid "Pressure"
+msgstr "壓力"
+
+msgid "Angle"
+msgstr "角度"
+
+msgid "Data size"
+msgstr "資料大小"
+
+msgid "Fuel economy"
+msgstr "燃油效率"
+
+msgid "Nanometers"
+msgstr "奈米"
+
+msgid "Micrometers"
+msgstr "微米"
+
+msgid "Millimeters"
+msgstr "公釐"
+
+msgid "Centimeters"
+msgstr "公分"
+
+msgid "Meters"
+msgstr "公尺"
+
+msgid "Kilometers"
+msgstr "公里"
+
+msgid "Inches"
+msgstr "英吋"
+
+msgid "Feet"
+msgstr "英呎"
+
+msgid "Yards"
+msgstr "碼"
+
+msgid "Miles"
+msgstr "英里"
+
+msgid "Nautical miles"
+msgstr "海里"
+
+msgid "Astronomical units"
+msgstr "天文單位"
+
+msgid "Light-years"
+msgstr "光年"
+
+msgid "Square millimeters"
+msgstr "平方公釐"
+
+msgid "Square centimeters"
+msgstr "平方公分"
+
+msgid "Square meters"
+msgstr "平方公尺"
+
+msgid "Hectares"
+msgstr "公頃"
+
+msgid "Square kilometers"
+msgstr "平方公里"
+
+msgid "Square inches"
+msgstr "平方英吋"
+
+msgid "Square feet"
+msgstr "平方英呎"
+
+msgid "Square yards"
+msgstr "平方碼"
+
+msgid "Acres"
+msgstr "英畝"
+
+msgid "Square miles"
+msgstr "平方英里"
+
+msgid "Milliliters"
+msgstr "毫升"
+
+msgid "Liters"
+msgstr "公升"
+
+msgid "Cubic meters"
+msgstr "立方公尺"
+
+msgid "Cubic inches"
+msgstr "立方英吋"
+
+msgid "Cubic feet"
+msgstr "立方英呎"
+
+msgid "Teaspoons (US)"
+msgstr "茶匙 (美制)"
+
+msgid "Tablespoons (US)"
+msgstr "湯匙 (美制)"
+
+msgid "Fluid ounces (US)"
+msgstr "液盎司 (美制)"
+
+msgid "Cups (US)"
+msgstr "杯 (美制)"
+
+msgid "Pints (US)"
+msgstr "品脫 (美制)"
+
+msgid "Quarts (US)"
+msgstr "夸脫 (美制)"
+
+msgid "Gallons (US)"
+msgstr "加侖 (美制)"
+
+msgid "Fluid ounces (UK)"
+msgstr "液盎司 (英制)"
+
+msgid "Pints (UK)"
+msgstr "品脫 (英制)"
+
+msgid "Gallons (UK)"
+msgstr "加侖 (英制)"
+
+msgid "Milligrams"
+msgstr "毫克"
+
+msgid "Carats"
+msgstr "克拉"
+
+msgid "Grams"
+msgstr "公克"
+
+msgid "Kilograms"
+msgstr "公斤"
+
+msgid "Metric tons"
+msgstr "公噸"
+
+msgid "Ounces"
+msgstr "盎司"
+
+msgid "Pounds"
+msgstr "磅"
+
+msgid "Stone"
+msgstr "英石"
+
+msgid "Short tons (US)"
+msgstr "短噸 (美制)"
+
+msgid "Long tons (UK)"
+msgstr "長噸 (英制)"
+
+msgid "Degrees Celsius"
+msgstr "攝氏度"
+
+msgid "Degrees Fahrenheit"
+msgstr "華氏度"
+
+msgid "Kelvins"
+msgstr "克耳文"
+
+msgid "Meters per second"
+msgstr "每秒公尺"
+
+msgid "Kilometers per hour"
+msgstr "每小時公里"
+
+msgid "Feet per second"
+msgstr "每秒英呎"
+
+msgid "Miles per hour"
+msgstr "每小時英里"
+
+msgid "Knots"
+msgstr "節"
+
+msgid "Microseconds"
+msgstr "微秒"
+
+msgid "Milliseconds"
+msgstr "毫秒"
+
+msgid "Days"
+msgstr "天"
+
+msgid "Weeks"
+msgstr "週"
+
+msgid "Years"
+msgstr "年"
+
+msgid "Joules"
+msgstr "焦耳"
+
+msgid "Kilojoules"
+msgstr "千焦耳"
+
+msgid "Calories"
+msgstr "卡路里"
+
+msgid "Kilocalories"
+msgstr "大卡"
+
+msgid "Watt-hours"
+msgstr "瓦時"
+
+msgid "Kilowatt-hours"
+msgstr "千瓦時"
+
+msgid "British thermal units"
+msgstr "英熱單位"
+
+msgid "Foot-pounds"
+msgstr "英呎磅"
+
+msgid "Electronvolts"
+msgstr "電子伏特"
+
+msgid "Watts"
+msgstr "瓦特"
+
+msgid "Kilowatts"
+msgstr "千瓦"
+
+msgid "Megawatts"
+msgstr "百萬瓦"
+
+msgid "Horsepower"
+msgstr "英制馬力"
+
+msgid "Metric horsepower"
+msgstr "公制馬力"
+
+msgid "BTUs per hour"
+msgstr "每小時 BTU"
+
+msgid "Pascals"
+msgstr "帕斯卡"
+
+msgid "Hectopascals"
+msgstr "百帕"
+
+msgid "Kilopascals"
+msgstr "千帕"
+
+msgctxt "units"
+msgid "Bars"
+msgstr "巴"
+
+msgid "Atmospheres"
+msgstr "標準大氣壓"
+
+msgid "Millimeters of mercury"
+msgstr "毫米汞柱"
+
+msgid "Inches of mercury"
+msgstr "英吋汞柱"
+
+msgid "Pounds per square inch"
+msgstr "每平方英吋磅"
+
+msgid "Minutes of arc"
+msgstr "角分"
+
+msgid "Seconds of arc"
+msgstr "角秒"
+
+msgid "Turns"
+msgstr "圈"
+
+msgid "Bits"
+msgstr "位元"
+
+msgid "Bytes"
+msgstr "位元組"
+
+msgid "Kilobytes (1000 bytes)"
+msgstr "千位元組 KB (1000 位元組)"
+
+msgid "Megabytes (1000 KB)"
+msgstr "百萬位元組 MB (1000 KB)"
+
+msgid "Gigabytes (1000 MB)"
+msgstr "十億位元組 GB (1000 MB)"
+
+msgid "Terabytes (1000 GB)"
+msgstr "兆位元組 TB (1000 GB)"
+
+msgid "Kibibytes (1024 bytes)"
+msgstr "KiB (1024 位元組)"
+
+msgid "Mebibytes (1024 KiB)"
+msgstr "MiB (1024 KiB)"
+
+msgid "Gibibytes (1024 MiB)"
+msgstr "GiB (1024 MiB)"
+
+msgid "Tebibytes (1024 GiB)"
+msgstr "TiB (1024 GiB)"
+
+msgid "Kilobits (1000 bits)"
+msgstr "千位元 (1000 位元)"
+
+msgid "Megabits (1000 kilobits)"
+msgstr "百萬位元 (1000 千位元)"
+
+msgid "Gigabits (1000 megabits)"
+msgstr "十億位元 (1000 百萬位元)"
+
+msgid "Kilometers per liter"
+msgstr "每公升公里"
+
+msgid "Liters per 100 kilometers"
+msgstr "每 100 公里公升"
+
+msgid "Miles per gallon (US)"
+msgstr "每加侖英里 (美制)"
+
+msgid "Miles per gallon (UK)"
+msgstr "每加侖英里 (英制)"
+
+msgctxt "units"
+msgid "From:"
+msgstr "從:"
+
+msgctxt "units"
+msgid "To:"
+msgstr "到:"
+
+msgid "Restore previous folder windows at logon"
+msgstr "登入時還原先前的資料夾視窗"
+
+msgid "%s (default: %s)"
+msgstr "%s（預設：%s）"
+
+msgid "Asking the OpenGL driver for its options..."
+msgstr "正在向 OpenGL 驅動程式查詢其選項..."
+
+msgid "Debugging"
+msgstr "偵錯"
+
+msgid "Default (%s)"
+msgstr "預設（%s）"
+
+msgid "Driver: %s"
+msgstr "驅動程式：%s"
+
+msgid "Edges smoothed after each frame (0: off; 8: the usual quality)"
+msgstr "每個影格之後平滑邊緣（0：關；8：一般的品質）"
+
+msgid "From %s to %s"
+msgstr "從 %s 到 %s"
+
+msgid "Image Quality"
+msgstr "影像品質"
+
+msgid "Miscellaneous"
+msgstr "其他"
+
+msgid "Newer OpenGL versions (3.1 and later) for programs that ask for them with the old functions too"
+msgstr "為同時需要舊函式的程式提供較新的 OpenGL 版本（3.1 及更新）"
+
+msgid "No checks for a program's own errors: a little faster, but one that makes errors may crash"
+msgstr "不檢查程式本身的錯誤：稍快一些，但有錯誤的程式可能會當掉"
+
+msgid "Not in this driver"
+msgstr "此驅動程式中沒有"
+
+msgid "OpenGL's work done in a thread of its own: faster in many games"
+msgstr "OpenGL 的工作在獨立的執行緒中進行：在許多遊戲中更快"
+
+msgid "Restore All Defaults"
+msgstr "全部還原預設值"
+
+msgid "Restore Default"
+msgstr "還原預設值"
+
+msgid "Shader variables a program forgot to set start at zero: may cure flicker and garbage"
+msgstr "程式忘記設定的著色器變數從零開始：可能消除閃爍和雜訊"
+
+msgid "The OpenGL driver didn't answer: it stopped or took too long, so its options can't be shown."
+msgstr "OpenGL 驅動程式沒有回應：它已停止或耗時過長，因此無法顯示其選項。"
+
+msgid "The OpenGL driver here (%s) isn't one of Mesa's, and it has no options to be set this way."
+msgstr "此處的 OpenGL 驅動程式（%s）不是 Mesa 的，沒有可以這樣設定的選項。"
+
+msgid "The OpenGL driver's answer can't be understood, so its options can't be shown."
+msgstr "無法理解 OpenGL 驅動程式的回應，因此無法顯示其選項。"
+
+msgid "The OpenGL driver's own options, for getting round problems in particular programs. A wrong one can keep a program from working."
+msgstr "OpenGL 驅動程式本身的選項，用於避開特定程式中的問題。設定錯誤可能會使程式無法運作。"
+
+msgid "The card's maker, as told to programs"
+msgstr "告訴程式的顯示卡製造商"
+
+msgid "The card's name, as told to programs"
+msgstr "告訴程式的顯示卡名稱"
+
+msgid "The driver can't be asked for its options: EGL (libEGL.so.1), which comes with Mesa or libglvnd, isn't installed."
+msgstr "無法向驅動程式查詢其選項：未安裝 Mesa 或 libglvnd 附帶的 EGL (libEGL.so.1)。"
+
+msgid "The driver can't be asked for its options: OpenGL (EGL) doesn't start on this display."
+msgstr "無法向驅動程式查詢其選項：OpenGL (EGL) 無法在此顯示器上啟動。"
+
+msgid "The driver has no option with this name (Mesa may have been updated since). It isn't used; Restore Default takes it out of this profile."
+msgstr "驅動程式沒有此名稱的選項（Mesa 可能已更新）。它不會被使用；「還原預設值」會將它從此設定檔中移除。"
+
+msgid "The old OpenGL functions kept for every program, even with a newer version"
+msgstr "為所有程式保留舊的 OpenGL 函式，即使使用較新的版本"
+
+msgid "The shading language version for shaders that don't say theirs (130, 330...; 0: as usual)"
+msgstr "未註明版本的著色器所用的著色語言版本（130、330 等；0：照常）"
+
+msgid "The video memory told to programs, in MB (-1: what there is)"
+msgstr "告訴程式的視訊記憶體大小，單位 MB（-1：實際大小）"
+
+msgid "Video memory cleared before it's used: may cure garbage on the screen"
+msgstr "使用前清空視訊記憶體：可能消除畫面雜訊"
+
+msgid "What's set here wins over ~/.drirc."
+msgstr "此處的設定優先於 ~/.drirc。"
+
 #: apps/cpl/datetime.c:360
 msgid "That isn't a time: type it as the box showed it (14:05:00)."
 msgstr "這不是有效的時間：請按框中顯示的格式輸入（14:05:00）。"

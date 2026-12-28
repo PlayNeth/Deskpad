@@ -1254,6 +1254,486 @@ msgstr "Не удалось внести изменение:\n%s"
 msgid "Date/Time Properties"
 msgstr "Свойства: Дата и время"
 
+msgid "Preview Pane\tAlt+P"
+msgstr "Область просмотра\tAlt+P"
+
+msgid "Select a file to preview it."
+msgstr "Выберите файл для просмотра."
+
+msgid "Additional Clocks"
+msgstr "Дополнительные часы"
+
+msgid "Additional clocks can show the time in other time zones. To see them, click the taskbar's clock or point to it."
+msgstr "Дополнительные часы могут показывать время в других часовых поясах. Чтобы увидеть их, щёлкните часы на панели задач или наведите на них указатель."
+
+msgid "Show this clock"
+msgstr "Показать эти часы"
+
+msgid "Time zone:"
+msgstr "Часовой пояс:"
+
+msgid "Unit Conversion"
+msgstr "Преобразование единиц"
+
+msgid "Unit Conversion...\tCtrl+U"
+msgstr "Преобразование единиц...\tCtrl+U"
+
+msgid "Swap"
+msgstr "Поменять"
+
+msgid "Use in Calculator"
+msgstr "Взять в калькулятор"
+
+msgctxt "units"
+msgid "Time"
+msgstr "Время"
+
+msgctxt "units"
+msgid "Power"
+msgstr "Мощность"
+
+msgctxt "units"
+msgid "Volume"
+msgstr "Объём"
+
+msgid "Length"
+msgstr "Длина"
+
+msgid "Area"
+msgstr "Площадь"
+
+msgid "Weight and mass"
+msgstr "Вес и масса"
+
+msgid "Energy"
+msgstr "Энергия"
+
+msgid "Pressure"
+msgstr "Давление"
+
+msgid "Angle"
+msgstr "Угол"
+
+msgid "Data size"
+msgstr "Объём данных"
+
+msgid "Fuel economy"
+msgstr "Расход топлива"
+
+msgid "Nanometers"
+msgstr "Нанометры"
+
+msgid "Micrometers"
+msgstr "Микрометры"
+
+msgid "Millimeters"
+msgstr "Миллиметры"
+
+msgid "Centimeters"
+msgstr "Сантиметры"
+
+msgid "Meters"
+msgstr "Метры"
+
+msgid "Kilometers"
+msgstr "Километры"
+
+msgid "Inches"
+msgstr "Дюймы"
+
+msgid "Feet"
+msgstr "Футы"
+
+msgid "Yards"
+msgstr "Ярды"
+
+msgid "Miles"
+msgstr "Мили"
+
+msgid "Nautical miles"
+msgstr "Морские мили"
+
+msgid "Astronomical units"
+msgstr "Астрономические единицы"
+
+msgid "Light-years"
+msgstr "Световые годы"
+
+msgid "Square millimeters"
+msgstr "Квадратные миллиметры"
+
+msgid "Square centimeters"
+msgstr "Квадратные сантиметры"
+
+msgid "Square meters"
+msgstr "Квадратные метры"
+
+msgid "Hectares"
+msgstr "Гектары"
+
+msgid "Square kilometers"
+msgstr "Квадратные километры"
+
+msgid "Square inches"
+msgstr "Квадратные дюймы"
+
+msgid "Square feet"
+msgstr "Квадратные футы"
+
+msgid "Square yards"
+msgstr "Квадратные ярды"
+
+msgid "Acres"
+msgstr "Акры"
+
+msgid "Square miles"
+msgstr "Квадратные мили"
+
+msgid "Milliliters"
+msgstr "Миллилитры"
+
+msgid "Liters"
+msgstr "Литры"
+
+msgid "Cubic meters"
+msgstr "Кубические метры"
+
+msgid "Cubic inches"
+msgstr "Кубические дюймы"
+
+msgid "Cubic feet"
+msgstr "Кубические футы"
+
+msgid "Teaspoons (US)"
+msgstr "Чайные ложки (США)"
+
+msgid "Tablespoons (US)"
+msgstr "Столовые ложки (США)"
+
+msgid "Fluid ounces (US)"
+msgstr "Жидкие унции (США)"
+
+msgid "Cups (US)"
+msgstr "Чашки (США)"
+
+msgid "Pints (US)"
+msgstr "Пинты (США)"
+
+msgid "Quarts (US)"
+msgstr "Кварты (США)"
+
+msgid "Gallons (US)"
+msgstr "Галлоны (США)"
+
+msgid "Fluid ounces (UK)"
+msgstr "Жидкие унции (Великобритания)"
+
+msgid "Pints (UK)"
+msgstr "Пинты (Великобритания)"
+
+msgid "Gallons (UK)"
+msgstr "Галлоны (Великобритания)"
+
+msgid "Milligrams"
+msgstr "Миллиграммы"
+
+msgid "Carats"
+msgstr "Караты"
+
+msgid "Grams"
+msgstr "Граммы"
+
+msgid "Kilograms"
+msgstr "Килограммы"
+
+msgid "Metric tons"
+msgstr "Тонны"
+
+msgid "Ounces"
+msgstr "Унции"
+
+msgid "Pounds"
+msgstr "Фунты"
+
+msgid "Stone"
+msgstr "Стоуны"
+
+msgid "Short tons (US)"
+msgstr "Короткие тонны (США)"
+
+msgid "Long tons (UK)"
+msgstr "Длинные тонны (Великобритания)"
+
+msgid "Degrees Celsius"
+msgstr "Градусы Цельсия"
+
+msgid "Degrees Fahrenheit"
+msgstr "Градусы Фаренгейта"
+
+msgid "Kelvins"
+msgstr "Кельвины"
+
+msgid "Meters per second"
+msgstr "Метры в секунду"
+
+msgid "Kilometers per hour"
+msgstr "Километры в час"
+
+msgid "Feet per second"
+msgstr "Футы в секунду"
+
+msgid "Miles per hour"
+msgstr "Мили в час"
+
+msgid "Knots"
+msgstr "Узлы"
+
+msgid "Microseconds"
+msgstr "Микросекунды"
+
+msgid "Milliseconds"
+msgstr "Миллисекунды"
+
+msgid "Days"
+msgstr "Дни"
+
+msgid "Weeks"
+msgstr "Недели"
+
+msgid "Years"
+msgstr "Годы"
+
+msgid "Joules"
+msgstr "Джоули"
+
+msgid "Kilojoules"
+msgstr "Килоджоули"
+
+msgid "Calories"
+msgstr "Калории"
+
+msgid "Kilocalories"
+msgstr "Килокалории"
+
+msgid "Watt-hours"
+msgstr "Ватт-часы"
+
+msgid "Kilowatt-hours"
+msgstr "Киловатт-часы"
+
+msgid "British thermal units"
+msgstr "Британские тепловые единицы"
+
+msgid "Foot-pounds"
+msgstr "Футо-фунты"
+
+msgid "Electronvolts"
+msgstr "Электронвольты"
+
+msgid "Watts"
+msgstr "Ватты"
+
+msgid "Kilowatts"
+msgstr "Киловатты"
+
+msgid "Megawatts"
+msgstr "Мегаватты"
+
+msgid "Horsepower"
+msgstr "Английские лошадиные силы"
+
+msgid "Metric horsepower"
+msgstr "Лошадиные силы"
+
+msgid "BTUs per hour"
+msgstr "БТЕ в час"
+
+msgid "Pascals"
+msgstr "Паскали"
+
+msgid "Hectopascals"
+msgstr "Гектопаскали"
+
+msgid "Kilopascals"
+msgstr "Килопаскали"
+
+msgctxt "units"
+msgid "Bars"
+msgstr "Бары"
+
+msgid "Atmospheres"
+msgstr "Атмосферы"
+
+msgid "Millimeters of mercury"
+msgstr "Миллиметры ртутного столба"
+
+msgid "Inches of mercury"
+msgstr "Дюймы ртутного столба"
+
+msgid "Pounds per square inch"
+msgstr "Фунты на квадратный дюйм"
+
+msgid "Minutes of arc"
+msgstr "Угловые минуты"
+
+msgid "Seconds of arc"
+msgstr "Угловые секунды"
+
+msgid "Turns"
+msgstr "Обороты"
+
+msgid "Bits"
+msgstr "Биты"
+
+msgid "Bytes"
+msgstr "Байты"
+
+msgid "Kilobytes (1000 bytes)"
+msgstr "Килобайты (1000 байт)"
+
+msgid "Megabytes (1000 KB)"
+msgstr "Мегабайты (1000 КБ)"
+
+msgid "Gigabytes (1000 MB)"
+msgstr "Гигабайты (1000 МБ)"
+
+msgid "Terabytes (1000 GB)"
+msgstr "Терабайты (1000 ГБ)"
+
+msgid "Kibibytes (1024 bytes)"
+msgstr "Кибибайты (1024 байта)"
+
+msgid "Mebibytes (1024 KiB)"
+msgstr "Мебибайты (1024 КиБ)"
+
+msgid "Gibibytes (1024 MiB)"
+msgstr "Гибибайты (1024 МиБ)"
+
+msgid "Tebibytes (1024 GiB)"
+msgstr "Тебибайты (1024 ГиБ)"
+
+msgid "Kilobits (1000 bits)"
+msgstr "Килобиты (1000 бит)"
+
+msgid "Megabits (1000 kilobits)"
+msgstr "Мегабиты (1000 килобит)"
+
+msgid "Gigabits (1000 megabits)"
+msgstr "Гигабиты (1000 мегабит)"
+
+msgid "Kilometers per liter"
+msgstr "Километры на литр"
+
+msgid "Liters per 100 kilometers"
+msgstr "Литры на 100 километров"
+
+msgid "Miles per gallon (US)"
+msgstr "Мили на галлон (США)"
+
+msgid "Miles per gallon (UK)"
+msgstr "Мили на галлон (Великобритания)"
+
+msgctxt "units"
+msgid "From:"
+msgstr "Из:"
+
+msgctxt "units"
+msgid "To:"
+msgstr "В:"
+
+msgid "Restore previous folder windows at logon"
+msgstr "Восстанавливать прежние окна папок при входе в систему"
+
+msgid "%s (default: %s)"
+msgstr "%s (по умолчанию: %s)"
+
+msgid "Asking the OpenGL driver for its options..."
+msgstr "Запрос параметров у драйвера OpenGL..."
+
+msgid "Debugging"
+msgstr "Отладка"
+
+msgid "Default (%s)"
+msgstr "По умолчанию (%s)"
+
+msgid "Driver: %s"
+msgstr "Драйвер: %s"
+
+msgid "Edges smoothed after each frame (0: off; 8: the usual quality)"
+msgstr "Сглаживание краёв после каждого кадра (0: выкл.; 8: обычное качество)"
+
+msgid "From %s to %s"
+msgstr "От %s до %s"
+
+msgid "Image Quality"
+msgstr "Качество изображения"
+
+msgid "Miscellaneous"
+msgstr "Разное"
+
+msgid "Newer OpenGL versions (3.1 and later) for programs that ask for them with the old functions too"
+msgstr "Более новые версии OpenGL (3.1 и выше) для программ, которым нужны и старые функции"
+
+msgid "No checks for a program's own errors: a little faster, but one that makes errors may crash"
+msgstr "Без проверки ошибок самой программы: немного быстрее, но программа с ошибками может аварийно завершиться"
+
+msgid "Not in this driver"
+msgstr "Нет в этом драйвере"
+
+msgid "OpenGL's work done in a thread of its own: faster in many games"
+msgstr "Работа OpenGL в отдельном потоке: быстрее во многих играх"
+
+msgid "Restore All Defaults"
+msgstr "Сбросить все"
+
+msgid "Restore Default"
+msgstr "Сбросить"
+
+msgid "Shader variables a program forgot to set start at zero: may cure flicker and garbage"
+msgstr "Переменные шейдеров, которые программа забыла задать, начинаются с нуля: может убрать мерцание и мусор"
+
+msgid "The OpenGL driver didn't answer: it stopped or took too long, so its options can't be shown."
+msgstr "Драйвер OpenGL не ответил: он остановился или работал слишком долго, поэтому его параметры нельзя показать."
+
+msgid "The OpenGL driver here (%s) isn't one of Mesa's, and it has no options to be set this way."
+msgstr "Драйвер OpenGL здесь (%s) не из Mesa, и у него нет параметров, которые задаются таким образом."
+
+msgid "The OpenGL driver's answer can't be understood, so its options can't be shown."
+msgstr "Ответ драйвера OpenGL не удалось разобрать, поэтому его параметры нельзя показать."
+
+msgid "The OpenGL driver's own options, for getting round problems in particular programs. A wrong one can keep a program from working."
+msgstr "Собственные параметры драйвера OpenGL, чтобы обходить проблемы отдельных программ. Из-за неверного программа может перестать работать."
+
+msgid "The card's maker, as told to programs"
+msgstr "Производитель карты, который сообщается программам"
+
+msgid "The card's name, as told to programs"
+msgstr "Название карты, которое сообщается программам"
+
+msgid "The driver can't be asked for its options: EGL (libEGL.so.1), which comes with Mesa or libglvnd, isn't installed."
+msgstr "Нельзя запросить параметры у драйвера: EGL (libEGL.so.1) из состава Mesa или libglvnd не установлен."
+
+msgid "The driver can't be asked for its options: OpenGL (EGL) doesn't start on this display."
+msgstr "Нельзя запросить параметры у драйвера: OpenGL (EGL) не запускается на этом экране."
+
+msgid "The driver has no option with this name (Mesa may have been updated since). It isn't used; Restore Default takes it out of this profile."
+msgstr "У драйвера нет параметра с таким именем (возможно, Mesa обновилась). Он не используется; «Сбросить» убирает его из этого профиля."
+
+msgid "The old OpenGL functions kept for every program, even with a newer version"
+msgstr "Старые функции OpenGL сохраняются для всех программ, даже с более новой версией"
+
+msgid "The shading language version for shaders that don't say theirs (130, 330...; 0: as usual)"
+msgstr "Версия языка шейдеров для тех, где она не указана (130, 330...; 0: как обычно)"
+
+msgid "The video memory told to programs, in MB (-1: what there is)"
+msgstr "Видеопамять, о которой сообщается программам, в МБ (-1: сколько есть)"
+
+msgid "Video memory cleared before it's used: may cure garbage on the screen"
+msgstr "Видеопамять очищается перед использованием: может убрать мусор на экране"
+
+msgid "What's set here wins over ~/.drirc."
+msgstr "То, что задано здесь, важнее ~/.drirc."
+
 #: apps/cpl/datetime.c:360
 msgid "That isn't a time: type it as the box showed it (14:05:00)."
 msgstr "Это не время: введите его так, как было показано в поле (14:05:00)."

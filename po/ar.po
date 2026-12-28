@@ -1260,6 +1260,486 @@ msgstr "تعذر إجراء التغيير:\n%s"
 msgid "Date/Time Properties"
 msgstr "خصائص التاريخ/الوقت"
 
+msgid "Preview Pane\tAlt+P"
+msgstr "جزء المعاينة\tAlt+P"
+
+msgid "Select a file to preview it."
+msgstr "حدد ملفًا لمعاينته."
+
+msgid "Additional Clocks"
+msgstr "ساعات إضافية"
+
+msgid "Additional clocks can show the time in other time zones. To see them, click the taskbar's clock or point to it."
+msgstr "يمكن للساعات الإضافية إظهار الوقت في مناطق زمنية أخرى. لرؤيتها، انقر ساعة شريط المهام أو أشر إليها."
+
+msgid "Show this clock"
+msgstr "إظهار هذه الساعة"
+
+msgid "Time zone:"
+msgstr "المنطقة الزمنية:"
+
+msgid "Unit Conversion"
+msgstr "تحويل الوحدات"
+
+msgid "Unit Conversion...\tCtrl+U"
+msgstr "تحويل الوحدات...\tCtrl+U"
+
+msgid "Swap"
+msgstr "تبديل"
+
+msgid "Use in Calculator"
+msgstr "استخدام في الحاسبة"
+
+msgctxt "units"
+msgid "Time"
+msgstr "الوقت"
+
+msgctxt "units"
+msgid "Power"
+msgstr "القدرة"
+
+msgctxt "units"
+msgid "Volume"
+msgstr "الحجم"
+
+msgid "Length"
+msgstr "الطول"
+
+msgid "Area"
+msgstr "المساحة"
+
+msgid "Weight and mass"
+msgstr "الوزن والكتلة"
+
+msgid "Energy"
+msgstr "الطاقة"
+
+msgid "Pressure"
+msgstr "الضغط"
+
+msgid "Angle"
+msgstr "الزاوية"
+
+msgid "Data size"
+msgstr "حجم البيانات"
+
+msgid "Fuel economy"
+msgstr "استهلاك الوقود"
+
+msgid "Nanometers"
+msgstr "نانومتر"
+
+msgid "Micrometers"
+msgstr "ميكرومتر"
+
+msgid "Millimeters"
+msgstr "مليمتر"
+
+msgid "Centimeters"
+msgstr "سنتيمتر"
+
+msgid "Meters"
+msgstr "متر"
+
+msgid "Kilometers"
+msgstr "كيلومتر"
+
+msgid "Inches"
+msgstr "بوصة"
+
+msgid "Feet"
+msgstr "قدم"
+
+msgid "Yards"
+msgstr "ياردة"
+
+msgid "Miles"
+msgstr "ميل"
+
+msgid "Nautical miles"
+msgstr "ميل بحري"
+
+msgid "Astronomical units"
+msgstr "وحدة فلكية"
+
+msgid "Light-years"
+msgstr "سنة ضوئية"
+
+msgid "Square millimeters"
+msgstr "مليمتر مربع"
+
+msgid "Square centimeters"
+msgstr "سنتيمتر مربع"
+
+msgid "Square meters"
+msgstr "متر مربع"
+
+msgid "Hectares"
+msgstr "هكتار"
+
+msgid "Square kilometers"
+msgstr "كيلومتر مربع"
+
+msgid "Square inches"
+msgstr "بوصة مربعة"
+
+msgid "Square feet"
+msgstr "قدم مربعة"
+
+msgid "Square yards"
+msgstr "ياردة مربعة"
+
+msgid "Acres"
+msgstr "فدان إنجليزي"
+
+msgid "Square miles"
+msgstr "ميل مربع"
+
+msgid "Milliliters"
+msgstr "ملليلتر"
+
+msgid "Liters"
+msgstr "لتر"
+
+msgid "Cubic meters"
+msgstr "متر مكعب"
+
+msgid "Cubic inches"
+msgstr "بوصة مكعبة"
+
+msgid "Cubic feet"
+msgstr "قدم مكعبة"
+
+msgid "Teaspoons (US)"
+msgstr "ملعقة صغيرة (أمريكية)"
+
+msgid "Tablespoons (US)"
+msgstr "ملعقة كبيرة (أمريكية)"
+
+msgid "Fluid ounces (US)"
+msgstr "أونصة سائلة (أمريكية)"
+
+msgid "Cups (US)"
+msgstr "كوب (أمريكي)"
+
+msgid "Pints (US)"
+msgstr "باينت (أمريكي)"
+
+msgid "Quarts (US)"
+msgstr "كوارت (أمريكي)"
+
+msgid "Gallons (US)"
+msgstr "غالون (أمريكي)"
+
+msgid "Fluid ounces (UK)"
+msgstr "أونصة سائلة (بريطانية)"
+
+msgid "Pints (UK)"
+msgstr "باينت (بريطاني)"
+
+msgid "Gallons (UK)"
+msgstr "غالون (بريطاني)"
+
+msgid "Milligrams"
+msgstr "مليغرام"
+
+msgid "Carats"
+msgstr "قيراط"
+
+msgid "Grams"
+msgstr "غرام"
+
+msgid "Kilograms"
+msgstr "كيلوغرام"
+
+msgid "Metric tons"
+msgstr "طن متري"
+
+msgid "Ounces"
+msgstr "أونصة"
+
+msgid "Pounds"
+msgstr "رطل"
+
+msgid "Stone"
+msgstr "ستون"
+
+msgid "Short tons (US)"
+msgstr "طن قصير (أمريكي)"
+
+msgid "Long tons (UK)"
+msgstr "طن طويل (بريطاني)"
+
+msgid "Degrees Celsius"
+msgstr "درجة مئوية"
+
+msgid "Degrees Fahrenheit"
+msgstr "درجة فهرنهايت"
+
+msgid "Kelvins"
+msgstr "كلفن"
+
+msgid "Meters per second"
+msgstr "متر في الثانية"
+
+msgid "Kilometers per hour"
+msgstr "كيلومتر في الساعة"
+
+msgid "Feet per second"
+msgstr "قدم في الثانية"
+
+msgid "Miles per hour"
+msgstr "ميل في الساعة"
+
+msgid "Knots"
+msgstr "عقدة"
+
+msgid "Microseconds"
+msgstr "ميكروثانية"
+
+msgid "Milliseconds"
+msgstr "ملي ثانية"
+
+msgid "Days"
+msgstr "يوم"
+
+msgid "Weeks"
+msgstr "أسبوع"
+
+msgid "Years"
+msgstr "سنة"
+
+msgid "Joules"
+msgstr "جول"
+
+msgid "Kilojoules"
+msgstr "كيلوجول"
+
+msgid "Calories"
+msgstr "سعرة"
+
+msgid "Kilocalories"
+msgstr "كيلو سعرة"
+
+msgid "Watt-hours"
+msgstr "واط ساعة"
+
+msgid "Kilowatt-hours"
+msgstr "كيلوواط ساعة"
+
+msgid "British thermal units"
+msgstr "وحدة حرارية بريطانية"
+
+msgid "Foot-pounds"
+msgstr "قدم رطل"
+
+msgid "Electronvolts"
+msgstr "إلكترون فولت"
+
+msgid "Watts"
+msgstr "واط"
+
+msgid "Kilowatts"
+msgstr "كيلوواط"
+
+msgid "Megawatts"
+msgstr "ميغاواط"
+
+msgid "Horsepower"
+msgstr "حصان ميكانيكي"
+
+msgid "Metric horsepower"
+msgstr "حصان متري"
+
+msgid "BTUs per hour"
+msgstr "وحدة حرارية بريطانية في الساعة"
+
+msgid "Pascals"
+msgstr "باسكال"
+
+msgid "Hectopascals"
+msgstr "هكتوباسكال"
+
+msgid "Kilopascals"
+msgstr "كيلوباسكال"
+
+msgctxt "units"
+msgid "Bars"
+msgstr "بار"
+
+msgid "Atmospheres"
+msgstr "ضغط جوي"
+
+msgid "Millimeters of mercury"
+msgstr "مليمتر زئبق"
+
+msgid "Inches of mercury"
+msgstr "بوصة زئبق"
+
+msgid "Pounds per square inch"
+msgstr "رطل لكل بوصة مربعة"
+
+msgid "Minutes of arc"
+msgstr "دقيقة قوسية"
+
+msgid "Seconds of arc"
+msgstr "ثانية قوسية"
+
+msgid "Turns"
+msgstr "دورة كاملة"
+
+msgid "Bits"
+msgstr "بت"
+
+msgid "Bytes"
+msgstr "بايت"
+
+msgid "Kilobytes (1000 bytes)"
+msgstr "كيلوبايت (1000 بايت)"
+
+msgid "Megabytes (1000 KB)"
+msgstr "ميغابايت (1000 KB)"
+
+msgid "Gigabytes (1000 MB)"
+msgstr "غيغابايت (1000 MB)"
+
+msgid "Terabytes (1000 GB)"
+msgstr "تيرابايت (1000 GB)"
+
+msgid "Kibibytes (1024 bytes)"
+msgstr "كيبيبايت (1024 بايت)"
+
+msgid "Mebibytes (1024 KiB)"
+msgstr "ميبيبايت (1024 KiB)"
+
+msgid "Gibibytes (1024 MiB)"
+msgstr "غيبيبايت (1024 MiB)"
+
+msgid "Tebibytes (1024 GiB)"
+msgstr "تيبيبايت (1024 GiB)"
+
+msgid "Kilobits (1000 bits)"
+msgstr "كيلوبت (1000 بت)"
+
+msgid "Megabits (1000 kilobits)"
+msgstr "ميغابت (1000 كيلوبت)"
+
+msgid "Gigabits (1000 megabits)"
+msgstr "غيغابت (1000 ميغابت)"
+
+msgid "Kilometers per liter"
+msgstr "كيلومتر لكل لتر"
+
+msgid "Liters per 100 kilometers"
+msgstr "لتر لكل 100 كيلومتر"
+
+msgid "Miles per gallon (US)"
+msgstr "ميل لكل غالون (أمريكي)"
+
+msgid "Miles per gallon (UK)"
+msgstr "ميل لكل غالون (بريطاني)"
+
+msgctxt "units"
+msgid "From:"
+msgstr "من:"
+
+msgctxt "units"
+msgid "To:"
+msgstr "إلى:"
+
+msgid "Restore previous folder windows at logon"
+msgstr "استعادة نوافذ المجلدات السابقة عند تسجيل الدخول"
+
+msgid "%s (default: %s)"
+msgstr "%s (الافتراضي: %s)"
+
+msgid "Asking the OpenGL driver for its options..."
+msgstr "جارٍ سؤال برنامج تشغيل OpenGL عن خياراته..."
+
+msgid "Debugging"
+msgstr "تصحيح الأخطاء"
+
+msgid "Default (%s)"
+msgstr "افتراضي (%s)"
+
+msgid "Driver: %s"
+msgstr "برنامج التشغيل: %s"
+
+msgid "Edges smoothed after each frame (0: off; 8: the usual quality)"
+msgstr "تنعيم الحواف بعد كل إطار (0: إيقاف؛ 8: الجودة المعتادة)"
+
+msgid "From %s to %s"
+msgstr "من %s إلى %s"
+
+msgid "Image Quality"
+msgstr "جودة الصورة"
+
+msgid "Miscellaneous"
+msgstr "متنوعات"
+
+msgid "Newer OpenGL versions (3.1 and later) for programs that ask for them with the old functions too"
+msgstr "إصدارات OpenGL أحدث (3.1 وما بعده) للبرامج التي تطلبها مع الوظائف القديمة أيضًا"
+
+msgid "No checks for a program's own errors: a little faster, but one that makes errors may crash"
+msgstr "بلا فحص لأخطاء البرنامج نفسه: أسرع قليلاً، لكن البرنامج الذي يخطئ قد ينهار"
+
+msgid "Not in this driver"
+msgstr "ليست في برنامج التشغيل هذا"
+
+msgid "OpenGL's work done in a thread of its own: faster in many games"
+msgstr "عمل OpenGL في مسار تنفيذ خاص به: أسرع في كثير من الألعاب"
+
+msgid "Restore All Defaults"
+msgstr "استعادة كل الافتراضيات"
+
+msgid "Restore Default"
+msgstr "استعادة الافتراضي"
+
+msgid "Shader variables a program forgot to set start at zero: may cure flicker and garbage"
+msgstr "متغيرات التظليل التي نسي البرنامج ضبطها تبدأ من الصفر: قد يعالج الوميض والشوائب"
+
+msgid "The OpenGL driver didn't answer: it stopped or took too long, so its options can't be shown."
+msgstr "لم يُجب برنامج تشغيل OpenGL: توقف أو استغرق وقتًا طويلاً، لذا لا يمكن عرض خياراته."
+
+msgid "The OpenGL driver here (%s) isn't one of Mesa's, and it has no options to be set this way."
+msgstr "برنامج تشغيل OpenGL هنا (%s) ليس من Mesa، وليست له خيارات تُضبط بهذه الطريقة."
+
+msgid "The OpenGL driver's answer can't be understood, so its options can't be shown."
+msgstr "تعذّر فهم إجابة برنامج تشغيل OpenGL، لذا لا يمكن عرض خياراته."
+
+msgid "The OpenGL driver's own options, for getting round problems in particular programs. A wrong one can keep a program from working."
+msgstr "خيارات برنامج تشغيل OpenGL نفسه، لتجاوز مشكلات في برامج معينة. وقد يمنع خيار خاطئ برنامجًا من العمل."
+
+msgid "The card's maker, as told to programs"
+msgstr "صانع البطاقة كما يُذكر للبرامج"
+
+msgid "The card's name, as told to programs"
+msgstr "اسم البطاقة كما يُذكر للبرامج"
+
+msgid "The driver can't be asked for its options: EGL (libEGL.so.1), which comes with Mesa or libglvnd, isn't installed."
+msgstr "لا يمكن سؤال برنامج التشغيل عن خياراته: EGL (libEGL.so.1)، الذي يأتي مع Mesa أو libglvnd، غير مثبت."
+
+msgid "The driver can't be asked for its options: OpenGL (EGL) doesn't start on this display."
+msgstr "لا يمكن سؤال برنامج التشغيل عن خياراته: لا يبدأ OpenGL (EGL) على هذه الشاشة."
+
+msgid "The driver has no option with this name (Mesa may have been updated since). It isn't used; Restore Default takes it out of this profile."
+msgstr "ليس في برنامج التشغيل خيار بهذا الاسم (ربما حُدّث Mesa منذ ذلك الحين). لا يُستخدم، ويزيله «استعادة الافتراضي» من ملف التعريف هذا."
+
+msgid "The old OpenGL functions kept for every program, even with a newer version"
+msgstr "إبقاء وظائف OpenGL القديمة لكل برنامج، حتى مع إصدار أحدث"
+
+msgid "The shading language version for shaders that don't say theirs (130, 330...; 0: as usual)"
+msgstr "إصدار لغة التظليل للمظللات التي لا تذكر إصدارها (130، 330...؛ 0: كالمعتاد)"
+
+msgid "The video memory told to programs, in MB (-1: what there is)"
+msgstr "ذاكرة الفيديو التي تُذكر للبرامج، بالميغابايت (-1: المتوفرة فعلاً)"
+
+msgid "Video memory cleared before it's used: may cure garbage on the screen"
+msgstr "مسح ذاكرة الفيديو قبل استخدامها: قد يعالج الشوائب على الشاشة"
+
+msgid "What's set here wins over ~/.drirc."
+msgstr "ما يُضبط هنا يتقدم على ‎~/.drirc‎."
+
 #: apps/cpl/datetime.c:360
 msgid "That isn't a time: type it as the box showed it (14:05:00)."
 msgstr "هذا ليس وقتاً: اكتبه كما يظهر في المربع (14:05:00)."

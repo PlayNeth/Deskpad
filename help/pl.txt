@@ -45,9 +45,11 @@ Kliknij element prawym przyciskiem myszy, aby uzyskać więcej opcji: Właściwo
 @ taskbar | Pasek zadań | pasek zadań; zasobnik; zegar; Szybkie uruchamianie; obszar powiadomień; przyciski okien
 Pasek zadań biegnie wzdłuż krawędzi ekranu. Zawiera przycisk Start, ikony paska Szybkie uruchamianie, przycisk każdego otwartego okna oraz obszar powiadomień z zegarem.
 - Kliknij przycisk okna, aby przenieść je na wierzch; kliknij go ponownie, aby je zminimalizować.
+- Gdy program wymaga uwagi, przycisk jego okna miga trzy razy i pozostaje podświetlony, dopóki nie otworzysz okna.
 - Kliknij przycisk prawym przyciskiem myszy, aby wyświetlić menu okna.
 - Kliknij prawym przyciskiem myszy puste miejsce paska zadań, aby otworzyć Menedżera zadań i właściwości paska zadań.
 - Kliknij zegar, aby wyświetlić kalendarz.
+- Wskaż zegar, aby zobaczyć datę. Może on też pokazywać, tam i w kalendarzu, czas w jednym lub dwóch innych miejscach: wybierz je w Panelu sterowania, w oknie Data/godzina, na karcie Dodatkowe zegary.
 - We właściwościach paska zadań można wybrać krawędź ekranu, przy której się znajduje, oraz to, czy ma się ukrywać.
 - Przy kilku monitorach pasek zadań jest na głównym, który wybiera się w oknie Ekran. We właściwościach paska można pokazać go też na każdym z pozostałych.
 - Tam również opcja Pokaż sekundy dodaje sekundy do zegara, a opcja Pokaż numery tygodni w kalendarzu umieszcza numer każdego tygodnia (ISO 8601) przed jego dniami.
@@ -110,9 +112,11 @@ Wpisane wcześniej nazwy są zachowywane na liście.
 Eksplorator pokazuje zawartość komputera: dyski, foldery i znajdujące się w nich pliki. Otwórz go z ikony Mój komputer lub Moje dokumenty na pulpicie albo naciśnij Win+E.
 - Kliknij dwukrotnie folder, aby go otworzyć; przyciski Wstecz i W górę służą do powrotu.
 - Menu Widok zmienia sposób wyświetlania plików: duże ikony, małe ikony, lista, szczegóły lub miniatury.
+- Widok > Okienko podglądu (Alt+P) pokazuje obok listy zawartość zaznaczonego pliku: obraz, klatkę filmu, pierwszą stronę dokumentu, początek tekstu albo dźwięk z przyciskiem Odtwórz. Przeciągnij jego krawędź, aby je poszerzyć.
 - Wpisz ścieżkę na pasku Adres, aby od razu do niej przejść.
 - Foldery można otwierać na kartach, każdą z własną lokalizacją.
 - Ctrl+T otwiera nową kartę, a Ctrl+W zamyka wyświetlaną. Ctrl+Shift+T lub polecenie Otwórz ponownie zamkniętą kartę w menu wyświetlanym po kliknięciu kart prawym przyciskiem myszy przywraca ostatnio zamkniętą kartę, a użyte ponownie — wcześniejszą.
+- Aby po następnym zalogowaniu znów mieć otwarte te same okna folderów, włącz Przywróć poprzednie okna folderów przy logowaniu w oknie Opcje folderów, na karcie Widok.
 > copy-move
 > find
 > properties
@@ -171,6 +175,7 @@ Mój komputer wyświetla listę dysków. Dysk USB lub płyta CD pojawia się tam
 - Kamera: obraz z kamery internetowej, ze zdjęciami i filmami
 - Paint: obrazy oraz tryb zaawansowany z warstwami, filtrami i dopasowaniami
 - Kalkulator: standardowy i naukowy
+- Aby przeliczać w Kalkulatorze jednostki, na przykład mile, funty lub stopnie Fahrenheita, wybierz Konwersja jednostek z menu Widok (Ctrl+U). Wynik można skopiować lub użyć go w kalkulatorze.
 - Media Player: muzyka i wideo oraz podgląd obrazów
 - Movie Maker: edycja filmów z napisami, przejściami i muzyką
 - Karteczki samoprzylepne: notatki przechowywane na pulpicie
@@ -280,7 +285,7 @@ Deskpad Sheet przechowuje tabele, wykonuje obliczenia i rysuje wykresy. Otwiera 
 - Format > Komórki określa sposób wyświetlania liczb i dat, obramowania, kolory i wyrównanie.
 - Dane > Filtr umieszcza strzałkę przy każdym nagłówku, aby można było pokazać tylko wybrane wiersze. Kopiowanie pomija wiersze ukryte.
 - Format > Formatowanie warunkowe wyróżnia komórki według zawartości: największe, powyżej podanej wartości, powtórzone albo wszystkie za pomocą skali kolorów, pasków danych lub ikon. Reguły nadążają za zmianami wartości.
-- Formuły mogą odczytywać tabelę Excela po jej nazwach, np. =SUM(Sprzedaż[Cena]). Tabele są zachowywane przy zapisie jako .xlsx. Tabele przestawne również, dopóki ich komórki nie zostaną zmienione.
+- Formuły mogą odczytywać tabelę Excela po jej nazwach, np. =SUM(Sprzedaż[Cena]). Tabele są zachowywane przy zapisie jako .xlsx. Tabele przestawne również, dopóki ich komórki nie zostaną zmienione. Wypełnienie gradientowe komórki też zostaje w pliku .xlsx; w pliku .ods zastępuje je jeden kolor.
 - Dane > Odśwież tabelę przestawną (Alt+F5) lub Odśwież w menu prawego przycisku oblicza tabelę przestawną ponownie z jej źródła; Odśwież wszystko robi to ze wszystkimi. Tabela, której nie da się poprawnie obliczyć, np. z grupowanymi datami, polami obliczeniowymi lub procentami, pozostaje bez zmian, a Deskpad Sheet podaje powód.
 - Widok > Zablokuj okienka sprawia, że wiersze powyżej i kolumny na lewo od wybranej komórki pozostają widoczne.
 - Zaznacz tabelę i wybierz Wstaw > Wykres, aby ją przedstawić na wykresie. Wykres zmienia się wraz z liczbami.
@@ -581,6 +586,7 @@ Właściwości: Ekran zmieniają wygląd pulpitu. Kliknij prawym przyciskiem mys
 - Wygaszacz ekranu: co jest wyświetlane, gdy komputer nie jest używany, i po jakim czasie.
 - Wygląd: kolory i czcionki okien oraz motywy używane przez inne programy. Klasyczne ikony, obok listy ikon, przywraca ikony rysowane piksel po pikselu, jak w Windows 2000. Ekran logowania Deskpad zmienia się razem z nimi, po podaniu hasła administratora. Czcionki i efekty w tym samym miejscu może też nadać programom Qt klasyczne przyciski i paski przewijania, od następnego uruchomienia każdego z nich.
 - Ustawienia: rozdzielczość i częstotliwość odświeżania ekranu, wielkość wyświetlanych elementów, a przy kilku monitorach wybór głównego (jest na nim pasek zadań i menu Start).
+- Grafika 3D w Panelu sterowania ma ustawienia dla gier, wszystkich lub każdej z osobna. Karta Zaawansowane pokazuje własne opcje sterownika OpenGL (Mesa), do obejścia problemu w konkretnym programie: najlepiej w profilu tego programu. Gra uruchamiana ze Steam otrzymuje je, gdy jej opcje uruchamiania to deskpad-run %command%.
 ! deskpad-control display | Otwórz Właściwości: Ekran
 
 @ sounds | Dźwięk i głośność | dźwięk; głośność; wycisz; głośniki; mikrofon; audio

@@ -45,9 +45,11 @@ Right-click an item for more: My Computer's Properties open System Properties, a
 @ taskbar | The taskbar | taskbar; tray; clock; Quick Launch; notification area; window buttons
 The taskbar runs along an edge of the screen. It holds the Start button, the Quick Launch icons, a button for every open window, and the notification area with the clock.
 - Click a window's button to bring it to the front; click it again to minimize it.
+- When a program wants your attention, its window's button flashes three times and stays lit until you open the window.
 - Right-click a button for the window's menu.
 - Right-click an empty part of the taskbar for Task Manager and the taskbar's properties.
 - Click the clock for a calendar.
+- Point to the clock for the date. It can show the time in one or two other places too, there and in its calendar: choose them in Date/Time in the Control Panel, on the Additional Clocks tab.
 - The taskbar's properties choose which edge of the screen it is on, and whether it hides itself.
 - With several monitors, the taskbar is on the main one, which Display chooses. Its properties can put one on each of the others too.
 - There too, Show seconds adds the seconds to the clock, and Show week numbers in the calendar puts each week's number (ISO 8601) before its days.
@@ -110,9 +112,11 @@ The names typed before are kept in the list.
 Explorer shows what is on the computer: its disks, its folders and the files in them. Open it from My Computer or My Documents on the desktop, or press Win+E.
 - Double-click a folder to open it; the Back and Up buttons go back.
 - The View menu changes how files are shown: large icons, small icons, a list, details or thumbnails.
+- View > Preview Pane (Alt+P) shows what's in the file you select, beside the list: a picture, a film's frame, a document's first page, the beginning of a text, or a sound with a Play button. Drag its edge to make it wider.
 - Type a path in the Address bar to go straight to it.
 - Folders can be opened in tabs, each with its own place.
 - Ctrl+T opens a new tab and Ctrl+W closes the one shown. Ctrl+Shift+T, or Reopen Closed Tab in the menu of a right-click on the tabs, brings back the last one closed; again, the one before it.
+- To have the folder windows that are open as you log off opened again the next time you log on, turn on Restore previous folder windows at logon in Folder Options, on the View tab.
 > copy-move
 > find
 > properties
@@ -171,6 +175,7 @@ My Computer lists the disks. A USB drive or a CD appears there when it is put in
 - Camera: what the webcam sees, with pictures and videos of it
 - Paint: pictures, and an advanced mode with layers, filters and adjustments
 - Calculator: standard and scientific
+- To convert units in Calculator, such as miles, pounds or degrees Fahrenheit, choose Unit Conversion from the View menu (Ctrl+U). The result can be copied, or used in the calculator.
 - Media Player: music and video, and a viewer for pictures
 - Movie Maker: edits videos, with titles, transitions and music
 - Sticky Notes: notes kept on the desktop
@@ -280,7 +285,7 @@ Deskpad Sheet keeps tables, does sums and draws charts. It opens and saves OpenD
 - Format > Cells sets how numbers and dates are shown, borders, colours and alignment.
 - Data > Filter puts an arrow on each heading, to show only the rows you choose. Copying leaves out the hidden ones.
 - Format > Conditional Formatting makes cells stand out by what they hold: the highest, those above a value, repeated ones, or all of them by a color scale, data bars or icons. The rules follow as values change.
-- Formulas can read an Excel table by its names, such as =SUM(Sales[Price]). Tables are kept when you save as .xlsx. So are pivot tables, as long as their cells aren't changed.
+- Formulas can read an Excel table by its names, such as =SUM(Sales[Price]). Tables are kept when you save as .xlsx. So are pivot tables, as long as their cells aren't changed. A cell's gradient fill is kept in an .xlsx too; an .ods gets one plain color in its place.
 - Data > Refresh Pivot Table (Alt+F5), or Refresh on the right-click menu, works a pivot table out again from its source; Refresh All does it for all of them. One that can't be worked out right, such as one with grouped dates, calculated fields or percentages, is left as it is, and Deskpad Sheet says why.
 - View > Freeze Panes keeps the rows above and the columns to the left of the chosen cell in sight.
 - Select a table and choose Insert > Chart to draw it. The chart changes with the numbers.
@@ -581,6 +586,7 @@ Display Properties changes how the desktop looks. Right-click the desktop and ch
 - Screen Saver: what is shown when the computer is left alone, and after how long.
 - Appearance: the colors and fonts of windows, and the themes that other programs use. Classic icons, beside the icons' list, brings back the ones drawn pixel by pixel, as in Windows 2000. Deskpad's login screen changes with it, once the administrator's password is given. Fonts and Effects there can give Qt programs classic buttons and scroll bars too, from the next time each is started.
 - Settings: the screen's resolution and refresh rate, how large things are, and with several monitors which is the main one (the taskbar and the Start menu are on it).
+- 3D Graphics, in the Control Panel, has settings for games, for all of them or for each. Its Advanced tab lists the OpenGL driver's own options (Mesa's), for getting round a problem in a particular program: best set in that program's profile. A game started from Steam gets them with deskpad-run %command% as its launch options.
 ! deskpad-control display | Open Display Properties
 
 @ sounds | Sound and volume | sound; volume; mute; speakers; microphone; audio

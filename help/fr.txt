@@ -45,9 +45,11 @@ Cliquez avec le bouton droit sur un élément pour plus d'options : les Proprié
 @ taskbar | La barre des tâches | barre des tâches; zone de notification; horloge; Lancement rapide; systray; boutons des fenêtres
 La barre des tâches longe un bord de l'écran. Elle contient le bouton Démarrer, les icônes de Lancement rapide, un bouton pour chaque fenêtre ouverte et la zone de notification avec l'horloge.
 - Cliquez sur le bouton d'une fenêtre pour l'amener au premier plan ; cliquez à nouveau pour la réduire.
+- Quand un programme demande votre attention, le bouton de sa fenêtre clignote trois fois et reste en surbrillance jusqu'à ce que vous ouvriez la fenêtre.
 - Cliquez avec le bouton droit sur un bouton pour afficher le menu de la fenêtre.
 - Cliquez avec le bouton droit sur une partie vide de la barre des tâches pour accéder au Gestionnaire des tâches et aux propriétés de la barre des tâches.
 - Cliquez sur l'horloge pour afficher un calendrier.
+- Pointez l'horloge pour voir la date. Elle peut aussi afficher l'heure d'un ou deux autres lieux, à cet endroit et dans son calendrier : choisissez-les dans Date/Heure, dans le Panneau de configuration, sous l'onglet Horloges supplémentaires.
 - Les propriétés de la barre des tâches permettent de choisir le bord de l'écran où elle se trouve, et si elle se masque automatiquement.
 - Avec plusieurs moniteurs, la barre des tâches se trouve sur le principal, que l'on choisit dans Affichage. Ses propriétés permettent d'en mettre une aussi sur chacun des autres.
 - Là aussi, Afficher les secondes ajoute les secondes à l'horloge, et Afficher les numéros de semaine dans le calendrier place le numéro de chaque semaine (ISO 8601) devant ses jours.
@@ -110,9 +112,11 @@ Les noms tapés précédemment sont conservés dans la liste.
 L'Explorateur affiche le contenu de l'ordinateur : ses disques, ses dossiers et les fichiers qu'ils contiennent. Ouvrez-le depuis le Poste de travail ou Mes documents sur le Bureau, ou appuyez sur Win+E.
 - Double-cliquez sur un dossier pour l'ouvrir ; les boutons Précédente et Dossier parent permettent de revenir en arrière.
 - Le menu Affichage modifie la présentation des fichiers : grandes icônes, petites icônes, liste, détails ou miniatures.
+- Affichage > Volet d'aperçu (Alt+P) montre à côté de la liste le contenu du fichier sélectionné : une image, une image d'un film, la première page d'un document, le début d'un texte ou un son avec un bouton Lire. Faites glisser son bord pour l'élargir.
 - Tapez un chemin dans la barre Adresse pour y aller directement.
 - Les dossiers peuvent être ouverts dans des onglets, chacun avec son propre emplacement.
 - Ctrl+T ouvre un nouvel onglet et Ctrl+W ferme celui qui est affiché. Ctrl+Maj+T, ou Rouvrir l'onglet fermé dans le menu du clic droit sur les onglets, ramène le dernier onglet fermé ; une fois de plus, le précédent.
+- Pour retrouver à la prochaine ouverture de session les fenêtres de dossiers que vous aviez ouvertes, activez Restaurer les fenêtres de dossiers précédentes à l'ouverture de session dans Options des dossiers, sous l'onglet Affichage.
 > copy-move
 > find
 > properties
@@ -171,6 +175,7 @@ Le Poste de travail affiche la liste des disques. Une clé USB ou un CD y appara
 - Caméra : ce que voit la webcam, avec photos et vidéos
 - Paint : images, et un mode avancé avec calques, filtres et réglages
 - Calculatrice : standard et scientifique
+- Pour convertir des unités dans la Calculatrice, comme des miles, des livres ou des degrés Fahrenheit, choisissez Conversion d'unités dans le menu Affichage (Ctrl+U). Le résultat peut être copié ou utilisé dans la calculatrice.
 - Lecteur multimédia : musique et vidéo, et une visionneuse d'images
 - Movie Maker : montage vidéo, avec titres, transitions et musique
 - Pense-bêtes : notes conservées sur le Bureau
@@ -280,7 +285,7 @@ Deskpad Sheet tient des tableaux, fait des calculs et trace des graphiques. Il o
 - Format > Cellules définit l'affichage des nombres et des dates, les bordures, les couleurs et l'alignement.
 - Données > Filtre place une flèche sur chaque titre, pour n'afficher que les lignes choisies. La copie laisse de côté les lignes masquées.
 - Format > Mise en forme conditionnelle fait ressortir les cellules selon leur contenu : les plus élevées, celles au-dessus d'une valeur, les répétées, ou toutes par des nuances de couleurs, des barres de données ou des icônes. Les règles suivent les valeurs quand elles changent.
-- Les formules peuvent lire un tableau Excel par ses noms, comme =SUM(Ventes[Prix]). Les tableaux sont conservés à l'enregistrement en .xlsx. Les tableaux croisés dynamiques aussi, tant que leurs cellules ne sont pas modifiées.
+- Les formules peuvent lire un tableau Excel par ses noms, comme =SUM(Ventes[Prix]). Les tableaux sont conservés à l'enregistrement en .xlsx. Les tableaux croisés dynamiques aussi, tant que leurs cellules ne sont pas modifiées. Le remplissage dégradé d'une cellule est aussi conservé dans un .xlsx ; dans un .ods, une seule couleur le remplace.
 - Données > Actualiser le tableau croisé dynamique (Alt+F5), ou Actualiser dans le menu du clic droit, recalcule un tableau croisé dynamique à partir de sa source ; Tout actualiser le fait pour tous. Un tableau qui ne peut pas être calculé correctement, par exemple avec des dates groupées, des champs calculés ou des pourcentages, est laissé tel quel, et Deskpad Sheet dit pourquoi.
 - Affichage > Figer les volets garde visibles les lignes au-dessus et les colonnes à gauche de la cellule choisie.
 - Sélectionnez un tableau et choisissez Insertion > Graphique pour le tracer. Le graphique suit les changements des nombres.
@@ -581,6 +586,7 @@ Les Propriétés d'affichage modifient l'aspect du Bureau. Cliquez avec le bouto
 - Écran de veille : ce qui s'affiche lorsque l'ordinateur reste inactif, et au bout de combien de temps.
 - Apparence : les couleurs et les polices des fenêtres, et les thèmes utilisés par les autres programmes. Icônes classiques, à côté de la liste des icônes, rétablit celles dessinées pixel par pixel, comme dans Windows 2000. L'écran d'ouverture de session de Deskpad change aussi, une fois le mot de passe de l'administrateur saisi. Polices et effets, au même endroit, peut aussi donner aux programmes Qt des boutons et des barres de défilement classiques, dès le prochain démarrage de chacun.
 - Paramètres : la résolution et la fréquence d'actualisation de l'écran, la taille de ce qui s'affiche et, avec plusieurs moniteurs, lequel est le principal (celui de la barre des tâches et du menu Démarrer).
+- Graphiques 3D, dans le Panneau de configuration, a des réglages pour les jeux, pour tous ou pour chacun. Son onglet Avancé montre les options propres au pilote OpenGL (de Mesa), pour contourner un problème d'un programme précis : de préférence dans le profil de ce programme. Un jeu lancé depuis Steam les reçoit avec deskpad-run %command% dans ses options de lancement.
 ! deskpad-control display | Ouvrir les Propriétés d'affichage
 
 @ sounds | Son et volume | son; volume; muet; haut-parleurs; microphone; audio
