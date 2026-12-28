@@ -1327,7 +1327,7 @@ static int run_ticks(void)
 {
 	static int (*const parts[])(void) = {taskbar_tick, menu_tick, power_tick, input_tick, gamepads_tick, night_tick, calendar_tick,
 	                                     clients_ping_tick, tray_tick, switcher_tick, clients_waiting_tick, background_tick,
-	                                     typing_tick, monitors_tick, folders_tick};
+	                                     typing_tick, monitors_tick, folders_tick, attention_tick};
 	int timeout = apps_tick(!menu_is_open());
 	if (timeout == -2) {   /* (the app list was rebuilt: pinned names and icons may have changed) */
 		taskbar_draw();

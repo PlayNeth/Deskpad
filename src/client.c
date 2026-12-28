@@ -887,8 +887,28 @@ void client_wants_attention(Client *c, int on)
 {
 	if (c->attention == (on != 0))
 		return;
-	c->attention = on != 0;
+	c->attention = c->lit = on != 0, c->attention_at = now_ms();
 	taskbar_draw();
+}
+
+/* its button flashes three times, as Windows' did, and stays lit */
+int attention_tick(void)
+{
+	enum { HALF = 500, FLASHES = 3 };
+	const long now = now_ms(), all = 2 * HALF * FLASHES;
+	int next = -1, changed = 0;
+	for (Client *c = clients; c; c = c->next) {
+		if (!c->attention)
+			continue;
+		const long t = now - c->attention_at;
+		const int lit = t < 0 || t >= all || t / HALF % 2 == 0;
+		changed |= lit != c->lit, c->lit = lit;
+		if (t >= 0 && t < all)
+			next = next < 0 ? (int)(HALF - t % HALF) : imin(next, (int)(HALF - t % HALF));
+	}
+	if (changed)
+		taskbar_draw();
+	return next;
 }
 
 /* The window with the focus has its clicks to itself, but the middle one when it isn't to paste: Deskpad has that first,
@@ -921,7 +941,7 @@ void client_focus(Client *c)
 	if (old && old != c)
 		switcher_snap(old);
 	if (c)
-		c->attention = 0;
+		c->attention = c->lit = 0;
 	active = c;
 	if (old && old != c) {
 		XGrabButton(dpy, AnyButton, AnyModifier, old->win, False, ButtonPressMask, GrabModeSync, GrabModeAsync,

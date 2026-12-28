@@ -15,7 +15,7 @@
 #   BUS=1                   the sweeps with the private D-Bus buses and the fake services on them (harness/bus)
 T=$(dirname "$(readlink -f "$0")")
 R=$(dirname "$T")
-STEPS="compilers asan plain sweep100 sweep150 wallcheck wallpreview pocheck helpcheck iconcheck installcheck filetest sheettest writetest roundtrip syntest proof comptest oratest psdtest fxtest mmfxtest overtest mtptest traytest fadetest blinktest shadowtest opentest idletest awaketest slidetest desktest montest fulltest qttest polkittest greettest exptest calctest imtest pastetest emojitest cleantest pkgtest accesstest cliptest warptest pivottest mmkeys paintkeys projtest mmtest playtest fwtest firewalltest drvtest padstest badfiles libtest barcheck"
+STEPS="compilers asan plain sweep100 sweep150 wallcheck wallpreview pocheck helpcheck iconcheck installcheck filetest sheettest writetest roundtrip syntest proof comptest oratest psdtest fxtest mmfxtest overtest mtptest traytest fadetest blinktest shadowtest opentest idletest awaketest slidetest desktest montest fulltest flashtest qttest polkittest greettest exptest calctest imtest pastetest emojitest cleantest pkgtest accesstest cliptest warptest pivottest mmkeys paintkeys projtest mmtest playtest fwtest firewalltest drvtest padstest badfiles libtest barcheck"
 case ${1:-all} in
 -l) echo $STEPS | tr ' ' '\n'; exit 0;;
 -*) sed -n '2,/^T=/p' "$0" | grep '^#' | sed 's/^# \{0,1\}//'; exit 0;;
@@ -387,6 +387,12 @@ step() {
 		rm -rf "$WORK/fulltest"; mkdir -p "$WORK/fulltest"
 		cc -O1 -o "$WORK/fulltest/game" "$T/fulltest/game.c" -lX11 > "$LOG/fulltest.txt" 2>&1 || { line "fulltest: 1 (game.c didn't build)"; bad; return; }
 		simple fulltest problems sess env LD_LIBRARY_PATH="$WORK/plain" python3 "$T/fulltest/fulltest.py" "$WORK/plain" "$WORK/fulltest" "$XSERVER";;
+	# (a window that wants to be looked at: its button)
+	flashtest)
+		m=$(missing $XSERVER xdotool xprop import) || m=$(pymissing PIL) && { skip flashtest "$m"; return; }
+		need_fix || { skip flashtest "the plain build and what's made from it (see $LOG/install.log)"; return; }
+		rm -rf "$WORK/flashtest"; mkdir -p "$WORK/flashtest"
+		simple flashtest problems sess env LD_LIBRARY_PATH="$WORK/plain" python3 "$T/flashtest/flashtest.py" "$WORK/plain" "$WORK/flashtest" "$XSERVER";;
 	# (what Qt programs are told of their look)
 	qttest)
 		m=$(missing $XSERVER xdotool xprop xwininfo) && { skip qttest "$m"; return; }

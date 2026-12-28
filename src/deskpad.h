@@ -126,7 +126,9 @@ typedef struct Client {
 	unsigned folders;             /* one of Explorer's folder windows (folders.c): another number each time its folders change; 0: it isn't */
 	int above;                    /* always on top (_NET_WM_STATE_ABOVE): kept over the other windows */
 	int attention;                /* it wants to be looked at (it opened, or asked for the keyboard, while another was
-	                                 being typed in; or asked for attention itself): its taskbar button lit until it's gone to */
+	                                 being typed in; or asked for attention itself): its taskbar button flashes, and is lit until it's gone to */
+	long attention_at;            /* when it began to (ms) */
+	int lit;                      /* its button is, as it's drawn now */
 	int on_desktop;               /* it belongs on the desktop (a sticky note: _DESKPAD_ON_DESKTOP): Show the Desktop
 	                                 and Minimize All leave it where it is */
 	long waiting;                 /* (not on the screen yet: since when its program, one of ours, has been drawing it, ms) */
@@ -296,6 +298,7 @@ void client_typed(int keycode);
 void client_typing_over(void);
 int client_would_steal(const Client *c);
 void client_wants_attention(Client *c, int on);
+int attention_tick(void);            /* their buttons flash: ms to the next change, -1: none does */
 int client_pid(const Client *c, long *pid);   /* (its process, when it's on this machine: 1) */
 void client_ping(Client *c);         /* closing: is it still answering? */
 int client_pong(XClientMessageEvent *e);   /* (a ping's answer: 1 when it was one) */

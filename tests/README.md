@@ -91,6 +91,7 @@ One line per step is printed, and kept in `summary.txt` in the work folder:
 | `desktest` | what's by the clock, used on an X server of its own with time going faster: the Action Center's buttons (what they open, and that only the left button presses them); Keep Awake (no screen saver, screen turned off or standing by while it's on; its icon, tooltip and menu; for an hour; Deskpad started again, the notifications gone); the low disk space warning (which disks are watched, from made-up mount tables, and when it's said, with sanitizers; then said, clicked, not repeated, on disks as full as the test says); the clock's seconds (each in its time, nothing else of the taskbar drawn) and the calendar's week numbers (against Python's, 1601 to 9999; weeks from Sunday, from Monday, right to left); the additional clocks (every time zone at hundreds of moments against Python's, its files broken, with sanitizers; set in Date/Time Properties, then in the clock's tooltip and calendar, as a desktop that is there writes it); and Magnifier's Pick Color (the very pixel pointed at, in corners too, at each text size; given up; RGB and HSL copied) |
 | `montest` | two monitors of different heights side by side: the taskbar on the main one alone, at each edge, hidden and with one on each; the Start menu, the calendar, the Action Center and Run opening on its monitor; windows maximized to what's free of each; what programs are told of it; and all of it following when another is made the main one, the screen's size as it was |
 | `fulltest` | full-screen windows, with a pretend game: where one is once it's a window again, whatever place, size and limits it asked for meanwhile; and the taskbar under it, always on top or not, with another of its windows in front, and only on its own monitor |
+| `flashtest` | a window that wants to be looked at: its taskbar button flashes three times and stays lit till it's gone to or no longer asks, whichever way it asks, with icons alone and with labels |
 | `qttest` | what Qt programs are told of their look: started from Run, and from an Explorer that was open before the setting changed; the user's own settings left as they are; what D-Bus and systemd are told, and told to forget as the session ends |
 | `polkittest` | the password prompt, with a pretend polkit and helper: a password right and wrong, two requests at once, one called off, one from a program that isn't polkit, PAM's own words shown, two questions one after another, what's typed for one that's called off not answering the next, and polkit restarted under it |
 | `greettest` | the login screen, with a pretend LightDM: logging on and who's chosen next time, what's typed before PAM asks, the automatic log on called off by somebody there, PAM turning everybody down at once or asking two things together, somebody who needs no password and the guest let in only when told to, users' pictures that are a pipe, made to crash or to take for ever, a helper that won't end, the keys back in the password box after Shut Down and Accessibility |
@@ -130,9 +131,9 @@ For the tests:
 | `git`, `python`, `pkgconf` | everything | doesn't run |
 | `gcc`, `clang` | `compilers`, and most tests are built with `gcc` or `cc` | `clang`: its line is skipped |
 | `gcc14` (optional) | `compilers`, `fxtest` | its line is skipped; `fxtest` uses `gcc` |
-| `xorg-server-xvfb` (with XLibre: `xlibre-xserver-xvfb`), `xdotool` | the sweeps, `writetest`, `wallpreview`, `proof`, `mtptest`, `traytest`, `fadetest`, `blinktest`, `shadowtest`, `opentest`, `idletest`, `awaketest`, `slidetest`, `desktest`, `fulltest`, `qttest`, `polkittest`, `greettest`, `montest`, `pkgtest`, `exptest`, `calctest`, `imtest`, `pastetest`, `emojitest`, `accesstest`, `cliptest`, `mmkeys`, `paintkeys`, `badfiles`, `libtest`, `barcheck` | those are skipped |
+| `xorg-server-xvfb` (with XLibre: `xlibre-xserver-xvfb`), `xdotool` | the sweeps, `writetest`, `wallpreview`, `proof`, `mtptest`, `traytest`, `fadetest`, `blinktest`, `shadowtest`, `opentest`, `idletest`, `awaketest`, `slidetest`, `desktest`, `fulltest`, `flashtest`, `qttest`, `polkittest`, `greettest`, `montest`, `pkgtest`, `exptest`, `calctest`, `imtest`, `pastetest`, `emojitest`, `accesstest`, `cliptest`, `mmkeys`, `paintkeys`, `badfiles`, `libtest`, `barcheck` | those are skipped |
 | `xorg-xprop` | the same: keeps the machine's own autostart programs out of the test session | they'd be started in it |
-| `imagemagick` (`import`), `xorg-xdpyinfo` | `wallpreview`, `barcheck` | skipped |
+| `imagemagick` (`import`), `xorg-xdpyinfo` | `wallpreview`, `barcheck`, `flashtest` (`import`) | skipped |
 | `xorg-xwininfo` | `slidetest`, `desktest`, `montest`, `exptest`, `imtest`, `pastetest`, `emojitest`, `mmkeys` | skipped |
 | `xorg-setxkbmap` | `imtest` | skipped |
 | `xorg-xmodmap`, `noto-fonts-emoji` | `emojitest` | skipped |
@@ -163,8 +164,7 @@ together). The builds scale with the cores; the sweeps and `barcheck` are mostly
     run.sh              the entry point: the builds, the session, the steps, the summary
     checks/             the sweep, and the checks that are one file each
     nptest/ syntest/ filetest/ sheettest/ writetest/ comptest/ oratest/ psdtest/ fxtest/ mmfxtest/ mmproj/ mmtest/ playtest/ mtptest/ traytest/
-    awaketest/ fulltest/ qttest/ firewalltest/ drvtest/ padstest/
-    awaketest/ calctest/ fulltest/ qttest/ firewalltest/ padstest/
+    awaketest/ calctest/ fulltest/ flashtest/ qttest/ firewalltest/ drvtest/ padstest/
                         one test each: its script, and the C program it builds
     barcheck/           the scroll bar check's documents (those that can't be made on the spot), and mkfiles.py
     harness/env.sh      the throwaway session's environment
