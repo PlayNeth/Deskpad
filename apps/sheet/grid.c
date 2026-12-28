@@ -11,7 +11,7 @@
 
 enum { HY = USUAL_H, TAB_H = 22, NAV = 68 };
 enum { AT_NONE, AT_CELL, AT_COLS, AT_ROWS, AT_CORNER, AT_COL_EDGE, AT_ROW_EDGE, AT_HANDLE, AT_VBAR, AT_HBAR, AT_NAV, AT_TAB, AT_NEW_TAB, AT_SPLIT, AT_FILTER };
-static const RGB LINEC = {208, 206, 200}, NAVY = {10, 36, 106}, LIT = {182, 200, 230}, PICKED = {190, 208, 238};
+static const RGB LINEC = {208, 206, 200}, NAVY = {10, 36, 106}, LIT = {182, 200, 230}, PICKED = {190, 208, 238}, WHITE = {255, 255, 255};
 
 typedef struct { int i, at, size; } Vis;
 static Vis vc[600], vr[600];
@@ -305,6 +305,22 @@ static void one_line(const char *t, int len, int i, void *arg)
 		fill(l->s->pm, x, y - font_ascent(l->f) / 3, tw, 1 + font_height(l->f) / 24, l->c);
 }
 
+static RGB tinted(RGB c)   /* (chosen: its own colour, bluer) */
+{
+	return (RGB){(unsigned char)(c.r * PICKED.r / 255), (unsigned char)(c.g * PICKED.g / 255), (unsigned char)(c.b * PICKED.b / 255)};
+}
+
+/* a cell's colour, x, y, w, h of it (all of it's from bx, by, bw x bh: more, where it's joined ones partly out of sight) */
+static void ground(Surface *s, const Style *st, int bx, int by, int bw, int bh, int x, int y, int w, int h, int lit)
+{
+	const Grad *g = style_grad(book, st);
+	RGB bg = st->flags & S_FILL ? rgb(st->fill) : C_WINDOW;
+	if (g)
+		shade_draw(s, g, bx, by, bw, bh, x, y, w, h, lit ? PICKED : WHITE);
+	else
+		fill(s->pm, x, y, w, h, lit ? tinted(bg) : bg);
+}
+
 static int empty_at(int r, int c)
 {
 	const Block *b = block_at(book, r, gcol(c));
@@ -360,7 +376,8 @@ static void cell_text(Surface *s, int r, int c, const Cell *k, int x, int y, int
 			int e = grid->x + vc[i].at + vc[i].size - 1;
 			if (e >= x0 && e < x1 - 1 && !(e == x + w - 1 && x1 <= x + w)) {
 				const Style *o = style_at(r, vc[i].i);
-				fill(s->pm, e, y, 1, h - 1, o->flags & S_FILL ? rgb(o->fill) : C_WINDOW);
+				if (!style_grad(book, o))
+					fill(s->pm, e, y, 1, h - 1, o->flags & S_FILL ? rgb(o->fill) : C_WINDOW);
 			}
 		}
 		cx = x0, cw = x1 - x0 - 1;
@@ -393,11 +410,6 @@ static void borders(Drawable d, const Style *s, int x, int y, int w, int h)
 	if (s->border[B_TOP]) rule(d, x - 1, y - 1, w + 1, 0, s->border[B_TOP], rgb(s->bcolor[B_TOP]));
 	if (s->border[B_RIGHT]) rule(d, x + w - 1, y - 1, h + 1, 1, s->border[B_RIGHT], rgb(s->bcolor[B_RIGHT]));
 	if (s->border[B_BOTTOM]) rule(d, x - 1, y + h - 1, w + 1, 0, s->border[B_BOTTOM], rgb(s->bcolor[B_BOTTOM]));
-}
-
-static RGB tinted(RGB c)   /* (chosen: its own colour, bluer) */
-{
-	return (RGB){(unsigned char)(c.r * PICKED.r / 255), (unsigned char)(c.g * PICKED.g / 255), (unsigned char)(c.b * PICKED.b / 255)};
 }
 
 /* a filter's arrow, at the right of each of its headings: blue when its column leaves something out */
@@ -444,18 +456,18 @@ static void clip_cells(Surface *s)
 }
 
 /* the cells' colours and the lines between them */
-static void draw_ground(Drawable d, Rect q)
+static void draw_ground(Surface *s, Rect q)
 {
+	Drawable d = s->pm;
 	const Tab *t = cur();
 	int gx = grid->x, gy = grid->y;
 	for (int i = 0; i < nvr; i++)
 		for (int j = 0; j < nvc; j++) {
 			int x = gx + vc[j].at, y = gy + vr[i].at, w = vc[j].size, h = vr[i].size, r = vr[i].i, c = vc[j].i;
 			const Style *st = style_at(r, c);
-			RGB bg = st->flags & S_FILL ? rgb(st->fill) : C_WINDOW;
 			int in = r >= q.r0 && r <= q.r1 && c >= q.c0 && c <= q.c1 && !(r == t->r && c == t->c);
 			if (in || st->flags & S_FILL)
-				fill(d, x, y, w, h, in ? tinted(bg) : bg);
+				ground(s, st, x, y, w, h, x, y, w, h, in);
 			if (!t->nogrid && !(st->flags & S_FILL))
 				fill(d, x + w - 1, y, 1, h, LINEC), fill(d, x, y + h - 1, w, 1, LINEC);
 		}
@@ -556,6 +568,18 @@ static void draw_old(Surface *s)
 	draw_unclip(s);
 }
 
+/* how high the rows from a to z are together, or how wide the columns (one that's joined out of thousands: those past all there is are
+   as the last) */
+static int length(int rows, int a, int z)
+{
+	const Tab *t = cur();
+	int far = !rows ? COLS : t->maxrow > t->nrh ? t->maxrow : t->nrh, d = 0;
+	far = rows && t->nhid > far ? t->nhid : far, far = far > a + 20000 ? a + 20000 : far;
+	for (; a <= z && a <= far; a++)
+		d += rows ? row_height(a) : col_width(a);
+	return a <= z ? d + (z - a + 1) * (rows ? row_height(z) : 0) : d;
+}
+
 /* a joined cell, over what it covers */
 static void draw_joined(Surface *s, const Rect *m, Rect q, int hide)
 {
@@ -563,14 +587,23 @@ static void draw_joined(Surface *s, const Rect *m, Rect q, int hide)
 	const Tab *t = cur();
 	int gx = grid->x, gy = grid->y;
 	int x, y, w, h, x0, y0;
-	if (!seen(*m, &x, &y, &w, &h))
+	int e = seen(*m, &x, &y, &w, &h), bx, by, bw, bh;
+	if (!e)
 		return;
 	x += gx, y += gy;
 	Cell k = book_get(book, gcol(m->c0), m->r0);
 	const Style *st = style_at(m->r0, m->c0);
 	int in = m->r0 >= q.r0 && m->r1 <= q.r1 && m->c0 >= q.c0 && m->c1 <= q.c1 && !(m->r0 == t->r && m->c0 == t->c);
-	RGB bg = st->flags & S_FILL ? rgb(st->fill) : C_WINDOW;
-	fill(d, x, y, w, h, in ? tinted(bg) : bg);
+	bx = x, by = y, bw = w, bh = h;
+	if ((e & 15) != 15 && style_grad(book, st)) {   /* (its colours go over all of it, in sight or not) */
+		int c = 0, r = 0;
+		while (gx + vc[c].at != x)
+			c++;
+		while (gy + vr[r].at != y)
+			r++;
+		bx -= length(0, m->c0, vc[c].i - 1), by -= length(1, m->r0, vr[r].i - 1), bw = length(0, m->c0, m->c1), bh = length(1, m->r0, m->r1);
+	}
+	ground(s, st, bx, by, bw, bh, x, y, w, h, in);
 	if (!t->nogrid)
 		fill(d, x + w - 1, y, 1, h, LINEC), fill(d, x, y + h - 1, w, 1, LINEC);
 	if (!k.v.t || (hide && ed.r == m->r0 && ed.c == m->c0))
@@ -684,7 +717,7 @@ static void draw_typed(Surface *s)
 		w = x + w > side() ? side() - x : w;
 		int eh = nl * font_height(f) + 5;
 		eh = eh > h ? eh : h;
-		fill(d, x + gx - 1, y + gy - 1, w + 1, eh + 1, st->flags & S_FILL ? rgb(st->fill) : C_WINDOW);
+		ground(s, st, x + gx - 1, y + gy - 1, w + 1, eh + 1, x + gx - 1, y + gy - 1, w + 1, eh + 1, 0);
 		frame(d, x + gx, y + gy, w, eh, 15, 2, NAVY);
 		draw_unclip(s);
 		edit_draw_text(s, f, x + gx + 3, y + gy + (nl > 1 ? 1 : (eh - 1 - font_height(f)) / 2), w - 7, eh - 2, !ed.bar, need > w);
@@ -703,7 +736,7 @@ static void draw_cells(Surface *s)
 	Rect q = chosen();
 	int hide = ed.mode && ed.slot == book->active;
 	fill(d, grid->x + hx, grid->y + HY, side() - hx, foot() - HY, C_WINDOW);
-	draw_ground(d, q);
+	draw_ground(s, q);
 	if (t->ncond)
 		draw_marks(s, hide);
 	draw_texts(s, hide);

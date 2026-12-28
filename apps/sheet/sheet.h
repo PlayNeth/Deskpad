@@ -131,6 +131,12 @@ void icon_draw(Paper *p, double x, double y, double size, int set, int k);
 double cond_icon(double h, double u);
 void cond_draw(Paper *p, const CondLook *l, int h_, double x, double y, double w, double h, double u);   /* (a cell's bar and icon, under its text; h_: how that's put, H_...; u: a point) */
 
+/* ---- shade.c ---- */
+/* a cell's fill that goes from one colour to another: the cell, then what's to be drawn of it (over: a colour laid on it as on
+   a chosen cell's, white none) */
+void shade_draw(Surface *s, const Grad *g, int bx, int by, int bw, int bh, int x, int y, int w, int h, RGB over);
+void shade_paper(Paper *p, const Grad *g, double bx, double by, double bw, double bh, double x, double y, double w, double h);
+
 /* ---- condui.c ---- */
 void cond_box(void);                    /* (Conditional Formatting, for what's chosen) */
 void conds_closed(void);

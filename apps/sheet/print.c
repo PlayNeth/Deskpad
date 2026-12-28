@@ -308,7 +308,10 @@ static void joined(Paper *p, const Rect *m)   /* (merged cells, with what's of t
 	x = x0, y = y0;
 	Cell q = book_get(book, gcol(m->c0), m->r0);
 	const Style *s = style_at(m->r0, m->c0);
-	paper_fill(p, vx, vy, vw, vh, s->flags & S_FILL ? rgb(s->fill) : (RGB){255, 255, 255});
+	if (style_grad(book, s))
+		shade_paper(p, style_grad(book, s), x, y, w, h, vx, vy, vw, vh);
+	else
+		paper_fill(p, vx, vy, vw, vh, s->flags & S_FILL ? rgb(s->fill) : (RGB){255, 255, 255});
 	if (cur()->page.grid) {
 		const double b[] = {vx, vy, vx + vw, vy, vx + vw, vy + vh, vx, vy + vh};
 		paper_lines(p, b, 4, 1, 0.4 * k, (RGB){150, 150, 150});
@@ -459,9 +462,14 @@ static void page_draw(Paper *p, int page)
 		for (int j = 0; j < npc;) {   /* (those alike side by side as one) */
 			Style own = *style_at(pr[i].i, pc[j].i), *s = &own;
 			int e = j + 1;
-			while (e < npc && s->flags & S_FILL && style_at(pr[i].i, pc[e].i)->flags & S_FILL && style_at(pr[i].i, pc[e].i)->fill == s->fill)
+			const Grad *g = style_grad(book, s);
+			while (e < npc && !g && s->flags & S_FILL && style_at(pr[i].i, pc[e].i)->flags & S_FILL && style_at(pr[i].i, pc[e].i)->fill == s->fill && !style_grad(book, style_at(pr[i].i, pc[e].i)))
 				e++;
-			if (s->flags & S_FILL)
+			if (g) {
+				Rect m = merged(pr[i].i, pc[j].i);
+				if (m.r1 == m.r0 && m.c1 == m.c0)
+					shade_paper(p, g, pc[j].at, pr[i].at, pc[j].size, pr[i].size, pc[j].at, pr[i].at, pc[j].size, pr[i].size);
+			} else if (s->flags & S_FILL)
 				paper_fill(p, pc[j].at, pr[i].at, pc[e - 1].at + pc[e - 1].size - pc[j].at, pr[i].size, rgb(s->fill));
 			j = e;
 		}

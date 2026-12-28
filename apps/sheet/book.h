@@ -48,7 +48,7 @@ typedef struct {
 	uint8_t under;             /* (which underline, when it isn't the plain one) */
 	uint8_t slant, ways;       /* (the line from corner to corner, L_...; 1 upwards, 2 downwards) */
 	uint8_t raised;            /* (its letters: 1 above the line, 2 below it) */
-	uint8_t pattern;           /* (its fill's, when it isn't plain: PATTERNS a fill that goes from one colour to another, which isn't kept) */
+	uint8_t pattern;           /* (its fill's, when it isn't plain) */
 	uint32_t scolor;           /* (that line's) */
 } Unseen;
 enum { PATTERNS = 19 };
@@ -56,8 +56,18 @@ enum { PATTERNS = 19 };
    book's + 1: 0 it is), the theme's letters, and the cell style with a name. A colour that isn't that one any more: 0 */
 enum { C_INK, C_FILL, C_BACK, C_SLANT, C_EDGE, C_OF = C_EDGE + 4 };   /* (C_BACK: a pattern's other one; C_EDGE + a side) */
 typedef struct { uint16_t color[C_OF], named; uint8_t scheme, family; } Source;   /* (scheme: 1 the theme's letters for texts, 2 for titles; family: which kind of letters, as it numbers them) */
-enum { AS_RGB, AS_THEME, AS_INDEXED, AS_AUTO, AS_NOTHING };
-typedef struct { double tint; uint32_t rgb; int kind, n; } Color;   /* (rgb: what it comes to; n: which of the theme's, or of the palette's) */
+enum { AS_RGB, AS_THEME, AS_INDEXED, AS_AUTO, AS_NOTHING, AS_GRADIENT };
+typedef struct { double tint; uint32_t rgb; int kind, n; } Color;   /* (rgb: what it comes to; n: which of the theme's, of the palette's, or of the gradients) */
+/* a fill that goes from one colour to another. A look has the one it comes to on the whole, for all that can't draw it, and that's
+   a Color that comes from this: another fill in its place, and it's gone */
+typedef struct { double at; uint32_t rgb; uint16_t from; } Stop;   /* (at: 0 to 1; from: as a Source's) */
+typedef struct {
+	int path;                  /* (0: across, at an angle; 1: out from a box in it to its edges) */
+	double turn, box[4];       /* (degrees, clockwise from left to right; the box: its B_LEFT... edges, 0 to 1 from the cell's left and top) */
+	Stop *stop;
+	int n;
+	uint32_t id;               /* (no other has it, in any book) */
+} Grad;
 typedef struct {
 	char font[48];             /* ("": the workbook's own) */
 	uint16_t size;             /* (half points; 0: the workbook's own) */
@@ -228,6 +238,7 @@ typedef struct Book {
 	char font[48]; int size;   /* (its own: half points) */
 	uint32_t tables;           /* (the last table's id) */
 	Color *color; int ncolor, ccolor;   /* (those its looks say in another way than by themselves) */
+	Grad *grad; int ngrad, cgrad;   /* (those its fills have) */
 	uint32_t *palette;         /* (its file's own 64 colours that go by number, when it has them) */
 	CellStyle *named; int nnamed;  /* (its file's cell styles) */
 	char *names; int nnames;   /* (what they're called: its file's own elements, and how many) */
@@ -278,6 +289,8 @@ uint16_t book_style(Book *b, const Style *s);
 void style_tidy(const Book *b, Style *s);              /* (what isn't anything to it: 0, for them to be compared byte for byte) */
 int looks_same(const Book *b, uint16_t s, uint16_t t);
 uint16_t book_color(Book *b, Color c);                  /* (its number + 1; 0: there's no room for more) */
+uint16_t book_grad(Book *b, Grad g);                    /* (a Color's number + 1, for a fill: its stops are the book's now, or let go. 0: there's no room for more) */
+const Grad *style_grad(const Book *b, const Style *s);  /* (NULL: its fill isn't one) */
 uint16_t book_fmt(Book *b, const char *code);
 Cell book_get(const Book *b, int gc, int r);
 Val book_val(const Book *b, int gc, int r);
@@ -371,6 +384,9 @@ char *table_name_new(const Book *b, const Tab *also, const char *like);
 
 /* ---- looks.c ---- */
 uint32_t color_tint(uint32_t c, double t);               /* (its lightness changed: -1 black, 1 white) */
+/* so many pixels of a cell, w x h of them, from x0, y0 of it on: each 0xff000000 | its colour */
+void grad_paint(const Grad *g, double w, double h, int x0, int y0, int pw, int ph, uint32_t *px);
+uint32_t grad_middle(const Grad *g);                     /* (what it comes to on the whole) */
 const Style *look_at(const Book *b, int gc, int r, uint16_t st, Style *out);   /* (how a cell of that look looks where it is: in out, or its own) */
 
 /* ---- cond.c ---- */

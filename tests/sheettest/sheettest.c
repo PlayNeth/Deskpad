@@ -7,7 +7,8 @@
      fmt CODE NUMBER TEXT, look PLACE CODE, rows/cols AT MANY, name NAME PLACE [SHEET], move PLACE ROWS COLS,
      merge PLACE, unmerge PLACE, rejoin PLACE (instead of those in it),
      joined PLACE yes, end AT MANY 1 (rows put in there would push something off), print PLACE and printed PLACE (its area), sheet NAME, copy NAME NEW, go NAME, drop NAME,
-     old PLACE yes|reads|no (its value's out of date: its own, what it reads), recalc, undo, lost shapes, or looks (an .xlsx loses them), fill PLACE COLOR, save FILE, load FILE, no FILE (it mustn't open) */
+     old PLACE yes|reads|no (its value's out of date: its own, what it reads), recalc, undo, lost shapes, or looks (an .xlsx loses them; lost looks ods: an .ods), fill PLACE COLOR,
+     shade PLACE TEXT (its fill's colours: an angle, or a box, and where each is; none), paint PLACE W H X Y COLOR (the pixel there, that large), save FILE, load FILE, no FILE (it mustn't open) */
 #include "files.h"
 #include "i18n.h"
 #include <locale.h>
@@ -159,7 +160,26 @@ static void run(char **w, int n)
 	else if (!strcmp(c, "recalc"))
 		book_recalc_all(b);
 	else if (!strcmp(c, "lost"))
-		same("what's lost", file_loses(b, FILE_XLSX) & LOST_SHAPE ? "shapes" : file_loses(b, FILE_XLSX) & LOSE_LOOK ? "looks" : "", x);
+		same("what's lost", file_loses(b, kind_of(*y ? ".ods" : ".xlsx")) & LOST_SHAPE ? "shapes" : file_loses(b, kind_of(*y ? ".ods" : ".xlsx")) & LOSE_LOOK ? "looks" : "", x);
+	else if (!strcmp(c, "shade") && place(x, &slot, &q)) {
+		const Style *f = &b->style[book_get(b, GC(slot, q.c0), q.r0).st];
+		const Grad *g = style_grad(b, f);
+		char s[300] = "none";
+		int n = !g ? 0 : g->path ? snprintf(s, sizeof s, "%g,%g,%g,%g", g->box[B_LEFT], g->box[B_TOP], g->box[B_RIGHT], g->box[B_BOTTOM]) : snprintf(s, sizeof s, "%g", g->turn);
+		for (int i = 0; g && i < g->n && n < 250; i++)
+			n += snprintf(s + n, sizeof s - (size_t)n, " %g:%06x", g->stop[i].at, g->stop[i].rgb);
+		if (g)
+			snprintf(s + n, sizeof s - (size_t)n, " (%06x)", f->fill);
+		same(x, s, y);
+	} else if (!strcmp(c, "paint") && place(x, &slot, &q)) {
+		const Grad *g = style_grad(b, &b->style[book_get(b, GC(slot, q.c0), q.r0).st]);
+		int w = 0, h = 0, at = 0, down = 0;
+		char is[8] = "", want[8] = "";
+		uint32_t px = 0;
+		if (sscanf(y, "%d %d %d %d %7s", &w, &h, &at, &down, want) == 5 && g)
+			grad_paint(g, w, h, at, down, 1, 1, &px), snprintf(is, sizeof is, "%06x", px & 0xffffff);
+		same(x, is, want);
+	}
 	else if (!strcmp(c, "fill") && place(x, &slot, &q)) {
 		Style s = b->style[book_get(b, GC(slot, q.c0), q.r0).st];
 		s.fill = (uint32_t)strtoul(y, NULL, 16), s.flags |= S_FILL;

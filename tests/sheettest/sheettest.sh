@@ -125,6 +125,24 @@ for name, last, other in (("themed.xlsx", b"4", b""), ("gradient.xlsx", b"5", gr
         z.writestr("xl/looks/one.xml", look)
         z.writestr("xl/looks/_rels/one.xml.rels", R % (one.replace(b"p1", b"pic") % (b"image", b"../media/image1.png")))
         z.writestr("xl/media/image1.png", b"a picture")
+# (fills that go from one colour to another: at an angle, with more than two, from a box in the cell, in a style with a name, and
+# one that says no colour; and a conditional format's)
+def grads(out, *swaps):
+    s = now = zipfile.ZipFile("gradient.xlsx").read("xl/styles.xml")
+    for a, z in swaps:
+        assert a in now, a
+        now = now.replace(a, z, 1)
+    changed("gradient.xlsx", out, "xl/styles.xml", s, now)
+stop = b'<stop position="%s"><color %s/></stop>'
+box = b'<fill><gradientFill type="path" left="0.5" right="0.5" top="0.25" bottom="0.75">' + stop % (b"0", b'rgb="FFFFFFFF"') + stop % (b"1", b'rgb="FF204060"') + b"</gradientFill></fill>"
+three = b'<fill><gradientFill degree="45">' + stop % (b"0", b'theme="4" tint="0.5"') + stop % (b"0.3", b'indexed="20"') + stop % (b"1", b'rgb="FF000000"') + b"</gradientFill></fill>"
+plain = fill % (b"solid", b'theme="4" tint="0.5"', b'indexed="64"'), fill % (b"solid", b'indexed="20"', b'indexed="64"')
+grads("grads.xlsx", (plain[0], box), (plain[1], three))
+grads("nostop.xlsx", (plain[1], b'<fill><gradientFill degree="1e999" top="nan"/></fill>'))
+grads("oddstop.xlsx", (plain[1], b'<fill><gradientFill degree="1e300" type="path" left="7" right="-7">' + stop % (b"9", b'rgb="FF0000FF"') + stop % (b"nan", b"") + stop % (b"-4", b'auto="1"') + b"</gradientFill></fill>"))
+grads("condgrad.xlsx", (gradient, plain[0]), (b"</cellStyles>", b'</cellStyles><dxfs count="1"><dxf><font><b/></font>' + box + b"</dxf></dxfs>"))
+rule = b'<conditionalFormatting sqref="A1"><cfRule type="cellIs" dxfId="0" priority="1" operator="equal"><formula>1</formula></cfRule></conditionalFormatting></worksheet>'
+changed("condgrad.xlsx", "condgrads.xlsx", "xl/worksheets/sheet1.xml", b"</worksheet>", rule)
 # (a font said twice, as some write it: for themselves, and for the others)
 was = zipfile.ZipFile("styled.xlsx").read("xl/styles.xml")
 i = was.index(b"<font>")
@@ -247,7 +265,55 @@ lost|shapes
 load|pivot.xlsx
 save|pivot2.xlsx
 load|gradient.xlsx
+lost|
+lost|looks|ods
+shade|C1|90 0:ff0000 1:404040 (9f2020)
+shade|A1|none
+paint|C1|90 20 0 0 fa0202
+paint|C1|90 20 80 19 453e3e
+load|grads.xlsx
+lost|
+shade|A1|0.5,0.25,0.5,0.75 0:ffffff 1:204060 (8f9faf)
+shade|B1|45 0:a0a0a0 0.3:004e20 1:000000 (183f28)
+shade|C1|90 0:ff0000 1:404040 (9f2020)
+paint|A1|100 40 50 20 fdfdfd
+paint|A1|100 40 50 0 2b4a68
+paint|A1|100 40 0 20 224262
+paint|B1|300 20 0 19 003917
+paint|B1|20 300 19 0 003917
+save|grads2.xlsx
+load|grads2.xlsx
+shade|A1|0.5,0.25,0.5,0.75 0:ffffff 1:204060 (8f9faf)
+rows|1|2
+shade|A1|none
+shade|B3|45 0:a0a0a0 0.3:004e20 1:000000 (183f28)
+copy|S1|Again
+shade|Again!B3|45 0:a0a0a0 0.3:004e20 1:000000 (183f28)
+fill|B3|183f28
+shade|B3|45 0:a0a0a0 0.3:004e20 1:000000 (183f28)
+fill|B3|183f29
+shade|B3|none
+undo
+shade|B3|45 0:a0a0a0 0.3:004e20 1:000000 (183f28)
+look|B3|0.00
+shade|B3|none
+undo
+save|grads.ods
+load|grads.ods
+shade|B3|none
+lost||ods
+load|nostop.xlsx
 lost|looks
+shade|B1|none
+load|oddstop.xlsx
+lost|
+shade|B1|1,0,0,0 1:0000ff 0:ffffff 0:ffffff (7f7fff)
+paint|B1|10 10 9 9 0d0dff
+save|oddstop2.xlsx
+load|oddstop2.xlsx
+load|condgrads.xlsx
+lost|looks
+save|condgrads2.xlsx
 load|themed.xlsx
 lost|
 rows|1|1
@@ -293,6 +359,15 @@ s = zipfile.ZipFile("alike2.xlsx").read("xl/worksheets/sheet1.xml").decode()
 if s.count('ht="30"') != 6000 or s.count(' s="') != 3000:
     print("rows and cells alike, from an .ods:", s.count('ht="30"'), "of 6000", s.count(' s="'), "of 3000")
 import re
+z = zipfile.ZipFile("grads.xlsx").read("xl/styles.xml").decode(), zipfile.ZipFile("grads2.xlsx").read("xl/styles.xml").decode()
+was, now = ([(dict(re.findall(r' (\w+)="(.*?)"', a)), b) for a, b in re.findall("<gradientFill(.*?)>(.*?)</gradientFill>", s)] for s in z)
+for g in was:
+    if g not in now:
+        print("a fill that goes from one colour to another isn't written as it was:", g)
+if 'fo:background-color="#183f28"' not in zipfile.ZipFile("grads.ods").read("content.xml").decode():
+    print("such a fill, in an .ods: not what it comes to on the whole")
+if "<bgColor rgb=\"FF8F9FAF\"/>" not in zipfile.ZipFile("condgrads2.xlsx").read("xl/styles.xml").decode():
+    print("a conditional format's: not what it comes to on the whole")
 def part(s, name):
     return re.findall("<%s>.*?</%s>|<%s [^>]*>.*?</%s>|<%s/>" % ((name,) * 5), s, re.S)
 for f in ("themed2.xlsx", "themed3.xlsx"):

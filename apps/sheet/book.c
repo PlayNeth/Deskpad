@@ -74,6 +74,40 @@ uint16_t book_color(Book *b, Color c)
 	return (uint16_t)++b->ncolor;
 }
 
+static int grads_alike(const Grad *a, const Grad *b)
+{
+	if (a->n != b->n || a->path != b->path || a->turn != b->turn || memcmp(a->box, b->box, sizeof a->box))
+		return 0;
+	for (int i = 0; i < a->n; i++)
+		if (a->stop[i].at != b->stop[i].at || a->stop[i].rgb != b->stop[i].rgb || a->stop[i].from != b->stop[i].from)
+			return 0;
+	return 1;
+}
+
+uint16_t book_grad(Book *b, Grad g)
+{
+	static uint32_t ids;
+	int i = b->ngrad - 1;
+	while (i >= 0 && !grads_alike(&b->grad[i], &g))
+		i--;
+	if (i >= 0)
+		free(g.stop);
+	else {
+		ROOM(b->grad, b->ngrad, b->cgrad);
+		g.id = ++ids, b->grad[i = b->ngrad++] = g;
+	}
+	uint16_t k = book_color(b, (Color){.rgb = grad_middle(&b->grad[i]), .kind = AS_GRADIENT, .n = i});
+	if (!k)   /* (none has asked for it before, then: it's the last) */
+		free(b->grad[--b->ngrad].stop);
+	return k;
+}
+
+const Grad *style_grad(const Book *b, const Style *s)
+{
+	const Color *k = s->flags & S_FILL && s->from.color[C_FILL] ? &b->color[s->from.color[C_FILL] - 1] : NULL;
+	return k && k->kind == AS_GRADIENT ? &b->grad[k->n] : NULL;
+}
+
 static void still_from(const Book *b, Style *s, int i, int there, uint32_t c)
 {
 	uint16_t k = s->from.color[i];
@@ -126,7 +160,7 @@ uint16_t book_style(Book *b, const Style *want)
 	return (uint16_t)(b->nstyle - 1);
 }
 
-int looks_same(const Book *b, uint16_t s, uint16_t t) { return !memcmp(&b->style[s], &b->style[t], offsetof(Style, from)); }
+int looks_same(const Book *b, uint16_t s, uint16_t t) { return !memcmp(&b->style[s], &b->style[t], offsetof(Style, from)) && style_grad(b, &b->style[s]) == style_grad(b, &b->style[t]); }
 
 uint16_t book_fmt(Book *b, const char *code)
 {
@@ -390,7 +424,9 @@ void book_free(Book *b)
 		free(b->name[i].name), free(b->name[i].def);
 	for (int i = 0; i < b->nkeep; i++)
 		free(b->keep[i].name), free(b->keep[i].type), free(b->keep[i].data);
-	free(b->keep), free(b->old_fmt), free(b->old_dxf), free(b->color), free(b->palette), free(b->named), free(b->names);
+	for (int i = 0; i < b->ngrad; i++)
+		free(b->grad[i].stop);
+	free(b->grad), free(b->keep), free(b->old_fmt), free(b->old_dxf), free(b->color), free(b->palette), free(b->named), free(b->names);
 	free(b->fold), free(b->read), free(b->f), free(b->fslot), free(b->str), free(b->slen), free(b->sslot), free(b->style), free(b->stslot), free(b->fmt), free(b->name);
 	free(b->run), free(b->wide), free(b->seg), free(b->stack), free(b->check), free(b->right), free(b);
 }

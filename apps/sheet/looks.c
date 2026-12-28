@@ -121,6 +121,82 @@ static void table_look(const Book *b, const Table *t, int r, int c, Style *s)
 		inked(s, ink);
 }
 
+/* ---------- fills that go from one colour to another ---------- */
+
+enum { SHADES = 1024 };
+static int by_place(const void *a, const void *b)   /* (two at one place: as they come) */
+{
+	const Stop *x = *(const Stop *const *)a, *y = *(const Stop *const *)b;
+	return x->at != y->at ? x->at < y->at ? -1 : 1 : x < y ? -1 : x > y;
+}
+
+/* its colours, from its beginning to its end: those of the last one asked for are kept */
+static const uint32_t *shades(const Grad *g)
+{
+	static uint32_t c[SHADES + 1], id;
+	const Stop **s;
+	if (g->id == id && id)
+		return c;
+	if (!(s = malloc((size_t)g->n * sizeof *s)))
+		abort();
+	for (int i = 0; i < g->n; i++)
+		s[i] = &g->stop[i];
+	qsort(s, (size_t)g->n, sizeof *s, by_place);
+	for (int i = 0, k = 0; i <= SHADES; i++) {
+		double t = i / (double)SHADES;
+		while (k + 1 < g->n && s[k + 1]->at <= t)
+			k++;
+		uint32_t a = s[k]->rgb, z = k + 1 < g->n ? s[k + 1]->rgb : a, o = 0;
+		double p = t <= s[k]->at || k + 1 == g->n ? 0 : (t - s[k]->at) / (s[k + 1]->at - s[k]->at);
+		for (int j = 16; j >= 0; j -= 8)
+			o = o << 8 | (uint32_t)((int)(a >> j & 255) + ((int)(z >> j & 255) - (int)(a >> j & 255)) * p + 0.5);
+		c[i] = 0xff000000u | o;
+	}
+	free(s), id = g->id;
+	return c;
+}
+
+uint32_t grad_middle(const Grad *g)
+{
+	const uint32_t *c = shades(g);
+	uint32_t s[3] = {0};
+	for (int i = 0; i < SHADES; i++)
+		for (int j = 0; j < 3; j++)
+			s[j] += c[i] >> 8 * j & 255;
+	return s[2] / SHADES << 16 | s[1] / SHADES << 8 | s[0] / SHADES;
+}
+
+static double outside(double v, double a, double z)   /* (how far from a..z towards the edge there) */
+{
+	return v < a ? (a - v) / a : v > z ? (v - z) / (1 - z) : 0;
+}
+
+/* an angle is one in a square, stretched to the cell as Excel has it: at 45 degrees the colour in the middle goes from corner to
+ * corner, however wide it is. So how far along a pixel is comes from its column and its row, each worked out once */
+void grad_paint(const Grad *g, double w, double h, int x0, int y0, int pw, int ph, uint32_t *px)
+{
+	enum { ONE = 65536 };
+	const uint32_t *c = shades(g);
+	double a = cos(g->turn * M_PI / 180), b = sin(g->turn * M_PI / 180), n = fabs(a) + fabs(b), l = g->box[B_LEFT], t = g->box[B_TOP], r = fmax(l, g->box[B_RIGHT]), f = fmax(t, g->box[B_BOTTOM]);
+	int *at = malloc((size_t)pw * sizeof *at);
+	if (!at)
+		abort();
+	for (int x = 0; x < pw; x++) {
+		double u = fmin(fmax((x0 + x + 0.5) / w, 0), 1);
+		at[x] = (int)lrint((g->path ? outside(u, l, r) : 0.5 + a * (u - 0.5) / n) * SHADES * ONE);
+	}
+	for (int y = 0; y < ph; y++) {
+		double v = fmin(fmax((y0 + y + 0.5) / h, 0), 1);
+		int d = (int)lrint((g->path ? outside(v, t, f) : b * (v - 0.5) / n) * SHADES * ONE) + (g->path ? 0 : ONE / 2);
+		for (int x = 0; x < pw; x++) {
+			int i = g->path ? (at[x] > d ? at[x] : d) + ONE / 2 : at[x] + d;
+			i = i < 0 ? 0 : i / ONE;
+			*px++ = c[i > SHADES ? SHADES : i];
+		}
+	}
+	free(at);
+}
+
 const Style *look_at(const Book *b, int gc, int r, uint16_t st, Style *out)
 {
 	const Tab *t = b->tab[SLOT(gc)];
@@ -144,7 +220,7 @@ const Style *look_at(const Book *b, int gc, int r, uint16_t st, Style *out)
 	if (l) {   /* (and what its conditional formats say over both) */
 		s.flags = (uint16_t)((s.flags & ~(l->has & 127)) | (l->s.flags & l->has));
 		if (l->has & S_COLOR) s.color = l->s.color;
-		if (l->has & S_FILL) s.fill = l->s.fill;
+		if (l->has & S_FILL) s.fill = l->s.fill, s.from.color[C_FILL] = 0;
 		if (l->has & HAS_FMT) s.fmt = l->s.fmt;
 		for (int i = 0; i < 4; i++)
 			if (l->has & (unsigned)HAS_EDGE << i)

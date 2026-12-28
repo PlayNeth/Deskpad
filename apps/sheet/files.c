@@ -549,7 +549,7 @@ int formula_kept(const Formula *f, int kind)
 unsigned file_loses(const Book *b, int kind)
 {
 	unsigned k = b->lost;
-	int looks = 0, unseen = 0, shaded = 0, formulas = 0, tabs = 0;
+	int looks = 0, unseen = 0, formulas = 0, tabs = 0;
 	k |= pivots_lost(b, kind != FILE_XLSX) ? LOST_PIVOT : 0;
 	for (int t = 0; t < b->nslot; t++) {
 		int in = 0;
@@ -566,6 +566,8 @@ unsigned file_loses(const Book *b, int kind)
 			k |= kind == FILE_CSV || (kind == FILE_ODS && more) ? LOST_COND : 0;
 		}
 		tabs += b->tab[t]->maxrow >= 0 || kind != FILE_CSV;
+		for (int c = 0; c < b->tab[t]->ncst; c++)   /* (its empty cells') */
+			unseen |= style_grad(b, &b->style[b->tab[t]->cst[c]]) != NULL;
 		for (int i = 0; kind == FILE_CSV && i < b->tab[t]->nchart; i++)
 			k |= b->tab[t]->chart[i].pic ? LOST_PICTURE : LOST_CHART;
 		for (int c = 0; c < b->tab[t]->ncol; c++)
@@ -580,13 +582,13 @@ unsigned file_loses(const Book *b, int kind)
 					}
 					if (q->st && q->st[j]) {
 						Style s = b->style[q->st[j]];
-						s.fmt = 0, unseen |= memcmp(&s.kept, &b->style[0].kept, sizeof s.kept) != 0;
-						looks |= memcmp(&s, &b->style[0], offsetof(Style, from)) != 0, shaded |= s.kept.pattern == PATTERNS;
+						s.fmt = 0, unseen |= memcmp(&s.kept, &b->style[0].kept, sizeof s.kept) || style_grad(b, &s);
+						looks |= memcmp(&s, &b->style[0], offsetof(Style, from)) != 0;
 					}
 				}
 			}
 	}
-	if ((kind == FILE_ODS && unseen) || shaded)   /* (what's only kept for an .xlsx, or isn't at all) */
+	if (kind == FILE_ODS && unseen)   /* (what an .xlsx has, and an .ods hasn't: of a fill that goes from one colour to another, only what it comes to on the whole) */
 		k |= LOSE_LOOK;
 	if (kind == FILE_CSV)
 		k |= (tabs > 1 ? LOSE_SHEETS : 0) | (looks ? LOSE_LOOK : 0) | (formulas ? LOSE_FORMULAS : 0);

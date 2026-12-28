@@ -239,13 +239,35 @@ static void font_part(const In *in, const Xml *x, const char *n, Font *o)
 	else if (!strcmp(n, "scheme") && a) o->scheme = !strcmp(a, "minor") ? 1 : !strcmp(a, "major") ? 2 : 0;
 }
 
+/* one that goes from one colour to another: its angle or its box, then where each of its colours is */
+static void grad_part(const In *in, const Xml *x, const char *n, Grad *g, int *cap)
+{
+	static const char *const sides[4] = {[B_LEFT] = "left", [B_TOP] = "top", [B_RIGHT] = "right", [B_BOTTOM] = "bottom"};
+	const char *a;
+	if (!strcmp(n, "gradientFill")) {
+		g->n = 0, g->path = (a = xml_attr(x, "type")) && !strcmp(a, "path");
+		g->turn = attr_num(x, "degree", 0), g->turn = isfinite(g->turn) ? g->turn : 0;
+		for (int i = 0; i < 4; i++)
+			g->box[i] = between(attr_num(x, sides[i], 0), 0, 1);
+	} else if (!strcmp(n, "stop")) {
+		PUSH(g->stop, g->n, *cap);
+		g->stop[g->n++] = (Stop){.at = between(attr_num(x, "position", 0), 0, 1), .rgb = 0xffffff};
+	} else if (!strcmp(n, "color") && g->n)
+		(void)color_from(in, x, &g->stop[g->n - 1].rgb, &g->stop[g->n - 1].from, 0), g->stop[g->n - 1].rgb &= 0xffffff;
+}
+
+static void grad_done(In *in, Grad *g, int *cap, Fill *o)
+{
+	if (g->n)
+		o->from = book_grad(in->b, *g), o->color = o->from ? 0xff000000u | in->b->color[o->from - 1].rgb : 0, *g = (Grad){0}, *cap = 0;
+	in->b->lost |= o->from ? 0 : LOSE_LOOK;   /* (it says no colour, or there are thousands) */
+}
+
 static void fill_part(const In *in, const Xml *x, const char *n, Fill *o)
 {
 	const char *a;
 	uint32_t c = 0;
-	if (!strcmp(n, "gradientFill"))
-		o->pattern = PATTERNS;
-	else if (!strcmp(n, "patternFill") && (a = xml_attr(x, "patternType")) && strcmp(a, "none")) {
+	if (!strcmp(n, "patternFill") && (a = xml_attr(x, "patternType")) && strcmp(a, "none")) {
 		o->color = 0xffffffffu, o->from = book_color(in->b, (Color){.rgb = 0xffffff, .kind = AS_NOTHING});
 		for (int i = 2; i < PATTERNS; i++)
 			o->pattern = !strcmp(a, patterns[i]) ? i : o->pattern;
@@ -309,9 +331,10 @@ static void styles(In *in)
 	Font *font = NULL;
 	Fill *fill = NULL;
 	Edges *edge = NULL;
+	Grad grad = {0};
 	Text names = {0};
 	struct { int id; uint16_t fmt; } *fmt = NULL;
-	int nfont = 0, cfont = 0, nfill = 0, cfill = 0, nedge = 0, cedge = 0, nfmt = 0, cfmt = 0, cxf = 0, cdxf = 0, cnamed = 0, k, side = -1, diff = 0, without = 0, other = 0;
+	int nfont = 0, cfont = 0, nfill = 0, cfill = 0, nedge = 0, cedge = 0, nfmt = 0, cfmt = 0, cxf = 0, cdxf = 0, cnamed = 0, cstop = 0, k, side = -1, diff = 0, without = 0, other = 0;
 	enum { NOT, FONTS, FILLS, BORDERS, NAMED, XFS } at = NOT;
 	Style s = {0};
 	ZipIn f;
@@ -358,7 +381,9 @@ static void styles(In *in)
 				PUSH(fill, nfill, cfill);
 				fill[nfill++] = (Fill){0};
 			} else if (nfill)
-				fill_part(in, &x, n, &fill[nfill - 1]);
+				grad_part(in, &x, n, &grad, &cstop), fill_part(in, &x, n, &fill[nfill - 1]);
+		} else if (at == FILLS && nfill && !strcmp(n, "gradientFill")) {
+			grad_done(in, &grad, &cstop, &fill[nfill - 1]);
 		} else if (at == BORDERS && on) {
 			if (!strcmp(n, "border")) {
 				PUSH(edge, nedge, cedge);
@@ -413,7 +438,7 @@ static void styles(In *in)
 	}
 	xml_close(&x), zip_end(&f);
 	in->b->names = names.p;
-	free(font), free(fill), free(edge), free(fmt);
+	free(font), free(fill), free(edge), free(fmt), free(grad.stop);
 }
 
 static void text_read(Text *t)   /* (what it stands for; and a line ends with one letter, not two) */
@@ -1052,16 +1077,34 @@ static void font_out(const Book *b, ZipOut *z, const Style *s)
 	zip_put(z, s->from.scheme == 1 ? "<scheme val=\"minor\"/></font>" : s->from.scheme ? "<scheme val=\"major\"/></font>" : "</font>");
 }
 
-static int filled(const Style *s) { return s->flags & S_FILL || (s->kept.pattern && s->kept.pattern < PATTERNS); }
+static int filled(const Style *s) { return s->flags & S_FILL || s->kept.pattern; }
 
 static void fill_out(const Book *b, ZipOut *z, const Style *s)
 {
+	static const char *const sides[4] = {[B_LEFT] = "left", [B_TOP] = "top", [B_RIGHT] = "right", [B_BOTTOM] = "bottom"};
+	const Grad *g = style_grad(b, s);
 	int p = s->kept.pattern;
+	char t[40];
+	if (g) {
+		zip_put(z, g->path ? "<fill><gradientFill type=\"path\"" : "<fill><gradientFill");
+		if (g->turn != 0)
+			zip_printf(z, " degree=\"%s\"", num_text(g->turn, t, sizeof t));
+		for (int i = 0; i < 4; i++)
+			if (g->box[i] != 0)
+				zip_printf(z, " %s=\"%s\"", sides[i], num_text(g->box[i], t, sizeof t));
+		zip_put(z, ">");
+		for (int i = 0; i < g->n; i++) {
+			zip_printf(z, "<stop position=\"%s\">", num_text(g->stop[i].at, t, sizeof t));
+			color_out(b, z, "color", g->stop[i].from, g->stop[i].rgb, 1), zip_put(z, "</stop>");
+		}
+		zip_put(z, "</gradientFill></fill>");
+		return;
+	}
 	if (!filled(s)) {
 		zip_put(z, "<fill><patternFill patternType=\"none\"/></fill>");
 		return;
 	}
-	zip_printf(z, "<fill><patternFill patternType=\"%s\">", p && p < PATTERNS ? patterns[p] : "solid");
+	zip_printf(z, "<fill><patternFill patternType=\"%s\">", p ? patterns[p] : "solid");
 	color_out(b, z, "fgColor", s->from.color[C_FILL], s->fill, s->flags & S_FILL);
 	if (p < 2)
 		zip_put(z, "<bgColor indexed=\"64\"/>");

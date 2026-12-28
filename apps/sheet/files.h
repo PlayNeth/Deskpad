@@ -80,7 +80,7 @@ void settle(const Tab *t, Chart *c, double x, double y);  /* (its corner so far 
 int aside(const Chart *c);                                /* (turned so far that it's more on its side than up) */
 
 /* conditional formats, in either (condfile.c): gathered as they're met, and put in their sheets when all of a file's been read */
-typedef struct { unsigned has; Style s; int in, side, solid; } Dxf;   /* (what a look says; the rest: where in it one is) */
+typedef struct { unsigned has; Style s; int in, side, solid, stops; uint32_t sum[3]; } Dxf;   /* (what a look says; the rest: where in it one is; and a fill's that goes from one colour to another, so many of them) */
 typedef struct { Cond c; char *says[7]; int nsays, slot, dxf, order, x14, ncolor, nicon, bad; double prio; char id[40]; } CondRaw;   /* (says: its two formulas and its marks', as written) */
 typedef struct { CondRaw *v; int n, cap, on, x14, from, saying; char *where; Text t; Cond *look; Dxf dxf; } CondIn;
 int color_in(const Book *b, const Xml *x, uint32_t *c);   /* (.xlsx's ways to say one; 0: whatever's usual) */

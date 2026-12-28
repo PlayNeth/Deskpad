@@ -26,7 +26,7 @@ static int edge_is[EDGES];               /* (the line there; -1: as each cell ha
 static uint32_t edge_color[EDGES], line_color;
 static int line_kind = L_THIN;
 static Widget *kind_l, *dec_l, *dec_e, *thou_c, *red_c, *which_l, *which_li, *code_e, *sample_w, *hor_c, *ver_c, *wrap_c, *fam_li, *size_li, *size_e, *bold_c, *ital_c, *under_c, *strike_c, *color_b,
-	*font_w, *lines_w, *edge_w, *lcolor_b, *fill_w, *fill_e, *fill_f;
+	*font_w, *lines_w, *edge_w, *lcolor_b, *fill_w, *fill_e, *fill_f, *fill_s;
 static char **families;
 static int nfamilies;
 
@@ -206,9 +206,19 @@ static void flag_changed(Widget *w)
 	font_shows();
 }
 
+static void back_draw(Widget *w, Surface *s)   /* (the fill as it'd be; in two places) */
+{
+	const Grad *g = style_grad(book, &now);
+	if (g)
+		shade_draw(s, g, w->x, w->y, w->w, w->h, w->x, w->y, w->w, w->h, (RGB){255, 255, 255});
+	else
+		fill(s->pm, w->x, w->y, w->w, w->h, now.flags & S_FILL ? rgb(now.fill) : C_WINDOW);
+	bevel(s->pm, w->x, w->y, w->w, w->h, BEVEL_SUNKEN);
+}
+
 static void font_draws(Widget *w, Surface *s)
 {
-	fill(s->pm, w->x, w->y, w->w, w->h, now.flags & S_FILL ? rgb(now.fill) : C_WINDOW), bevel(s->pm, w->x, w->y, w->w, w->h, BEVEL_SUNKEN);
+	back_draw(w, s);
 	int px = (now.size ? now.size : book->size) * 2 / 3;
 	BFont *f = works_font(*now.font ? now.font : book->font, px < 5 ? 5 : px > 60 ? 60 : px, (now.flags & S_BOLD) != 0, (now.flags & S_ITALIC) != 0);
 	const char *t = _("AaBbYyZz 123");
@@ -332,20 +342,23 @@ static void edge_in(Widget *w)
 
 /* ---------- the fill ---------- */
 
+/* (one that goes from one colour to another isn't any of these: it's only seen in the sample, and stays until one is chosen) */
+static int plain_fill(void) { return now.flags & S_FILL && !style_grad(book, &now); }
+
 static void fill_shows(void)
 {
 	char t[16] = "";
-	if (now.flags & S_FILL)
+	if (plain_fill())
 		snprintf(t, sizeof t, "#%06X", now.fill);
 	ui_set_text(fill_e, t);
-	ui_damage(fill_e), ui_damage(fill_w), ui_damage(fill_f), ui_damage(font_w);
+	ui_damage(fill_e), ui_damage(fill_w), ui_damage(fill_f), ui_damage(fill_s), ui_damage(font_w);
 }
 static void filled(int c)
 {
-	now.fill = (uint32_t)(c < 0 ? 0 : c), now.flags = (uint16_t)(c < 0 ? now.flags & ~S_FILL : now.flags | S_FILL);
+	now.fill = (uint32_t)(c < 0 ? 0 : c), now.from.color[C_FILL] = 0, now.flags = (uint16_t)(c < 0 ? now.flags & ~S_FILL : now.flags | S_FILL);
 	fill_shows(), touch(FILL);
 }
-static void swatches_draw(Widget *w, Surface *s) { swatches_show(s, w->x, w->y, now.flags & S_FILL ? (int)now.fill : -1); }
+static void swatches_draw(Widget *w, Surface *s) { swatches_show(s, w->x, w->y, plain_fill() ? (int)now.fill : -1); }
 static int swatches_event(Widget *w, XEvent *e)
 {
 	int c;
@@ -355,7 +368,7 @@ static int swatches_event(Widget *w, XEvent *e)
 }
 static void field_draw(Widget *w, Surface *s)
 {
-	RGB c = now.flags & S_FILL ? rgb(now.fill) : C_WINDOW;
+	RGB c = plain_fill() ? rgb(now.fill) : C_WINDOW;
 	colorfield_draw(w, s, &c);
 }
 static int field_event(Widget *w, XEvent *e)
@@ -369,8 +382,8 @@ static void fill_typed(Widget *w)
 {
 	RGB c;
 	if (color_parse(w->text, &c)) {
-		now.fill = (uint32_t)(c.r << 16 | c.g << 8 | c.b), now.flags |= S_FILL;
-		ui_damage(fill_w), ui_damage(fill_f), touch(FILL);
+		now.fill = (uint32_t)(c.r << 16 | c.g << 8 | c.b), now.from.color[C_FILL] = 0, now.flags |= S_FILL;
+		ui_damage(fill_w), ui_damage(fill_f), ui_damage(fill_s), ui_damage(font_w), touch(FILL);
 	}
 }
 static void fill_none(Widget *w) { (void)w, filled(-1); }
@@ -555,6 +568,9 @@ void format_cells(int page)
 	Widget *nb = ui_add(u, UI_BUTTON, x + 176, y + 20, ui_text_w(_("No Fill"), 0) + 30, 23, _("No Fill"));
 	ON(4, nb);
 	nb->on_change = fill_none;
+	ON(4, ui_add(u, UI_GROUP, x + 176, y + 50, w - 176, 70, _("Sample")));
+	ON(4, fill_s = ui_add(u, UI_CUSTOM, x + 186, y + 68, w - 196, 42, ""));
+	fill_s->draw = back_draw;
 	ON(4, ui_add(u, UI_LABEL, x, y + 134, w, 16, _("Any other:")));
 	ON(4, fill_f = ui_add(u, UI_CUSTOM, x, y + 152, w, 84, ""));
 	fill_f->draw = field_draw, fill_f->event = field_event;

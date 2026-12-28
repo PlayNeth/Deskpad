@@ -120,7 +120,11 @@ void dxf_part(Book *b, const Xml *x, const char *n, Dxf *d)
 		int back = !strcmp(n, "bgColor");
 		if (!strcmp(n, "patternFill"))
 			d->solid = (a = xml_attr(x, "patternType")) && !strcmp(a, "solid");
-		else if ((back || (!strcmp(n, "fgColor") && d->solid && !(d->has & S_FILL))) && color_in(b, x, &c))
+		else if (!strcmp(n, "color") && color_in(b, x, &c)) {   /* (one that goes from one colour to another: what they come to together, for want of it) */
+			d->stops++, d->has |= S_FILL, d->s.flags |= S_FILL, d->s.fill = 0;
+			for (int i = 16, k = 0; k < 3; i -= 8)
+				d->sum[k] += c >> i & 255, d->s.fill = d->s.fill << 8 | d->sum[k++] / (uint32_t)d->stops;
+		} else if ((back || (!strcmp(n, "fgColor") && d->solid && !(d->has & S_FILL))) && color_in(b, x, &c))
 			d->has |= S_FILL, d->s.flags |= S_FILL, d->s.fill = c;
 	} else if (d->in == 'b') {
 		if (!strcmp(n, "color") && d->side >= 0)
@@ -198,7 +202,7 @@ int cond_part(CondIn *in, Book *b, int slot, const Xml *x, int k)
 		} else if (!strcmp(n, "id") && r)
 			snprintf(r->id, sizeof r->id, "%s", text_of(&in->t));
 		else if (!strcmp(n, "dxf") && r && in->look)
-			c->has = in->dxf.has, c->look = in->dxf.s, in->look = NULL;
+			c->has = in->dxf.has, c->look = in->dxf.s, b->lost |= in->dxf.stops ? LOSE_LOOK : 0, in->look = NULL;
 		in->saying = 0;
 		return 1;
 	}
@@ -272,7 +276,7 @@ void cond_finish(CondIn *in, Book *b, const Dxf *dxf, int ndxf, int dialect)
 		CondRaw *r = &in->v[i];
 		Cond *c = &r->c;
 		if (r->dxf >= 0 && r->dxf < ndxf && !c->has)
-			c->has = dxf[r->dxf].has, c->look = dxf[r->dxf].s;
+			c->has = dxf[r->dxf].has, c->look = dxf[r->dxf].s, b->lost |= dxf[r->dxf].stops ? LOSE_LOOK : 0;
 		int ok = !r->bad && c->nq, n = c->nmark;
 		if (c->kind == CF_CELL || c->kind == CF_FORMULA)
 			ok = ok && r->says[0] && cond_formula(b, c, r->slot, 0, r->says[0], dialect) && (c->kind != CF_CELL || c->op > CO_OUTSIDE || (r->says[1] && cond_formula(b, c, r->slot, 1, r->says[1], dialect)));
