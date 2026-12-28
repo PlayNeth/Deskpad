@@ -13931,6 +13931,27 @@ msgstr "來自外部的連線按以下設定處理。"
 msgid "Every connection is let through. Turning it on is recommended."
 msgstr "所有連線都被允許通過。建議開啟防火牆。"
 
+msgid "Another firewall is on"
+msgstr "另一個防火牆已啟用"
+
+msgid "It's firewalld, which has settings of its own."
+msgstr "它是 firewalld，有自己的設定。"
+
+msgid "Its rules are written by hand, in %s."
+msgstr "其規則手動寫在 %s 中。"
+
+msgid "This computer already has a firewall on: %s. With two at once, what one lets through the other can still block, and it's hard to tell which.\nIt's best to turn that one off first. Turn this one on anyway?"
+msgstr "此電腦已啟用防火牆：%s。同時使用兩個時，一個放行的連線仍可能被另一個封鎖，而且很難分清是哪一個。\n最好先關閉那一個。仍要啟用這一個嗎？"
+
+msgid "%s is on too. With two firewalls at once, what one lets through the other can still block: it's best to keep only one."
+msgstr "%s 也已啟用。同時使用兩個防火牆時，一個放行的連線仍可能被另一個封鎖：最好只保留一個。"
+
+msgid "This window sets up ufw, which is off. To use it instead, turn %s off first."
+msgstr "此視窗用於設定 ufw，它目前已關閉。若要改用它，請先關閉 %s。"
+
+msgid "firewalld's Settings"
+msgstr "firewalld 設定"
+
 #: apps/firewall/main.c:316 apps/firewall/main.c:321 apps/firewall/main.c:344
 msgid "Add a Port"
 msgstr "新增連接埠"

@@ -77,11 +77,11 @@ msgstr ""
 msgid "Open:"
 msgstr ""
 
-#: src/run.c:200 apps/cpl/advdisplay.c:279 apps/cpl/controllers.c:40 apps/cpl/desktop_pages.c:596 apps/cpl/desktop_pages.c:888 apps/cpl/edidoverride.c:280 apps/cpl/hotkeys_page.c:264 apps/cpl/keyboard.c:318 apps/cpl/looks.c:520 apps/cpl/mousedev.c:499 apps/cpl/padservice.c:299 apps/cpl/slideshow.c:324 apps/cpl/sounds.c:698 apps/cpl/system.c:257 apps/cpl/taskbar.c:419 apps/cpl/users.c:346 apps/cpl/winfonts.c:295 daemons/polkit/main.c:498 daemons/lock/main.c:536 daemons/connections/bluetooth.c:403 daemons/connections/form.c:126 apps/taskmgr/main.c:237 apps/taskmgr/procs.c:555 apps/media/viewer.c:892 apps/moviemaker/export.c:626 apps/moviemaker/fxdlg.c:313 apps/moviemaker/titles.c:349 apps/notepad/colordlg.c:244 apps/notepad/devdlg.c:208 apps/notepad/devdlg.c:612 apps/notepad/devdlg.c:675 apps/notepad/dialogs.c:456 apps/paint/advdlg.c:111 apps/paint/advdlg.c:199 apps/paint/advtools.c:367 apps/paint/main.c:705 apps/paint/main.c:1028 apps/archive/extract.c:374 apps/archive/main.c:373 apps/archive/newarc.c:340 apps/disks/main.c:816 apps/disks/main.c:874 apps/disks/main.c:939 apps/disks/main.c:1049 apps/disks/main.c:1099 apps/firewall/main.c:289 apps/firewall/main.c:330 apps/cleanup/main.c:572 apps/cleanup/main.c:694 apps/clock/main.c:434 apps/programs/run.c:264 apps/folio/boxes.c:83 apps/folio/boxes.c:321 apps/sheet/chartui.c:442 apps/sheet/cmds.c:1378 apps/sheet/condui.c:616 apps/sheet/filter.c:303 apps/works/box.c:49 apps/works/print.c:296 apps/works/tools.c:658 common/browse.c:375 common/openwith.c:157 common/openwith.c:203 common/ui_dialog.c:60 common/ui_dialog.c:205 common/ui_dialog.c:213 common/ui_keys.c:264
+#: src/run.c:200 apps/cpl/advdisplay.c:279 apps/cpl/controllers.c:40 apps/cpl/desktop_pages.c:596 apps/cpl/desktop_pages.c:888 apps/cpl/edidoverride.c:280 apps/cpl/hotkeys_page.c:264 apps/cpl/keyboard.c:318 apps/cpl/looks.c:520 apps/cpl/mousedev.c:499 apps/cpl/padservice.c:299 apps/cpl/slideshow.c:324 apps/cpl/sounds.c:698 apps/cpl/system.c:257 apps/cpl/taskbar.c:419 apps/cpl/users.c:346 apps/cpl/winfonts.c:295 daemons/polkit/main.c:498 daemons/lock/main.c:536 daemons/connections/bluetooth.c:403 daemons/connections/form.c:126 apps/taskmgr/main.c:237 apps/taskmgr/procs.c:555 apps/media/viewer.c:892 apps/moviemaker/export.c:626 apps/moviemaker/fxdlg.c:313 apps/moviemaker/titles.c:349 apps/notepad/colordlg.c:244 apps/notepad/devdlg.c:208 apps/notepad/devdlg.c:612 apps/notepad/devdlg.c:675 apps/notepad/dialogs.c:456 apps/paint/advdlg.c:111 apps/paint/advdlg.c:199 apps/paint/advtools.c:367 apps/paint/main.c:705 apps/paint/main.c:1028 apps/archive/extract.c:374 apps/archive/main.c:373 apps/archive/newarc.c:340 apps/disks/main.c:816 apps/disks/main.c:874 apps/disks/main.c:939 apps/disks/main.c:1049 apps/disks/main.c:1099 apps/firewall/main.c:315 apps/firewall/main.c:356 apps/cleanup/main.c:572 apps/cleanup/main.c:694 apps/clock/main.c:434 apps/programs/run.c:264 apps/folio/boxes.c:83 apps/folio/boxes.c:321 apps/sheet/chartui.c:442 apps/sheet/cmds.c:1378 apps/sheet/condui.c:616 apps/sheet/filter.c:303 apps/works/box.c:49 apps/works/print.c:296 apps/works/tools.c:658 common/browse.c:375 common/openwith.c:157 common/openwith.c:203 common/ui_dialog.c:60 common/ui_dialog.c:205 common/ui_dialog.c:213 common/ui_keys.c:264
 msgid "OK"
 msgstr ""
 
-#: src/run.c:201 apps/cpl/advdisplay.c:282 apps/cpl/desktop_pages.c:599 apps/cpl/desktop_pages.c:891 apps/cpl/graphics.c:292 apps/cpl/graphics.c:341 apps/cpl/hotkeys_page.c:268 apps/cpl/keyboard.c:321 apps/cpl/looks.c:523 apps/cpl/mousedev.c:500 apps/cpl/padservice.c:302 apps/cpl/printers.c:306 apps/cpl/printers.c:444 apps/cpl/regional.c:533 apps/cpl/shutdown.c:224 apps/cpl/slideshow.c:326 apps/cpl/sounds.c:699 apps/cpl/system.c:260 apps/cpl/taskbar.c:420 apps/cpl/tasks.c:277 apps/cpl/tasks.c:470 apps/cpl/users.c:349 apps/cpl/winfonts.c:298 apps/explorer/desktop_ops.c:637 apps/explorer/open.c:231 apps/explorer/open.c:353 apps/explorer/progress.c:97 apps/explorer/progress.c:328 daemons/polkit/main.c:501 daemons/lock/main.c:539 daemons/connections/bluetooth.c:406 daemons/connections/form.c:129 daemons/connections/newconn.c:485 daemons/connections/wireless.c:152 daemons/connections/wireless.c:329 apps/taskmgr/apps.c:923 apps/taskmgr/main.c:147 apps/taskmgr/main.c:238 apps/taskmgr/main.c:597 apps/taskmgr/procs.c:484 apps/taskmgr/procs.c:556 apps/moviemaker/export.c:222 apps/moviemaker/export.c:539 apps/moviemaker/export.c:628 apps/moviemaker/fxdlg.c:315 apps/moviemaker/titles.c:351 apps/notepad/colordlg.c:246 apps/notepad/devdlg.c:211 apps/notepad/devdlg.c:615 apps/notepad/devdlg.c:678 apps/notepad/dialogs.c:185 apps/notepad/dialogs.c:307 apps/notepad/dialogs.c:459 apps/paint/adv.c:193 apps/paint/advdlg.c:113 apps/paint/advdlg.c:201 apps/paint/advtools.c:367 apps/paint/main.c:633 apps/paint/main.c:656 apps/paint/main.c:708 apps/paint/main.c:1031 apps/archive/edit.c:214 apps/archive/extract.c:376 apps/archive/main.c:375 apps/archive/newarc.c:342 apps/archive/progress.c:80 apps/disks/main.c:744 apps/security/main.c:750 apps/security/main.c:1052 apps/firewall/main.c:291 apps/firewall/main.c:332 apps/cleanup/main.c:393 apps/cleanup/main.c:521 apps/cleanup/main.c:575 apps/clock/main.c:437 apps/programs/main.c:362 apps/programs/main.c:1333 apps/programs/main.c:1359 apps/programs/main.c:1392 apps/programs/main.c:1411 apps/programs/run.c:854 apps/folio/boxes.c:85 apps/folio/boxes.c:323 apps/welcome/main.c:364 apps/screenrec/main.c:437 apps/screenrec/overlay.c:43 apps/screenrec/overlay.c:80 apps/scanner/main.c:745 apps/sheet/chartui.c:444 apps/sheet/cmds.c:1378 apps/sheet/condui.c:616 apps/sheet/filter.c:305 apps/works/box.c:51 apps/works/print.c:298 apps/works/tools.c:660 common/browse.c:398 common/openwith.c:160 common/openwith.c:206 common/ui_dialog.c:59 common/ui_dialog.c:326 common/ui_keys.c:264
+#: src/run.c:201 apps/cpl/advdisplay.c:282 apps/cpl/desktop_pages.c:599 apps/cpl/desktop_pages.c:891 apps/cpl/graphics.c:292 apps/cpl/graphics.c:341 apps/cpl/hotkeys_page.c:268 apps/cpl/keyboard.c:321 apps/cpl/looks.c:523 apps/cpl/mousedev.c:500 apps/cpl/padservice.c:302 apps/cpl/printers.c:306 apps/cpl/printers.c:444 apps/cpl/regional.c:533 apps/cpl/shutdown.c:224 apps/cpl/slideshow.c:326 apps/cpl/sounds.c:699 apps/cpl/system.c:260 apps/cpl/taskbar.c:420 apps/cpl/tasks.c:277 apps/cpl/tasks.c:470 apps/cpl/users.c:349 apps/cpl/winfonts.c:298 apps/explorer/desktop_ops.c:637 apps/explorer/open.c:231 apps/explorer/open.c:353 apps/explorer/progress.c:97 apps/explorer/progress.c:328 daemons/polkit/main.c:501 daemons/lock/main.c:539 daemons/connections/bluetooth.c:406 daemons/connections/form.c:129 daemons/connections/newconn.c:485 daemons/connections/wireless.c:152 daemons/connections/wireless.c:329 apps/taskmgr/apps.c:923 apps/taskmgr/main.c:147 apps/taskmgr/main.c:238 apps/taskmgr/main.c:597 apps/taskmgr/procs.c:484 apps/taskmgr/procs.c:556 apps/moviemaker/export.c:222 apps/moviemaker/export.c:539 apps/moviemaker/export.c:628 apps/moviemaker/fxdlg.c:315 apps/moviemaker/titles.c:351 apps/notepad/colordlg.c:246 apps/notepad/devdlg.c:211 apps/notepad/devdlg.c:615 apps/notepad/devdlg.c:678 apps/notepad/dialogs.c:185 apps/notepad/dialogs.c:307 apps/notepad/dialogs.c:459 apps/paint/adv.c:193 apps/paint/advdlg.c:113 apps/paint/advdlg.c:201 apps/paint/advtools.c:367 apps/paint/main.c:633 apps/paint/main.c:656 apps/paint/main.c:708 apps/paint/main.c:1031 apps/archive/edit.c:214 apps/archive/extract.c:376 apps/archive/main.c:375 apps/archive/newarc.c:342 apps/archive/progress.c:80 apps/disks/main.c:744 apps/security/main.c:750 apps/security/main.c:1052 apps/firewall/main.c:317 apps/firewall/main.c:358 apps/cleanup/main.c:393 apps/cleanup/main.c:521 apps/cleanup/main.c:575 apps/clock/main.c:437 apps/programs/main.c:362 apps/programs/main.c:1333 apps/programs/main.c:1359 apps/programs/main.c:1392 apps/programs/main.c:1411 apps/programs/run.c:854 apps/folio/boxes.c:85 apps/folio/boxes.c:323 apps/welcome/main.c:364 apps/screenrec/main.c:437 apps/screenrec/overlay.c:43 apps/screenrec/overlay.c:80 apps/scanner/main.c:745 apps/sheet/chartui.c:444 apps/sheet/cmds.c:1378 apps/sheet/condui.c:616 apps/sheet/filter.c:305 apps/works/box.c:51 apps/works/print.c:298 apps/works/tools.c:660 common/browse.c:398 common/openwith.c:160 common/openwith.c:206 common/ui_dialog.c:59 common/ui_dialog.c:326 common/ui_keys.c:264
 msgid "Cancel"
 msgstr ""
 
@@ -323,7 +323,7 @@ msgstr ""
 msgid "Move to the Previous Monitor"
 msgstr ""
 
-#: src/winmenu.c:182 apps/cpl/appcheck.c:385 apps/cpl/edidoverride.c:468 apps/cpl/main.c:1212 apps/explorer/menus.c:403 apps/explorer/menus.c:408 apps/explorer/menus.c:414 apps/explorer/network.c:430 daemons/connections/bluetooth.c:716 daemons/connections/bluetooth.c:811 daemons/connections/network.c:756 daemons/connections/network.c:1183 daemons/connections/wireless.c:422 daemons/connections/wireless.c:603 apps/media/player.c:1268 apps/shot/editor.c:35 apps/shot/main.c:420 apps/paint/adv.c:193 apps/paint/main.c:656 apps/disks/smart.c:569 apps/defrag/main.c:722 apps/firewall/main.c:486 apps/events/main.c:566 apps/magnifier/pick.c:172 apps/programs/news.c:401 apps/programs/run.c:614 apps/programs/run.c:740 apps/folio/boxes.c:143 apps/folio/main.c:1357 apps/screenrec/main.c:881 apps/fonts/main.c:569 apps/write/boxes.c:815 apps/write/boxes.c:895 apps/show/boxes.c:527 common/proof.c:587
+#: src/winmenu.c:182 apps/cpl/appcheck.c:385 apps/cpl/edidoverride.c:468 apps/cpl/main.c:1212 apps/explorer/menus.c:403 apps/explorer/menus.c:408 apps/explorer/menus.c:414 apps/explorer/network.c:430 daemons/connections/bluetooth.c:716 daemons/connections/bluetooth.c:811 daemons/connections/network.c:756 daemons/connections/network.c:1183 daemons/connections/wireless.c:422 daemons/connections/wireless.c:603 apps/media/player.c:1268 apps/shot/editor.c:35 apps/shot/main.c:420 apps/paint/adv.c:193 apps/paint/main.c:656 apps/disks/smart.c:569 apps/defrag/main.c:722 apps/firewall/main.c:524 apps/events/main.c:566 apps/magnifier/pick.c:172 apps/programs/news.c:401 apps/programs/run.c:614 apps/programs/run.c:740 apps/folio/boxes.c:143 apps/folio/main.c:1357 apps/screenrec/main.c:881 apps/fonts/main.c:569 apps/write/boxes.c:815 apps/write/boxes.c:895 apps/show/boxes.c:527 common/proof.c:587
 msgid "Close"
 msgstr ""
 
@@ -616,7 +616,7 @@ msgstr ""
 msgid "On"
 msgstr ""
 
-#: apps/cpl/advdisplay.c:308 apps/cpl/controllers.c:177 apps/cpl/controllers.c:311 apps/cpl/graphics.c:481 apps/cpl/graphics.c:481 apps/cpl/graphics.c:499 apps/cpl/graphics.c:556 apps/cpl/graphics.c:559 apps/cpl/mouse.c:111 apps/cpl/mousedev.c:545 apps/cpl/padservice.c:530 apps/cpl/system.c:282 daemons/connections/netprops_adapter.c:43 daemons/connections/netprops_adapter.c:49 daemons/connections/netprops_ip.c:484 apps/media/player.c:1040 apps/firewall/main.c:540 apps/sysinfo/main.c:252 apps/welcome/main.c:73 apps/welcome/main.c:74
+#: apps/cpl/advdisplay.c:308 apps/cpl/controllers.c:177 apps/cpl/controllers.c:311 apps/cpl/graphics.c:481 apps/cpl/graphics.c:481 apps/cpl/graphics.c:499 apps/cpl/graphics.c:556 apps/cpl/graphics.c:559 apps/cpl/mouse.c:111 apps/cpl/mousedev.c:545 apps/cpl/padservice.c:530 apps/cpl/system.c:282 daemons/connections/netprops_adapter.c:43 daemons/connections/netprops_adapter.c:49 daemons/connections/netprops_ip.c:484 apps/media/player.c:1040 apps/firewall/main.c:580 apps/sysinfo/main.c:252 apps/welcome/main.c:73 apps/welcome/main.c:74
 msgid "Off"
 msgstr ""
 
@@ -835,7 +835,7 @@ msgstr ""
 msgid "All the time"
 msgstr ""
 
-#: apps/cpl/advdisplay.c:847 apps/cpl/padservice.c:598 apps/firewall/main.c:287
+#: apps/cpl/advdisplay.c:847 apps/cpl/padservice.c:598 apps/firewall/main.c:313
 msgid "From:"
 msgstr ""
 
@@ -1222,7 +1222,7 @@ msgstr ""
 msgid "These are used for every DualShock 4 and DualSense, and put back whenever one connects."
 msgstr ""
 
-#: apps/cpl/controllers.c:367 apps/cpl/mousedev.c:769 apps/cpl/regional.c:568 apps/cpl/system.c:332 apps/cpl/taskbar.c:681 apps/cpl/users.c:824 apps/explorer/driveprops.c:166 apps/explorer/props.c:704 daemons/connections/netprops.c:421 apps/firewall/main.c:484 apps/devices/main.c:1069 apps/services/main.c:505 apps/sheet/format.c:468 apps/sheet/format.c:492 apps/sheet/main.c:699 apps/sheet/main.c:904
+#: apps/cpl/controllers.c:367 apps/cpl/mousedev.c:769 apps/cpl/regional.c:568 apps/cpl/system.c:332 apps/cpl/taskbar.c:681 apps/cpl/users.c:824 apps/explorer/driveprops.c:166 apps/explorer/props.c:704 daemons/connections/netprops.c:421 apps/firewall/main.c:522 apps/devices/main.c:1069 apps/services/main.c:505 apps/sheet/format.c:468 apps/sheet/format.c:492 apps/sheet/main.c:699 apps/sheet/main.c:904
 msgid "General"
 msgstr ""
 
@@ -1234,7 +1234,7 @@ msgstr ""
 msgid "Triggers"
 msgstr ""
 
-#: apps/cpl/controllers.c:367 apps/cpl/power.c:487 apps/cpl/taskbar.c:681 daemons/connections/netprops.c:438 apps/firewall/main.c:484
+#: apps/cpl/controllers.c:367 apps/cpl/power.c:487 apps/cpl/taskbar.c:681 daemons/connections/netprops.c:438 apps/firewall/main.c:522
 msgid "Advanced"
 msgstr ""
 
@@ -1258,7 +1258,7 @@ msgstr ""
 msgid "Status"
 msgstr ""
 
-#: apps/cpl/controllers.c:387 apps/cpl/controllers.c:389 apps/cpl/printers.c:538 apps/cpl/tasks.c:538 apps/explorer/desktop_input.c:196 apps/explorer/menus.c:431 apps/explorer/menus.c:471 apps/explorer/menus.c:535 apps/explorer/menus.c:538 daemons/connections/wireless.c:414 apps/notepad/dev_files.c:692 apps/disks/smart.c:567 apps/firewall/main.c:488 apps/firewall/main.c:489 apps/fonts/main.c:576 apps/fonts/main.c:594 apps/scanner/devices.c:287 apps/scanner/devices.c:290 apps/sheet/main.c:734 common/browse_ops.c:533
+#: apps/cpl/controllers.c:387 apps/cpl/controllers.c:389 apps/cpl/printers.c:538 apps/cpl/tasks.c:538 apps/explorer/desktop_input.c:196 apps/explorer/menus.c:431 apps/explorer/menus.c:471 apps/explorer/menus.c:535 apps/explorer/menus.c:538 daemons/connections/wireless.c:414 apps/notepad/dev_files.c:692 apps/disks/smart.c:567 apps/firewall/main.c:526 apps/firewall/main.c:527 apps/fonts/main.c:576 apps/fonts/main.c:594 apps/scanner/devices.c:287 apps/scanner/devices.c:290 apps/sheet/main.c:734 common/browse_ops.c:533
 msgid "Refresh"
 msgstr ""
 
@@ -1713,11 +1713,11 @@ msgstr ""
 msgid "Monitor Settings"
 msgstr ""
 
-#: apps/cpl/display.c:486 apps/cpl/graphics.c:365 apps/cpl/padservice.c:345 apps/cpl/printers.c:200 apps/cpl/taskbar.c:112 apps/cpl/taskbar.c:112 apps/explorer/desktop_ops.c:126 apps/explorer/desktop_ops.c:144 apps/explorer/main.c:714 apps/explorer/ops.c:193 apps/explorer/ops.c:225 daemons/connections/bluetooth.c:403 daemons/connections/bluetooth.c:644 daemons/connections/bluetooth.c:655 daemons/connections/netprops_general.c:268 daemons/connections/network.c:1029 apps/taskmgr/main.c:182 apps/moviemaker/export.c:428 apps/notepad/dev_files.c:650 apps/paint/advmenu.c:206 apps/paint/canvas.c:919 apps/paint/main.c:628 apps/archive/edit.c:139 apps/archive/newarc.c:243 apps/disks/main.c:804 apps/disks/main.c:918 apps/disks/main.c:1084 apps/disks/main.c:1148 apps/security/main.c:779 apps/security/main.c:992 apps/security/main.c:1001 apps/firewall/main.c:359 apps/firewall/main.c:389 apps/notes/main.c:240 apps/clock/main.c:473 apps/programs/run.c:212 apps/folio/main.c:382 apps/fonts/main.c:516 apps/sheet/cmds.c:843 apps/sheet/cmds.c:867 apps/sheet/cmds.c:1031 apps/sheet/cmds.c:1449 apps/works/filing.c:32 apps/works/filing.c:191 common/browse_ops.c:160 common/browse_ops.c:315 common/ui_dialog.c:265
+#: apps/cpl/display.c:486 apps/cpl/graphics.c:365 apps/cpl/padservice.c:345 apps/cpl/printers.c:200 apps/cpl/taskbar.c:112 apps/cpl/taskbar.c:112 apps/explorer/desktop_ops.c:126 apps/explorer/desktop_ops.c:144 apps/explorer/main.c:714 apps/explorer/ops.c:193 apps/explorer/ops.c:225 daemons/connections/bluetooth.c:403 daemons/connections/bluetooth.c:644 daemons/connections/bluetooth.c:655 daemons/connections/netprops_general.c:268 daemons/connections/network.c:1029 apps/taskmgr/main.c:182 apps/moviemaker/export.c:428 apps/notepad/dev_files.c:650 apps/paint/advmenu.c:206 apps/paint/canvas.c:919 apps/paint/main.c:628 apps/archive/edit.c:139 apps/archive/newarc.c:243 apps/disks/main.c:804 apps/disks/main.c:918 apps/disks/main.c:1084 apps/disks/main.c:1148 apps/security/main.c:779 apps/security/main.c:992 apps/security/main.c:1001 apps/firewall/main.c:196 apps/firewall/main.c:385 apps/firewall/main.c:415 apps/notes/main.c:240 apps/clock/main.c:473 apps/programs/run.c:212 apps/folio/main.c:382 apps/fonts/main.c:516 apps/sheet/cmds.c:843 apps/sheet/cmds.c:867 apps/sheet/cmds.c:1031 apps/sheet/cmds.c:1449 apps/works/filing.c:32 apps/works/filing.c:191 common/browse_ops.c:160 common/browse_ops.c:315 common/ui_dialog.c:265
 msgid "Yes"
 msgstr ""
 
-#: apps/cpl/display.c:487 apps/cpl/graphics.c:365 apps/cpl/padservice.c:345 apps/cpl/padservice.c:440 apps/explorer/desktop_ops.c:126 apps/explorer/desktop_ops.c:144 apps/explorer/main.c:714 apps/explorer/ops.c:193 apps/explorer/ops.c:225 daemons/connections/bluetooth.c:406 daemons/connections/bluetooth.c:644 daemons/connections/bluetooth.c:655 daemons/connections/netprops_general.c:268 daemons/connections/network.c:1029 apps/taskmgr/main.c:182 apps/moviemaker/export.c:428 apps/notepad/dev_files.c:650 apps/paint/advmenu.c:206 apps/paint/canvas.c:919 apps/paint/main.c:631 apps/archive/edit.c:139 apps/archive/newarc.c:243 apps/disks/main.c:804 apps/disks/main.c:918 apps/disks/main.c:1084 apps/disks/main.c:1148 apps/security/main.c:779 apps/security/main.c:992 apps/security/main.c:1001 apps/firewall/main.c:359 apps/firewall/main.c:389 apps/notes/main.c:241 apps/clock/main.c:473 apps/programs/run.c:215 apps/folio/main.c:382 apps/fonts/main.c:516 apps/sheet/cmds.c:843 apps/sheet/cmds.c:867 apps/sheet/cmds.c:1031 apps/sheet/cmds.c:1449 apps/works/filing.c:32 apps/works/filing.c:191 common/browse_ops.c:160 common/browse_ops.c:315 common/ui_dialog.c:265
+#: apps/cpl/display.c:487 apps/cpl/graphics.c:365 apps/cpl/padservice.c:345 apps/cpl/padservice.c:440 apps/explorer/desktop_ops.c:126 apps/explorer/desktop_ops.c:144 apps/explorer/main.c:714 apps/explorer/ops.c:193 apps/explorer/ops.c:225 daemons/connections/bluetooth.c:406 daemons/connections/bluetooth.c:644 daemons/connections/bluetooth.c:655 daemons/connections/netprops_general.c:268 daemons/connections/network.c:1029 apps/taskmgr/main.c:182 apps/moviemaker/export.c:428 apps/notepad/dev_files.c:650 apps/paint/advmenu.c:206 apps/paint/canvas.c:919 apps/paint/main.c:631 apps/archive/edit.c:139 apps/archive/newarc.c:243 apps/disks/main.c:804 apps/disks/main.c:918 apps/disks/main.c:1084 apps/disks/main.c:1148 apps/security/main.c:779 apps/security/main.c:992 apps/security/main.c:1001 apps/firewall/main.c:196 apps/firewall/main.c:385 apps/firewall/main.c:415 apps/notes/main.c:241 apps/clock/main.c:473 apps/programs/run.c:215 apps/folio/main.c:382 apps/fonts/main.c:516 apps/sheet/cmds.c:843 apps/sheet/cmds.c:867 apps/sheet/cmds.c:1031 apps/sheet/cmds.c:1449 apps/works/filing.c:32 apps/works/filing.c:191 common/browse_ops.c:160 common/browse_ops.c:315 common/ui_dialog.c:265
 msgid "No"
 msgstr ""
 
@@ -2031,7 +2031,7 @@ msgstr ""
 msgid "Mode"
 msgstr ""
 
-#: apps/cpl/edidoverride.c:435 apps/firewall/main.c:521 apps/programs/main.c:302
+#: apps/cpl/edidoverride.c:435 apps/firewall/main.c:561 apps/programs/main.c:302
 msgid "From"
 msgstr ""
 
@@ -2189,11 +2189,11 @@ msgstr ""
 msgid "Add Steam Game..."
 msgstr ""
 
-#: apps/cpl/graphics.c:436 apps/firewall/main.c:528
+#: apps/cpl/graphics.c:436 apps/firewall/main.c:568
 msgid "Add Program..."
 msgstr ""
 
-#: apps/cpl/graphics.c:436 apps/cpl/padservice.c:353 apps/cpl/tasks.c:277 apps/cpl/tasks.c:536 apps/explorer/desktop_input.c:253 apps/explorer/menus.c:406 apps/explorer/menus.c:413 apps/explorer/menus.c:477 apps/explorer/menus.c:529 daemons/connections/network.c:1116 daemons/connections/network.c:1174 apps/moviemaker/timeline.c:638 apps/moviemaker/timeline.c:643 apps/notepad/dev_files.c:618 apps/notepad/menus.c:260 apps/archive/edit.c:115 apps/archive/edit.c:117 apps/archive/edit.c:120 apps/archive/edit.c:130 apps/archive/edit.c:139 apps/archive/main.c:705 apps/archive/main.c:769 apps/firewall/main.c:530 apps/clipboard/main.c:534 apps/notes/main.c:296 apps/clock/main.c:820 apps/folio/edit.c:670 apps/fonts/main.c:567 apps/fonts/main.c:590 apps/sheet/condui.c:554 apps/sheet/main.c:726 apps/write/edit.c:300 apps/write/edit.c:329 apps/write/edit.c:347 apps/write/main.c:592 apps/write/main.c:712 apps/show/acts.c:280 apps/show/acts.c:285 apps/show/main.c:930 apps/show/main.c:983 apps/show/words.c:372 apps/show/words.c:389 common/browse_ops.c:147 common/browse_ops.c:522
+#: apps/cpl/graphics.c:436 apps/cpl/padservice.c:353 apps/cpl/tasks.c:277 apps/cpl/tasks.c:536 apps/explorer/desktop_input.c:253 apps/explorer/menus.c:406 apps/explorer/menus.c:413 apps/explorer/menus.c:477 apps/explorer/menus.c:529 daemons/connections/network.c:1116 daemons/connections/network.c:1174 apps/moviemaker/timeline.c:638 apps/moviemaker/timeline.c:643 apps/notepad/dev_files.c:618 apps/notepad/menus.c:260 apps/archive/edit.c:115 apps/archive/edit.c:117 apps/archive/edit.c:120 apps/archive/edit.c:130 apps/archive/edit.c:139 apps/archive/main.c:705 apps/archive/main.c:769 apps/firewall/main.c:570 apps/clipboard/main.c:534 apps/notes/main.c:296 apps/clock/main.c:820 apps/folio/edit.c:670 apps/fonts/main.c:567 apps/fonts/main.c:590 apps/sheet/condui.c:554 apps/sheet/main.c:726 apps/write/edit.c:300 apps/write/edit.c:329 apps/write/edit.c:347 apps/write/main.c:592 apps/write/main.c:712 apps/show/acts.c:280 apps/show/acts.c:285 apps/show/main.c:930 apps/show/main.c:983 apps/show/words.c:372 apps/show/words.c:389 common/browse_ops.c:147 common/browse_ops.c:522
 msgid "Delete"
 msgstr ""
 
@@ -2325,15 +2325,15 @@ msgstr ""
 msgid "SMAA (cleaner edges)"
 msgstr ""
 
-#: apps/cpl/graphics.c:559 apps/taskmgr/main.c:485 apps/taskmgr/procs.c:599 apps/firewall/main.c:540
+#: apps/cpl/graphics.c:559 apps/taskmgr/main.c:485 apps/taskmgr/procs.c:599 apps/firewall/main.c:580
 msgid "Low"
 msgstr ""
 
-#: apps/cpl/graphics.c:559 apps/cpl/looks.c:28 apps/firewall/main.c:540 apps/cmd/main.c:1057 apps/write/main.c:698
+#: apps/cpl/graphics.c:559 apps/cpl/looks.c:28 apps/firewall/main.c:580 apps/cmd/main.c:1057 apps/write/main.c:698
 msgid "Medium"
 msgstr ""
 
-#: apps/cpl/graphics.c:559 apps/taskmgr/main.c:485 apps/taskmgr/procs.c:599 apps/firewall/main.c:540
+#: apps/cpl/graphics.c:559 apps/taskmgr/main.c:485 apps/taskmgr/procs.c:599 apps/firewall/main.c:580
 msgid "High"
 msgstr ""
 
@@ -2600,7 +2600,7 @@ msgstr ""
 msgid "Keys that work everywhere: Deskpad's own, and your own shortcuts that run a program. The Windows key alone always opens the Start menu."
 msgstr ""
 
-#: apps/cpl/hotkeys_page.c:334 apps/disks/main.c:1393 apps/defrag/main.c:934 apps/firewall/main.c:521 apps/devices/main.c:1351 apps/services/main.c:762 apps/events/main.c:733 common/exif.c:235
+#: apps/cpl/hotkeys_page.c:334 apps/disks/main.c:1393 apps/defrag/main.c:934 apps/firewall/main.c:561 apps/devices/main.c:1351 apps/services/main.c:762 apps/events/main.c:733 common/exif.c:235
 msgid "Action"
 msgstr ""
 
@@ -2620,7 +2620,7 @@ msgstr ""
 msgid "Add..."
 msgstr ""
 
-#: apps/cpl/hotkeys_page.c:359 apps/cpl/hotkeys_page.c:361 apps/firewall/main.c:544 apps/firewall/main.c:548 common/folderopts.c:441 common/folderopts.c:443
+#: apps/cpl/hotkeys_page.c:359 apps/cpl/hotkeys_page.c:361 apps/firewall/main.c:584 apps/firewall/main.c:588 common/folderopts.c:441 common/folderopts.c:443
 msgid "Restore Defaults"
 msgstr ""
 
@@ -9909,7 +9909,7 @@ msgstr ""
 msgid "Committed"
 msgstr ""
 
-#: apps/taskmgr/perf.c:430 apps/firewall/main.c:397
+#: apps/taskmgr/perf.c:430 apps/firewall/main.c:423
 msgid "Limit"
 msgstr ""
 
@@ -12073,7 +12073,7 @@ msgstr ""
 msgid "Wrap around"
 msgstr ""
 
-#: apps/notepad/dialogs.c:184 apps/firewall/main.c:521
+#: apps/notepad/dialogs.c:184 apps/firewall/main.c:561
 msgid "Direction"
 msgstr ""
 
@@ -14918,219 +14918,253 @@ msgstr ""
 msgid "Trim solid state drives every week (scheduled optimization)"
 msgstr ""
 
-#: apps/firewall/main.c:86
+#: apps/firewall/main.c:87
 msgid "The firewall's settings are the administrator's: a password is needed to see or change them."
 msgstr ""
 
-#: apps/firewall/main.c:89
+#: apps/firewall/main.c:90
 msgid ""
 "ufw, the firewall this window works with, isn't installed.\n"
 "Install the ufw package."
 msgstr ""
 
-#: apps/firewall/main.c:92
+#: apps/firewall/main.c:93
 msgid "The firewall's state couldn't be read."
 msgstr ""
 
-#: apps/firewall/main.c:110
+#: apps/firewall/main.c:111
 msgid "The firewall's helper couldn't be started."
 msgstr ""
 
-#: apps/firewall/main.c:126
+#: apps/firewall/main.c:127
 msgid "The firewall couldn't be changed."
 msgstr ""
 
-#: apps/firewall/main.c:127 apps/firewall/main.c:359 apps/firewall/main.c:387 apps/firewall/main.c:478 common/applets.h:16
+#: apps/firewall/main.c:128 apps/firewall/main.c:196 apps/firewall/main.c:385 apps/firewall/main.c:413 apps/firewall/main.c:516 common/applets.h:16
 msgid "Firewall"
 msgstr ""
 
-#: apps/firewall/main.c:159
+#: apps/firewall/main.c:166
 msgid "The firewall's state isn't known"
 msgstr ""
 
-#: apps/firewall/main.c:159
+#: apps/firewall/main.c:166
 msgid "The firewall is on"
 msgstr ""
 
-#: apps/firewall/main.c:159
+#: apps/firewall/main.c:166
 msgid "The firewall is off"
 msgstr ""
 
-#: apps/firewall/main.c:160
+#: apps/firewall/main.c:168
+#, c-format
+msgid "Its rules are written by hand, in %s."
+msgstr ""
+
+#: apps/firewall/main.c:170
+msgid "Another firewall is on"
+msgstr ""
+
+#: apps/firewall/main.c:171
+msgid "It's firewalld, which has settings of its own."
+msgstr ""
+
+#: apps/firewall/main.c:172
 msgid "Reading it..."
 msgstr ""
 
-#: apps/firewall/main.c:161
+#: apps/firewall/main.c:173
 msgid "Connections from outside are handled as set below."
 msgstr ""
 
-#: apps/firewall/main.c:162
+#: apps/firewall/main.c:174
 msgid "Every connection is let through. Turning it on is recommended."
 msgstr ""
 
-#: apps/firewall/main.c:216 apps/firewall/main.c:396 apps/firewall/main.c:506
+#: apps/firewall/main.c:194
+#, c-format
+msgid ""
+"This computer already has a firewall on: %s. With two at once, what one lets through the other can still block, and it's hard to tell which.\n"
+"It's best to turn that one off first. Turn this one on anyway?"
+msgstr ""
+
+#: apps/firewall/main.c:242 apps/firewall/main.c:422 apps/firewall/main.c:546
 msgid "Allow"
 msgstr ""
 
-#: apps/firewall/main.c:216 apps/firewall/main.c:510
+#: apps/firewall/main.c:242 apps/firewall/main.c:550
 msgid "Block (no answer)"
 msgstr ""
 
-#: apps/firewall/main.c:216 apps/firewall/main.c:506 apps/firewall/main.c:510
+#: apps/firewall/main.c:242 apps/firewall/main.c:546 apps/firewall/main.c:550
 msgid "Refuse (answer no)"
 msgstr ""
 
-#: apps/firewall/main.c:216
+#: apps/firewall/main.c:242
 msgid "Limit (allow, but not too often)"
 msgstr ""
 
-#: apps/firewall/main.c:237 apps/firewall/main.c:241 apps/firewall/main.c:256
+#: apps/firewall/main.c:263 apps/firewall/main.c:267 apps/firewall/main.c:282
 msgid "Add a Port"
 msgstr ""
 
-#: apps/firewall/main.c:237
+#: apps/firewall/main.c:263
 msgid "Type a port number (22), a range (5000:5010) or several (80,443)."
 msgstr ""
 
-#: apps/firewall/main.c:241
+#: apps/firewall/main.c:267
 msgid "Type an address (192.168.0.10), a network (192.168.0.0/24), or any."
 msgstr ""
 
-#: apps/firewall/main.c:261
+#: apps/firewall/main.c:287
 msgid "Common services:"
 msgstr ""
 
-#: apps/firewall/main.c:264
+#: apps/firewall/main.c:290
 msgid "(choose one, or type below)"
 msgstr ""
 
-#: apps/firewall/main.c:271
+#: apps/firewall/main.c:297
 msgid "Port:"
 msgstr ""
 
-#: apps/firewall/main.c:274
+#: apps/firewall/main.c:300
 msgid "TCP and UDP"
 msgstr ""
 
-#: apps/firewall/main.c:278 apps/firewall/main.c:328
+#: apps/firewall/main.c:304 apps/firewall/main.c:354
 msgid "Action:"
 msgstr ""
 
-#: apps/firewall/main.c:281 apps/write/boxes.c:300
+#: apps/firewall/main.c:307 apps/write/boxes.c:300
 msgid "Direction:"
 msgstr ""
 
-#: apps/firewall/main.c:283 apps/firewall/main.c:427
+#: apps/firewall/main.c:309 apps/firewall/main.c:459
 msgid "Incoming"
 msgstr ""
 
-#: apps/firewall/main.c:283 apps/firewall/main.c:427
+#: apps/firewall/main.c:309 apps/firewall/main.c:459
 msgid "Outgoing"
 msgstr ""
 
-#: apps/firewall/main.c:315
+#: apps/firewall/main.c:341
 msgid "Add a Program"
 msgstr ""
 
-#: apps/firewall/main.c:319
+#: apps/firewall/main.c:345
 msgid "Programs that told the firewall which ports they use:"
 msgstr ""
 
-#: apps/firewall/main.c:359
+#: apps/firewall/main.c:385
 msgid "Delete this exception?"
 msgstr ""
 
-#: apps/firewall/main.c:387
+#: apps/firewall/main.c:413
 msgid ""
 "This deletes every exception and turns the firewall off, as it was when it was installed.\n"
 "Do you want to restore the defaults?"
 msgstr ""
 
-#: apps/firewall/main.c:396
+#: apps/firewall/main.c:422
 msgid "Block"
 msgstr ""
 
-#: apps/firewall/main.c:396
+#: apps/firewall/main.c:422
 msgid "Refuse"
 msgstr ""
 
-#: apps/firewall/main.c:406
+#: apps/firewall/main.c:432
 msgid "Anywhere"
 msgstr ""
 
-#: apps/firewall/main.c:427
+#: apps/firewall/main.c:447
+#, c-format
+msgid "%s is on too. With two firewalls at once, what one lets through the other can still block: it's best to keep only one."
+msgstr ""
+
+#: apps/firewall/main.c:448
+#, c-format
+msgid "This window sets up ufw, which is off. To use it instead, turn %s off first."
+msgstr ""
+
+#: apps/firewall/main.c:459
 msgid "Forwarded"
 msgstr ""
 
-#: apps/firewall/main.c:484
+#: apps/firewall/main.c:522
 msgid "Exceptions"
 msgstr ""
 
-#: apps/firewall/main.c:495
-msgid "On (recommended)"
-msgstr ""
-
-#: apps/firewall/main.c:497
-msgid "Connections from outside are blocked, except the ones on the Exceptions tab."
-msgstr ""
-
-#: apps/firewall/main.c:498
-msgid "Off (not recommended)"
-msgstr ""
-
-#: apps/firewall/main.c:500
-msgid "Every connection is let through. Avoid this on networks you don't trust."
-msgstr ""
-
-#: apps/firewall/main.c:503
-msgid "Connections with no exception of their own"
-msgstr ""
-
-#: apps/firewall/main.c:504
-msgid "Incoming:"
-msgstr ""
-
-#: apps/firewall/main.c:506
-msgid "Block (recommended)"
-msgstr ""
-
-#: apps/firewall/main.c:508
-msgid "Outgoing:"
-msgstr ""
-
-#: apps/firewall/main.c:510
-msgid "Allow (recommended)"
-msgstr ""
-
-#: apps/firewall/main.c:516
-msgid "These connections are handled their own way, whatever the General tab says:"
-msgstr ""
-
-#: apps/firewall/main.c:521
-msgid "Port or Program"
-msgstr ""
-
-#: apps/firewall/main.c:526
-msgid "Add Port..."
-msgstr ""
-
-#: apps/firewall/main.c:533
-msgid "Security logging"
+#: apps/firewall/main.c:529 apps/firewall/main.c:529
+msgid "firewalld's Settings"
 msgstr ""
 
 #: apps/firewall/main.c:535
-msgid "What the firewall blocks can be written to the system's log:"
+msgid "On (recommended)"
 msgstr ""
 
-#: apps/firewall/main.c:536 apps/firewall/main.c:538
-msgid "Logging:"
+#: apps/firewall/main.c:537
+msgid "Connections from outside are blocked, except the ones on the Exceptions tab."
+msgstr ""
+
+#: apps/firewall/main.c:538
+msgid "Off (not recommended)"
+msgstr ""
+
+#: apps/firewall/main.c:540
+msgid "Every connection is let through. Avoid this on networks you don't trust."
 msgstr ""
 
 #: apps/firewall/main.c:543
+msgid "Connections with no exception of their own"
+msgstr ""
+
+#: apps/firewall/main.c:544
+msgid "Incoming:"
+msgstr ""
+
+#: apps/firewall/main.c:546
+msgid "Block (recommended)"
+msgstr ""
+
+#: apps/firewall/main.c:548
+msgid "Outgoing:"
+msgstr ""
+
+#: apps/firewall/main.c:550
+msgid "Allow (recommended)"
+msgstr ""
+
+#: apps/firewall/main.c:556
+msgid "These connections are handled their own way, whatever the General tab says:"
+msgstr ""
+
+#: apps/firewall/main.c:561
+msgid "Port or Program"
+msgstr ""
+
+#: apps/firewall/main.c:566
+msgid "Add Port..."
+msgstr ""
+
+#: apps/firewall/main.c:573
+msgid "Security logging"
+msgstr ""
+
+#: apps/firewall/main.c:575
+msgid "What the firewall blocks can be written to the system's log:"
+msgstr ""
+
+#: apps/firewall/main.c:576 apps/firewall/main.c:578
+msgid "Logging:"
+msgstr ""
+
+#: apps/firewall/main.c:583
 msgid "Default settings"
 msgstr ""
 
-#: apps/firewall/main.c:547
+#: apps/firewall/main.c:587
 msgid "Deletes every exception and turns the firewall off, as it was when it was installed."
 msgstr ""
 

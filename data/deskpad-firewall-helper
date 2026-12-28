@@ -1,7 +1,8 @@
 #!/bin/sh
 # deskpad-firewall-helper: the Firewall window's hands on ufw (run through pkexec: ufw is root's).
 #
-#   status                          "ufw status verbose", then "ufw status numbered", then the profiles. Off, ufw says
+#   status                          "Other: NAME" for each other firewall that's on (firewalld; nftables' or iptables' rules, loaded
+#                                   as the computer starts), ufw installed or not; then "ufw status verbose", then "ufw status numbered", then the profiles. Off, ufw says
 #                                   only that: then its settings from its files, worded the same, and "ufw show added"
 #   enable | disable
 #   default incoming|outgoing allow|deny|reject
@@ -20,6 +21,16 @@ LC_COLLATE=C; LC_MESSAGES=C; LANGUAGE=C; export LANG LC_COLLATE LC_MESSAGES LANG
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin; export PATH
 
 die() { echo "deskpad-firewall-helper: $*" >&2; exit 1; }
+
+others() {
+    if command -v systemctl >/dev/null 2>&1; then
+        for s in firewalld nftables iptables; do
+            if systemctl is-active --quiet "$s.service" 2>/dev/null; then echo "Other: $s"; fi
+        done
+    elif pidof -x firewalld >/dev/null 2>&1; then echo "Other: firewalld"
+    fi
+}
+[ "${1:-}" != status ] || others
 command -v ufw >/dev/null 2>&1 || die "ufw isn't installed"
 [ $# -ge 1 ] || die "usage: status | enable | disable | default ... | logging ... | rule ... | app ... | delete N | reset"
 

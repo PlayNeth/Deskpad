@@ -13931,6 +13931,27 @@ msgstr "外部からの接続は、下の設定に従って処理されます。
 msgid "Every connection is let through. Turning it on is recommended."
 msgstr "すべての接続が許可されています。オンにすることをお勧めします。"
 
+msgid "Another firewall is on"
+msgstr "別のファイアウォールが有効です"
+
+msgid "It's firewalld, which has settings of its own."
+msgstr "独自の設定を持つ firewalld です。"
+
+msgid "Its rules are written by hand, in %s."
+msgstr "規則は %s に手で書かれています。"
+
+msgid "This computer already has a firewall on: %s. With two at once, what one lets through the other can still block, and it's hard to tell which.\nIt's best to turn that one off first. Turn this one on anyway?"
+msgstr "このコンピューターではすでにファイアウォール %s が有効です。2 つ同時に使うと、一方が許可したものをもう一方がブロックすることがあり、どちらの仕業か分かりにくくなります。\n先にそちらを無効にすることをお勧めします。それでもこちらを有効にしますか?"
+
+msgid "%s is on too. With two firewalls at once, what one lets through the other can still block: it's best to keep only one."
+msgstr "%s も有効です。2 つのファイアウォールを同時に使うと、一方が許可したものをもう一方がブロックすることがあります。1 つだけにすることをお勧めします。"
+
+msgid "This window sets up ufw, which is off. To use it instead, turn %s off first."
+msgstr "このウィンドウは ufw を設定しますが、ufw は無効です。代わりに使うには、先に %s を無効にしてください。"
+
+msgid "firewalld's Settings"
+msgstr "firewalld の設定"
+
 #: apps/firewall/main.c:316 apps/firewall/main.c:321 apps/firewall/main.c:344
 msgid "Add a Port"
 msgstr "ポートの追加"

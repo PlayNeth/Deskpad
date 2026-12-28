@@ -13982,6 +13982,27 @@ msgstr "As ligações vindas de fora são tratadas como definido abaixo."
 msgid "Every connection is let through. Turning it on is recommended."
 msgstr "Todas as ligações são permitidas. Recomenda-se ativá-la."
 
+msgid "Another firewall is on"
+msgstr "Outra firewall está ativada"
+
+msgid "It's firewalld, which has settings of its own."
+msgstr "É a firewalld, que tem definições próprias."
+
+msgid "Its rules are written by hand, in %s."
+msgstr "Regras escritas à mão em %s."
+
+msgid "This computer already has a firewall on: %s. With two at once, what one lets through the other can still block, and it's hard to tell which.\nIt's best to turn that one off first. Turn this one on anyway?"
+msgstr "Este computador já tem uma firewall ativada: %s. Com duas ao mesmo tempo, uma pode bloquear o que a outra deixa passar, e é difícil saber qual.\nO melhor é desativar a outra primeiro. Ativar esta mesmo assim?"
+
+msgid "%s is on too. With two firewalls at once, what one lets through the other can still block: it's best to keep only one."
+msgstr "%s também está ativada. Com duas firewalls ao mesmo tempo, uma pode bloquear o que a outra deixa passar: o melhor é ficar só com uma."
+
+msgid "This window sets up ufw, which is off. To use it instead, turn %s off first."
+msgstr "Esta janela configura a ufw, que está desativada. Para a usar em vez da outra, desative primeiro %s."
+
+msgid "firewalld's Settings"
+msgstr "Definições da firewalld"
+
 #: apps/firewall/main.c:316 apps/firewall/main.c:321 apps/firewall/main.c:344
 msgid "Add a Port"
 msgstr "Adicionar uma porta"

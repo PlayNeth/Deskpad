@@ -57,6 +57,8 @@ ufw allow to any proto esp
 W
 printf 'Status: inactive\nLogging: off\nDefault: deny (incoming), allow (outgoing)\n--added--\nAdded user rules (see '\''ufw status'\'' for running firewall):\n(None)\n--apps--\n' > "$T/none"
 printf 'something else altogether\n' > "$T/odd"
+printf 'Other: firewalld\nOther: nftables\nStatus: active\n--numbered--\n--apps--\nOther: iptables\n' > "$T/two"
+printf "Other: nftables\ndeskpad-firewall-helper: ufw isn't installed\n" > "$T/noufw"
 { printf 'Status: active\n--numbered--\n'; for i in $(seq 700); do printf '[%2d] %d/tcp ALLOW IN Anywhere\n' $i $i; done
   printf '[701]\n[] ALLOW IN x\n[ 7\n[-3] 1 ALLOW IN x\n[ 9] %s ALLOW IN Anywhere\n--apps--\n' "$(printf 'é%.0s' $(seq 900))"
   for i in $(seq 300); do echo "  App$i"; done; } > "$T/many"
@@ -87,6 +89,8 @@ off: read 1 active 0 in 0 out 2 log 1, 9 rules, 0 programs
   0|Anywhere/esp|ALLOW|in|Anywhere|allow to any proto esp
 none: read 1 active 0 in 1 out 0 log 0, 0 rules, 0 programs
 odd: read 0 active 0 in 1 out 0 log 0, 0 rules, 0 programs
+two: read 1 active 1 in 1 out 0 log 0, 0 rules, 0 programs, also firewalld
+noufw: read 0 active 0 in 1 out 0 log 0, 0 rules, 0 programs, also nftables
 many: read 1 active 1 in 1 out 0 log 0, 512 rules, 128 programs
 22 = 1
 5000:5010 = 1
@@ -122,7 +126,7 @@ nynyny = 0
 W
 (cd "$T" && cc -std=gnu11 -D_DEFAULT_SOURCE -O1 -g -fsanitize=address,undefined -Wall -Wextra -I"$R/common" -I"$R/apps/firewall" "$D/firewalltest.c" "$R/apps/firewall/ufw.c" -o t 2>&1 | grep -E 'error|warning')
 if [ -x "$T/t" ]; then
-	"$T/t" "$T/on" "$T/off" "$T/none" "$T/odd" "$T/many" > "$T/got" 2> "$T/err"
+	"$T/t" "$T/on" "$T/off" "$T/none" "$T/odd" "$T/two" "$T/noufw" "$T/many" > "$T/got" 2> "$T/err"
 	a=(); while IFS= read -r l; do a+=(ports "$l"); done < <(sed -n '/^22 = 1$/,/^any = 1$/p' "$T/want" | sed '$d; s/ = [01]$//')
 	while IFS= read -r l; do a+=(from "$l"); done < <(sed -n '/^any = 1$/,$p' "$T/want" | sed 's/ = [01]$//')
 	"$T/t" "${a[@]}" >> "$T/got" 2>> "$T/err"
@@ -149,7 +153,12 @@ case "$*" in
 *) if [ -e "$T/skip" ]; then echo "Skipping adding existing rule"; else echo "Rule added"; fi;;
 esac
 W
-chmod +x "$T/bin/ufw"
+# (which services are on: those named in "$T/services")
+cat > "$T/bin/systemctl" <<'W'
+#!/bin/sh
+[ "$1 $2" = "is-active --quiet" ] && grep -Fxqs -e "${3%.service}" "${0%/bin/systemctl}/services"
+W
+chmod +x "$T/bin/ufw" "$T/bin/systemctl"
 H=$T/helper
 sed "s|^PATH=[^;]*;|PATH=$T/bin:/usr/bin:/bin;|; s|/etc/|$T/etc/|g" "$R/data/deskpad-firewall-helper" > "$H"
 grep -q "^PATH=$T/bin:" "$H" || { echo "the helper's PATH isn't where it was: not run"; exit 1; }
@@ -170,6 +179,18 @@ printf 'IPV6=yes\n# DEFAULT_INPUT_POLICY="REJECT"\nDEFAULT_INPUT_POLICY="ACCEPT"
 mv "$T/etc/ufw.default" "$T/etc/default/ufw"; printf 'ENABLED=no\nLOGLEVEL=medium\n' > "$T/etc/ufw/ufw.conf"
 h status; is 'status, off' 0 '2|status|verbose' '2|show|added' '2|app|list'
 for l in 'Default: allow (incoming), reject (outgoing)' 'Logging: on (medium)' 'ufw allow 22/tcp'; do grep -Fxq -e "$l" "$T/said" || echo "status, off: it doesn't say \"$l\""; done
+# (other firewalls: said first, with ufw there or not, and asked about only for the status)
+others() { grep '^Other: ' "$T/said" | tr '\n' ' '; }
+[ -z "$(others)" ] || echo "another firewall that isn't on: $(others)"
+printf 'nftables\nfirewalld\nsshd\n' > "$T/services"
+h status; [ "$(others)" = 'Other: firewalld Other: nftables ' ] || echo "firewalld and nftables on: $(others)"
+[ "$(head -n 1 "$T/said")" = 'Other: firewalld' ] || echo "other firewalls aren't said first"
+mv "$T/bin/ufw" "$T/bin/ufw.away"
+if ! PATH=/usr/bin:/bin command -v ufw >/dev/null; then
+	h status; [ $code != 0 ] && [ "$(others)" = 'Other: firewalld Other: nftables ' ] && grep -q "isn't installed" "$T/said" || echo "without ufw: $(cat "$T/said")"
+	h enable; [ $code != 0 ] && [ -z "$(others)" ] || echo "turned on without ufw: $(cat "$T/said")"
+fi
+mv "$T/bin/ufw.away" "$T/bin/ufw"; rm "$T/services"
 h rule allow in 22 any any; is 'a port' 0 '8|allow|in|from|any|to|any|port|22'
 h rule deny out 80,443 tcp fe80::/64; is 'several' 0 '10|deny|out|from|fe80::/64|to|any|port|80,443|proto|tcp'
 R1='10|allow|in|from|any|to|any|port|5000:5010|proto'

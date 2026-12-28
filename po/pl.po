@@ -14033,6 +14033,27 @@ msgstr "Połączenia z zewnątrz są obsługiwane zgodnie z ustawieniami poniże
 msgid "Every connection is let through. Turning it on is recommended."
 msgstr "Każde połączenie jest przepuszczane. Zalecane jest włączenie zapory."
 
+msgid "Another firewall is on"
+msgstr "Włączona jest inna zapora"
+
+msgid "It's firewalld, which has settings of its own."
+msgstr "To firewalld, który ma własne ustawienia."
+
+msgid "Its rules are written by hand, in %s."
+msgstr "Reguły pisane ręcznie w %s."
+
+msgid "This computer already has a firewall on: %s. With two at once, what one lets through the other can still block, and it's hard to tell which.\nIt's best to turn that one off first. Turn this one on anyway?"
+msgstr "Na tym komputerze jest już włączona zapora: %s. Przy dwóch naraz jedna może blokować to, co druga przepuszcza, i trudno ustalić która.\nNajlepiej najpierw wyłączyć tamtą. Czy mimo to włączyć tę?"
+
+msgid "%s is on too. With two firewalls at once, what one lets through the other can still block: it's best to keep only one."
+msgstr "%s też jest włączone. Przy dwóch zaporach naraz jedna może blokować to, co druga przepuszcza: najlepiej zostawić tylko jedną."
+
+msgid "This window sets up ufw, which is off. To use it instead, turn %s off first."
+msgstr "To okno konfiguruje ufw, które jest wyłączone. Aby używać go zamiast tamtej, najpierw wyłącz %s."
+
+msgid "firewalld's Settings"
+msgstr "Ustawienia firewalld"
+
 #: apps/firewall/main.c:316 apps/firewall/main.c:321 apps/firewall/main.c:344
 msgid "Add a Port"
 msgstr "Dodaj port"

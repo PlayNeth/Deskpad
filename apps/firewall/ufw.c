@@ -165,7 +165,10 @@ int ufw_read(Ufw *u, const char *out)
 			part = ADDED;
 		else if (!strcmp(line, "--apps--"))
 			part = APPS;
-		else if (part == NUMBERED)
+		else if (part == STATE && !strncmp(line, "Other: ", 7)) {   /* (firewalld first: it's the one that has a window) */
+			if (!*u->other)
+				setf(u->other, sizeof u->other, "%s", line + 7);
+		} else if (part == NUMBERED)
 			numbered(u, line);
 		else if (part == ADDED)
 			added(u, line);

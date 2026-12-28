@@ -14033,6 +14033,27 @@ msgstr "Входящие подключения обрабатываются, к
 msgid "Every connection is let through. Turning it on is recommended."
 msgstr "Пропускаются все подключения. Рекомендуется включить брандмауэр."
 
+msgid "Another firewall is on"
+msgstr "Включён другой брандмауэр"
+
+msgid "It's firewalld, which has settings of its own."
+msgstr "Это firewalld, у него свои настройки."
+
+msgid "Its rules are written by hand, in %s."
+msgstr "Правила заданы вручную в %s."
+
+msgid "This computer already has a firewall on: %s. With two at once, what one lets through the other can still block, and it's hard to tell which.\nIt's best to turn that one off first. Turn this one on anyway?"
+msgstr "На этом компьютере уже включён брандмауэр: %s. Когда их два, один может блокировать то, что пропускает другой, и трудно понять который.\nЛучше сначала выключить тот. Всё равно включить этот?"
+
+msgid "%s is on too. With two firewalls at once, what one lets through the other can still block: it's best to keep only one."
+msgstr "%s тоже включён. Когда брандмауэров два, один может блокировать то, что пропускает другой: лучше оставить только один."
+
+msgid "This window sets up ufw, which is off. To use it instead, turn %s off first."
+msgstr "Это окно настраивает ufw, который выключен. Чтобы использовать его, сначала выключите %s."
+
+msgid "firewalld's Settings"
+msgstr "Настройки firewalld"
+
 #: apps/firewall/main.c:316 apps/firewall/main.c:321 apps/firewall/main.c:344
 msgid "Add a Port"
 msgstr "Добавление порта"

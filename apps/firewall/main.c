@@ -2,6 +2,7 @@
  * ufw is root's, even to look at: everything goes through deskpad-firewall-helper (pkexec), which answers with
  * ufw's own listings; they're read here. One thing at a time: a change, then the state read again. */
 #define _GNU_SOURCE
+#include "config.h"
 #include "i18n.h"
 #include "job.h"
 #include "ufw.h"
@@ -22,7 +23,7 @@
 enum { P_GENERAL, P_EXCEPTIONS, P_ADVANCED };
 
 static UiWindow *win;
-static Widget *tabs, *banner, *r_on, *r_off, *c_in, *c_out, *l_state;
+static Widget *tabs, *banner, *r_on, *r_off, *c_in, *c_out, *l_state, *b_theirs;
 static Widget *x_list, *x_add, *x_app, *x_del;
 static Widget *a_log, *a_reset;
 /* ufw's state, as last read */
@@ -141,11 +142,17 @@ static void change(char **argv)
 
 /* ---------- General ---------- */
 
+/* another firewall's the one that's on (firewalld, or rules written by hand), not ufw */
+static int theirs(void)
+{
+	return *fw.other && !(known && fw.active);
+}
+
 static void draw_banner(Widget *wd, Surface *s)
 {
 	fill(s->pm, wd->x, wd->y, wd->w, wd->h, C_WINDOW);
 	bevel(s->pm, wd->x, wd->y, wd->w, wd->h, BEVEL_SUNKEN);
-	RGB c = !known ? (RGB){128, 128, 128} : fw.active ? (RGB){0, 140, 60} : (RGB){200, 30, 30};
+	RGB c = theirs() ? (RGB){210, 140, 0} : !known ? (RGB){128, 128, 128} : fw.active ? (RGB){0, 140, 60} : (RGB){200, 30, 30};
 	fill(s->pm, wd->x + 2, wd->y + 2, 6, wd->h - 4, c);
 	/* a wall of bricks, in the state's colour */
 	int bx = wd->x + 20, by = wd->y + (wd->h - 30) / 2;
@@ -157,18 +164,37 @@ static void draw_banner(Widget *wd, Surface *s)
 	}
 	BFont *f = ui_font(0), *fb = ui_font(1);
 	const char *title = !known ? _("The firewall's state isn't known") : fw.active ? _("The firewall is on") : _("The firewall is off");
-	const char *text = !known ? (job ? _("Reading it...") : "")
+	char file[200];
+	setf(file, sizeof file, _("Its rules are written by hand, in %s."), !strcmp(fw.other, "iptables") ? "/etc/iptables/iptables.rules" : "/etc/nftables.conf");
+	if (theirs())
+		title = _("Another firewall is on");
+	const char *text = theirs() ? (strcmp(fw.other, "firewalld") ? file : _("It's firewalld, which has settings of its own."))
+	                   : !known ? (job ? _("Reading it...") : "")
 	                   : fw.active ? _("Connections from outside are handled as set below.")
 	                            : _("Every connection is let through. Turning it on is recommended.");
 	font_draw(fb, s, wd->x + 64, wd->y + 14 + font_ascent(fb), C_TEXT, title, -1);
 	font_draw_fit(f, s, wd->x + 64, wd->y + 16 + font_height(fb) + font_ascent(f), wd->w - 72, C_TEXT, text);
 }
 
+static void on_answered(int yes, void *arg)
+{
+	(void)arg;
+	if (yes && !job && known && !fw.active)
+		change(helper_argv(1, "enable"));
+	else
+		show();
+}
+
 static void onoff_changed(Widget *w)
 {
 	if (!w->value || !known)
 		return;
-	if ((w == r_on) != fw.active)
+	if (w == r_on && theirs()) {
+		char t[700];
+		snprintf(t, sizeof t, _("This computer already has a firewall on: %s. With two at once, what one lets through the other can still block, and it's hard to tell which.\n"
+		                        "It's best to turn that one off first. Turn this one on anyway?"), fw.other);
+		ui_confirm(_("Firewall"), t, "dialog-warning", _("Yes"), _("No"), on_answered, NULL);
+	} else if ((w == r_on) != fw.active)
 		change(helper_argv(1, w == r_on ? "enable" : "disable"));
 }
 
@@ -410,12 +436,18 @@ static const char *place_name(const char *s, char *t, size_t n)
 static void show(void)
 {
 	int busy = job != NULL, off = !known || busy;
+	char both[400] = "";
 	static const int in_pos[3] = {2, 0, 1}, out_pos[3] = {0, 1, 2};
-	r_on->value = known && fw.active, r_off->value = known && !fw.active;
+	r_on->value = known && fw.active, r_off->value = known && !fw.active && !theirs();
 	r_on->disabled = r_off->disabled = c_in->disabled = c_out->disabled = off;
+	r_off->disabled |= theirs();   /* (it's off, and the other one isn't for us to turn off) */
 	c_in->value = known ? in_pos[fw.in] : -1;
 	c_out->value = known ? out_pos[fw.out] : -1;
-	ui_set_text(l_state, known ? "" : problem);
+	if (known && *fw.other)
+		setf(both, sizeof both, fw.active ? _("%s is on too. With two firewalls at once, what one lets through the other can still block: it's best to keep only one.")
+		                                  : _("This window sets up ufw, which is off. To use it instead, turn %s off first."), fw.other);
+	ui_set_text(l_state, known ? both : problem);
+	b_theirs->hidden = strcmp(fw.other, "firewalld") || !config_in_path("firewall-config");
 	char *items[MAX_RULES] = {0};
 	const char *icons[MAX_RULES];
 	int sel = x_list->value;
@@ -467,6 +499,12 @@ static void retry_clicked(Widget *w)
 	read_state();
 }
 
+static void theirs_clicked(Widget *w)
+{
+	(void)w;
+	sys_spawn((char *const[]){"firewall-config", NULL});
+}
+
 int main(void)
 {
 	signal(SIGPIPE, SIG_IGN);
@@ -488,6 +526,8 @@ int main(void)
 	int rfw = ui_text_w(_("Refresh"), 0) + 16;
 	Widget *again = ui_add(win, UI_BUTTON, 8, H - 8 - 23, rfw < 90 ? 90 : rfw, 23, _("Refresh"));
 	again->on_change = retry_clicked;
+	b_theirs = ui_add(win, UI_BUTTON, 8 + again->w + 6, H - 8 - 23, ui_text_w(_("firewalld's Settings"), 0) + 16, 23, _("firewalld's Settings"));
+	b_theirs->on_change = theirs_clicked, b_theirs->hidden = 1;
 	int px = 22, py = 42, pw = W - 44;
 	/* General */
 	banner = on(ui_add(win, UI_CUSTOM, px, py, pw, 60, ""), P_GENERAL);

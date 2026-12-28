@@ -13976,11 +13976,32 @@ msgstr "Lecture..."
 
 #: apps/firewall/main.c:243
 msgid "Connections from outside are handled as set below."
-msgstr "Les connexions venant de l'extérieur sont traitées comme défini ci-dessous."
+msgstr "Les connexions venant de l'extérieur suivent les choix ci-dessous."
 
 #: apps/firewall/main.c:244
 msgid "Every connection is let through. Turning it on is recommended."
 msgstr "Toutes les connexions passent. Il est recommandé de l'activer."
+
+msgid "Another firewall is on"
+msgstr "Un autre pare-feu est activé"
+
+msgid "It's firewalld, which has settings of its own."
+msgstr "C'est firewalld, qui a ses propres réglages."
+
+msgid "Its rules are written by hand, in %s."
+msgstr "Règles écrites à la main : %s."
+
+msgid "This computer already has a firewall on: %s. With two at once, what one lets through the other can still block, and it's hard to tell which.\nIt's best to turn that one off first. Turn this one on anyway?"
+msgstr "Cet ordinateur a déjà un pare-feu activé : %s. Avec deux à la fois, l'un peut bloquer ce que l'autre laisse passer, et il est difficile de savoir lequel.\nMieux vaut d'abord désactiver l'autre. Activer celui-ci quand même ?"
+
+msgid "%s is on too. With two firewalls at once, what one lets through the other can still block: it's best to keep only one."
+msgstr "%s est aussi activé. Avec deux pare-feu à la fois, l'un peut bloquer ce que l'autre laisse passer : mieux vaut n'en garder qu'un."
+
+msgid "This window sets up ufw, which is off. To use it instead, turn %s off first."
+msgstr "Cette fenêtre règle ufw, qui est désactivé. Pour l'utiliser à la place, désactivez d'abord %s."
+
+msgid "firewalld's Settings"
+msgstr "Réglages de firewalld"
 
 #: apps/firewall/main.c:316 apps/firewall/main.c:321 apps/firewall/main.c:344
 msgid "Add a Port"

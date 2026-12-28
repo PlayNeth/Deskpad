@@ -14186,6 +14186,27 @@ msgstr "تتم معالجة الاتصالات من الخارج كما هو م�
 msgid "Every connection is let through. Turning it on is recommended."
 msgstr "يتم السماح بمرور كل الاتصالات. يوصى بتشغيله."
 
+msgid "Another firewall is on"
+msgstr "جدار حماية آخر قيد التشغيل"
+
+msgid "It's firewalld, which has settings of its own."
+msgstr "إنه firewalld، وله إعداداته الخاصة."
+
+msgid "Its rules are written by hand, in %s."
+msgstr "قواعده مكتوبة يدويًا في %s."
+
+msgid "This computer already has a firewall on: %s. With two at once, what one lets through the other can still block, and it's hard to tell which.\nIt's best to turn that one off first. Turn this one on anyway?"
+msgstr "يوجد في هذا الكمبيوتر جدار حماية قيد التشغيل بالفعل: %s. عند تشغيل اثنين معًا، قد يحظر أحدهما ما يسمح به الآخر، ويصعب معرفة أيهما.\nمن الأفضل إيقاف ذلك أولًا. هل تريد تشغيل هذا على أي حال؟"
+
+msgid "%s is on too. With two firewalls at once, what one lets through the other can still block: it's best to keep only one."
+msgstr "%s قيد التشغيل أيضًا. مع جداري حماية معًا قد يحظر أحدهما ما يسمح به الآخر: من الأفضل الإبقاء على واحد فقط."
+
+msgid "This window sets up ufw, which is off. To use it instead, turn %s off first."
+msgstr "تضبط هذه النافذة ufw، وهو متوقف. لاستخدامه بدلًا من ذلك، أوقف %s أولًا."
+
+msgid "firewalld's Settings"
+msgstr "إعدادات firewalld"
+
 #: apps/firewall/main.c:316 apps/firewall/main.c:321 apps/firewall/main.c:344
 msgid "Add a Port"
 msgstr "إضافة منفذ"

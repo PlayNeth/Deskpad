@@ -21,7 +21,7 @@ int main(int argc, char **argv)
 			fclose(f);
 		t[n] = 0;
 		int ok = ufw_read(&u, t);
-		printf("%s: read %d active %d in %d out %d log %d, %d rules, %d programs\n", strrchr(argv[i], '/') + 1, ok, u.active, u.in, u.out, u.log, u.nrules, u.napps);
+		printf("%s: read %d active %d in %d out %d log %d, %d rules, %d programs%s%s\n", strrchr(argv[i], '/') + 1, ok, u.active, u.in, u.out, u.log, u.nrules, u.napps, *u.other ? ", also " : "", u.other);
 		for (int k = 0; k < u.nrules && k < 40; k++)
 			printf("  %d|%s|%s|%s|%s|%s\n", u.rules[k].number, u.rules[k].to, u.rules[k].action, (const char *[]){"in", "out", "through"}[u.rules[k].way],
 			       u.rules[k].from, u.rules[k].number ? "" : u.rules[k].line);

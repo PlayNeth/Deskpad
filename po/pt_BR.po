@@ -9176,6 +9176,27 @@ msgstr "As conexões vindas de fora são tratadas como definido abaixo."
 msgid "Every connection is let through. Turning it on is recommended."
 msgstr "Todas as conexões passam. É recomendável ativá-lo."
 
+msgid "Another firewall is on"
+msgstr "Outro firewall está ativado"
+
+msgid "It's firewalld, which has settings of its own."
+msgstr "É o firewalld, que tem configurações próprias."
+
+msgid "Its rules are written by hand, in %s."
+msgstr "Regras escritas à mão em %s."
+
+msgid "This computer already has a firewall on: %s. With two at once, what one lets through the other can still block, and it's hard to tell which.\nIt's best to turn that one off first. Turn this one on anyway?"
+msgstr "Este computador já tem um firewall ativado: %s. Com dois ao mesmo tempo, um pode bloquear o que o outro deixa passar, e é difícil saber qual.\nO melhor é desativar o outro antes. Ativar este mesmo assim?"
+
+msgid "%s is on too. With two firewalls at once, what one lets through the other can still block: it's best to keep only one."
+msgstr "O %s também está ativado. Com dois firewalls ao mesmo tempo, um pode bloquear o que o outro deixa passar: o melhor é ficar com um só."
+
+msgid "This window sets up ufw, which is off. To use it instead, turn %s off first."
+msgstr "Esta janela configura o ufw, que está desativado. Para usá-lo no lugar, desative o %s antes."
+
+msgid "firewalld's Settings"
+msgstr "Configurações do firewalld"
+
 msgid "Add a Port"
 msgstr "Adicionar uma porta"
 

@@ -606,7 +606,7 @@ Regional Options sets the language and how numbers, money, dates and times are w
 The network icon in the notification area shows the connection. Click it to see the wireless networks in range and connect to one.
 - Network Connections lists the connections and their settings: addresses, DNS, VPNs.
 - Bluetooth Devices pairs and connects keyboards, mice, headphones and game controllers.
-- Firewall chooses which connections from outside get through.
+- Firewall chooses which connections from outside get through. It works with ufw, and says so if another firewall is on.
 ! deskpad-connections network | Open Network Connections
 ! deskpad-connections bluetooth | Open Bluetooth Devices
 

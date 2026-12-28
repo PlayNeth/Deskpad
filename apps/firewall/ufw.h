@@ -22,6 +22,7 @@ typedef struct {
 	int nrules;
 	char apps[MAX_APPS][64];
 	int napps;
+	char other[16];         /* another firewall that's on (firewalld, nftables, iptables), "": none. Known without ufw too */
 } Ufw;
 
 int ufw_read(Ufw *u, const char *out);   /* 0 when it isn't an answer of its */
