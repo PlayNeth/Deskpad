@@ -55,12 +55,13 @@ void thumbs_uri(const char *path, char *out, size_t n)
 
 static char cache_dir[4096];   /* (~/.cache/thumbnails) */
 
-/* a cached thumbnail, if it's this file's as it is now: straight ARGB (w x h) */
-static uint32_t *read_thumb(const char *file, const char *uri, long long mtime, int *w, int *h)
+/* a cached thumbnail, if it's this file's as it is now */
+static int read_thumb(const char *file, const char *uri, long long mtime, Thumb *t)
 {
+	*t = (Thumb){0};
 	FILE *f = fopen(file, "rb");
 	if (!f)
-		return NULL;
+		return 0;
 	png_structp png = png_create_read_struct(PNG_LIBPNG_VER_STRING, NULL, NULL, NULL);
 	png_infop info = png ? png_create_info_struct(png) : NULL, end = png ? png_create_info_struct(png) : NULL;
 	uint32_t *volatile px = NULL;   /* (set after setjmp, read when libpng jumps back) */
@@ -70,7 +71,7 @@ static uint32_t *read_thumb(const char *file, const char *uri, long long mtime, 
 		free(rows);
 		png_destroy_read_struct(&png, &info, &end);
 		fclose(f);
-		return NULL;
+		return 0;
 	}
 	png_init_io(png, f);
 	png_read_info(png, info);
@@ -103,6 +104,12 @@ static uint32_t *read_thumb(const char *file, const char *uri, long long mtime, 
 				ok_time = strtoll(text[i].text, NULL, 10) == mtime;
 			else if (!strcmp(text[i].key, "Thumb::URI"))
 				ok_uri = !strcmp(text[i].text, uri);
+			else if (!strcmp(text[i].key, "Thumb::Image::Width"))
+				t->full_w = atoi(text[i].text);
+			else if (!strcmp(text[i].key, "Thumb::Image::Height"))
+				t->full_h = atoi(text[i].text);
+			else if (!strcmp(text[i].key, "Thumb::Movie::Length"))
+				t->seconds = strtod(text[i].text, NULL);
 		}
 	}
 	free(rows);
@@ -110,14 +117,57 @@ static uint32_t *read_thumb(const char *file, const char *uri, long long mtime, 
 	fclose(f);
 	if (!ok_time || !ok_uri) {
 		free(px);
-		return NULL;
+		return 0;
 	}
+	if (t->full_w < 1 || t->full_h < 1)
+		t->full_w = t->full_h = 0;
 #if __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
 	for (size_t i = 0; i < (size_t)pw * ph; i++)
 		px[i] = __builtin_bswap32(px[i]);
 #endif
-	*w = (int)pw, *h = (int)ph;
-	return px;
+	t->px = px, t->w = (int)pw, t->h = (int)ph;
+	return 1;
+}
+
+int thumbs_save(const char *out, const uint8_t *px, const char *path, long long mtime, const Thumb *t)
+{
+	FILE *f = fopen(out, "wb");
+	if (!f)
+		return -1;
+	png_structp png = png_create_write_struct(PNG_LIBPNG_VER_STRING, NULL, NULL, NULL);
+	png_infop info = png ? png_create_info_struct(png) : NULL;
+	if (!info || setjmp(png_jmpbuf(png))) {
+		png_destroy_write_struct(&png, &info);
+		fclose(f);
+		unlink(out);
+		return -1;
+	}
+	png_init_io(png, f);
+	png_set_IHDR(png, info, (png_uint_32)t->w, (png_uint_32)t->h, 8, PNG_COLOR_TYPE_RGBA, PNG_INTERLACE_NONE,
+	             PNG_COMPRESSION_TYPE_DEFAULT, PNG_FILTER_TYPE_DEFAULT);
+	char uri[12288], mt[32], fw[16], fh[16], len[32];
+	thumbs_uri(path, uri, sizeof uri);
+	snprintf(mt, sizeof mt, "%lld", mtime);
+	png_text text[6] = {{.compression = PNG_TEXT_COMPRESSION_NONE, .key = "Thumb::URI", .text = uri},
+	                    {.compression = PNG_TEXT_COMPRESSION_NONE, .key = "Thumb::MTime", .text = mt},
+	                    {.compression = PNG_TEXT_COMPRESSION_NONE, .key = "Software", .text = "Deskpad"}};
+	int n = 3;
+	if (t->full_w > 0 && t->full_h > 0) {
+		snprintf(fw, sizeof fw, "%d", t->full_w), snprintf(fh, sizeof fh, "%d", t->full_h);
+		text[n++] = (png_text){.compression = PNG_TEXT_COMPRESSION_NONE, .key = "Thumb::Image::Width", .text = fw};
+		text[n++] = (png_text){.compression = PNG_TEXT_COMPRESSION_NONE, .key = "Thumb::Image::Height", .text = fh};
+	}
+	if (t->seconds >= 1) {   /* (whole seconds, as the spec has it) */
+		snprintf(len, sizeof len, "%.0f", t->seconds);
+		text[n++] = (png_text){.compression = PNG_TEXT_COMPRESSION_NONE, .key = "Thumb::Movie::Length", .text = len};
+	}
+	png_set_text(png, info, text, n);
+	png_write_info(png, info);
+	for (int y = 0; y < t->h; y++)
+		png_write_row(png, px + (size_t)y * (size_t)t->w * 4);
+	png_write_end(png, info);
+	png_destroy_write_struct(&png, &info);
+	return fclose(f) == 0 ? 0 : -1;
 }
 
 /* "couldn't": an empty PNG with the file's URI and time, where the spec keeps failures */
@@ -183,11 +233,13 @@ static int far_away(const char *path)
 	return 0;
 }
 
-/* deskpad-media --thumbnail, given 15 seconds (a film on a slow disk, say) */
-static int make_thumb(const char *path, const char *out)
+/* deskpad-media --thumbnail (or another's that makes them), given 15 seconds (a film on a slow disk, say). 0: made; 1: it
+   couldn't; -1: it couldn't be tried, or wasn't wanted any more */
+static int make_thumb(const char *path, const char *out, int px, const char *maker, int (*stop)(void *), void *arg)
 {
-	char size[8] = "128";
-	char *argv[] = {"deskpad-media", "--thumbnail", (char *)path, (char *)out, size, NULL};
+	char size[16];
+	snprintf(size, sizeof size, "%d", px);
+	char *argv[] = {(char *)(maker ? maker : "deskpad-media"), "--thumbnail", (char *)path, (char *)out, size, NULL};
 	posix_spawn_file_actions_t fa;
 	posix_spawn_file_actions_init(&fa);
 	posix_spawn_file_actions_addopen(&fa, 0, "/dev/null", O_RDONLY, 0);
@@ -199,11 +251,11 @@ static int make_thumb(const char *path, const char *out)
 	posix_spawn_file_actions_destroy(&fa);
 	if (r != 0)
 		return -1;
-	int status = 0;
-	for (int t = 0; t < 1500; t++) {
+	int status = 0, unwanted = 0;
+	for (int t = 0; t < 1500 && !(unwanted = stop && stop(arg)); t++) {
 		pid_t w = waitpid(pid, &status, WNOHANG);
 		if (w == pid)
-			return WIFEXITED(status) && WEXITSTATUS(status) == 0 ? 0 : 1;
+			return !WIFEXITED(status) ? 1 : WEXITSTATUS(status) == THUMBS_NOT_NOW ? -1 : WEXITSTATUS(status) != 0;
 		if (w < 0 && errno != EINTR)
 			return -1;
 		struct timespec ts = {0, 10 * 1000000};
@@ -211,7 +263,7 @@ static int make_thumb(const char *path, const char *out)
 	}
 	kill(pid, SIGKILL);
 	waitpid(pid, &status, 0);
-	return 1;
+	return unwanted ? -1 : 1;
 }
 
 /* the thumbnail in the middle of a square at least PX wide (bigger ones shrink to the frame, smaller stay as they
@@ -310,44 +362,52 @@ static Job *todo, *done;
 static int wake_fd[2] = {-1, -1}, started;
 static void (*arrived)(void);
 
-static void work(Job *j)
+int thumbs_read(const char *path, long long mtime, int size, const char *maker, int (*stop)(void *), void *arg, Thumb *t)
 {
 	char uri[12288], name[SUM_HEX], file[4200], fail[4200];
-	thumbs_uri(j->path, uri, sizeof uri);
+	*t = (Thumb){0};
+	if (!*cache_dir)
+		return 0;
+	thumbs_uri(path, uri, sizeof uri);
 	Sum md5;
 	sum_start(&md5, SUM_MD5), sum_add(&md5, uri, strlen(uri)), sum_end(&md5, name);
-	snprintf(file, sizeof file, "%s/normal/%s.png", cache_dir, name);
+	const char *sub = size <= 128 ? "normal" : size <= 256 ? "large" : size <= 512 ? "x-large" : "xx-large";
+	snprintf(file, sizeof file, "%s/%s/%s.png", cache_dir, sub, name);
 	snprintf(fail, sizeof fail, "%s/fail/deskpad/%s.png", cache_dir, name);
-	int w, h;
-	uint32_t *px = read_thumb(file, uri, j->mtime, &w, &h);
-	if (!px) {
-		uint32_t *f = read_thumb(fail, uri, j->mtime, &w, &h);
-		if (f) {   /* (tried before, as it is now: no) */
-			free(f);
-			return;
-		}
-		struct stat st;
-		if (stat(j->path, &st) != 0 || (st.st_size > FAR_MAX && far_away(j->path)))
-			return;
-		char dir[4200], tmp[4300];
-		snprintf(dir, sizeof dir, "%s/normal", cache_dir);
-		config_make_dirs(dir, 0700, 0700);
-		snprintf(tmp, sizeof tmp, "%s.%ld.%lx.tmp", file, (long)getpid(), (unsigned long)pthread_self());
-		int r = make_thumb(j->path, tmp);
-		if (r == 0 && (rename(tmp, file) == 0))
-			px = read_thumb(file, uri, j->mtime, &w, &h);
-		else
-			unlink(tmp);
-		if (!px && r == 1) {   /* (it ran and couldn't: remembered; not when it couldn't be run at all) */
-			snprintf(dir, sizeof dir, "%s/fail/deskpad", cache_dir);
-			config_make_dirs(dir, 0700, 0700);
-			write_failure(fail, uri, j->mtime);
-		}
+	if (read_thumb(file, uri, mtime, t))
+		return 1;
+	if (read_thumb(fail, uri, mtime, t)) {   /* (tried before, as it is now: no) */
+		free(t->px);
+		*t = (Thumb){0};
+		return 0;
 	}
-	if (px) {
-		j->px = square(px, w, h, &j->side);
-		framed_icon(px, w, h, j->small);
-		free(px);
+	struct stat st;
+	if (stat(path, &st) != 0 || !S_ISREG(st.st_mode) || (st.st_size > FAR_MAX && far_away(path)))
+		return 0;
+	char dir[4200], tmp[4300];
+	snprintf(dir, sizeof dir, "%s/%s", cache_dir, sub);
+	config_make_dirs(dir, 0700, 0700);
+	snprintf(tmp, sizeof tmp, "%s.%ld.%lx.tmp", file, (long)getpid(), (unsigned long)pthread_self());
+	int r = make_thumb(path, tmp, size, maker, stop, arg), have = 0;
+	if (r == 0 && (rename(tmp, file) == 0))
+		have = read_thumb(file, uri, mtime, t);
+	else
+		unlink(tmp);
+	if (!have && r == 1) {   /* (it ran and couldn't: remembered; not when it couldn't be run at all) */
+		snprintf(dir, sizeof dir, "%s/fail/deskpad", cache_dir);
+		config_make_dirs(dir, 0700, 0700);
+		write_failure(fail, uri, mtime);
+	}
+	return have;
+}
+
+static void work(Job *j)
+{
+	Thumb t;
+	if (thumbs_read(j->path, j->mtime, 128, NULL, NULL, NULL, &t)) {
+		j->px = square(t.px, t.w, t.h, &j->side);
+		framed_icon(t.px, t.w, t.h, j->small);
+		free(t.px);
 	}
 }
 

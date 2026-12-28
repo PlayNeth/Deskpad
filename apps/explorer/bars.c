@@ -36,6 +36,7 @@ void update_status(void)
 		snprintf(status_right, sizeof status_right, "%s", _("My Computer"));
 	ui_damage(status);
 	ui_damage(pane);
+	preview_follow();
 }
 
 void draw_status(Widget *wd, Surface *s)

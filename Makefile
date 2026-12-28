@@ -55,7 +55,7 @@ OBJ = $(SRC:.c=.o)
 CPL = apps/cpl/main.c apps/cpl/access.c apps/cpl/admin.c apps/cpl/taskbar.c apps/cpl/display.c apps/cpl/power.c apps/cpl/printers.c apps/cpl/tasks.c apps/cpl/shutdown.c apps/cpl/sys.c apps/cpl/sounds.c apps/cpl/themes.c apps/cpl/mouse.c apps/cpl/mousedev.c apps/cpl/keyboard.c apps/cpl/datetime.c apps/cpl/regional.c apps/cpl/spelling.c apps/cpl/users.c apps/cpl/system.c apps/cpl/graphics.c apps/cpl/driveropts.c apps/cpl/controllers.c apps/cpl/padservice.c apps/cpl/xserver.c apps/cpl/advdisplay.c apps/cpl/modelines.c apps/cpl/hotkeys_page.c apps/cpl/desktop_pages.c apps/cpl/slideshow.c apps/cpl/eventsounds.c apps/cpl/userpics.c apps/cpl/edid.c apps/cpl/edidoverride.c apps/cpl/xrandr.c apps/cpl/xoptdesc.c apps/cpl/looks.c apps/cpl/appcheck.c apps/cpl/winfonts.c
 CPL_OBJ = $(CPL:.c=.o)
 
-EXP = apps/explorer/main.c apps/explorer/bars.c apps/explorer/volumes.c apps/explorer/find.c apps/explorer/tabs.c apps/explorer/ops.c apps/explorer/rename.c apps/explorer/undo.c apps/explorer/views.c apps/explorer/dnd.c apps/explorer/props.c apps/explorer/checksums.c apps/explorer/menus.c apps/explorer/tags.c apps/explorer/open.c apps/explorer/progress.c apps/explorer/desktop.c apps/explorer/desktop_draw.c apps/explorer/desktop_ops.c apps/explorer/desktop_input.c apps/explorer/fs.c apps/explorer/xsel.c apps/explorer/tree.c apps/explorer/options.c apps/explorer/exeicon.c apps/explorer/disks.c apps/explorer/mtp.c apps/explorer/fm1.c apps/explorer/driveprops.c apps/explorer/search.c apps/explorer/network.c apps/explorer/imaging.c
+EXP = apps/explorer/main.c apps/explorer/bars.c apps/explorer/volumes.c apps/explorer/find.c apps/explorer/tabs.c apps/explorer/ops.c apps/explorer/rename.c apps/explorer/undo.c apps/explorer/views.c apps/explorer/dnd.c apps/explorer/props.c apps/explorer/checksums.c apps/explorer/menus.c apps/explorer/tags.c apps/explorer/open.c apps/explorer/progress.c apps/explorer/desktop.c apps/explorer/desktop_draw.c apps/explorer/desktop_ops.c apps/explorer/desktop_input.c apps/explorer/fs.c apps/explorer/xsel.c apps/explorer/tree.c apps/explorer/options.c apps/explorer/exeicon.c apps/explorer/disks.c apps/explorer/mtp.c apps/explorer/fm1.c apps/explorer/driveprops.c apps/explorer/search.c apps/explorer/network.c apps/explorer/imaging.c apps/explorer/preview.c apps/explorer/peek.c
 EXP_OBJ = $(EXP:.c=.o)
 
 VOL = daemons/volume/main.c daemons/volume/mixer.c
@@ -99,7 +99,7 @@ SHOT_OBJ = $(SHOT:.c=.o)
 # (drawing on pictures, and reading and writing them through FFmpeg: the screenshot's editor and Paint)
 PICS_OBJ = common/raster.o common/imgio.o
 
-MEDIA = apps/media/main.c apps/media/engine.c apps/media/common.c apps/media/player.c apps/media/viewer.c apps/media/viz.c apps/media/thumb.c apps/media/mpris.c
+MEDIA = apps/media/main.c apps/media/engine.c apps/media/common.c apps/media/player.c apps/media/viewer.c apps/media/viz.c apps/media/thumb.c apps/media/listen.c apps/media/mpris.c
 MEDIA_OBJ = $(MEDIA:.c=.o)
 MOVIE = apps/moviemaker/main.c apps/moviemaker/project.c apps/moviemaker/timeline.c apps/moviemaker/render.c \
         apps/moviemaker/mix.c apps/moviemaker/play.c apps/moviemaker/cache.c apps/moviemaker/titles.c apps/moviemaker/fxdlg.c apps/moviemaker/fx.c \
@@ -131,6 +131,7 @@ EXTRA_scanner = common/job.o
 EXTRA_devices = common/hwinfo.o
 common/hwinfo.o: common/hwinfo.h
 common/checksum.o apps/explorer/checksums.o: common/checksum.h
+common/textenc.o apps/explorer/peek.o: common/textenc.h
 common/exif.o apps/explorer/props.o apps/media/viewer.o: common/exif.h
 EXTRA_services = common/bus.o
 LIBS_services = $(BUS_LIBS)
@@ -152,7 +153,7 @@ EXTRA_write = $(WORKS_OBJ) $(PLOT_OBJ) apps/sheet/numfmt.o $(PROOF_OBJ) $(ART_OB
 EXTRA_show = $(WORKS_OBJ) $(PLOT_OBJ) apps/sheet/numfmt.o $(PROOF_OBJ) apps/write/text.o apps/write/lay.o apps/write/files.o apps/write/kept.o apps/write/docx.o apps/write/odt.o apps/write/rtf.o apps/write/shape.o apps/write/track.o apps/write/pics.o
 LIBS_show = $(LIBS_write)
 # (Folio's books are laid out as Write's documents are; its pictures are FFmpeg's to read)
-EXTRA_folio = $(WORKS_OBJ) $(PLOT_OBJ) apps/sheet/numfmt.o apps/write/text.o apps/write/lay.o apps/write/files.o apps/write/kept.o apps/write/docx.o apps/write/odt.o apps/write/rtf.o apps/write/shape.o apps/write/track.o apps/write/pics.o $(ART_OBJ) common/raster.o common/imgio.o
+EXTRA_folio = $(WORKS_OBJ) $(PLOT_OBJ) apps/sheet/numfmt.o apps/write/text.o apps/write/lay.o apps/write/files.o apps/write/kept.o apps/write/docx.o apps/write/odt.o apps/write/rtf.o apps/write/shape.o apps/write/track.o apps/write/pics.o $(ART_OBJ) common/raster.o common/imgio.o common/thumbs.o common/checksum.o
 LIBS_folio = $(LIBS_write) $(shell pkg-config --libs libavformat libavcodec libavutil libswscale)
 LIBS_write = -lz -pthread -ldl $(shell pkg-config --libs harfbuzz-subset)
 LIBS_sheet = -lz $(shell pkg-config --libs harfbuzz-subset)
@@ -240,8 +241,8 @@ daemons/portal/main.o: common/config.h
 xdg-desktop-portal-deskpad: daemons/portal/main.o common/config.o
 	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $^ $(BUS_LIBS) -lX11 -lpng16
 
-deskpad-explorer: $(EXP_OBJ) common/bus.o common/thumbs.o common/exif.o common/checksum.o common/job.o common/hwinfo.o | libdeskpad.so
-	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -pthread -o $@ $(EXP_OBJ) $(DESKPAD_LIB) common/bus.o common/thumbs.o common/exif.o common/checksum.o common/job.o common/hwinfo.o $(LDLIBS) $(BUS_LIBS) -ldl -lm
+deskpad-explorer: $(EXP_OBJ) common/bus.o common/thumbs.o common/exif.o common/checksum.o common/job.o common/hwinfo.o common/textenc.o | libdeskpad.so
+	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -pthread -o $@ $(EXP_OBJ) $(DESKPAD_LIB) common/bus.o common/thumbs.o common/exif.o common/checksum.o common/job.o common/hwinfo.o common/textenc.o $(LDLIBS) $(BUS_LIBS) -ldl -lm
 
 
 # the volume icon and Volume Control: libpulse (PulseAudio's client library; PipeWire answers it too)
@@ -327,9 +328,9 @@ deskpad-paint: $(PAINT_OBJ) $(PICS_OBJ) | libdeskpad.so
 $(PAINT_OBJ): apps/paint/paint.h apps/paint/adv.h apps/paint/advwin.h common/comp.h common/compfx.h common/toolband.h common/warp.h common/raster.h common/imgio.h common/clip.h common/browse.h common/image.h common/i18n.h common/ui.h common/draw.h common/font.h common/config.h common/version.h
 
 # Notepad
-deskpad-notepad: $(NOTEPAD_OBJ) $(PROOF_OBJ) | libdeskpad.so
-	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -pthread -o $@ $(NOTEPAD_OBJ) $(PROOF_OBJ) $(DESKPAD_LIB) $(LDLIBS) -ldl
-$(NOTEPAD_OBJ): $(wildcard apps/notepad/*.h) common/proof.h common/clip.h common/browse.h common/toolband.h common/i18n.h common/ui.h common/draw.h common/font.h common/config.h common/version.h
+deskpad-notepad: $(NOTEPAD_OBJ) $(PROOF_OBJ) common/textenc.o | libdeskpad.so
+	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -pthread -o $@ $(NOTEPAD_OBJ) $(PROOF_OBJ) common/textenc.o $(DESKPAD_LIB) $(LDLIBS) -ldl
+$(NOTEPAD_OBJ): $(wildcard apps/notepad/*.h) common/textenc.h common/proof.h common/clip.h common/browse.h common/toolband.h common/i18n.h common/ui.h common/draw.h common/font.h common/config.h common/version.h
 
 # Archives
 deskpad-archive: $(ARCHIVE_OBJ) apps/explorer/fs.o apps/explorer/xsel.o common/job.o | libdeskpad.so
@@ -439,7 +440,9 @@ common/ui.o common/ui_draw.o common/ui_list.o common/ui_edit.o common/ui_scroll.
 apps/explorer/imaging.o: common/job.h
 $(EXP_OBJ): apps/explorer/explorer.h common/i18n.h common/ui.h common/draw.h common/font.h common/icons.h common/config.h
 apps/explorer/desktop.o apps/explorer/desktop_draw.o apps/explorer/desktop_ops.o apps/explorer/desktop_input.o: apps/explorer/desktop_internal.h
-apps/explorer/main.o apps/explorer/bars.o apps/explorer/volumes.o apps/explorer/find.o apps/explorer/tabs.o apps/explorer/ops.o apps/explorer/dnd.o apps/explorer/props.o apps/explorer/menus.o: apps/explorer/window.h
+apps/explorer/main.o apps/explorer/bars.o apps/explorer/volumes.o apps/explorer/find.o apps/explorer/tabs.o apps/explorer/ops.o apps/explorer/dnd.o apps/explorer/props.o apps/explorer/menus.o apps/explorer/preview.o: apps/explorer/window.h
+apps/explorer/peek.o apps/explorer/preview.o: apps/explorer/peek.h
+apps/explorer/peek.o apps/folio/thumb.o: common/thumbs.h
 $(CPL_OBJ): common/spell.h common/hwinfo.h common/games.h common/drvopts.h common/job.h common/padcfg.h apps/cpl/cpl.h apps/cpl/driveropts.h apps/cpl/xrandr.h apps/cpl/xserver.h apps/cpl/modelines.h apps/cpl/edid.h common/evsound.h common/bus.h common/i18n.h common/ui.h common/draw.h common/font.h common/icons.h common/config.h
 
 # try it in a window of its own: Xephyr on your desktop, Deskpad inside

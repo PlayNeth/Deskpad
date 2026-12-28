@@ -120,4 +120,6 @@ void sign_box(void);
 void boxes_closed(void);
 
 enum { TAG_VIEW, TAG_THUMB, TAG_TEXT, TAG_FIND };
+
+int thumb_main(int argc, char **argv);   /* (--thumbnail IN OUT SIZE: thumb.c) */
 #endif

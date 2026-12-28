@@ -137,10 +137,12 @@ extern const char *const viz_names[VIZ_STYLES];   /* (N_: Bars, Scope, Swirl, Pl
 void viz_draw(Surface *s, int x, int y, int w, int h, const float *samples, int n, int style);
 void viz_reset(void);
 
-/* ---- player.c, viewer.c, thumb.c ---- */
+/* ---- player.c, viewer.c, thumb.c, listen.c ---- */
 int player_main(int argc, char **argv);
 int viewer_main(int argc, char **argv);
 int thumb_main(int argc, char **argv);   /* --thumbnail IN OUT SIZE (freedesktop's thumbnailer arguments) */
+int about_main(int argc, char **argv);   /* --about FILE: a sound's length, title... printed */
+int play_main(int argc, char **argv);    /* --play FILE: a sound, to its end, with no window */
 
 /* ---- mpris.c: MPRIS, so the media keys (and anything else that speaks it) can drive Media Player ---- */
 typedef struct {

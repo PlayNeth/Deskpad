@@ -1323,6 +1323,8 @@ static void worked(Work *w)
 int main(int argc, char **argv)
 {
 	int w, h;
+	if (argc > 1 && !strcmp(argv[1], "--thumbnail"))
+		return thumb_main(argc - 2, argv + 2);
 	ui_set_class("deskpad-folio");
 	if (ui_init()) {
 		fprintf(stderr, "deskpad-folio: can't open the display\n");

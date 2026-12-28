@@ -268,7 +268,7 @@ static void *dctx, *ddoc;
 static DInfo *dinfo;
 static int ndinfo;
 
-static int djvu_have(void)
+int djvu_have(void)
 {
 	if (!d.tried) {
 		d.tried = -1;

@@ -336,6 +336,7 @@ void menu_chosen(UiWindow *uw, int id)
 	case M_S_NAME: case M_S_SIZE: case M_S_TYPE: case M_S_DATE: sort_by_column(id); break;
 	case M_HIDDEN: hidden_set(!show_hidden); break;
 	case M_PANE: toggle_pane(); break;
+	case M_PREVIEW: preview_toggle(); break;
 	case M_FOLDERS: toggle_folders(); break;
 	case M_REFRESH: refresh(); break;
 	case M_BACK: go_back(); break;
@@ -428,6 +429,7 @@ void menubar_clicked(Widget *wd)
 		                  MR(_("Arrange by Name"), M_S_NAME, sort_by == SORT_NAME), MR(_("Arrange by Size"), M_S_SIZE, sort_by == SORT_SIZE),
 		                  MR(_("Arrange by Type"), M_S_TYPE, sort_by == SORT_TYPE), MR(_("Arrange by Date"), M_S_DATE, sort_by == SORT_DATE),
 		                  SEP, MC(_("Hidden Files"), M_HIDDEN, show_hidden), MC(_("Folders"), M_FOLDERS, show_tree), MC(_("Details Pane"), M_PANE, show_pane),
+		                  MC(_("Preview Pane\tAlt+P"), M_PREVIEW, show_preview),
 		                  SEP, MI(_("Refresh"), M_REFRESH, 0)};
 		OPEN_MENU(m);
 		break;

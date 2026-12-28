@@ -135,6 +135,8 @@ void save_prefs(void)
 	config_set_bool(c, "view", "descending", default_desc);
 	config_set_bool(c, "view", "pane", show_pane);
 	config_set_bool(c, "view", "folders", show_tree);
+	config_set_bool(c, "view", "preview", show_preview);
+	config_set_int(c, "view", "preview_width", preview_w);
 	config_save(c, path);
 	config_free(c);
 }
@@ -153,6 +155,9 @@ static void load_prefs(void)
 	default_view = view, default_sort = sort_by, default_desc = sort_desc;
 	show_pane = config_bool(c, "view", "pane", 1);
 	show_tree = config_bool(c, "view", "folders", 1);
+	show_preview = config_bool(c, "view", "preview", 0);
+	preview_w = config_int(c, "view", "preview_width", preview_w);
+	preview_w = preview_w < 120 ? 120 : preview_w > 4000 ? 4000 : preview_w;
 	config_free(c);
 }
 
@@ -179,7 +184,8 @@ void layout(UiWindow *uw)
 	pane->hidden = !ph;
 	tree->hidden = !pw;
 	tree->x = 0, tree->y = top, tree->w = pw - 2, tree->h = bottom - top;
-	list->x = pw, list->y = top, list->w = w - pw, list->h = bottom - top - ph;
+	list->x = pw, list->y = top, list->h = bottom - top - ph;
+	list->w = preview_layout(pw, top, w - pw, list->h);
 	pane->x = pw, pane->y = bottom - ph, pane->w = w - pw, pane->h = ph;
 	status->x = 0, status->y = h - STATUS_H, status->w = w, status->h = STATUS_H;
 	if (!rename_edit->hidden) {   /* (a resize ends a rename: the box would be in the wrong place) */
@@ -426,6 +432,7 @@ static void exe_icons_arrived(void)
 		}
 	}
 	ui_damage(pane);
+	preview_follow();
 }
 
 /* the address box: where it is, with the place's icon before it */
@@ -793,6 +800,10 @@ static int on_key(UiWindow *uw, KeySym sym, unsigned state)
 		ui_redraw(win);
 		return 1;
 	}
+	if (win->focus != rename_edit && alt && !ctrl && (sym == XK_p || sym == XK_P)) {
+		preview_toggle();
+		return 1;
+	}
 	if (win->focus == addr || win->focus == rename_edit || win->focus == sbox) {
 		if (sym == XK_F5 && win->focus == addr)
 			load(1);
@@ -998,7 +1009,7 @@ int main(int argc, char **argv)
 	win->on_close = closed;
 	win->on_overlay = draw_drag_overlay;
 	win->on_key = on_key;
-	win->alt_keys = "d";   /* (Alt+D: the address bar, as Windows', not an access key) */
+	win->alt_keys = "dp";   /* (Alt+D: the address bar, Alt+P: the Preview Pane, as Windows', not access keys) */
 	menubar = ui_add(win, UI_MENUBAR, 0, 0, 0, 0, "");
 	const char *const menus[] = {_("File"), _("Edit"), _("View"), _("Go"), _("Tools"), _("Help")};
 	ui_set_items(menubar, menus, 6);
@@ -1038,6 +1049,7 @@ int main(int argc, char **argv)
 	list->on_middle = list_middle;
 	list->draw_cell = draw_cell;
 	set_columns(0);
+	preview_create();
 	status = ui_add(win, UI_CUSTOM, 0, 0, 0, 0, "");
 	status->draw = draw_status;
 	rename_edit = ui_add(win, UI_EDIT, 0, 0, 0, 0, "");   /* (on top of the list, while renaming) */

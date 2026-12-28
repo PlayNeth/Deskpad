@@ -1,7 +1,7 @@
 /* deskpad-media --thumbnail IN OUT SIZE: a picture's or a film's thumbnail, as the freedesktop.org thumbnail
  * spec has them (and its thumbnailers are called): at most SIZE on its longer side, a PNG with Thumb::URI and
- * Thumb::MTime. A film's frame from a tenth of the way in (past the titles), a song's cover, a picture as its
- * camera stood (EXIF). IN: a path or a file:// URI. */
+ * Thumb::MTime, and the size of what it's of and a film's length. A film's frame from a tenth of the way in (past the
+ * titles), a song's cover, a picture as its camera stood (EXIF). IN: a path or a file:// URI. */
 #define _GNU_SOURCE
 #include "media.h"
 #include "ffdec.h"
@@ -14,7 +14,6 @@
 #ifdef __SSE2__
 #include <emmintrin.h>
 #endif
-#include <png.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -22,14 +21,14 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-/* the demuxers a thumbnail is read with: films' and pictures' (no playlists, no concat lists, nothing that
+/* the demuxers a thumbnail is read with: films', pictures' and those of songs that may have a cover (no playlists, no concat lists, nothing that
    opens another file or an address) */
 static const char demuxers[] =
     "matroska,mov,mp4,avi,flv,mpegts,mpeg,mpegvideo,asf,ogg,nut,rm,ivf,dv,mxf,wtv,obu,av1,h264,hevc,vvc,m4v,vc1,"
     "mjpeg,yuv4mpegpipe,image2,gif,apng,ico,jpegxl_anim,bmp_pipe,dds_pipe,dpx_pipe,exr_pipe,gif_pipe,hdr_pipe,"
     "j2k_pipe,jpeg_pipe,jpegls_pipe,jpegxl_pipe,pam_pipe,pbm_pipe,pcx_pipe,pfm_pipe,pgm_pipe,phm_pipe,photocd_pipe,"
     "png_pipe,ppm_pipe,psd_pipe,qoi_pipe,sgi_pipe,sunrast_pipe,svg_pipe,tiff_pipe,webp_pipe,xbm_pipe,xpm_pipe,"
-    "xwd_pipe";
+    "xwd_pipe,aiff,ape,flac,mp3,mpc,mpc8,tak,tta,wav,wv";
 
 static void uri_to_path(const char *in, char *out, size_t n)
 {
@@ -154,36 +153,6 @@ static uint8_t *orient_px(const uint8_t *px, int w, int h, int o, int *ow, int *
 	return (uint8_t *)out;
 }
 
-static int write_png(const char *out, const uint8_t *px, int w, int h, const char *uri, long long mtime)
-{
-	FILE *f = fopen(out, "wb");
-	if (!f)
-		return -1;
-	png_structp png = png_create_write_struct(PNG_LIBPNG_VER_STRING, NULL, NULL, NULL);
-	png_infop info = png ? png_create_info_struct(png) : NULL;
-	if (!info || setjmp(png_jmpbuf(png))) {
-		png_destroy_write_struct(&png, &info);
-		fclose(f);
-		unlink(out);
-		return -1;
-	}
-	png_init_io(png, f);
-	png_set_IHDR(png, info, (png_uint_32)w, (png_uint_32)h, 8, PNG_COLOR_TYPE_RGBA, PNG_INTERLACE_NONE,
-	             PNG_COMPRESSION_TYPE_DEFAULT, PNG_FILTER_TYPE_DEFAULT);
-	char mt[32];
-	snprintf(mt, sizeof mt, "%lld", mtime);
-	png_text text[3] = {{.compression = PNG_TEXT_COMPRESSION_NONE, .key = "Thumb::URI", .text = (char *)uri},
-	                    {.compression = PNG_TEXT_COMPRESSION_NONE, .key = "Thumb::MTime", .text = mt},
-	                    {.compression = PNG_TEXT_COMPRESSION_NONE, .key = "Software", .text = "Deskpad"}};
-	png_set_text(png, info, text, 3);
-	png_write_info(png, info);
-	for (int y = 0; y < h; y++)
-		png_write_row(png, px + (size_t)y * w * 4);
-	png_write_end(png, info);
-	png_destroy_write_struct(&png, &info);
-	return fclose(f) == 0 ? 0 : -1;
-}
-
 int thumb_main(int argc, char **argv)
 {
 	if (argc < 3) {
@@ -198,14 +167,13 @@ int thumb_main(int argc, char **argv)
 	struct rlimit mem = {2048UL << 20, 2048UL << 20};
 	setrlimit(RLIMIT_AS, &mem);
 #endif
-	char path[4096], uri[12288];
+	char path[4096];
 	uri_to_path(argv[0], path, sizeof path);
 	int size = argc > 2 ? atoi(argv[2]) : 128;
 	size = size < 16 ? 16 : size > 1024 ? 1024 : size;
 	struct stat st;
 	if (stat(path, &st) != 0 || !S_ISREG(st.st_mode))
 		return 1;
-	thumbs_uri(path, uri, sizeof uri);
 	AVFormatContext *fmt = NULL;
 	AVDictionary *opt = NULL;
 	av_dict_set(&opt, "protocol_whitelist", "file", 0);
@@ -266,15 +234,14 @@ int thumb_main(int argc, char **argv)
 			uint8_t *dst[4] = {px};
 			int stride[4] = {tw * 4};
 			sws_scale(sws, (const uint8_t *const *)f->data, f->linesize, 0, f->height, dst, stride);
-			if (o == 1) {
-				rc = write_png(argv[1], px, tw, th, uri, (long long)st.st_mtime) == 0 ? 0 : 1;
-			} else {
-				int ow, oh;
-				uint8_t *up = orient_px(px, tw, th, o, &ow, &oh);
-				if (up)
-					rc = write_png(argv[1], up, ow, oh, uri, (long long)st.st_mtime) == 0 ? 0 : 1;
+			Thumb t = {.w = tw, .h = th, .seconds = dur};
+			if (!(s->disposition & AV_DISPOSITION_ATTACHED_PIC))   /* (a song's cover isn't the song's size) */
+				t.full_w = o >= 5 ? f->height : f->width, t.full_h = o >= 5 ? f->width : f->height;
+			uint8_t *up = o == 1 ? px : orient_px(px, tw, th, o, &t.w, &t.h);
+			if (up)
+				rc = thumbs_save(argv[1], up, path, (long long)st.st_mtime, &t) == 0 ? 0 : 1;
+			if (up != px)
 				free(up);
-			}
 			free(px);
 		}
 		sws_freeContext(sws);

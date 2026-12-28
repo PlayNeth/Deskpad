@@ -21,7 +21,7 @@ open(os.path.join(d, "empty.txt"), "wb").write(b"")
 open(os.path.join(d, "ascii-lf.txt"), "wb").write(b"plain ascii\nonly\n")
 E
 cc -std=gnu11 -O1 -g -fsanitize=address,undefined -I"$R/apps/notepad" -I"$R/common" $(pkg-config --cflags xft x11) \
-   -o $W/np-roundtrip "$T/roundtrip.c" "$R/apps/notepad/file.c" "$R/apps/notepad/text.c" "$R/common/i18n.c" "$R/common/config.c" \
+   -o $W/np-roundtrip "$T/roundtrip.c" "$R/apps/notepad/file.c" "$R/apps/notepad/text.c" "$R/common/textenc.c" "$R/common/i18n.c" "$R/common/config.c" \
    $(pkg-config --libs xft x11) 2>$W/np-roundtrip.log || { echo "roundtrip didn't build (see $W/np-roundtrip.log)"; exit 1; }
 ASAN_OPTIONS=detect_leaks=0 $W/np-roundtrip $D $D/*.txt
 rc=$?

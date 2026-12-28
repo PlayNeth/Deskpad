@@ -5,12 +5,10 @@
 #ifndef DESKPAD_NOTEPAD_H
 #define DESKPAD_NOTEPAD_H
 #include "text.h"
+#include "textenc.h"
 #include "ui.h"
 
 int lang_detect(const char *path, const Text *t);   /* (by its name, else its #! line) */
-
-enum { EOL_CRLF, EOL_LF, EOL_CR };
-enum { ENC_UTF8, ENC_UTF8_BOM, ENC_UTF16LE, ENC_UTF16BE, ENC_ANSI, ENC_LATIN1, ENC_ASCII, NENC };
 
 /* ---------- syntax.c: developer mode's languages ---------- */
 enum { LANG_TEXT, LANG_C, LANG_CPP, LANG_PYTHON, LANG_SHELL, LANG_MAKE, LANG_MARKDOWN, LANG_HTML, LANG_RUST, LANG_GO,

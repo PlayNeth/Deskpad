@@ -13,7 +13,7 @@ enum { TB_BACK, TB_FWD, TB_UP, TB_SEP1, TB_CUT, TB_COPY, TB_PASTE, TB_DELETE, TB
 
 enum {
 	M_NEWFOLDER = 1, M_UNDO, M_OPEN, M_DELETE, M_RENAME, M_PROPS, M_CLOSE, M_CUT, M_COPY, M_COPY_PATH, M_PASTE, M_SELALL, M_INVERT,
-	M_V_ICONS, M_V_SMALL, M_V_LIST, M_V_DETAILS, M_V_THUMBS, M_S_NAME, M_S_SIZE, M_S_TYPE, M_S_DATE, M_HIDDEN, M_PANE,
+	M_V_ICONS, M_V_SMALL, M_V_LIST, M_V_DETAILS, M_V_THUMBS, M_S_NAME, M_S_SIZE, M_S_TYPE, M_S_DATE, M_HIDDEN, M_PANE, M_PREVIEW,
 	M_REFRESH, M_FOLDERS, M_BACK, M_FWD, M_UP, M_HOME, M_TRASH, M_TERMINAL, M_MAP_DRIVE, M_ABOUT, M_DELETE_FOREVER, M_RESTORE, M_EMPTY, M_SEND_DESKTOP,
 	M_NEWTEXT, M_OPTIONS, M_NEWTAB, M_CLOSETAB, M_TAB_CLOSE, M_REOPENTAB, M_OPENTAB, M_COMPUTER, M_UNMOUNT, M_EJECT, M_POWEROFF,
 	M_EXTRACT_HERE, M_EXTRACT_TO, M_ARCHIVE, M_SCAN, M_WALLPAPER, M_SLIDESHOW,
@@ -115,6 +115,13 @@ void draw_pane(Widget *wd, Surface *s);
 int tb_enabled(int i);
 void draw_toolbar(Widget *wd, Surface *s);
 int toolbar_event(Widget *wd, XEvent *e);
+
+/* preview.c: the Preview Pane */
+extern int show_preview, preview_w;   /* (as set: on, and how wide) */
+void preview_create(void);
+int preview_layout(int x, int y, int w, int h);   /* (its place, out of the files': how much of w is left to them) */
+void preview_follow(void);            /* (another file may be chosen, or the same one changed) */
+void preview_toggle(void);
 
 /* menus.c */
 void menu_chosen(UiWindow *uw, int id);

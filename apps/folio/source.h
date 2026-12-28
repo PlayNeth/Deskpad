@@ -29,6 +29,7 @@ typedef struct Source {
 const Source *comic_open(const char *path, char *err, size_t n);
 const Source *djvu_open(const char *path, char *err, size_t n);
 const Source *book_open(const char *path, char *err, size_t n);
+int djvu_have(void);                     /* (DjVuLibre's there) */
 
 /* ---- a PDF's pictures and words are Poppler's (pop.c) ---- */
 int pop_have(void);
