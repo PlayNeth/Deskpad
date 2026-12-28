@@ -50,7 +50,7 @@ void drawn_enter(int drawn)
 {
 	const Drawn *w = doc->drawn[drawn - 1];
 	const Put *q = drawn_put(drawn);
-	if (!q || w->s->kind == SH_LINE)
+	if (!q || w->s->kind == SH_LINE || w->kept)
 		return;
 	int page = q->page < 0 ? page_now() : q->page;
 	if (!w->text) {
@@ -199,9 +199,9 @@ void drawn_go(int drawn, int go)
 
 static void filled(Drawn *w, const void *arg) { w->s->fill = *(const int *)arg < 0 ? (Paint){0} : paint_solid((uint32_t)*(const int *)arg); }
 static void lined(Drawn *w, const void *arg) { w->s->line = *(const int *)arg < 0 ? AUTO_COLOR : (uint32_t)*(const int *)arg; }
-void drawn_fill(int drawn, int c) { changed(drawn, filled, &c, _("Fill Color")); }
-void drawn_line(int drawn, int c) { changed(drawn, lined, &c, _("Line Color")); }
-int drawn_filled(int drawn) { return doc->drawn[drawn - 1]->s->fill.kind != PAINT_NONE || doc->drawn[drawn - 1]->s->pic; }
+void drawn_fill(int drawn, int c) { if (!doc->drawn[drawn - 1]->kept) changed(drawn, filled, &c, _("Fill Color")); }
+void drawn_line(int drawn, int c) { if (!doc->drawn[drawn - 1]->kept) changed(drawn, lined, &c, _("Line Color")); }
+int drawn_filled(int drawn) { return doc->drawn[drawn - 1]->kept || doc->drawn[drawn - 1]->s->fill.kind != PAINT_NONE || doc->drawn[drawn - 1]->s->pic; }
 double drawn_turn(int drawn) { return doc->drawn[drawn - 1]->s->turn; }
 void drawn_ends(int drawn, double *ax, double *ay, double *bx, double *by)
 {
@@ -248,7 +248,7 @@ void drawn_insert(const char *geom)
 	int k = doc_drawn(doc, w);
 	if (!k)
 		return;
-	l.link = 0, l.pic = l.field = l.note = 0, l.drawn = (uint16_t)k, l.rev = rev_now(doc, 0);
+	l.link = 0, l.pic = l.field = l.note = l.kept = 0, l.drawn = (uint16_t)k, l.rev = rev_now(doc, 0);
 	Pos to = w->go == IN_LINE ? caret : (Pos){caret.p, 0};
 	edit_begin(doc, box ? _("Text Box") : _("Shape"));
 	edit_keep(doc, text, to.p, 1), para_put(para_at(to.p), to.at, OBJECT, 3, doc_look(doc, &l));

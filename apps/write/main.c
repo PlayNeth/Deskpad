@@ -11,6 +11,7 @@
 #include "../works/print.h"
 #include "../works/recover.h"
 #include "util.h"
+#include "kept.h"
 #include "write.h"
 #include "../works/box.h"
 
@@ -528,6 +529,7 @@ static long state(void) { return doc_changed(doc) ? (long)doc->edits * 2 + 1 : 0
 static int save_doc(const char *to, int k) { return file_save(doc, to, k); }
 static unsigned loses(int k) { return file_loses(doc, k); }
 static unsigned lacks(void) { return doc->lost; }
+static int copy_as(void) { return kept_lost(doc) ? FILE_DOCX : FILE_ODT; }   /* (a chart from a Word file goes in no other) */
 static void saved(void)
 {
 	doc_saved(doc, 1);
@@ -536,10 +538,10 @@ static void saved(void)
 }
 
 static const Lost lost_names[] = {{LOST_LOOKS, N_("fonts, colors, pictures and how the text is set")}, {LOST_NOTES, N_("footnotes and endnotes")}, {LOST_COMMENTS, N_("comments")}, {LOST_UNSEEN, N_("hidden text")}, {LOST_SECTIONS, N_("columns, and parts with another page or header")},
-	{LOST_DRAWN, N_("shapes and text boxes")}, {LOST_SHAPES, N_("charts, diagrams and equations")}, {LOST_CHANGES, N_("the record of changes (they're taken as made)")}, {LOST_FORMAT, N_("the record of changes in how things look (they're taken as made)")}, {LOST_MACROS, N_("macros")}, {LOST_TABLES, N_("tables inside tables (their text is kept)")},
+	{LOST_DRAWN, N_("shapes and text boxes")}, {LOST_SHAPES, N_("charts, diagrams and equations")}, {LOST_OBJECTS, N_("other programs' objects (their pictures are kept)")}, {LOST_CHANGES, N_("the record of changes (they're taken as made)")}, {LOST_FORMAT, N_("the record of changes in how things look (they're taken as made)")}, {LOST_MACROS, N_("macros")}, {LOST_TABLES, N_("tables inside tables (their text is kept)")},
 	{LOST_FIELDS, N_("links to other places in it, and what works itself out, as cross-references do (their text is kept)")}};
 static const Filing filing = {.title = N_("Deskpad Write"), .program = "deskpad-write", .path = path, .kind = &kind, .state = state, .open = open_path, .save = save_doc, .loses = loses, .lacks = lacks, .saved = saved,
-	.lost = lost_names, .nlost = LEN(lost_names), .cut_off = N_("Deskpad Write was cut off before \"%s\" was saved, but a copy of it was kept. Open the copy?"), .copy_ext = ".odt", .copy_kind = FILE_ODT, .left = open_left};
+	.lost = lost_names, .nlost = LEN(lost_names), .cut_off = N_("Deskpad Write was cut off before \"%s\" was saved, but a copy of it was kept. Open the copy?"), .copy_ext = ".odt", .copy_kind = FILE_ODT, .copy_as = copy_as, .left = open_left};
 
 static void quit(void)
 {
@@ -788,9 +790,11 @@ void context_menu(int x, int y)
 		for (int i = 0; i < 5; i++)
 			go[i] = (UiMenuItem){.label = how[i], .id = M_GO_LINE + i, .radio = 1, .checked = doc->drawn[k - 1]->go == i};
 		m[n++] = (UiMenuItem){.label = _("Text Around It"), .sub = go, .nsub = 5};
-		if (!drawn_is_line(k))
+		const int kept = doc->drawn[k - 1]->kept;   /* (a chart, a diagram: it has its own) */
+		if (!drawn_is_line(k) && !kept)
 			m[n++] = (UiMenuItem){.label = _("Fill Color"), .id = M_S_FILL};
-		m[n++] = (UiMenuItem){.label = _("Line Color"), .id = M_S_LINES};
+		if (!kept)
+			m[n++] = (UiMenuItem){.label = _("Line Color"), .id = M_S_LINES};
 		m[n++].separator = 1;
 	}
 	if (in_table()) {

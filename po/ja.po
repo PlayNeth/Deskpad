@@ -19504,6 +19504,15 @@ msgstr "図形とテキスト ボックス"
 msgid "charts, diagrams and equations"
 msgstr "グラフ、図表、数式"
 
+msgid "other programs' objects (their pictures are kept)"
+msgstr "ほかのプログラムのオブジェクト (画像は残ります)"
+
+msgid "Diagram"
+msgstr "図表"
+
+msgid "Object"
+msgstr "オブジェクト"
+
 #: apps/write/main.c:581
 msgid "the record of changes (they're taken as made)"
 msgstr "変更履歴 (変更は承諾されたものとして扱います)"

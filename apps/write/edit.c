@@ -41,7 +41,7 @@ uint16_t pen(void)
 	const Look *l = &doc->look[k];
 	if (l->pic || l->field || l->drawn || (l->link && (a.at == p->n || para_look_at(p, a.at) != k || !a.at))) {   /* (typed beside a picture, or after a link: not part of it) */
 		Look o = *l;
-		o.pic = o.field = o.drawn = 0, o.pw = o.ph = 0, o.link = 0;
+		o.pic = o.field = o.drawn = o.kept = 0, o.pw = o.ph = 0, o.link = 0;
 		if (o.note)   /* (nor raised, as its number is) */
 			o.note = 0, o.flags &= (uint16_t)~L_SUP;
 		o.rev = 0;

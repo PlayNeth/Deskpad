@@ -147,17 +147,17 @@ PLOT_OBJ = apps/works/plot.o apps/works/plotfile.o
 EXTRA_sheet = $(WORKS_OBJ) $(PLOT_OBJ)
 # (what's drawn in Write's documents is Show's: its outlines, how they're painted, and read and written in files)
 ART_OBJ = apps/show/geom.o apps/show/paint.o apps/show/node.o apps/show/art.o apps/show/odg.o
-EXTRA_write = $(WORKS_OBJ) $(PROOF_OBJ) $(ART_OBJ)
+EXTRA_write = $(WORKS_OBJ) $(PLOT_OBJ) apps/sheet/numfmt.o $(PROOF_OBJ) $(ART_OBJ)
 # (Show's text is Write's: its paragraphs, its lines, its rich text)
-EXTRA_show = $(WORKS_OBJ) $(PLOT_OBJ) apps/sheet/numfmt.o $(PROOF_OBJ) apps/write/text.o apps/write/lay.o apps/write/files.o apps/write/docx.o apps/write/odt.o apps/write/rtf.o apps/write/shape.o apps/write/track.o apps/write/pics.o
+EXTRA_show = $(WORKS_OBJ) $(PLOT_OBJ) apps/sheet/numfmt.o $(PROOF_OBJ) apps/write/text.o apps/write/lay.o apps/write/files.o apps/write/kept.o apps/write/docx.o apps/write/odt.o apps/write/rtf.o apps/write/shape.o apps/write/track.o apps/write/pics.o
 LIBS_show = $(LIBS_write)
 # (Folio's books are laid out as Write's documents are; its pictures are FFmpeg's to read)
-EXTRA_folio = $(WORKS_OBJ) apps/write/text.o apps/write/lay.o apps/write/files.o apps/write/docx.o apps/write/odt.o apps/write/rtf.o apps/write/shape.o apps/write/track.o apps/write/pics.o $(ART_OBJ) common/raster.o common/imgio.o
+EXTRA_folio = $(WORKS_OBJ) $(PLOT_OBJ) apps/sheet/numfmt.o apps/write/text.o apps/write/lay.o apps/write/files.o apps/write/kept.o apps/write/docx.o apps/write/odt.o apps/write/rtf.o apps/write/shape.o apps/write/track.o apps/write/pics.o $(ART_OBJ) common/raster.o common/imgio.o
 LIBS_folio = $(LIBS_write) $(shell pkg-config --libs libavformat libavcodec libavutil libswscale)
 LIBS_write = -lz -pthread -ldl $(shell pkg-config --libs harfbuzz-subset)
 LIBS_sheet = -lz $(shell pkg-config --libs harfbuzz-subset)
 apps/works/tools.o: apps/works/tools.h common/toolband.h
-apps/works/metafile.o apps/sheet/pics.o apps/sheet/picfile.o apps/write/pics.o apps/write/files.o apps/write/docx.o apps/write/rtf.o: apps/works/metafile.h common/image.h
+apps/works/metafile.o apps/sheet/pics.o apps/sheet/picfile.o apps/write/pics.o apps/write/files.o apps/write/kept.o apps/write/docx.o apps/write/rtf.o: apps/works/metafile.h common/image.h
 apps/works/paper.o: apps/works/paper.h apps/works/tools.h
 $(PLOT_OBJ): apps/works/plot.h apps/works/plotfile.h apps/works/paper.h common/zip.h common/xml.h
 $(PLOT_OBJ) apps/works/paper.o: common/buf.h

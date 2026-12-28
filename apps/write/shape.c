@@ -1,6 +1,7 @@
 /* What has a text of its own in a document (text.h): its shapes, when there's something written in them, and its notes. */
 #include "../show/art.h"
 #include "util.h"
+#include "kept.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -98,7 +99,7 @@ void cells_put(Doc *d, int text, int inner, int row, int col)
 		Look l = d->style[ST_NORMAL].look;
 		Set s = d->style[ST_NORMAL].set;
 		s.left = s.right = s.first = s.before = s.after = 0, s.line = 240, s.spacing = SP_TIMES, s.align = A_START, s.list = 0, s.breaks = 0;
-		l.link = 0, l.pic = l.field = l.note = 0;
+		l.link = 0, l.pic = l.field = l.note = l.kept = 0;
 		Para *p = text_push(b);
 		p->row = row, p->col = col, p->look = doc_look(d, &l), p->set = doc_set(d, &s), l.drawn = (uint16_t)k;
 		para_add(p, OBJECT, 3, doc_look(d, &l));
@@ -184,7 +185,7 @@ void note_marked(Doc *d, int note)
 	if (!k || !p || p->n < k || strncmp(p->t, o->own, (size_t)k))
 		return;
 	Look l = d->look[p->run[0].look];
-	l.field = FIELD_MARK, l.note = (uint16_t)note, l.pic = l.drawn = 0, l.link = 0;
+	l.field = FIELD_MARK, l.note = (uint16_t)note, l.pic = l.drawn = l.kept = 0, l.link = 0;
 	para_cut(p, 0, k), para_put(p, 0, OBJECT, 3, doc_look(d, &l));
 }
 
@@ -241,10 +242,20 @@ static int text_brought(Doc *to, const Doc *from, int text)
 	return t;
 }
 
+static int kept_brought(Doc *to, const Doc *from, int kept)
+{
+	if (!kept)
+		return 0;
+	Kept *k = from->kept[kept - 1];
+	k->ref++;
+	return kept_put(to, k);
+}
+
 static int drawn_brought(Doc *to, const Doc *from, int drawn)
 {
 	Drawn *w = drawn_copy(from->drawn[drawn - 1]);
 	w->s->pic = pic_brought(to, from, w->s->pic), w->s->fill.pic = pic_brought(to, from, w->s->fill.pic);
+	w->kept = kept_brought(to, from, w->kept);
 	if (w->text)
 		w->text = text_brought(to, from, w->text);
 	return doc_drawn(to, w);
@@ -273,6 +284,8 @@ uint16_t look_brought(Doc *to, const Doc *from, uint16_t look)
 	Look l = from->look[look];
 	l.link = l.link ? doc_word(to, from->word[l.link]) : 0;
 	l.pic = (uint16_t)pic_brought(to, from, l.pic);
+	if (l.kept && !(l.kept = (uint16_t)kept_brought(to, from, l.kept)) && l.field == FIELD_SUM)
+		l.field = FIELD_NONE;
 	l.drawn = (uint16_t)(l.drawn ? drawn_brought(to, from, l.drawn) : 0);
 	l.note = (uint16_t)(l.field == FIELD_NOTE && l.note ? note_brought(to, from, l.note) : 0);
 	if (l.field == FIELD_NOTE && !l.note)
@@ -287,7 +300,7 @@ Para para_brought(Doc *to, const Doc *from, const Para *p)
 	for (int r = 0; r < q.nrun; r++)
 		q.run[r].look = look_brought(to, from, q.run[r].look);
 	Look l = from->look[q.look];   /* (what's typed in it when it's empty is letters) */
-	l.link = 0, l.pic = l.field = l.drawn = l.note = 0, l.pw = l.ph = 0, l.rev = 0;
+	l.link = 0, l.pic = l.field = l.drawn = l.note = l.kept = 0, l.pw = l.ph = 0, l.rev = 0;
 	q.look = doc_look(to, &l), q.set = set_brought(to, from, q.set), q.rev = rev_brought(to, from, q.rev);
 	return q;
 }

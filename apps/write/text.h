@@ -8,7 +8,7 @@
 
 /* ---- how letters look ---- */
 enum { L_BOLD = 1, L_ITALIC = 2, L_UNDER = 4, L_STRIKE = 8, L_SUP = 16, L_SUB = 32, L_CAPS = 64, L_SMALL = 128 };
-enum { FIELD_NONE, FIELD_PAGE, FIELD_PAGES, FIELD_DATE, FIELD_TIME, FIELD_FILE, FIELD_TITLE, FIELD_KINDS, FIELD_NOTE = FIELD_KINDS, FIELD_MARK, FIELD_POINT };   /* (NOTE: a footnote's or an endnote's number, in the text; MARK: its own, where it is; POINT: only while an .odt is written) */
+enum { FIELD_NONE, FIELD_PAGE, FIELD_PAGES, FIELD_DATE, FIELD_TIME, FIELD_FILE, FIELD_TITLE, FIELD_SUM, FIELD_KINDS, FIELD_NOTE = FIELD_KINDS, FIELD_MARK, FIELD_POINT };   /* (SUM: an equation, whose text is in what's kept of it; NOTE: a footnote's or an endnote's number, in the text; MARK: its own, where it is; POINT: only while an .odt is written) */
 #define AUTO_COLOR 0xff000000u           /* (the text's own colour; a background: none) */
 typedef struct {
 	char font[48];
@@ -18,7 +18,8 @@ typedef struct {
 	uint32_t link;                   /* (an address: doc->word, 0: none) */
 	uint16_t pic, field, drawn, note;   /* (this character is a picture: doc->pic + 1; or something worked out: FIELD_; or what's drawn: doc->drawn + 1; note: whose number it is, doc->note + 1) */
 	int32_t pw, ph;                  /* (the picture's size: twips) */
-	uint16_t rev, spare;             /* (put in or taken out, on the record: doc->rev + 1; 0: it's just there) */
+	uint16_t rev;                    /* (put in or taken out, on the record: doc->rev + 1; 0: it's just there) */
+	uint16_t kept;                   /* (an equation, or what the picture it is stands for: doc->kept + 1) */
 } Look;
 #define OBJECT "\xef\xbf\xbc"            /* (U+FFFC: what stands for a picture, a field, a shape) */
 
@@ -78,6 +79,9 @@ typedef struct { Para *p; int n, cap; } Text;
 /* (the first page's header and footer, and the even ones', are when the page has them: its other_first, other_even) */
 enum { BODY, HEADER, FOOTER, FIRST_HEADER, FIRST_FOOTER, EVEN_HEADER, EVEN_FOOTER, TEXTS };    /* (and, after them, what's written in each shape) */
 
+/* what a Word file has that goes back into one as it was: a chart, an equation (kept.h) */
+typedef struct Kept Kept;
+
 /* ---- what's drawn: a text box, a shape, a line. It's a character of a paragraph, as a picture is, wherever it is on the page ---- */
 struct Shape;                            /* (its outline, size, fill and line: Show's, apps/show/deck.h) */
 enum { IN_LINE, AROUND, ABOVE_BELOW, IN_FRONT, BEHIND };   /* (the text: it's in it, as a letter; goes round it; is only above and below; is under it; over it) */
@@ -90,6 +94,7 @@ typedef struct {
 	float room[4];                   /* (between it and the text: left, top, right, bottom) */
 	int text;                        /* (what's written in it: doc->text; 0: nothing) */
 	int z;                           /* (which is over which) */
+	int kept;                        /* (it's a chart, a diagram: doc->kept + 1, and its shape only its size and its place) */
 	int cells;                       /* (it's a table in another's cell: its text is that table's cells and nothing more, its shape only its size as it was read) */
 } Drawn;
 
@@ -103,7 +108,7 @@ typedef struct { double w, h, left, right, top, bottom, head, foot; int across, 
 
 typedef struct Step Step;
 enum { PLAIN_UTF8, PLAIN_BOM, PLAIN_LITTLE, PLAIN_BIG, PLAIN_LATIN };   /* (BOM: UTF-8 with its mark; LITTLE, BIG: UTF-16) */
-enum { LOST_NOTES = 1, LOST_COMMENTS = 2, LOST_SECTIONS = 4, LOST_SHAPES = 8, LOST_FIELDS = 16, LOST_CHANGES = 32, LOST_MACROS = 64, LOST_LOOKS = 128, LOST_TABLES = 256, LOST_DRAWN = 512, LOST_FORMAT = 1024, LOST_UNSEEN = 2048 };   /* (CHANGES: that they were made; FORMAT: those of how things look) */
+enum { LOST_NOTES = 1, LOST_COMMENTS = 2, LOST_SECTIONS = 4, LOST_SHAPES = 8, LOST_FIELDS = 16, LOST_CHANGES = 32, LOST_MACROS = 64, LOST_LOOKS = 128, LOST_TABLES = 256, LOST_DRAWN = 512, LOST_FORMAT = 1024, LOST_UNSEEN = 2048, LOST_OBJECTS = 4096 };   /* (CHANGES: that they were made; FORMAT: those of how things look) */
 typedef struct {
 	Text *text; int ntext;
 	Look *look; int nlook, clook;
@@ -115,6 +120,7 @@ typedef struct {
 	Drawn **drawn; int ndrawn;       /* (as with the tables: never changed, another in its place) */
 	Drawn **drew; int ndrew;
 	Footnote *note; int nnote;
+	Kept **kept; int nkept;
 	int notes[2];                    /* (how footnotes, and endnotes, are numbered: N_) */
 	Revision *rev; int nrev;
 	int tracking;                    /* (what's typed and deleted is put on the record) */

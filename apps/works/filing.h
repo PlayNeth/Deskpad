@@ -24,6 +24,7 @@ typedef struct {
 	const char *cut_off;                     /* (what's asked when there's a copy, with a %s) */
 	const char *copy_ext;                    /* (the copy's kind of file) */
 	int copy_kind;
+	int (*copy_as)(void);                    /* (another kind of file in it, for what copy_kind can't keep; what it is is told by what's in it. NULL: always copy_kind) */
 	int (*left)(const char *copy, const char *of, unsigned lost);   /* (a copy opened, as the document of's; lost: what it lacked: 0 when it did) */
 } Filing;
 

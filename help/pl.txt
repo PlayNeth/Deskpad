@@ -258,6 +258,7 @@ Deskpad Write służy do tworzenia listów, raportów i innych dokumentów. Otwi
 - Kliknij dwukrotnie górę lub dół strony, aby wpisać nagłówek lub stopkę. Wstaw > Pole wstawia numer strony, datę i inne informacje.
 - Wstaw > Spis treści tworzy listę nagłówków. Po ich zmianie zaktualizuj spis z tego samego menu.
 - Przeciągaj rogi obrazu, aby zmienić jego rozmiar.
+- Wykresy, diagramy, równania i obiekty innych programów w pliku programu Word są pokazywane i zostają w nim po zapisaniu jako .docx. Można je przesuwać i zmieniać ich rozmiar, ale nie edytować. Równania są pokazywane w jednym wierszu, np. (a+1)/b².
 - Wstaw > Pole tekstowe i Wstaw > Kształt wstawiają to, co jest poza tekstem. Kliknij wewnątrz, aby pisać, przeciągnij krawędź, aby przenieść, a prawym przyciskiem myszy wybierz położenie tekstu wokół i kolory.
 - Wstaw > Przypis dolny umieszcza numer w tekście i przypis u dołu strony, a Wstaw > Przypis końcowy – przypis na końcu. Kliknij numer dwukrotnie, aby przejść do przypisu; Esc wraca do tekstu.
 - Narzędzia > Zmiany > Rejestruj zmiany zapisuje to, co jest wpisywane i usuwane, w osobnym kolorze dla każdej osoby. Kliknij zmianę prawym przyciskiem myszy, aby zobaczyć, kto ją wprowadził, oraz zaakceptować ją lub odrzucić. Zmiany formatowania nie są rejestrowane.

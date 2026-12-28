@@ -2,7 +2,9 @@
  * another is the other's list and then its own; the document has the result. */
 #include "../show/art.h"
 #include "../works/metafile.h"
+#include "../works/plotfile.h"
 #include "lay.h"
+#include "kept.h"
 
 #include <ctype.h>
 #include <math.h>
@@ -15,7 +17,7 @@
 enum { P_ALL, P_VBAND1, P_VBAND2, P_BAND1, P_BAND2, P_LAST_COL, P_FIRST_COL, P_LAST_ROW, P_FIRST_ROW, PARTS };
 typedef struct { Ops ops; uint32_t fill; } Part;   /* (P_ALL's ops are the style's) */
 typedef struct { char id[64], name[64], base[64]; int kind; Ops ops; Part part[PARTS]; int bands[2]; int line; uint32_t color; int mine; } WStyle;   /* (kind: p, c, t; bands: how many rows, columns in one; mine: the document's, -1) */
-typedef struct { char id[64], to[LINK_MOST]; int out; } Rel;
+typedef struct { char id[64], to[LINK_MOST], kind[200]; int out; } Rel;
 typedef struct { ListLevel lv[9]; int nlv, id; char style[9][64]; } Abstract;
 typedef struct { int id, abs, from[9], list; } Num;
 typedef struct { Drawn *w; double x, y, gw, gh, wide; } GroupPart;   /* (wide: a part of the page's width) */
@@ -36,6 +38,7 @@ typedef struct {
 	int deep, inner, root;           /* (how many shapes what's being read is in, how many tables in cells; which of the texts it's all in) */
 	struct { char id[32]; int note; } *ref; int nref;   /* (a note's number, met in the text: which one it is there) */
 	int noting;                      /* (the note that's being read, + 1) */
+	Names names;                     /* (the prefixes there are, where it's reading) */
 	char head[2][64], other[4][64];  /* (the header's and footer's relation; the first page's, and the even ones') */
 } In;
 
@@ -213,6 +216,7 @@ static void rels_in(In *in, const char *name)
 			Rel *r = &in->rel[in->nrel++];
 			r->out = m && !strcmp(m, "External");
 			snprintf(r->id, sizeof r->id, "%s", xml_at(&x, "Id"));
+			snprintf(r->kind, sizeof r->kind, "%s", xml_at(&x, "Type") ? xml_at(&x, "Type") : "");
 			if (r->out)
 				text_whole(r->to, sizeof r->to, g, strlen(g));
 			else
@@ -609,11 +613,114 @@ static void past_it(Xml *x)   /* (what x has come to: to its end) */
 		deep += k == XML_START ? 1 : k == XML_END ? -1 : 0;
 }
 
+/* ---------- what's kept as it is (kept.h) ---------- */
+
+static const char *rel_to(void *arg, const char *id, const char **kind, int *out)
+{
+	const Rel *r = rel_by(arg, id);
+	if (r)
+		*kind = r->kind, *out = r->out;
+	return r ? r->to : NULL;
+}
+
+/* a chart as it shows it: its colours are the document's */
+static void chart_seen(In *in, Kept *k)
+{
+	const KeptPart *c = kept_part(k, "/chart");
+	const char *to = NULL;
+	for (int i = 0; i < k->nlink && !to; i++)
+		if (c && k->link[i].part >= 0 && &k->part[k->link[i].part] == c)
+			to = rel_by(in, k->link[i].id)->to;
+	Plot *p = to ? calloc(1, sizeof *p) : NULL;
+	if (!p)
+		return;
+	p->ink = 0xff000000u | in->theme[0], p->size = 10, p->head = 14, p->pen = 1, p->nwheel = 12;
+	snprintf(p->font, sizeof p->font, "%s", in->minor);
+	for (int i = 0; i < 6; i++)   /* (the theme's six, then those darker) */
+		p->wheel[i] = in->theme[4 + i], p->wheel[6 + i] = color_lum(in->theme[4 + i], 1, 0.6, 0);
+	k->plot = p;
+	if (plot_in_xml(&in->z, to, in->theme, 1, p) < 0)
+		plot_free(p), free(p), k->plot = NULL;
+}
+
+static Drawn *shape_in(In *in, const Node *n, const Group *g, double cx, double cy);
+
+/* a diagram as Word last drew it: shapes, with their words in the middle */
+static void diagram_seen(In *in, Kept *k)
+{
+	const KeptPart *d = kept_part(k, "/diagramDrawing");
+	Node *t = d ? kept_tree(d->data, d->n, NULL, NULL) : NULL;
+	Group g = {.sx = 1, .sy = 1};
+	snprintf(k->font, sizeof k->font, "%s", in->minor);
+	for (const Node *n = kid(t, "spTree") ? kid(t, "spTree")->kid : NULL; n && k->ns < 500; n = n->next) {
+		const Node *body = kid(n, "txBody"), *rp = NULL;
+		if (!is(n, "sp"))
+			continue;
+		Drawn *w = shape_in(in, n, &g, 0, 0);
+		KeptShape s = {.s = *w->s, .size = 12, .c = 0};
+		Buf b = {0};
+		(void)art_color_of(&in->art, kid_at(n, "style/fontRef"), 0, &s.c, NULL);
+		for (const Node *p = body ? body->kid : NULL; p; p = p->next) {
+			if (!is(p, "p"))
+				continue;
+			buf_put(&b, b.n ? "\n" : "");
+			for (const Node *r = p->kid; r; r = r->next) {
+				const Node *l = is(r, "r") ? kid(r, "t") : NULL;
+				rp = rp ? rp : is(r, "r") ? kid(r, "rPr") : NULL;
+				buf_put(&b, is(r, "br") ? "\n" : "");
+				for (l = l ? l->kid : NULL; l; l = l->next)
+					buf_put(&b, l->text ? l->text : "");
+			}
+		}
+		(void)art_color_of(&in->art, kid(rp, "solidFill"), 0, &s.c, NULL);
+		s.size = (float)clampd(at_num(rp, "sz", 1200) / 100, 1, 400);
+		const Node *place = kid(n, "txXfrm");
+		Shape o = {.x = s.s.x, .y = s.s.y, .w = s.s.w, .h = s.s.h};
+		if (place)
+			art_place(place, &o);
+		s.x = o.x + 3, s.y = o.y + 2, s.w = o.w - 6, s.h = o.h - 4, s.t = b.p;
+		k->s = grown(k->s, (size_t)(k->ns + 1) * sizeof *k->s), k->s[k->ns++] = s;
+		free(w->s), free(w);   /* (its outline and its name are the other's now) */
+	}
+	tree_free(t);
+}
+
+/* what's drawn that isn't ours (x has come to its graphicData): its number + 1, or 0 when it can't be kept, and KEPT_FROM to that: a text's
+   number is never so high */
+enum { KEPT_FROM = 0x1000000 };
+static int graphic_kept(In *in, Xml *x)
+{
+	const char *uri = xml_at(x, "uri");
+	Kept *k = kept_new(!uri ? KEPT_OTHER : strstr(uri, "/chart") ? KEPT_CHART : strstr(uri, "/diagram") ? KEPT_DIAGRAM : KEPT_OTHER);
+	if (kept_xml(k, x, &in->names) || kept_parts(k, &in->z, rel_to, in)) {
+		kept_drop(k);
+		return KEPT_FROM;
+	}
+	if (k->what == KEPT_CHART)
+		chart_seen(in, k);
+	else if (k->what == KEPT_DIAGRAM)
+		diagram_seen(in, k);
+	return KEPT_FROM + kept_put(in->d, k);
+}
+
+static int graphic_ours(const char *uri)
+{
+	static const char *const known[] = {"/picture", "/wordprocessingShape", "/wordprocessingGroup", "/wordprocessingCanvas"};
+	size_t l = strlen(uri);
+	for (size_t i = 0; i < sizeof known / sizeof *known; i++)
+		if (l > strlen(known[i]) && !strcmp(uri + l - strlen(known[i]), known[i]))
+			return 1;
+	return 0;
+}
+
 /* what's written in a shape, read as the rest of the document is: into a text of its own */
 static int words_in(void *arg, Xml *x)
 {
 	In *in = arg;
 	const char *n = xml_local(x->name);
+	names_seen(&in->names, x);
+	if (!strcmp(n, "graphicData") && xml_at(x, "uri") && !graphic_ours(xml_at(x, "uri")))
+		return graphic_kept(in, x);
 	if (strcmp(n, "txbxContent")) {
 		if (strcmp(n, "Fallback"))
 			return 0;
@@ -821,6 +928,16 @@ static void drawing_in(In *in, const Node *dr, Para *p, const Look *now)
 	for (const Node *n = dr->kid; n; n = n->next) {
 		const Node *gd = kid_at(n, "graphic/graphicData"), *e = kid(n, "extent");
 		double cx = at_num(e, "cx", 0), cy = at_num(e, "cy", 0);
+		if (gd && gd->took >= KEPT_FROM) {
+			Drawn *w = gd->took > KEPT_FROM ? drawn_new(SH_SHAPE, clampd(cx / EMU, 4, 3000), clampd(cy / EMU, 4, 3000)) : NULL;
+			if (w) {
+				Kept *k = in->d->kept[(w->kept = gd->took - KEPT_FROM) - 1];
+				k->w = w->s->w, k->h = w->s->h;
+				w->s->x = w->s->y = 0, called(w->s, kid(n, "docPr")), anchor_in(n, w), drawn_put(in, p, now, w);
+			} else
+				in->d->lost |= LOST_SHAPES;
+			continue;
+		}
 		for (const Node *k = gd ? gd->kid : NULL; k; k = k->next) {
 			if (is(k, "pic")) {   /* (in its line, wherever it's anchored) */
 				Look l = *now;
@@ -1114,7 +1231,7 @@ static void vml_place(const Node *n, Drawn *w)   /* (where it goes, as its style
 	w->vof = (uint8_t)from_in(of_style(st, "mso-position-vertical-relative", t, sizeof t)), w->vat = (uint8_t)end_in(of_style(st, "mso-position-vertical", t, sizeof t));
 }
 
-static void vml_in(In *in, const Node *pict, Para *p, const Look *now)
+static void vml_in(In *in, const Node *pict, Para *p, const Look *now, int kept)   /* (kept: the object it's the picture of) */
 {
 	for (const Node *n = pict->kid; n; n = n->next) {
 		const Node *pic = NULL;
@@ -1132,7 +1249,7 @@ static void vml_in(In *in, const Node *pict, Para *p, const Look *now)
 			Look l = *now;
 			l.link = 0;
 			if (picture(in, at(kid(pic, "imagedata"), "r:id"), style_len(st, "width", 0) * EMU, style_len(st, "height", 0) * EMU, &l))
-				para_add(p, OBJECT, 3, doc_look(in->d, &l));
+				l.kept = (uint16_t)kept, kept = 0, para_add(p, OBJECT, 3, doc_look(in->d, &l));
 			else
 				in->d->lost |= LOST_SHAPES;
 		} else if (w) {
@@ -1148,6 +1265,7 @@ static void vml_in(In *in, const Node *pict, Para *p, const Look *now)
 			drawn_put(in, p, now, w);
 		}
 	}
+	in->d->lost |= kept ? LOST_OBJECTS : 0;   /* (it has no picture to stand for it) */
 }
 
 /* ---------- notes ---------- */
@@ -1614,12 +1732,53 @@ static void drawn_in(Body *u, Xml *x, const char *n)
 	int vml = *n != 'd', seen = u->p && !u->hide && !skipped(u);
 	look_there(u);
 	Look l = u->now;
-	Node *t = tree_from(x, words_in, u->in);
+	Kept *k = *n == 'o' ? kept_new(KEPT_OBJECT) : NULL;
+	int kept = k ? kept_xml(k, x, &u->in->names) : 0;
+	Node *t = k ? kept_tree(k->xml.p, k->xml.n, NULL, NULL) : tree_from(x, words_in, u->in);
+	if (k) {   /* (another program's: its picture's shown. One that only has a picture is one) */
+		const char *v;
+		for (int i = 0; i < k->nlink; i++) {   /* (its relations by their own names again, to find the picture) */
+			char m[16];
+			snprintf(m, sizeof m, "%c%03d", KEPT_MARK, i % 1000);
+			for (Node *a = t ? t->kid : NULL; a; a = a->next)
+				for (Node *b = a->kid; b; b = b->next)
+					for (int j = 0; j < b->nat; j++)
+						if (!strcmp(b->at[j].v, m) && (v = strdup(k->link[i].id)))
+							free(b->at[j].v), b->at[j].v = (char *)v;
+		}
+		int ole = kid(t, "OLEObject") || kid(t, "objectEmbed") || kid(t, "objectLink");
+		if (!ole || !seen || kept || kept_parts(k, &u->in->z, rel_to, u->in))
+			d->lost |= ole && seen ? LOST_OBJECTS : 0, kept_drop(k), kept = 0;
+		else
+			kept = kept_put(d, k);
+	}
 	u->b = &d->text[u->text];   /* (there may be more of them now) */
 	if (seen)
-		vml ? vml_in(u->in, t, u->p, &l) : drawing_in(u->in, t, u->p, &l);
+		vml ? vml_in(u->in, t, u->p, &l, kept) : drawing_in(u->in, t, u->p, &l);
 	u->b = &d->text[u->text];   /* (and more yet: a watermark's words) */
 	tree_free(t);
+}
+
+/* an equation (x is at it, and then past it) */
+static void sum_there(Body *u, Xml *x)
+{
+	Doc *d = u->d;
+	Kept *k = kept_new(KEPT_SUM);
+	int bad = kept_xml(k, x, &u->in->names) || kept_parts(k, &u->in->z, rel_to, u->in);
+	u->rp.n = 0, *u->rstyle = 0, u->hide = 0;
+	if (bad || !u->p || skipped(u)) {
+		d->lost |= bad ? LOST_SHAPES : 0, kept_drop(k);
+		return;
+	}
+	Node *t = kept_tree(k->xml.p, k->xml.n, NULL, NULL);
+	k->say = sum_said(t), tree_free(t);
+	look_there(u);
+	Look l = u->now;
+	l.field = FIELD_SUM, l.kept = (uint16_t)kept_put(d, k), l.link = 0;
+	if (l.kept)
+		para_add(u->p, OBJECT, 3, doc_look(d, &l));
+	else
+		d->lost |= LOST_SHAPES;
 }
 
 /* an element begins (go) or ends: the first of these that it is */
@@ -1691,8 +1850,8 @@ static void body_part(Body *u, Xml *x, const char *n, int go)
 		u->now.field = FIELD_MARK, u->now.note = (uint16_t)u->in->noting, para_add(u->p, OBJECT, 3, doc_look(d, &u->now));
 	} else if (go && !strcmp(n, "commentReference"))
 		d->lost |= LOST_COMMENTS;
-	else if (go && !strcmp(n, "oMath"))
-		d->lost |= LOST_SHAPES;
+	else if (go && (!strcmp(n, "oMath") || !strcmp(n, "oMathPara")))
+		sum_there(u, x);
 	else if (go && (!strcmp(n, "drawing") || !strcmp(n, "pict") || !strcmp(n, "object")))
 		drawn_in(u, x, n);
 }
@@ -1714,6 +1873,8 @@ static int body_in(In *in, Xml *x, const char *name, int text, const char *until
 		}
 		const char *n = xml_local(x->name);
 		int go = k == XML_START;
+		if (go)
+			names_seen(&in->names, x);
 		if (u.skip) {
 			u.skip += go ? 1 : -1;
 			continue;
@@ -1861,7 +2022,7 @@ int docx_load(Doc *d, const char *path)
 		for (int k = 0; k < PARTS; k++)
 			free(in.st[i].part[k].ops.o);
 	}
-	free(in.st), free(in.rel), free(in.ab), free(in.num), free(in.defaults.o);
+	names_free(&in.names), free(in.st), free(in.rel), free(in.ab), free(in.num), free(in.defaults.o);
 	zip_close(&in.z);
 	return bad ? -1 : 0;
 }
@@ -2044,7 +2205,7 @@ static void drawn_out(ZipOut *z, const Doc *d, int drawn)
 		words_out(z, d, w->text), zip_put(z, "</w:r>");
 		return;
 	}
-	zip_put(z, "<mc:AlternateContent><mc:Choice Requires=\"wps\"><w:drawing>");
+	zip_put(z, w->kept ? "<w:drawing>" : "<mc:AlternateContent><mc:Choice Requires=\"wps\"><w:drawing>");
 	if (in)
 		zip_put(z, "<wp:inline distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\">");
 	else {
@@ -2060,10 +2221,15 @@ static void drawn_out(ZipOut *z, const Doc *d, int drawn)
 		zip_printf(z, "<wp:wrapSquare wrapText=\"%s\"/>", sides[w->side]);
 	else if (!in)
 		zip_put(z, w->go == ABOVE_BELOW ? "<wp:wrapTopAndBottom/>" : "<wp:wrapNone/>");
-	snprintf(t, sizeof t, *s->name ? "%s" : "%.60s %d", *s->name ? s->name : s->kind == SH_LINE ? "Line" : w->text ? "Text Box" : "Shape", id);
+	snprintf(t, sizeof t, *s->name ? "%s" : "%.60s %d", *s->name ? s->name : w->kept ? "Object" : s->kind == SH_LINE ? "Line" : w->text ? "Text Box" : "Shape", id);
 	zip_printf(z, "<wp:docPr id=\"%d\"", id), zip_attr(z, "name", t);
 	if (s->alt)
 		zip_attr(z, "descr", s->alt);
+	if (w->kept) {   /* (as it came, in the place and of the size it has now) */
+		zip_put(z, "/><wp:cNvGraphicFramePr/><a:graphic xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\">"), kept_out(z, d, w->kept);
+		zip_printf(z, "</a:graphic></wp:%s></w:drawing></w:r>", in ? "inline" : "anchor");
+		return;
+	}
 	zip_put(z, "/><wp:cNvGraphicFramePr/><a:graphic xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><a:graphicData uri=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"><wps:wsp>");
 	zip_put(z, s->kind == SH_LINE ? "<wps:cNvCnPr/>" : w->text && !strcmp(s->geom, "rect") ? "<wps:cNvSpPr txBox=\"1\"/>" : "<wps:cNvSpPr/>");
 	zip_put(z, "<wps:spPr><a:xfrm");
@@ -2137,6 +2303,12 @@ static void words_para(ZipOut *z, const Doc *d, const Para *p)   /* (one with no
 		const int gone = rev_gone(d, rev);
 		for (int i = a; i < e;) {
 			int k = i;
+			if (l->field == FIELD_SUM && !strncmp(p->t + i, OBJECT, 3)) {   /* (it isn't in a run) */
+				if (l->kept)
+					kept_out(z, d, l->kept);
+				i += 3;
+				continue;
+			}
 			run_open(z, l, &st->look);
 			if (!strncmp(p->t + i, OBJECT, 3) && (l->pic || l->field || l->drawn)) {
 				if (l->drawn)
@@ -2149,7 +2321,9 @@ static void words_para(ZipOut *z, const Doc *d, const Para *p)   /* (one with no
 					zip_put(z, "<w:fldChar w:fldCharType=\"separate\"/></w:r>"), run_open(z, l, &st->look);
 					zip_put(z, gone ? "<w:delText>1</w:delText></w:r>" : "<w:t>1</w:t></w:r>"), run_open(z, l, &st->look);
 					zip_put(z, "<w:fldChar w:fldCharType=\"end\"/></w:r>");
-				} else {
+				} else if (l->kept)
+					kept_out(z, d, l->kept), zip_put(z, "</w:r>");
+				else {
 					long cx = (long)l->pw * 635, cy = (long)l->ph * 635;
 					npicture++;
 					zip_printf(z, "<w:drawing><wp:inline distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\"><wp:extent cx=\"%ld\" cy=\"%ld\"/><wp:docPr id=\"%d\" name=\"Picture %d\"/>", cx, cy, npicture, npicture);
@@ -2272,7 +2446,7 @@ static void numbers_out(ZipOut *z, const Doc *d, const int *nnote, int all)   /*
 }
 static int margin_kept(const Doc *d, int t) { return text_filled(d, t) && margin_there(d, t); }
 
-static void rels_out(ZipOut *z, const Doc *d, const char *name, int body, const int *nnote, const uint8_t *pic, const uint8_t *word)
+static void rels_out(ZipOut *z, const Doc *d, const char *name, int body, const int *nnote, const uint8_t *pic, const uint8_t *word, const uint8_t *kept)
 {
 	zip_begin(z, name, 1);
 	zip_printf(z, "%s<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">", decl);
@@ -2291,6 +2465,7 @@ static void rels_out(ZipOut *z, const Doc *d, const char *name, int body, const 
 	for (int i = 1; i < d->nword; i++)
 		if (word[i] && *d->word[i] != '#')
 			zip_printf(z, "<Relationship Id=\"link%d\" Type=\"" R "/hyperlink\" TargetMode=\"External\"", i), zip_attr(z, "Target", d->word[i]), zip_put(z, "/>");
+	kept_rels_out(z, d, kept);
 	zip_put(z, "</Relationships>");
 }
 
@@ -2306,10 +2481,12 @@ int docx_save(Doc *d, const char *path)
 		return -1;
 	npicture = nested = noting = nrev = 0;
 	int nnote[2], *note[2] = {notes_used(d, 0, &nnote[0]), notes_used(d, 1, &nnote[1])};
-	uint8_t *pic = calloc((size_t)d->npic + 1, 1), *word = calloc((size_t)d->nword + 1, 1);
-	if (!pic || !word)
+	uint8_t *pic = calloc((size_t)d->npic + 1, 1), *word = calloc((size_t)d->nword + 1, 1), *kept = calloc((size_t)d->nkept + 1, 1), *there = calloc((size_t)d->nkept + 1, 1);   /* (there: in one of its parts) */
+	if (!pic || !word || !kept || !there)
 		abort();
 	used_in(d, pic, word);
+	for (int t = 0; t < TEXTS; t++)
+		(void)(!t || margin_kept(d, t) ? kept_in(d, t, kept) : 0);
 	zip_begin(z, "[Content_Types].xml", 1);
 	zip_printf(z, "%s<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/>"
 	              PIC_TYPES, decl);
@@ -2322,6 +2499,7 @@ int docx_save(Doc *d, const char *path)
 	for (int i = 0; i < 2; i++)
 		if (nnote[i])
 			zip_printf(z, "<Override PartName=\"/word/%s.xml\" ContentType=\"%s%s+xml\"/>", notes_part[i], wm, notes_part[i]);
+	kept_types_out(z, d, kept);
 	zip_put(z, "<Override PartName=\"/docProps/core.xml\" ContentType=\"application/vnd.openxmlformats-package.core-properties+xml\"/></Types>");
 	zip_begin(z, "_rels/.rels", 1);
 	zip_printf(z, "%s<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"r1\" Type=\"" R "/officeDocument\" Target=\"word/document.xml\"/>"
@@ -2340,7 +2518,8 @@ int docx_save(Doc *d, const char *path)
 		if (i && !margin_kept(d, i))
 			continue;
 		snprintf(name, sizeof name, i ? "word/_rels/%s%d.xml.rels" : "word/_rels/document.xml.rels", margin[i & 1], (i + 1) / 2);
-		rels_out(z, d, name, i == BODY, nnote, pic, word);
+		memset(there, 0, (size_t)d->nkept + 1), (void)kept_here(d, i, there);
+		rels_out(z, d, name, i == BODY, nnote, pic, word, there);
 		snprintf(name, sizeof name, i ? "word/%s%d.xml" : "word/document.xml", margin[i & 1], (i + 1) / 2);
 		zip_begin(z, name, 1);
 		part_begin(z, d, part), zip_put(z, i ? "" : "<w:body>");
@@ -2362,7 +2541,11 @@ int docx_save(Doc *d, const char *path)
 		char name[64];
 		if (!nnote[i])
 			continue;
-		snprintf(name, sizeof name, "word/_rels/%s.xml.rels", notes_part[i]), rels_out(z, d, name, 0, nnote, pic, word);
+		snprintf(name, sizeof name, "word/_rels/%s.xml.rels", notes_part[i]);
+		memset(there, 0, (size_t)d->nkept + 1);
+		for (int k = 0; k < nnote[i]; k++)
+			(void)kept_here(d, d->note[note[i][k] - 1].text, there);
+		rels_out(z, d, name, 0, nnote, pic, word, there);
 		snprintf(name, sizeof name, "word/%s.xml", notes_part[i]), zip_begin(z, name, 1);
 		part_begin(z, d, notes_part[i]);
 		static const char *const bar[] = {"separator", "continuationSeparator"};
@@ -2386,6 +2569,7 @@ int docx_save(Doc *d, const char *path)
 		snprintf(name, sizeof name, "word/media/image%d.%s", i + 1, d->pic[i].kind);
 		zip_begin(z, name, 0), zip_write(z, d->pic[i].data, d->pic[i].n);
 	}
-	free(pic), free(word), free(note[0]), free(note[1]);
+	kept_parts_out(z, d, kept);
+	free(pic), free(word), free(kept), free(there), free(note[0]), free(note[1]);
 	return zip_make_end(z);
 }

@@ -19640,6 +19640,15 @@ msgstr "kształty i pola tekstowe"
 msgid "charts, diagrams and equations"
 msgstr "wykresy, diagramy i równania"
 
+msgid "other programs' objects (their pictures are kept)"
+msgstr "obiekty innych programów (ich obrazy zostają)"
+
+msgid "Diagram"
+msgstr "Diagram"
+
+msgid "Object"
+msgstr "Obiekt"
+
 #: apps/write/main.c:581
 msgid "the record of changes (they're taken as made)"
 msgstr "rejestr zmian (zmiany są uznawane za wprowadzone)"

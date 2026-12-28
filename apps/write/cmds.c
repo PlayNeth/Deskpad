@@ -13,7 +13,7 @@ static void looked(Look *l, const Change *c)
 {
 	if (c->what & CH_PLAIN) {   /* (as its style has it) */
 		Look s = c->l;
-		s.pic = l->pic, s.field = l->field, s.drawn = l->drawn, s.note = l->note, s.pw = l->pw, s.ph = l->ph, s.link = l->link, s.rev = l->rev;
+		s.pic = l->pic, s.field = l->field, s.drawn = l->drawn, s.note = l->note, s.pw = l->pw, s.ph = l->ph, s.link = l->link, s.rev = l->rev, s.kept = l->kept;
 		s.flags |= l->note ? L_SUP : 0;
 		*l = s;
 		return;
@@ -262,7 +262,7 @@ void style_apply(int st)
 		for (int r = 0, f = 0; r < p->nrun; r++) {   /* (what was made to look otherwise than its style within it stays: a word in italics) */
 			Look l = doc->look[p->run[r].look], n = doc->style[st].look;
 			int whole = f == 0 && p->run[r].end == p->n;
-			n.link = l.link, n.pic = l.pic, n.field = l.field, n.drawn = l.drawn, n.note = l.note, n.pw = l.pw, n.ph = l.ph, n.rev = l.rev;
+			n.link = l.link, n.pic = l.pic, n.field = l.field, n.drawn = l.drawn, n.note = l.note, n.pw = l.pw, n.ph = l.ph, n.rev = l.rev, n.kept = l.kept;
 			if (!whole) {
 				n.flags = (uint16_t)(n.flags ^ (l.flags ^ was.flags));
 				n.back = l.back;
@@ -284,7 +284,7 @@ void style_from(int st)
 	Style n = doc->style[st];
 	const Set now = *set_of(caret.p);
 	Look l = *pen_look();
-	l.link = 0, l.pic = l.field = l.drawn = l.note = 0, l.pw = l.ph = 0;
+	l.link = 0, l.pic = l.field = l.drawn = l.note = l.kept = 0, l.pw = l.ph = 0;
 	n.look = l, n.set = now, n.set.style = (uint16_t)st, n.set.breaks = 0, n.set.list = 0, n.set.level = 0;
 	if (now.list)
 		n.set.left = n.set.first = 0;
@@ -349,7 +349,7 @@ void insert_field(int kind)
 {
 	Look l = *pen_look();
 	uint16_t k = pen();
-	l.field = (uint16_t)kind, l.pic = l.drawn = l.note = 0, l.link = 0;
+	l.field = (uint16_t)kind, l.pic = l.drawn = l.note = l.kept = 0, l.link = 0;
 	edit_begin(doc, _("Insert"));
 	if (chosen())
 		take_out();
@@ -377,7 +377,7 @@ void insert_note(int end)
 	own.field = FIELD_MARK, own.note = (uint16_t)n, own.flags |= L_SUP;
 	Para *p = &doc->text[doc->note[n - 1].text].p[0];
 	para_add(p, OBJECT, 3, doc_look(doc, &own)), para_add(p, " ", 1, plain);
-	l.field = FIELD_NOTE, l.note = (uint16_t)n, l.pic = l.drawn = 0, l.link = 0, l.flags = (uint16_t)((l.flags & ~L_SUB) | L_SUP);
+	l.field = FIELD_NOTE, l.note = (uint16_t)n, l.pic = l.drawn = l.kept = 0, l.link = 0, l.flags = (uint16_t)((l.flags & ~L_SUB) | L_SUP);
 	edit_begin(doc, end ? _("Endnote") : _("Footnote"));
 	if (chosen())
 		caret = last(), anchor = caret;
@@ -403,7 +403,7 @@ void insert_picture(const void *data, size_t n)
 	double room = lay_width(doc, text, caret.p) * 20 - 20, tall = (doc->page.h - doc->page.top - doc->page.bottom) * 20 - 400, pw = w * 15.0, ph = h * 15.0;
 	double f = pw > room ? room / pw : 1;
 	f = ph * f > tall ? tall / ph : f;
-	l.pic = (uint16_t)doc_pic(doc, data, n, kind, w, h), l.field = l.drawn = l.note = 0, l.link = 0, l.pw = (int32_t)(pw * f), l.ph = (int32_t)(ph * f), l.flags = 0, l.back = AUTO_COLOR;
+	l.pic = (uint16_t)doc_pic(doc, data, n, kind, w, h), l.field = l.drawn = l.note = l.kept = 0, l.link = 0, l.pw = (int32_t)(pw * f), l.ph = (int32_t)(ph * f), l.flags = 0, l.back = AUTO_COLOR;
 	if (!l.pic)
 		return;
 	edit_begin(doc, _("Insert Picture"));

@@ -2,6 +2,7 @@
 #include "../../common/i18n.h"
 #include "../show/art.h"
 #include "lay.h"
+#include "kept.h"
 #include "util.h"
 
 #include <fribidi.h>
@@ -102,6 +103,16 @@ static void number(int kind, int v, char *out, size_t n)
 /* what stands for a character that's worked out: a note's number too */
 static int said(const Doc *d, const Look *l, int page, char *out, size_t n)
 {
+	if (l->field == FIELD_SUM) {
+		const char *t = l->kept && l->kept <= d->nkept ? d->kept[l->kept - 1]->say : "";
+		int at = 0, most = 90;   /* (what it says is for reading; a long one isn't broken, and mustn't run off the page) */
+		for (int len; t[at] && most; at += len, most--)
+			(void)utf8_get(t + at, (int)strlen(t + at), &len);
+		text_whole(out, n, t, (size_t)at);
+		if (t[at] && strlen(out) + 4 < n)
+			strcat(out, "…");
+		return (int)strlen(out);
+	}
 	if (l->field < FIELD_KINDS)
 		return field_text(d, l->field, page, out, n);
 	const Footnote *o = l->note && l->note <= d->nnote ? &d->note[l->note - 1] : NULL;
@@ -237,7 +248,7 @@ static void atoms(const Doc *d, const Para *p, int page, int *fields)
 				k++;
 			a.w = look_width(l, p->t + i, k - i);
 		} else if ((l->pic || l->field || l->drawn) && !strncmp(p->t + i, OBJECT, 3)) {
-			char t[256];
+			char t[1024];
 			const Sized *z = size_of(l);
 			a.kind = P_OBJECT, k += 3;
 			if (l->field) {
@@ -1896,7 +1907,10 @@ static void drawn_draw(Paper *pp, Doc *d, int drawn, float x, float y, int page,
 			s.fill.stop[i].c = paler(s.fill.stop[i].c, pale);
 	}
 	paper_push(pp, x, y, 1, w->text && typing == w->text ? 0 : s.turn, s.w, s.h);
-	shape_paint(pp, d, &s);
+	if (w->kept)
+		kept_draw(pp, d, d->kept[w->kept - 1], s.w, s.h);
+	else
+		shape_paint(pp, d, &s);
 	if (s.fill.kind && s.fill.kind != PAINT_PIC && s.fill.clear < 50 && !geom_open(s.geom))
 		ground = s.fill.kind == PAINT_SOLID || !s.fill.nstop ? w->s->fill.c : w->s->fill.stop[s.fill.nstop / 2].c;
 	if (w->text)   /* (what doesn't go in it isn't seen, till it's typed in) */

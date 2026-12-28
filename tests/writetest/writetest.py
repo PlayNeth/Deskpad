@@ -30,10 +30,10 @@ def run(*args):
         return r.stdout.decode(errors="replace")
 
 
-def sound(path):   # (every part of it XML as it should be)
+def sound(path, all_=True):   # (every part of it XML as it should be; not all_: but those that are only carried)
     with zipfile.ZipFile(path) as z:
         for n in z.namelist():
-            if n.endswith((".xml", ".rels")):
+            if n.endswith((".xml", ".rels")) and (all_ or n.endswith(".rels") or "/kept/" not in n):
                 try:
                     dom.parseString(z.read(n))
                 except Exception as e:
@@ -160,4 +160,122 @@ for i, t in enumerate((b"one\r\ntwo\nthree\r\n\n\r\nlast", b"one\ntwo\r\nthree\n
         say("line ends:", t, "saved as", open("ends2.txt", "rb").read())
 
 run("chart", "chart.pdf")
+
+# a chart with its workbook, a diagram that's drawn by a part its data names, an equation, another program's object: as they came, however
+# many times it's saved; in the same place in the text; and said to be lost where they are
+REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+A = "http://schemas.openxmlformats.org/drawingml/2006/main"
+C = "http://schemas.openxmlformats.org/drawingml/2006/chart"
+DGM = "http://schemas.openxmlformats.org/drawingml/2006/diagram"
+MATH = "http://schemas.openxmlformats.org/officeDocument/2006/math"
+PNG = bytes.fromhex("89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c6360606060000000050001a5f645400000000049454e44ae426082")
+
+
+def frame(data):
+    return ('<w:r><w:drawing><wp:inline><wp:extent cx="2540000" cy="1270000"/><wp:docPr id="1" name="It"/>'
+            f'<a:graphic xmlns:a="{A}">{data}</a:graphic></wp:inline></w:drawing></w:r>')
+
+
+chart = (f'<c:chartSpace xmlns:c="{C}" xmlns:r="{REL}"><c:chart><c:plotArea><c:barChart><c:barDir val="col"/><c:ser><c:idx val="0"/><c:order val="0"/><c:val><c:numRef>'
+         '<c:numCache><c:ptCount val="2"/><c:pt idx="0"><c:v>1</c:v></c:pt><c:pt idx="1"><c:v>2</c:v></c:pt></c:numCache></c:numRef></c:val></c:ser></c:barChart></c:plotArea></c:chart>'
+         '<c:externalData r:id="rId1"/></c:chartSpace>').encode()
+names = f'<?xml version="1.0"?><d:m xmlns:d="{DGM}"><x relId="rId14" minVer="1"/></d:m>'.encode()
+drawn = f'<?xml version="1.0"?><d:drawing xmlns:d="http://schemas.microsoft.com/office/drawing/2008/diagram" xmlns:a="{A}"><d:spTree/></d:drawing>'.encode()
+book, inside = b"a workbook & all", b"an object"
+extra = {"word/charts/chart1.xml": chart, "word/charts/_rels/chart1.xml.rels": f'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" '
+         f'Type="{REL}/package" Target="../embeddings/b.xlsx"/><Relationship Id="rId2" Type="{REL}/hyperlink" Target="https://example.com/?a=1&amp;b=2" TargetMode="External"/></Relationships>'.encode(),
+         "word/embeddings/b.xlsx": book, "word/diagrams/data1.xml": names, "word/diagrams/drawing1.xml": drawn, "word/embeddings/o.bin": inside, "word/media/i.png": PNG}
+rel = lambda i, kind, to: f'<Relationship Id="{i}" Type="{kind if "://" in kind else REL + "/" + kind}" Target="{to}"/>'
+rels = (rel("rId10", "chart", "charts/chart1.xml") + rel("rId11", "diagramData", "/word/diagrams/data1.xml") + rel("rId14", "http://schemas.microsoft.com/office/2007/relationships/diagramDrawing", "diagrams/drawing1.xml")
+        + rel("rId16", "image", "media/i.png") + rel("rId17", "oleObject", "embeddings/o.bin") + rel("rId99", "chart", "charts/none.xml"))
+m = lambda t: f"<m:r><m:t>{t}</m:t></m:r>"
+eq = (f'<m:oMath xmlns:m="{MATH}"><m:f><m:num>{m("a+1")}</m:num><m:den><m:sSup><m:e>{m("b")}</m:e><m:sup>{m("2")}</m:sup></m:sSup></m:den></m:f>{m(" &lt; ")}'
+      f'<m:rad><m:radPr><m:degHide m:val="1"/></m:radPr><m:deg/><m:e>{m("x")}</m:e></m:rad></m:oMath>')
+ole = ('<w:r><w:object xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office"><v:shape id="s1" style="width:20pt;height:10pt"><v:imagedata r:id="rId16"/></v:shape>'
+       '<o:OLEObject Type="Embed" ProgID="Thing.1" ShapeID="s1" r:id="rId17"/></w:object></w:r>')
+of = lambda part, i: frame(f'<a:graphicData uri="{C}"><c:chart xmlns:c="{C}" r:id="{i}"/></a:graphicData>') if part == "c" else frame(f'<a:graphicData uri="{DGM}"><d:relIds xmlns:d="{DGM}" r:dm="{i}"/></a:graphicData>')
+word = lambda t: f"<w:r><w:t>{t}</w:t></w:r>"
+
+
+def kept_docx(path, body):
+    docx(path, body, rels)
+    with zipfile.ZipFile(path, "a") as z:
+        for n, d in extra.items():
+            z.writestr(n, d)
+
+
+def there(path):   # (what it has, by what leads to it from the document)
+    with zipfile.ZipFile(path) as z:
+        text, r = z.read("word/document.xml").decode(), dom.parseString(z.read("word/_rels/document.xml.rels"))
+        to = {e.getAttribute("Id"): "word/" + e.getAttribute("Target") for e in r.getElementsByTagName("Relationship")}
+        types = z.read("[Content_Types].xml").decode()
+        led = {}
+        for n in dom.parseString(text).getElementsByTagName("*"):
+            for k, v in n.attributes.items():
+                if k in ("r:id", "r:dm") and n.tagName in ("c:chart", "d:relIds", "o:OLEObject"):
+                    if v not in to or to[v] not in z.namelist():
+                        say(path, n.tagName, v, "leads nowhere")
+                        continue
+                    if f'"/{to[v]}"' not in types:
+                        say(path, to[v], "isn't said what it is")
+                    led.setdefault(n.tagName, []).append((to[v], z.read(to[v])))
+        for part, data in led.get("c:chart", []):
+            d, b = part.rsplit("/", 1)
+            more = dom.parseString(z.read(f"{d}/_rels/{b}.rels")).getElementsByTagName("Relationship")
+            led["book"] = [z.read(f"{d}/{e.getAttribute('Target')}") for e in more if not e.getAttribute("TargetMode")]
+            led["out"] = [e.getAttribute("Target") for e in more if e.getAttribute("TargetMode")]
+        for part, data in led.get("d:relIds", []):
+            i = data.split(b'relId="')[1].split(b'"')[0].decode()
+            led["drawn"] = [z.read(to[i])] if i in to else say(path, "the diagram's data names", i, "which isn't there") or []
+        return text, led
+
+
+kept_docx("kept.docx", f'<w:p>{word("one ")}{of("c", "rId10")}{word(" two ")}{eq}{word(" three")}</w:p><w:p>{of("d", "rId11")}{ole}</w:p>')
+out = run("kept.docx", "kept2.docx")
+want("a chart and an equation", out, "one  two (a+1)/b² < √x three", "kept 4, charts and equations all there, as an .odt lost")
+if run("kept2.docx", "kept3.docx") != out:
+    say("a chart and an equation: another document once it's saved")
+for f in ("kept2.docx", "kept3.docx"):
+    sound(f)
+    text, led = there(f)
+    if [d for _, d in led.get("c:chart", [])] != [chart] or led.get("book") != [book] or led.get("out") != ["https://example.com/?a=1&b=2"]:
+        say(f, "its chart isn't as it was:", led)
+    if led.get("drawn") != [drawn] or [d for _, d in led.get("o:OLEObject", [])] != [inside]:
+        say(f, "its diagram, or its object, isn't as it was:", led)
+    if text.count("<m:oMath") != 1 or "<m:t> &lt; </m:t>" not in text or not text.index("one ") < text.index("<c:chart") < text.index(" two ") < text.index("<m:oMath") < text.index(" three"):
+        say(f, "what's kept isn't where it was")
+run("kept.docx", "kept.odt")
+run("kept.docx", "kept.rtf")
+run("kept.docx", "kept.txt")
+sound("kept.odt")
+for f in ("kept.odt", "kept.rtf"):
+    want("an equation in " + f, run(f), "one  two (a+1)/b² < √x three", "kept 0")
+want("an equation as text", open("kept.txt", encoding="utf-8").read(), "(a+1)/b² < √x")
+# (a part that isn't there: said to be lost, the rest as it is; and in a deleted change, in a box, in a cell)
+kept_docx("gone.docx", f'<w:p>{word("one")}{of("c", "rId99")}{of("c", "rId98")}{word("two")}</w:p><w:tbl><w:tr><w:tc><w:p>{of("c", "rId10")}<w:del w:author="a" w:date="2026-01-01T00:00:00Z">{eq}</w:del></w:p></w:tc></w:tr></w:tbl><w:p/>')
+want("a chart that isn't there", run("gone.docx", "gone2.docx"), "onetwo", "kept 2, charts and equations lost")
+sound("gone2.docx")
+there("gone2.docx")
+# (damaged: whatever comes of it, not a crash; and what's saved is sound)
+import random
+rnd = random.Random(4)
+with zipfile.ZipFile("kept.docx") as z:
+    parts = {n: z.read(n) for n in z.namelist()}
+for i in range(60):
+    p = dict(parts)
+    n = rnd.choice(["word/document.xml", "word/_rels/document.xml.rels", "word/charts/chart1.xml", "word/charts/_rels/chart1.xml.rels", "word/diagrams/data1.xml", "word/diagrams/drawing1.xml"])
+    d = bytearray(p[n])
+    for _ in range(rnd.randint(1, 4)):
+        at = rnd.randrange(len(d))
+        d[at:at + rnd.choice((1, 1, 5, 40))] = rnd.choice((b"", b"<", b'"', b"&#1;", b":", b"\xff", bytes(d[:60])))
+    p[n] = bytes(d)
+    with zipfile.ZipFile("bad.docx", "w") as z:
+        for k, v in p.items():
+            z.writestr(k, v)
+    r = subprocess.run([prog, "bad.docx", "bad2.docx"], capture_output=True, timeout=60)
+    if r.returncode not in (0, 1) or b"ERROR: Addr" in r.stderr or b"runtime error" in r.stderr:
+        say("damaged", i, n, r.returncode, r.stderr[:300])
+    elif r.returncode == 0:
+        sound("bad2.docx", False)
+
 sys.exit(bad)

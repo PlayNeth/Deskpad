@@ -19572,6 +19572,15 @@ msgstr "forme e caselle di testo"
 msgid "charts, diagrams and equations"
 msgstr "grafici, diagrammi ed equazioni"
 
+msgid "other programs' objects (their pictures are kept)"
+msgstr "oggetti di altri programmi (le loro immagini restano)"
+
+msgid "Diagram"
+msgstr "Diagramma"
+
+msgid "Object"
+msgstr "Oggetto"
+
 #: apps/write/main.c:581
 msgid "the record of changes (they're taken as made)"
 msgstr "la registrazione delle modifiche (vengono considerate accettate)"

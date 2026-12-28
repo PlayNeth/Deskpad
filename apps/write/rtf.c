@@ -1,6 +1,7 @@
 /* Rich text (.rtf): what WordPad saved, and what programs give each other through the clipboard. */
 #include "files.h"
 #include "../works/metafile.h"
+#include "kept.h"
 
 #include <ctype.h>
 #include <iconv.h>
@@ -12,14 +13,14 @@
 /* ---------- read ---------- */
 
 enum { D_TEXT, D_SKIP, D_FONTS, D_COLORS, D_STYLES, D_TITLE, D_PICT, D_FIELD, D_MARK, D_LISTS, D_LEVEL, D_REVS };   /* (where a group's text goes; MARK: a list's own number or bullet; LISTS: the lists there are; LEVEL: how a level of one is written; REVS: who made changes) */
-typedef struct { Look l; Set s; int dest, uc, style, font, into, intbl, itap, ls, hidden; struct { int on, who; uint32_t when; } rev[2]; uint32_t link; } State;   /* (itap: how deep in tables its paragraph is; rev: put in, taken out, on the record: by whom, when) */
+typedef struct { Look l; Set s; int dest, uc, style, font, into, intbl, itap, ls, hidden; struct { int on, who; uint32_t when; } rev[2]; uint32_t link; } RtfState;   /* (itap: how deep in tables its paragraph is; rev: put in, taken out, on the record: by whom, when) */
 typedef struct { int n; char name[48]; int cp; } FontIn;
 typedef struct { TableIn *tab; int text, col, *edge, nedge, cedge, left0; } Level;   /* (a table being read, in which text; each of its cells' right edge) */
 typedef struct { int cellx[64], fills[64], joins[64], sits[64], ncell, gaph, brdr, brdrw, brdrcf, vm, sit, rowat, high, head, align; } RowIn;   /* (what a row is said to be like; sits: a cell's text at its top, middle, bottom) */
 enum { LEVELS = 7, STYLES = 600, LISTS = 2000 };
 typedef struct {
 	Doc *d;
-	State st[256];
+	RtfState st[256];
 	int n, cp, text, deff;
 	FontIn *font; int nfont;
 	uint32_t color[512]; int ncolor, rgb, any_rgb;
@@ -83,7 +84,7 @@ static Para *para_here(In *in)
 
 static uint16_t rev_of(In *in)   /* (what's come to: put in, or taken out) */
 {
-	const State *s = S;
+	const RtfState *s = S;
 	const int k = s->rev[1].on ? 1 : 0;
 	const uint32_t t = s->rev[k].when;
 	char when[24] = "";
@@ -96,7 +97,7 @@ static uint16_t rev_of(In *in)   /* (what's come to: put in, or taken out) */
 
 static void put(In *in, const char *t, int n)
 {
-	State *s = S;
+	RtfState *s = S;
 	if (n <= 0)
 		return;
 	switch (s->dest) {
@@ -147,7 +148,7 @@ static uint8_t side_of(const Set *s) { return s->align == UNSAID ? A_START : s->
 
 static void para_end(In *in)
 {
-	State *s = S;
+	RtfState *s = S;
 	Para *p = para(in);
 	Set t = s->s;
 	t.style = (uint16_t)s->style, t.align = side_of(&t);
@@ -235,7 +236,7 @@ static void margin_end(In *in)
 
 static void plain(In *in)
 {
-	State *s = S;
+	RtfState *s = S;
 	s->l = in->d->style[ST_NORMAL].look;
 	memset(s->rev, 0, sizeof s->rev);
 	s->l.size = 24, s->hidden = 0, s->font = in->deff;
@@ -246,7 +247,7 @@ static void plain(In *in)
 
 static void pard(In *in)
 {
-	State *s = S;
+	RtfState *s = S;
 	s->s = (Set){.line = 240, .fill = AUTO_COLOR, .rule = AUTO_COLOR, .align = UNSAID};
 	s->style = 0, s->intbl = s->itap = 0, s->ls = 0;
 }
@@ -328,12 +329,12 @@ static void picture_end(In *in)
 
 static void group_end(In *in)
 {
-	State was = *S;
+	RtfState was = *S;
 	if (!in->n)
 		return;
 	in->n--;
 	if (was.dest == D_PICT && S->dest != D_PICT) {
-		State keep = *S;
+		RtfState keep = *S;
 		*S = was, S->dest = D_TEXT;
 		picture_end(in);
 		*S = keep;
@@ -392,7 +393,7 @@ static void group_end(In *in)
 		in->field.n = 0;
 	}
 	if (in->text != BODY && was.uc != S->uc && was.uc >= 1000) {   /* (a header's or footer's group, or a note's) */
-		State keep = *S;
+		RtfState keep = *S;
 		*S = was;
 		if (in->p)
 			para_end(in);
@@ -405,7 +406,7 @@ static void group_end(In *in)
 /* a note's text begins: its number was just before it, or whatever it has instead of one */
 static void note_begin(In *in)
 {
-	State *s = S;
+	RtfState *s = S;
 	Doc *d = in->d;
 	Para *p = para_here(in);
 	int last = p->n ? on_char(p->t, p->n, p->n, 1) : 0;
@@ -470,7 +471,7 @@ static void row_end(In *in, Level *v)
 
 static int group_word(In *in, const char *w, int v)   /* (what this group's for) */
 {
-	State *s = S;
+	RtfState *s = S;
 	Doc *d = in->d;
 	if (IS("fonttbl")) s->dest = D_FONTS;
 	else if (IS("colortbl")) s->dest = D_COLORS, in->ncolor = 0;
@@ -508,7 +509,7 @@ static int group_word(In *in, const char *w, int v)   /* (what this group's for)
 
 static void font_word(In *in, const char *w, int v)
 {
-	State *s = S;
+	RtfState *s = S;
 	if (IS("f")) {
 		if (!(in->font = realloc(in->font, (size_t)(in->nfont + 1) * sizeof *in->font)))
 			abort();
@@ -526,7 +527,7 @@ static void color_word(In *in, const char *w, int v)
 
 static void list_word(In *in, const char *w, int v)   /* (in the table of lists, or that of which paragraphs have them) */
 {
-	State *s = S;
+	RtfState *s = S;
 	ListLevel *l = in->nkind ? &in->kind[in->nkind - 1].l.lv[in->lv < 0 ? 0 : in->lv] : NULL;
 	if (IS("list") && in->nkind < LISTS) {
 		if (!(in->kind = realloc(in->kind, (size_t)(in->nkind + 1) * sizeof *in->kind)))
@@ -557,7 +558,7 @@ static void picture_word(In *in, const char *w, int v)
 
 static int text_word(In *in, const char *w, int v)   /* (what ends, and what begins again) */
 {
-	State *s = S;
+	RtfState *s = S;
 	Doc *d = in->d;
 	if (IS("par") || IS("sect")) {
 		if (s->dest != D_TEXT)
@@ -592,7 +593,7 @@ static int text_word(In *in, const char *w, int v)   /* (what ends, and what beg
 
 static int letters_word(In *in, const char *w, int v, int on)
 {
-	State *s = S;
+	RtfState *s = S;
 	Doc *d = in->d;
 	if (IS("b")) s->l.flags = (uint16_t)(on ? s->l.flags | L_BOLD : s->l.flags & ~L_BOLD);
 	else if (IS("i")) s->l.flags = (uint16_t)(on ? s->l.flags | L_ITALIC : s->l.flags & ~L_ITALIC);
@@ -624,7 +625,7 @@ static int letters_word(In *in, const char *w, int v, int on)
 
 static int para_word(In *in, const char *w, int v)
 {
-	State *s = S;
+	RtfState *s = S;
 	if (IS("ql")) s->s.align = A_START;
 	else if (IS("qr")) s->s.align = A_END;
 	else if (IS("qc")) s->s.align = A_CENTER;
@@ -665,7 +666,7 @@ static int para_word(In *in, const char *w, int v)
 
 static int table_word(In *in, const char *w, int v)
 {
-	State *s = S;
+	RtfState *s = S;
 	Doc *d = in->d;
 	if (IS("trowd")) in->row.ncell = 0, in->row.gaph = 108, in->row.brdr = in->row.brdrw = in->row.brdrcf = 0, in->side = 0, in->row.vm = in->row.sit = 0, in->row.joins[0] = 0, in->row.fills[0] = 0, in->row.high = in->row.head = 0, in->row.align = A_START;
 	else if (IS("trgaph")) in->row.gaph = v;
@@ -722,7 +723,7 @@ static int page_word(Doc *d, const char *w, int v)
 
 static void letter_word(In *in, const char *w)   /* (those that are a letter, or a number worked out) */
 {
-	State *s = S;
+	RtfState *s = S;
 	Doc *d = in->d;
 	if (IS("emdash")) put(in, "\xe2\x80\x94", 3);
 	else if (IS("endash")) put(in, "\xe2\x80\x93", 3);
@@ -745,7 +746,7 @@ static void letter_word(In *in, const char *w)   /* (those that are a letter, or
 
 static void word(In *in, const char *w, int has, int v)
 {
-	State *s = S;
+	RtfState *s = S;
 	int on = !has || v;
 	if (group_word(in, w, v))
 		return;
@@ -1156,6 +1157,11 @@ static void para_rtf(Out *o, const Para *p, const char *end)
 				if (l->field >= FIELD_NOTE) {
 					const char *own = d->note[l->note - 1].own;
 					*own ? letters(o, own, (int)strlen(own)) : buf_putf(&o->b, "\\chftn ");
+					continue;
+				}
+				if (l->field == FIELD_SUM) {
+					const char *t = l->kept ? d->kept[l->kept - 1]->say : "";
+					letters(o, t, (int)strlen(t));
 					continue;
 				}
 				if (l->field) {

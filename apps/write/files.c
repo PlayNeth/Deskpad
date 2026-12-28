@@ -2,6 +2,7 @@
 #include "../show/art.h"
 #include "../works/metafile.h"
 #include "../works/put.h"
+#include "kept.h"
 
 #include <ctype.h>
 #include <stdio.h>
@@ -445,6 +446,9 @@ void plain_out(const Doc *d, const Text *b, Buf *o)
 			if (d->nrev && rev_gone(d, d->look[para_look_at(p, k)].rev))
 				continue;
 			if (!strncmp(p->t + k, OBJECT, 3)) {
+				const Look *l = &d->look[para_look_at(p, k)];
+				if (l->field == FIELD_SUM && l->kept)
+					buf_put(o, d->kept[l->kept - 1]->say);
 				k += 2;
 				continue;
 			}
@@ -570,6 +574,7 @@ unsigned file_loses(const Doc *d, int kind)
 	if (used && used_in(d, used, used + d->npic + 1))
 		l |= LOST_DRAWN;
 	free(used);
+	l |= kind != FILE_DOCX ? kept_lost(d) : 0;
 	if (kind == FILE_TXT) {
 		l |= rev_any(d) ? LOST_CHANGES : 0;
 		for (int i = 0; i < d->text[BODY].n; i++) {

@@ -19640,6 +19640,15 @@ msgstr "фигуры и надписи"
 msgid "charts, diagrams and equations"
 msgstr "диаграммы, схемы и формулы"
 
+msgid "other programs' objects (their pictures are kept)"
+msgstr "объекты других программ (их изображения сохраняются)"
+
+msgid "Diagram"
+msgstr "Схема"
+
+msgid "Object"
+msgstr "Объект"
+
 #: apps/write/main.c:581
 msgid "the record of changes (they're taken as made)"
 msgstr "запись исправлений (они считаются принятыми)"

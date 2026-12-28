@@ -157,7 +157,7 @@ void filing_browse(UiWindow *win, const char *const *exts, const char *icon)
 
 /* ---------- a copy of what's unsaved, for if we're cut off ---------- */
 
-static int keep_copy(const char *to) { return own->save(to, own->copy_kind); }
+static int keep_copy(const char *to) { return own->save(to, own->copy_as ? own->copy_as() : own->copy_kind); }
 static long copied(void)
 {
 	lost_now = own->lacks();

@@ -19504,6 +19504,15 @@ msgstr "形状和文本框"
 msgid "charts, diagrams and equations"
 msgstr "图表、图示和公式"
 
+msgid "other programs' objects (their pictures are kept)"
+msgstr "其他程序的对象（保留其图片）"
+
+msgid "Diagram"
+msgstr "图示"
+
+msgid "Object"
+msgstr "对象"
+
 #: apps/write/main.c:581
 msgid "the record of changes (they're taken as made)"
 msgstr "修订记录（按已接受修订处理）"

@@ -1,6 +1,7 @@
 /* OpenDocument text (.odt), read and written by us. */
 #include "../show/art.h"
 #include "lay.h"
+#include "kept.h"
 
 #include <ctype.h>
 #include <math.h>
@@ -1579,6 +1580,8 @@ static void text_out(ZipOut *z, const Doc *d, int text, Used *u, const char *pre
 
 static void drawn_out(ZipOut *z, const Doc *d, int drawn, Used *u, const char *pre)
 {
+	if (d->drawn[drawn - 1]->kept)   /* (a chart: it has no place for one from a Word file) */
+		return;
 	Drawn *w = put_plainly(d, drawn);
 	const Shape *s = w->s;
 	Buf b = {0};
@@ -1694,6 +1697,9 @@ static void words_para(ZipOut *z, const Doc *d, const Para *p, Used *u, const ch
 				else if (l->field == FIELD_NOTE) {
 					if (l->note)
 						note_out(z, d, l->note, u, pre);
+				} else if (l->field == FIELD_SUM) {
+					const char *t = l->kept ? d->kept[l->kept - 1]->say : "";
+					zip_text(z, t, strlen(t));
 				} else if (l->field)
 					zip_put(z, what[l->field]);
 				else {

@@ -1,6 +1,7 @@
 /* The document (text.h): its pools, its paragraphs, and undoing. */
 #include "../../common/i18n.h"
 #include "files.h"
+#include "kept.h"
 #include "util.h"
 
 #include <fribidi.h>
@@ -15,7 +16,7 @@ uint16_t doc_look(Doc *d, const Look *l)
 	Look k;
 	memset(&k, 0, sizeof k);   /* (its padding, and what's after the font's name: the same looks are the same bytes) */
 	snprintf(k.font, sizeof k.font, "%s", l->font);
-	k.size = l->size, k.flags = l->flags, k.color = l->color, k.back = l->back, k.link = l->link, k.pic = l->pic, k.field = l->field, k.drawn = l->drawn, k.note = l->note, k.pw = l->pw, k.ph = l->ph, k.rev = l->rev;
+	k.size = l->size, k.flags = l->flags, k.color = l->color, k.back = l->back, k.link = l->link, k.pic = l->pic, k.field = l->field, k.drawn = l->drawn, k.note = l->note, k.pw = l->pw, k.ph = l->ph, k.rev = l->rev, k.kept = l->kept;
 	for (int i = d->nlook - 1; i >= 0; i--)
 		if (!memcmp(&d->look[i], &k, sizeof k))
 			return (uint16_t)i;
@@ -378,7 +379,9 @@ void doc_free(Doc *d)
 		free(d->pic[i].data), free(d->pic[i].px);
 	for (int i = 0; i < d->nword; i++)
 		free(d->word[i]);
-	free(d->look), free(d->set), free(d->style), free(d->list), free(d->table), free(d->every), free(d->pic), free(d->word), free(d->text), free(d->drawn), free(d->drew), free(d->note), free(d->rev), free(d);
+	for (int i = 0; i < d->nkept; i++)
+		kept_drop(d->kept[i]);
+	free(d->kept), free(d->look), free(d->set), free(d->style), free(d->list), free(d->table), free(d->every), free(d->pic), free(d->word), free(d->text), free(d->drawn), free(d->drew), free(d->note), free(d->rev), free(d);
 }
 
 /* ---------- changes ---------- */

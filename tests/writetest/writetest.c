@@ -56,6 +56,7 @@ int main(int argc, char **argv)
 			printf("%s%d", c ? "" : " places ", t->cell[c].valign);
 		puts("");
 	}
+	printf("kept %d, charts and equations %s, as an .odt %s\n", d->nkept, d->lost & LOST_SHAPES ? "lost" : "all there", file_loses(d, FILE_ODT) & LOST_SHAPES ? "lost" : "all there");
 	printf("tables %d, hidden text %s%s\n", d->ntable, d->lost & LOST_UNSEEN ? "lost" : "none", d->broken ? ", damaged" : "");
 	const char *e = argc > 2 ? strrchr(argv[2], '.') : NULL;
 	int bad = e && file_save(d, argv[2], !strcmp(e, ".odt") ? FILE_ODT : !strcmp(e, ".rtf") ? FILE_RTF : !strcmp(e, ".txt") ? FILE_TXT : FILE_DOCX);

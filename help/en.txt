@@ -258,6 +258,7 @@ Deskpad Write makes letters, reports and other documents. It opens and saves Ope
 - Double-click the top or the bottom of a page to write its header or footer. Insert > Field puts in the page number, the date and others.
 - Insert > Table of Contents lists the headings. Bring it up to date from the same menu after changing them.
 - Drag a picture's corners to change its size.
+- Charts, diagrams, equations and other programs' objects in a Word file are shown, and stay in it when it's saved as .docx. They can be moved and resized, but not changed. Equations are shown in a line, such as (a+1)/b².
 - Insert > Text Box and Insert > Shape put in what stands apart from the text. Click inside one to type in it, drag its edge to move it, and right-click it to choose how the text goes around it and its colours.
 - Insert > Footnote puts a number in the text and a note at the foot of its page; Insert > Endnote, a note at the end. Double-click the number to go to its note; Esc goes back to the text.
 - Tools > Changes > Record Changes keeps what's typed and deleted on record, in each person's own color. Right-click a change to see who made it, and to accept or reject it. Changes to formatting aren't recorded.
