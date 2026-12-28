@@ -119,6 +119,7 @@ void power_end_session(const char *what)
 		ending_sound = sound_event_child(!strcmp(what, "logoff") ? "logout" : "shutdown");
 	snprintf(ending, sizeof ending, "%s", what);
 	ending_since = now_ms();
+	folders_ending(1);   /* (those open now: before they're closed) */
 	for (Client *c = clients, *nx; c; c = nx) {   /* (closing may take a client away: the next one first) */
 		nx = c->next;
 		client_close(c);
@@ -133,6 +134,7 @@ static void session_tick(void)
 		if (now_ms() - ending_since > 20000) {   /* (one's still there, asking to save, say: it's the user's call) */
 			fprintf(stderr, "deskpad: a window didn't close; not ending the session\n");
 			*ending = 0;
+			folders_ending(0);
 		}
 		return;
 	}
@@ -145,6 +147,8 @@ static void session_tick(void)
 		spawn(!strcmp(ending, "poweroff") ? "exec " DESKPAD_LIBDIR "/deskpad-session poweroff"
 		                                  : "exec " DESKPAD_LIBDIR "/deskpad-session reboot");
 	*ending = 0;   /* (if logind says no, the session goes on) */
+	if (running)
+		folders_shutting_down();
 }
 
 int power_ending(void)

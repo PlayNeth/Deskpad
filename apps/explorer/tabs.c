@@ -211,6 +211,28 @@ void tab_close(int k)
 	ui_redraw(win);
 }
 
+int tab_folders(const char **out, int max)
+{
+	int n = 0;
+	for (; n < ntabs && n < max; n++)
+		out[n] = n == cur ? cwd : tab[n].cwd;
+	return n;
+}
+
+/* a new window with one tab, given the others it had, before and after the one that's shown */
+void tabs_again(char *const *folders, int n, int shown)
+{
+	for (int i = 0; i < n && ntabs < MAX_TABS; i++)
+		if (i != shown) {
+			Tab *t = tab_insert(i);
+			snprintf(t->cwd, sizeof t->cwd, "%s", folders[i]);
+			t->view = view;
+			if (i < shown)
+				cur++;
+		}
+	layout(win);
+}
+
 /* a tab's name: its folder's (the shown one's from what's shown) */
 static const char *tab_name(int k)
 {

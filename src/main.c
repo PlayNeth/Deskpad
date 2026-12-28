@@ -295,6 +295,7 @@ static void autostart(void)
 	long one = 1;
 	XChangeProperty(dpy, root, done, XA_CARDINAL, 32, PropModeReplace, (unsigned char *)&one, 1);
 	session_programs(spawn);
+	folders_restore();
 }
 
 /* the speaker in the tray: a program of its own (a sound server's trouble never takes the taskbar down);
@@ -393,6 +394,12 @@ static void settings_load(void)
 	if (settings.num_desktops > 9)
 		settings.num_desktops = 9;
 	rules_reload();
+	char epath[1024];
+	config_path(epath, sizeof epath, "explorer.conf");
+	Config *ec = config_load(epath);
+	settings.reopen_folders = config_bool(ec, "view", "reopen", 0);
+	config_free(ec);
+	folders_apply();
 	settings.show_run = config_bool(c, "start", "show_run", 1);
 	settings.show_log_off = config_bool(c, "start", "show_log_off", 1);
 	settings.frame_gtk = config_bool(c, "windows", "frame_gtk_apps", 1);
@@ -1179,6 +1186,8 @@ static void handle(XEvent *e)
 			client_update_hints(c);
 		} else if (e->xproperty.atom == atoms[DESKPAD_OWN_ALT])
 			frame_alt_grab(c);
+		else
+			folders_property(c, e->xproperty.atom);
 		break;
 	case ClientMessage:
 		on_client_message(&e->xclient);
@@ -1318,7 +1327,7 @@ static int run_ticks(void)
 {
 	static int (*const parts[])(void) = {taskbar_tick, menu_tick, power_tick, input_tick, gamepads_tick, night_tick, calendar_tick,
 	                                     clients_ping_tick, tray_tick, switcher_tick, clients_waiting_tick, background_tick,
-	                                     typing_tick, monitors_tick};
+	                                     typing_tick, monitors_tick, folders_tick};
 	int timeout = apps_tick(!menu_is_open());
 	if (timeout == -2) {   /* (the app list was rebuilt: pinned names and icons may have changed) */
 		taskbar_draw();
@@ -1437,6 +1446,7 @@ int main(int argc, char **argv)
 
 	run();
 
+	folders_ending(1);
 	qt_tell(1);
 	bell_restore();
 	let_windows_go();

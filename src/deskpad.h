@@ -123,6 +123,7 @@ typedef struct Client {
 	int snapped;                  /* SNAP_LEFT, SNAP_RIGHT: filling that half of its monitor (sx.. its place before) */
 	int can_ping;                 /* answers _NET_WM_PING: a hung one can be told */
 	long ping_at;                 /* when it was pinged and hasn't answered yet (ms; 0: not waiting) */
+	unsigned folders;             /* one of Explorer's folder windows (folders.c): another number each time its folders change; 0: it isn't */
 	int above;                    /* always on top (_NET_WM_STATE_ABOVE): kept over the other windows */
 	int attention;                /* it wants to be looked at (it opened, or asked for the keyboard, while another was
 	                                 being typed in; or asked for attention itself): its taskbar button lit until it's gone to */
@@ -167,6 +168,7 @@ typedef struct {
 	                                 let go of before the program gets the click */
 	int alt_drag;                 /* [windows] alt_drag: Alt+drag moves a window from anywhere, Alt+right-drag sizes */
 	int remember_places;          /* [windows] remember_places: a program's window opens where its last one was */
+	int reopen_folders;           /* explorer.conf's [view] reopen: the folder windows open as the session ends opened again in the next */
 	int monitor_minutes;          /* [power] monitor_minutes: DPMS off after (0: never) */
 	int standby_minutes, hibernate_minutes;   /* [power]: idle this long, suspend or hibernate (0: never) */
 	int not_while_sound, not_while_fullscreen;   /* [power]: what keeps the computer up */
@@ -239,6 +241,14 @@ int power_handle(XEvent *e);          /* Keep Awake turned on or off (1: that wa
 void power_apply(void);              /* DPMS, from the settings */
 int power_tick(void);                /* the idle checks; ms until it wants to be called again */
 void power_end_session(const char *what);   /* logoff, poweroff, reboot: the windows closed first */
+/* folders.c: the folder windows, remembered for the next session */
+void folders_client(Client *c);
+void folders_property(Client *c, Atom a);
+void folders_apply(void);
+void folders_restore(void);
+void folders_ending(int is);
+void folders_shutting_down(void);
+int folders_tick(void);
 int power_ending(void);              /* (the session is ending: windows going are no news) */
 /* bell.c: a program's bell plays the Default Beep sound */
 void bell_apply(void);     /* (as the sounds are set now) */

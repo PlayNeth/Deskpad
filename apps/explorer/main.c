@@ -193,6 +193,7 @@ void layout(UiWindow *uw)
 		if (uw->focus == rename_edit)
 			uw->focus = list;
 	}
+	folders_tell();
 }
 
 /* ---------- loading and moving about ---------- */
@@ -582,6 +583,7 @@ int navigate(const char *path, int remember)
 		update_status();
 		ui_redraw(win);
 	}
+	folders_tell();
 	return 0;
 }
 
@@ -970,6 +972,12 @@ static int pick_dialog_main(int mode, const char *start, const char *name, const
 int main(int argc, char **argv)
 {
 	signal(SIGPIPE, SIG_IGN);
+	int again = argc > 1 && !strcmp(argv[1], "--restore");
+	if (again) {   /* (a window of the last session's, from here on) */
+		if (!restore_main())
+			return 0;
+		argc = 1;
+	}
 	ui_set_class("deskpad-explorer");
 	if (ui_init()) {
 		fprintf(stderr, "deskpad-explorer: can't open the display\n");
@@ -1067,7 +1075,7 @@ int main(int argc, char **argv)
 	ino = inotify_init1(IN_NONBLOCK | IN_CLOEXEC);
 	if (ino >= 0)
 		ui_watch(ino, dir_changed, NULL);
-	const char *start = argc > 1 ? argv[1] : getenv("HOME");
+	const char *start = again ? restore_first() : argc > 1 ? argv[1] : getenv("HOME");
 	char first[PATH_MAX], select_name[NAME_MAX + 1] = "";
 	snprintf(first, sizeof first, "%s", start && *start ? start : "/");
 	struct stat st;
@@ -1099,8 +1107,13 @@ int main(int argc, char **argv)
 		show_properties();
 		if (!props)
 			return 1;
-	} else
+	} else {
+		if (again)
+			restore_place();
 		ui_show(win);
+		if (again)
+			restore_shown();
+	}
 	ui_run();
 	xsel_handoff();
 	return 0;

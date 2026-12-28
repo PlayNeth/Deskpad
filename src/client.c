@@ -714,6 +714,11 @@ Client *manage(Window w, const XWindowAttributes *wa)
 	                          has_atom(w, atoms[NET_WM_STATE], atoms[NET_WM_STATE_MAXIMIZED_HORZ]))) && !c->dialog)
 		client_toggle_max(c);
 	c->desktop = cur_desktop;
+	folders_client(c);
+	if (c->folders && !scanning) {   /* (opened again as the session starts: on the desktop it was on) */
+		int d = (int)get_cardinal(w, atoms[NET_WM_DESKTOP], cur_desktop);
+		c->desktop = d >= -1 && d < num_desktops ? d : cur_desktop;
+	}
 	if (c->transient_for) {
 		Client *p = find_client(c->transient_for);
 		if (p)

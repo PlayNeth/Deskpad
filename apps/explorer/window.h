@@ -91,12 +91,21 @@ void tab_close(int k);
 void tab_reopen(void);
 int tab_can_reopen(void);
 void tab_menu_close(void);   /* (Close Tab, in a tab's own menu: that one) */
+int tab_folders(const char **out, int max);   /* (each tab's folder: how many; the shown one is cur) */
+void tabs_again(char *const *folders, int n, int shown);
 void draw_tabbar(Widget *wd, Surface *s);
 int tabbar_event(Widget *wd, XEvent *e);
 void tab_disks_changed(void);
 int tab_drop_at(int x, int y, char *dir, size_t n);
 void tree_middle(const char *path);
 void list_middle(Widget *wd, int item);
+
+/* restore.c: the windows' folders, for them to be opened again in the next session */
+void folders_tell(void);
+int restore_main(void);      /* `--restore`: a process for each window there's to be (1: this is one of them; 0: that's done) */
+const char *restore_first(void);   /* (the folder it shows, as restore_main has it) */
+void restore_place(void);    /* its other tabs, and the window where it was: before it's shown */
+void restore_shown(void);    /* (and once it is: the next one's turn) */
 
 /* find.c */
 int search_list(Entry **out);

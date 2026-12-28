@@ -14,4 +14,6 @@ unit() {   # unit NAME ARGUMENT SOURCE...: built and run
 }
 unit rename "$D/renamed" "$R/apps/explorer/rename.c"
 unit sums "$D/sums.d" "$R/common/checksum.c"
+cc -shared -fPIC -O1 -Wall -Wextra -o "$D/slow.so" "$T/slow.c" -ldl 2>&1 || exit 1
 python3 "$T/exptest.py" "$1" "$D" "${XSERVER:-Xvfb}"
+python3 "$T/sessions.py" "$1" "$D" "${XSERVER:-Xvfb}"

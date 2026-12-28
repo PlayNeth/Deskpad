@@ -1,9 +1,9 @@
 /* Folder Options, as Explorer's Tools menu and the Control Panel both open it:
- *   View              hidden files; removable disks mounted when they're plugged in
+ *   View              hidden files; the folder windows opened again at log on; removable disks mounted when they're plugged in
  *   File Types        every type a program opens, and which one does (Change...: another)
  *   Default Programs  the usual kinds at once (web browser, pictures, music...), and the terminal
  *   Windows Programs  what runs .exe, .msi and .bat files (Wine), and its prefix
- * Explorer's own settings go to explorer.conf ([view] hidden, [disks] automount, [windows] command/prefix);
+ * Explorer's own settings go to explorer.conf ([view] hidden and reopen, [disks] automount, [windows] command/prefix);
  * which program opens what goes to ~/.config/mimeapps.list (and xdg-terminals.list), for every program. */
 #define _GNU_SOURCE
 #include "folderopts.h"
@@ -61,7 +61,7 @@ static const struct { const char *label; int all; const char *types[16]; } kinds
 
 static UiSheet *sheet;
 static void (*applied)(void);
-static Widget *hidden_on, *hidden_off, *automount_check, *cmd_edit, *prefix_edit;
+static Widget *hidden_on, *hidden_off, *reopen_check, *automount_check, *cmd_edit, *prefix_edit;
 static Widget *types_list, *opens_label, *change_btn, *broken_label, *broken_btn, *kind_combo[NKINDS], *term_combo;
 static char *choice_id[NKINDS + 1][MAX_CHOICES];   /* (each combo's programs, by desktop id; copies, as are the types below: Open With's
                                                       Other... has the programs read again) */
@@ -277,6 +277,7 @@ static void apply(UiWindow *uw)
 	while (*t == ' ')
 		t++;
 	config_set_bool(c, "view", "hidden", hidden_on->value);
+	config_set_bool(c, "view", "reopen", reopen_check->value);   /* (Deskpad keeps the list: src/folders.c) */
 	config_set(c, "windows", "command", *t ? t : DEFAULT_COMMAND);
 	config_set(c, "windows", "prefix", prefix_edit->text);
 	config_set_bool(c, "disks", "automount", automount_check->value);
@@ -306,7 +307,7 @@ static void apply(UiWindow *uw)
 		ui_message(_("Folder Options"), _("Some settings couldn't be saved.\nCheck that ~/.config can be written to."));
 	fill_types();
 	show_opens();
-	ui_deskpad_command("reload");   /* (Deskpad's Start menu terminal follows) */
+	ui_deskpad_command("reload");   /* (Deskpad's Start menu terminal follows, and the list of folder windows) */
 	if (applied)
 		applied();
 }
@@ -373,6 +374,11 @@ void folderopts_open(int page, void (*on_applied)(void))
 	automount_check->on_change = changed;
 	on(ui_add(uw, UI_LABEL, px + 12, py + 174, pw - 24, 30,
 	          _("(while an Explorer window is open; they show in My Computer)")), 0);
+
+	const char *again = _("Restore previous folder windows at logon");
+	reopen_check = on(ui_add(uw, UI_CHECK, px + 12, py + 220, pw - 24, ui_check_h(again, pw - 24), again), 0);
+	reopen_check->value = config_bool(c, "view", "reopen", 0);
+	reopen_check->on_change = changed;
 
 	/* File Types */
 	on(ui_add(uw, UI_LABEL, px, py, pw, 16, _("Registered file types:")), 1);
