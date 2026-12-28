@@ -6,10 +6,12 @@
  *                     filtering
  *   Frame Rate:       vertical sync, a frame limiter, FreeSync
  *   Post-Processing:  vkBasalt's edge smoothing and sharpening
+ *   Advanced:         the OpenGL driver's own options (driveropts.c)
  * Saved in ~/.config/deskpad/games.conf; deskpad-run puts them in a game's environment when it starts
  * (Steam: "deskpad-run %command%" as its launch options). See common/games.c. */
 #define _GNU_SOURCE
 #include "cpl.h"
+#include "driveropts.h"
 #include "games.h"
 #include "sys.h"
 
@@ -20,13 +22,13 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-enum { P_PROFILES, P_AA, P_RATE, P_POST };
+enum { P_PROFILES, P_AA, P_RATE, P_POST, P_DRIVER, N_PAGES };
 
 static UiSheet *sheet;
 static Games g;
 static int cur = -1, loading;   /* (the profile shown: -1 the global settings) */
 static Widget *prof_list, *del_btn, *name_e, *match_e, *cmd_e, *launch_btn, *game_widgets[8];
-static Widget *heads[3], *msaa_app, *msaa_t, *traa_c, *d3d_c, *af_app, *af_t, *vsync_c, *fps_check, *fps_e,
+static Widget *heads[4], *msaa_app, *msaa_t, *traa_c, *d3d_c, *af_app, *af_t, *vsync_c, *fps_check, *fps_e,
     *freesync_c, *post_c, *sharpen_c;
 static const int sharpen_values[] = {0, 25, 50, 75};
 
@@ -51,7 +53,7 @@ static void show_profile(void)
 	GameSettings *s = settings();
 	char t[200];
 	snprintf(t, sizeof t, _("Settings for: %s"), cur >= 0 ? g.games[cur].name : _("all games (global settings)"));
-	for (int i = 0; i < 3; i++)
+	for (int i = 0; i < 4; i++)
 		ui_set_text(heads[i], t);
 	for (int i = 0; game_widgets[i]; i++)
 		game_widgets[i]->disabled = cur < 0;
@@ -87,6 +89,7 @@ static void show_profile(void)
 	for (int i = 0; i < 4; i++)
 		if (abs(sharpen_values[i] - s->sharpen) < abs(sharpen_values[sharpen_c->value] - s->sharpen))
 			sharpen_c->value = i;
+	driver_page_show(s);
 	loading = 0;
 	ui_redraw(sheet->win);
 }
@@ -425,6 +428,7 @@ static void forget(UiWindow *uw)
 	(void)uw;
 	if (dlg)
 		ui_close(dlg);
+	driver_page_forget();
 	games_free(&g);
 	sheet = NULL;
 }
@@ -569,14 +573,20 @@ static void post_page(int px, int py, int pw)
 	on(ui_add(uw, UI_LABEL, px, py + 96, pw, ui_label_h(t, pw) > 76 ? ui_label_h(t, pw) : 76, t), P_POST);
 }
 
+static void page_shown(Widget *tabs)
+{
+	if (tabs->value == P_DRIVER)
+		driver_page_opened();
+}
+
 void graphics_applet_open(void)
 {
 	if (sheet) {
 		XRaiseWindow(ui_display(), sheet->win->xwin);
 		return;
 	}
-	const char *const tabs[] = {_("Profiles"), _("Anti-Aliasing"), _("Frame Rate"), _("Post-Processing")};
-	sheet = ui_sheet(_("3D Graphics Properties"), tabs, 4, 420, 480, apply);
+	const char *const tabs[] = {_("Profiles"), _("Anti-Aliasing"), _("Frame Rate"), _("Post-Processing"), _("Advanced")};
+	sheet = ui_sheet(_("3D Graphics Properties"), tabs, N_PAGES, 460, 480, apply);
 	if (!sheet)
 		return;
 	UiWindow *uw = sheet->win;
@@ -590,6 +600,9 @@ void graphics_applet_open(void)
 	aa_page(px, py, pw);
 	rate_page(px, py, pw);
 	post_page(px, py, pw);
+	heads[3] = on(ui_add(uw, UI_LABEL, px, py, pw, 16, ""), P_DRIVER);
+	driver_page_add(sheet, P_DRIVER);
+	sheet->tabs->on_change = page_shown;
 	fill_profiles(-1);
 	uw->focus = sheet->tabs;
 	ui_show(uw);

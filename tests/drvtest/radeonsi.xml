@@ -1,0 +1,81 @@
+<?xml version="1.0" standalone="yes"?>
+<!DOCTYPE driinfo [
+   <!ELEMENT driinfo      (section*)>
+   <!ELEMENT section      (description+, option+)>
+   <!ELEMENT description  (enum*)>
+   <!ATTLIST description  lang CDATA #FIXED "en"
+                          text CDATA #REQUIRED>
+   <!ELEMENT option       (description+)>
+   <!ATTLIST option       name CDATA #REQUIRED
+                          type (bool|enum|int|float) #REQUIRED
+                          default CDATA #REQUIRED
+                          valid CDATA #IMPLIED>
+   <!ELEMENT enum         EMPTY>
+   <!ATTLIST enum         value CDATA #REQUIRED
+                          text CDATA #REQUIRED>
+]><driinfo>
+  <section>
+    <description lang="en" text="Performance"/>
+      <option name="mesa_glthread_driver" type="bool" default="false">
+        <description lang="en" text="The driver's work in another thread"/>
+      </option>
+      <option name="vblank_mode" type="enum" default="2" valid="0:3">
+        <description lang="en" text="Waiting for the display">
+          <enum value="0" text="Never"/>
+          <enum value="3" text="Always"/>
+        </description>
+      </option>
+  </section>
+  <section>
+    <description lang="en" text="Debugging"/>
+      <option name="force_glsl_version" type="int" default="0" valid="0:999">
+        <description lang="en" text="A version for shaders without a #version & more, <so>"/>
+      </option>
+      <option name="force_gl_vendor" type="string" default="">
+        <description lang="en" text="Another maker's name"/>
+      </option>
+      <option name="override_vram_size" type="int" default="-1" valid="-1:2147483647">
+        <description lang="en" text="Another size, in MiB"/>
+      </option>
+      <option name="some_mask" type="uint64" default="18446744073709551615" valid="0:18446744073709551615">
+        <description lang="en" text="Bits"/>
+      </option>
+  </section>
+  <section>
+    <description lang="en" text="Image Quality"/>
+      <option name="lower_depth_range_rate" type="float" default="1.000000" valid="0.000000:1.000000">
+        <description lang="en" text="A rate"/>
+      </option>
+      <option name="three_ways" type="enum" default="1" valid="0:2">
+        <description lang="en" text="Which of the ways">
+          <enum value="0" text="The first"/>
+          <enum value="1" text="The second"/>
+          <enum value="7" text="One that can't be"/>
+        </description>
+      </option>
+  </section>
+  <section>
+    <description lang="en" text="Performance"/>
+      <option name="adaptive_sync" type="bool" default="true">
+        <description lang="en" text="FreeSync"/>
+      </option>
+      <option name="mesa_glthread_driver" type="bool" default="true">
+        <description lang="en" text="The driver's work in another thread"/>
+      </option>
+  </section>
+  <section>
+    <description lang="en" text="Debugging"/>
+      <option name="radeonsi_zerovram" type="bool" default="false">
+        <description lang="en" text="Memory cleared"/>
+      </option>
+      <option name="radeonsi_halt_shaders" type="bool" default="false">
+        <description lang="en" text="Stop it all"/>
+      </option>
+      <option name="radeonsi_any_int" type="int" default="8196" valid="-2147483648:2147483647">
+        <description lang="en" text="Any number"/>
+      </option>
+      <option name="bad name=x" type="bool" default="false">
+        <description lang="en" text="No name for a variable"/>
+      </option>
+  </section>
+</driinfo>

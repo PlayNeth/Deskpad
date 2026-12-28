@@ -16,6 +16,8 @@ typedef struct {
 	char freesync[8];     /* app | off | on */
 	char post_aa[8];      /* off | fxaa | smaa (vkBasalt) */
 	int sharpen;          /* 0..100 (vkBasalt's CAS) */
+	struct { char *name, *value; } *drv;   /* the OpenGL driver's own options (drvopts.h) that are set, by their names */
+	int ndrv;
 } GameSettings;
 
 typedef struct {
@@ -36,6 +38,9 @@ extern const char *const games_traa[3], *const games_vsync[5], *const games_d3d[
     *const games_post_aa[3];
 
 void games_defaults(GameSettings *s);
+const char *games_driver_option(const GameSettings *s, const char *name);   /* (NULL: left at its default) */
+void games_set_driver_option(GameSettings *s, const char *name, const char *value);   /* (value NULL: taken out) */
+void games_clear_driver_options(GameSettings *s);
 void games_load(Games *g);
 int games_save(const Games *g);   /* 0 on success */
 void games_free(Games *g);
@@ -46,7 +51,8 @@ void games_remove(Games *g, int i);
    file name among its arguments): NULL for none (the global settings then) */
 const Game *games_find(const Games *g, char *const argv[]);
 
-/* the settings into this process's environment (for a program about to be started); 0 on success */
+/* the settings into this process's environment (for a program about to be started); 0 on success. With options of the
+   driver's among them it's asked first which it has (a moment; a few seconds at most) */
 int games_apply_env(const GameSettings *s);
 
 /* Steam's installed games: their AppIDs and names, by name; how many */

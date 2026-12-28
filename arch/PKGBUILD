@@ -21,6 +21,7 @@ optdepends=('ttf-liberation: the UI font when Tahoma is not installed'
             'xf86-input-libinput: Control Panel > Mouse: pointer speed, buttons and touchpad settings'
             "libratbag: Control Panel > Mouse: a mouse's own settings (DPI, polling rate, buttons, lights)"
             'vkbasalt: Control Panel > 3D Graphics: edge smoothing and sharpening'
+            "mesa: Control Panel > 3D Graphics > Advanced: the OpenGL driver's own options"
             "lightdm: Deskpad's own login screen (deskpad-greeter; built when lightdm is installed)"
             'polkit: Power Options, Date/Time, Regional Options, Users and Passwords, System, Game Controllers; mounting disks; the password prompt (deskpad-polkit)'
             'upower: battery alarms for wireless controllers, mice, keyboards and headsets'

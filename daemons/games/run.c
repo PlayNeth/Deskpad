@@ -2,8 +2,10 @@
  *
  *   Steam: the game's launch options:   deskpad-run %command%
  *   Else:  deskpad-run [--profile NAME] [--print-env] [--] program [arguments...]
- *          --print-env: what would be set, without starting anything */
+ *          --print-env: what would be set, without starting anything
+ *          --driver-options: what the OpenGL driver says its options are (alone: for Deskpad itself, see driverask.c) */
 #define _GNU_SOURCE
+#include "driverask.h"
 #include "games.h"
 
 #include <stdio.h>
@@ -19,6 +21,8 @@ int main(int argc, char **argv)
 {
 	const char *profile = NULL;
 	int print = 0, i = 1;
+	if (argc == 2 && !strcmp(argv[1], "--driver-options"))
+		driver_ask();
 	for (; i < argc; i++) {
 		if (!strcmp(argv[i], "--profile")) {
 			if (i + 1 >= argc) {   /* (no name: not a program to start) */

@@ -52,7 +52,7 @@ $(PROOF_OBJ): common/spell.h common/grammar.h common/proof.h common/ui.h common/
 SRC = src/main.c src/client.c src/frame.c src/taskbar.c src/taskbar_groups.c src/taskbar_menus.c src/taskbar_draw.c src/taskbar_input.c src/menu.c src/apps.c src/run.c src/tray.c src/xsettings.c src/power.c src/gamepads.c src/screen.c src/dpi.c src/bell.c src/userdirs.c src/calendar.c src/pointers.c src/place.c src/winmenu.c src/switcher.c src/rules.c src/frequent.c src/access.c src/background.c src/typing.c
 OBJ = $(SRC:.c=.o)
 
-CPL = apps/cpl/main.c apps/cpl/access.c apps/cpl/admin.c apps/cpl/taskbar.c apps/cpl/display.c apps/cpl/power.c apps/cpl/printers.c apps/cpl/tasks.c apps/cpl/shutdown.c apps/cpl/sys.c apps/cpl/sounds.c apps/cpl/themes.c apps/cpl/mouse.c apps/cpl/mousedev.c apps/cpl/keyboard.c apps/cpl/datetime.c apps/cpl/regional.c apps/cpl/spelling.c apps/cpl/users.c apps/cpl/system.c apps/cpl/graphics.c apps/cpl/controllers.c apps/cpl/padservice.c apps/cpl/xserver.c apps/cpl/advdisplay.c apps/cpl/modelines.c apps/cpl/hotkeys_page.c apps/cpl/desktop_pages.c apps/cpl/slideshow.c apps/cpl/eventsounds.c apps/cpl/userpics.c apps/cpl/edid.c apps/cpl/edidoverride.c apps/cpl/xrandr.c apps/cpl/xoptdesc.c apps/cpl/looks.c apps/cpl/appcheck.c apps/cpl/winfonts.c
+CPL = apps/cpl/main.c apps/cpl/access.c apps/cpl/admin.c apps/cpl/taskbar.c apps/cpl/display.c apps/cpl/power.c apps/cpl/printers.c apps/cpl/tasks.c apps/cpl/shutdown.c apps/cpl/sys.c apps/cpl/sounds.c apps/cpl/themes.c apps/cpl/mouse.c apps/cpl/mousedev.c apps/cpl/keyboard.c apps/cpl/datetime.c apps/cpl/regional.c apps/cpl/spelling.c apps/cpl/users.c apps/cpl/system.c apps/cpl/graphics.c apps/cpl/driveropts.c apps/cpl/controllers.c apps/cpl/padservice.c apps/cpl/xserver.c apps/cpl/advdisplay.c apps/cpl/modelines.c apps/cpl/hotkeys_page.c apps/cpl/desktop_pages.c apps/cpl/slideshow.c apps/cpl/eventsounds.c apps/cpl/userpics.c apps/cpl/edid.c apps/cpl/edidoverride.c apps/cpl/xrandr.c apps/cpl/xoptdesc.c apps/cpl/looks.c apps/cpl/appcheck.c apps/cpl/winfonts.c
 CPL_OBJ = $(CPL:.c=.o)
 
 EXP = apps/explorer/main.c apps/explorer/bars.c apps/explorer/volumes.c apps/explorer/find.c apps/explorer/tabs.c apps/explorer/ops.c apps/explorer/rename.c apps/explorer/undo.c apps/explorer/views.c apps/explorer/dnd.c apps/explorer/props.c apps/explorer/checksums.c apps/explorer/menus.c apps/explorer/tags.c apps/explorer/open.c apps/explorer/progress.c apps/explorer/desktop.c apps/explorer/desktop_draw.c apps/explorer/desktop_ops.c apps/explorer/desktop_input.c apps/explorer/fs.c apps/explorer/xsel.c apps/explorer/tree.c apps/explorer/options.c apps/explorer/exeicon.c apps/explorer/disks.c apps/explorer/mtp.c apps/explorer/fm1.c apps/explorer/driveprops.c apps/explorer/search.c apps/explorer/network.c apps/explorer/imaging.c
@@ -230,9 +230,10 @@ libdeskpad_gl.so: daemons/games/gl_shim.c daemons/games/pace.h
 	$(CC) $(CPPFLAGS) $(SHIM_CFLAGS) -foptimize-sibling-calls $(LDFLAGS) -shared -o $@ $< -ldl -lpthread
 libVkLayer_deskpad.so: daemons/games/vk_layer.c daemons/games/pace.h
 	$(CC) $(CPPFLAGS) $(SHIM_CFLAGS) $(LDFLAGS) -shared -o $@ $< -lpthread
-deskpad-run: daemons/games/run.o common/games.o common/config.o
-	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $^
-daemons/games/run.o common/games.o: common/games.h common/config.h
+deskpad-run: daemons/games/run.o daemons/games/driverask.o common/games.o common/drvopts.o common/xml.o common/config.o
+	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $^ -ldl
+daemons/games/run.o daemons/games/driverask.o common/games.o common/drvopts.o: common/games.h common/drvopts.h common/config.h daemons/games/driverask.h
+common/drvopts.o: common/xml.h common/util.h
 
 daemons/portal/main.o: DP_CFLAGS += $(BUS_CFLAGS)
 daemons/portal/main.o: common/config.h
@@ -253,8 +254,8 @@ common/sound.o: common/sound.h common/ui.h
 deskpad-volume: $(VOL_OBJ) common/sound.o | libdeskpad.so
 	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -pthread -o $@ $(VOL_OBJ) $(DESKPAD_LIB) common/sound.o $(LDLIBS) $(PULSE_LIBS) -lm
 
-deskpad-control: $(CPL_OBJ) common/bus.o common/ratbag.o common/sound.o common/games.o common/padcfg.o common/hwinfo.o common/spell.o | libdeskpad.so
-	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -pthread -o $@ $(CPL_OBJ) $(DESKPAD_LIB) common/bus.o common/ratbag.o common/sound.o common/games.o common/padcfg.o common/hwinfo.o common/spell.o $(LDLIBS) $(BUS_LIBS) $(PULSE_LIBS) $(XCURSOR_LIBS) -ldl -lm
+deskpad-control: $(CPL_OBJ) common/bus.o common/ratbag.o common/sound.o common/games.o common/drvopts.o common/xml.o common/job.o common/padcfg.o common/hwinfo.o common/spell.o | libdeskpad.so
+	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -pthread -o $@ $(CPL_OBJ) $(DESKPAD_LIB) common/bus.o common/ratbag.o common/sound.o common/games.o common/drvopts.o common/xml.o common/job.o common/padcfg.o common/hwinfo.o common/spell.o $(LDLIBS) $(BUS_LIBS) $(PULSE_LIBS) $(XCURSOR_LIBS) -ldl -lm
 
 # the notifications and the battery alarms: the session bus and the system bus (UPower)
 deskpad-notify: $(NOTIFY_OBJ) common/bus.o | libdeskpad.so
@@ -439,7 +440,7 @@ apps/explorer/imaging.o: common/job.h
 $(EXP_OBJ): apps/explorer/explorer.h common/i18n.h common/ui.h common/draw.h common/font.h common/icons.h common/config.h
 apps/explorer/desktop.o apps/explorer/desktop_draw.o apps/explorer/desktop_ops.o apps/explorer/desktop_input.o: apps/explorer/desktop_internal.h
 apps/explorer/main.o apps/explorer/bars.o apps/explorer/volumes.o apps/explorer/find.o apps/explorer/tabs.o apps/explorer/ops.o apps/explorer/dnd.o apps/explorer/props.o apps/explorer/menus.o: apps/explorer/window.h
-$(CPL_OBJ): common/spell.h common/hwinfo.h common/games.h common/padcfg.h apps/cpl/cpl.h apps/cpl/xrandr.h apps/cpl/xserver.h apps/cpl/modelines.h apps/cpl/edid.h common/evsound.h common/bus.h common/i18n.h common/ui.h common/draw.h common/font.h common/icons.h common/config.h
+$(CPL_OBJ): common/spell.h common/hwinfo.h common/games.h common/drvopts.h common/job.h common/padcfg.h apps/cpl/cpl.h apps/cpl/driveropts.h apps/cpl/xrandr.h apps/cpl/xserver.h apps/cpl/modelines.h apps/cpl/edid.h common/evsound.h common/bus.h common/i18n.h common/ui.h common/draw.h common/font.h common/icons.h common/config.h
 
 # try it in a window of its own: Xephyr on your desktop, Deskpad inside
 run: deskpad testwin

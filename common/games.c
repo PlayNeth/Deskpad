@@ -2,6 +2,8 @@
 #define _GNU_SOURCE
 #include "games.h"
 #include "config.h"
+#include "drvopts.h"
+#include "util.h"
 
 #include <ctype.h>
 #include <dirent.h>
@@ -53,9 +55,74 @@ static int one_of(int v, const int *allowed, int na)
 	return 0;
 }
 
+/* ---------- the driver's own options ---------- */
+
+#define MOST_DRIVER_OPTIONS 256
+#define ASK_MS 5000
+
+const char *games_driver_option(const GameSettings *s, const char *name)
+{
+	for (int i = 0; i < s->ndrv; i++)
+		if (!strcmp(s->drv[i].name, name))
+			return s->drv[i].value;
+	return NULL;
+}
+
+void games_set_driver_option(GameSettings *s, const char *name, const char *value)
+{
+	int i = 0;
+	while (i < s->ndrv && strcmp(s->drv[i].name, name))
+		i++;
+	if (!value) {
+		if (i == s->ndrv)
+			return;
+		free(s->drv[i].name), free(s->drv[i].value);
+		memmove(&s->drv[i], &s->drv[i + 1], (size_t)(s->ndrv - i - 1) * sizeof *s->drv);
+		s->ndrv--;
+		return;
+	}
+	char *v = xstrdup(value);   /* (it may be the one there's now) */
+	if (i < s->ndrv)
+		free(s->drv[i].value);
+	else {
+		s->drv = grown(s->drv, (size_t)(s->ndrv + 1) * sizeof *s->drv);
+		s->drv[s->ndrv++].name = xstrdup(name);
+	}
+	s->drv[i].value = v;
+}
+
+void games_clear_driver_options(GameSettings *s)
+{
+	for (int i = 0; i < s->ndrv; i++)
+		free(s->drv[i].name), free(s->drv[i].value);
+	free(s->drv);
+	s->drv = NULL, s->ndrv = 0;
+}
+
+/* into the environment, where Mesa looks for each by its name. Only what the driver says it has, with a value it would
+   take: a games.conf from somewhere else doesn't get to set any variable it likes (LD_PRELOAD) */
+static void apply_driver_options(const GameSettings *s)
+{
+	if (!s->ndrv)
+		return;
+	DrvOptions o;
+	if (drv_ask(&o, ASK_MS) != DRV_OK)
+		fprintf(stderr, "deskpad-run: the OpenGL driver didn't say what options it has: those set in Advanced aren't used\n");
+	for (int i = 0; i < s->ndrv && o.status == DRV_OK; i++) {
+		const DrvOption *p = drv_find(&o, s->drv[i].name);
+		if (p && drv_value_ok(p, s->drv[i].value))
+			setenv(p->name, s->drv[i].value, 1);
+		else
+			fprintf(stderr, p ? "deskpad-run: %s: not a value it can have: not used\n" :
+			        "deskpad-run: %s: the driver has no such option: not used\n", s->drv[i].name);
+	}
+	drv_free(&o);
+}
+
 static void read_settings(const Config *c, const char *sec, GameSettings *s, const GameSettings *base)
 {
 	*s = *base;
+	s->drv = NULL, s->ndrv = 0;
 	s->af = one_of(config_int(c, sec, "af", s->af), games_af_values, 5);
 	s->msaa = one_of(config_int(c, sec, "msaa", s->msaa), games_msaa_values, 4);
 	pick(s->traa, sizeof s->traa, config_get(c, sec, "traa", NULL), games_traa, 3);
@@ -66,6 +133,15 @@ static void read_settings(const Config *c, const char *sec, GameSettings *s, con
 	int f = config_int(c, sec, "fps_limit", s->fps_limit), sh = config_int(c, sec, "sharpen", s->sharpen);
 	s->fps_limit = f < 0 ? 0 : f > 1000 ? 1000 : f;
 	s->sharpen = sh < 0 ? 0 : sh > 100 ? 100 : sh;
+	char (*names)[64] = malloc(MOST_DRIVER_OPTIONS * sizeof *names);
+	int n = names ? config_keys(c, sec, "driver.", names, MOST_DRIVER_OPTIONS) : 0;
+	for (int i = 0; i < n; i++) {
+		char key[80];
+		snprintf(key, sizeof key, "driver.%s", names[i]);
+		if (drv_name_ok(names[i]) && !drv_left_out(names[i]))
+			games_set_driver_option(s, names[i], config_get(c, sec, key, ""));
+	}
+	free(names);
 }
 
 void games_load(Games *g)
@@ -88,16 +164,9 @@ void games_load(Games *g)
 			continue;
 		Game *x = games_add(g, name, config_get(c, secs[i], "match", ""), config_get(c, secs[i], "command", ""));
 		if (x)
-			read_settings(c, secs[i], &x->s, &def);   /* (what isn't written: the defaults, not the global) */
+			games_clear_driver_options(&x->s), read_settings(c, secs[i], &x->s, &def);   /* (what isn't written: the defaults, not the global) */
 	}
 	config_free(c);
-}
-
-static void write_settings(FILE *f, const GameSettings *s)
-{
-	fprintf(f, "af = %d\nmsaa = %d\ntraa = %s\nvsync = %s\nfps_limit = %d\nd3d_renderer = %s\nfreesync = %s\n"
-	        "post_aa = %s\nsharpen = %d\n", s->af, s->msaa, s->traa, s->vsync, s->fps_limit, s->d3d, s->freesync,
-	        s->post_aa, s->sharpen);
 }
 
 /* (as config_load reads it back: the \ of a Windows path isn't the start of a \t or a \n) */
@@ -106,6 +175,18 @@ static void write_text(FILE *f, const char *key, const char *value)
 	char *v = config_escaped(value);
 	fprintf(f, "%s = %s\n", key, v);
 	free(v);
+}
+
+static void write_settings(FILE *f, const GameSettings *s)
+{
+	fprintf(f, "af = %d\nmsaa = %d\ntraa = %s\nvsync = %s\nfps_limit = %d\nd3d_renderer = %s\nfreesync = %s\n"
+	        "post_aa = %s\nsharpen = %d\n", s->af, s->msaa, s->traa, s->vsync, s->fps_limit, s->d3d, s->freesync,
+	        s->post_aa, s->sharpen);
+	for (int i = 0; i < s->ndrv; i++) {
+		char key[80];
+		snprintf(key, sizeof key, "driver.%s", s->drv[i].name);
+		write_text(f, key, s->drv[i].value);
+	}
 }
 
 int games_save(const Games *g)
@@ -129,6 +210,9 @@ int games_save(const Games *g)
 
 void games_free(Games *g)
 {
+	for (int i = 0; i < g->n; i++)
+		games_clear_driver_options(&g->games[i].s);
+	games_clear_driver_options(&g->global);
 	free(g->games);
 	g->games = NULL;
 	g->n = 0;
@@ -146,6 +230,9 @@ Game *games_add(Games *g, const char *name, const char *match, const char *comma
 	snprintf(x->match, sizeof x->match, "%s", match);
 	snprintf(x->command, sizeof x->command, "%s", command);
 	x->s = g->global;
+	x->s.drv = NULL, x->s.ndrv = 0;   /* (a copy of its own) */
+	for (int i = 0; i < g->global.ndrv; i++)
+		games_set_driver_option(&x->s, g->global.drv[i].name, g->global.drv[i].value);
 	return x;
 }
 
@@ -153,6 +240,7 @@ void games_remove(Games *g, int i)
 {
 	if (i < 0 || i >= g->n)
 		return;
+	games_clear_driver_options(&g->games[i].s);
 	memmove(&g->games[i], &g->games[i + 1], (size_t)(g->n - i - 1) * sizeof *g->games);
 	g->n--;
 }
@@ -274,6 +362,7 @@ int games_apply_env(const GameSettings *s)
 	char dxvk[1024] = "", wined3d[64] = "", n[32];
 	int gl = 0, vk = 0;
 	size_t dl = 0;
+	apply_driver_options(s);   /* (first: the driver's asked in a program with nothing else of this in its environment) */
 #define DXVK(...) (dl += (size_t)snprintf(dxvk + dl, sizeof dxvk - dl, "%s", dl ? "; " : ""), \
                    dl += (size_t)snprintf(dxvk + dl, sizeof dxvk - dl, __VA_ARGS__))
 	if (s->af) {   /* (anisotropic filtering: the shim and the layer, and the drivers' and DXVK's own knobs) */
