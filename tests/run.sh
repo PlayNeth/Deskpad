@@ -15,7 +15,7 @@
 #   BUS=1                   the sweeps with the private D-Bus buses and the fake services on them (harness/bus)
 T=$(dirname "$(readlink -f "$0")")
 R=$(dirname "$T")
-STEPS="compilers asan plain sweep100 sweep150 wallcheck wallpreview pocheck helpcheck iconcheck installcheck filetest sheettest writetest roundtrip syntest proof comptest oratest psdtest fxtest mmfxtest overtest mtptest traytest fadetest blinktest shadowtest opentest idletest awaketest slidetest desktest montest fulltest polkittest greettest exptest imtest pastetest emojitest cleantest pkgtest accesstest cliptest warptest pivottest mmkeys paintkeys projtest mmtest playtest fwtest firewalltest padstest badfiles libtest barcheck"
+STEPS="compilers asan plain sweep100 sweep150 wallcheck wallpreview pocheck helpcheck iconcheck installcheck filetest sheettest writetest roundtrip syntest proof comptest oratest psdtest fxtest mmfxtest overtest mtptest traytest fadetest blinktest shadowtest opentest idletest awaketest slidetest desktest montest fulltest qttest polkittest greettest exptest imtest pastetest emojitest cleantest pkgtest accesstest cliptest warptest pivottest mmkeys paintkeys projtest mmtest playtest fwtest firewalltest padstest badfiles libtest barcheck"
 case ${1:-all} in
 -l) echo $STEPS | tr ' ' '\n'; exit 0;;
 -*) sed -n '2,/^T=/p' "$0" | grep '^#' | sed 's/^# \{0,1\}//'; exit 0;;
@@ -382,6 +382,12 @@ step() {
 		rm -rf "$WORK/fulltest"; mkdir -p "$WORK/fulltest"
 		cc -O1 -o "$WORK/fulltest/game" "$T/fulltest/game.c" -lX11 > "$LOG/fulltest.txt" 2>&1 || { line "fulltest: 1 (game.c didn't build)"; bad; return; }
 		simple fulltest problems sess env LD_LIBRARY_PATH="$WORK/plain" python3 "$T/fulltest/fulltest.py" "$WORK/plain" "$WORK/fulltest" "$XSERVER";;
+	# (what Qt programs are told of their look)
+	qttest)
+		m=$(missing $XSERVER xdotool xprop xwininfo) && { skip qttest "$m"; return; }
+		need_fix || { skip qttest "the plain build and what's made from it (see $LOG/install.log)"; return; }
+		rm -rf "$WORK/qttest"; mkdir -p "$WORK/qttest"
+		simple qttest problems sess env LD_LIBRARY_PATH="$WORK/plain" python3 "$T/qttest/qttest.py" "$WORK/plain" "$WORK/qttest" "$XSERVER";;
 	# (the password prompt, with a polkit and a helper that are pretended)
 	polkittest)
 		m=$(missing $XSERVER xdotool dbus-daemon) || m=$(pymissing PIL) && { skip polkittest "$m"; return; }
