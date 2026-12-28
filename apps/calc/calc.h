@@ -2,6 +2,7 @@
  * (main.c): keys go in, the text to show comes out. */
 #ifndef DESKPAD_CALC_H
 #define DESKPAD_CALC_H
+#include <X11/X.h>
 #include <stddef.h>
 
 enum {
@@ -65,7 +66,7 @@ typedef struct {
 	long double (*shown)(void);
 	void (*use)(long double v);
 } ConvertHost;
-void convert_open(const ConvertHost *h);
+void convert_open(const ConvertHost *h, Window calculator);
 
 int calc_digit_ok(const Calc *c, int digit);   /* (a digit this base has) */
 #endif

@@ -6,6 +6,7 @@
 #include "clip.h"
 #include "config.h"
 #include "i18n.h"
+#include "monitors.h"
 #include "ui.h"
 #include "units.h"
 #include "util.h"
@@ -175,7 +176,30 @@ static int button_w(const char *t)
 	return imax(75, ui_text_w(t, 0) + 20);
 }
 
-void convert_open(const ConvertHost *h)
+/* under the calculator, or beside or over it, where there's room: the number's taken from it, and given back */
+static void beside(Window calculator)
+{
+	enum { BORDER = 8, CAPTION = 30 };   /* (the frames': about) */
+	Window r;
+	int x, y, bx, by;
+	unsigned w, h, border, depth;
+	if (!XGetGeometry(ui_display(), calculator, &r, &bx, &by, &w, &h, &border, &depth) || !XTranslateCoordinates(ui_display(), calculator, r, 0, 0, &x, &y, &r))
+		return;
+	const MonRect m = mon_free(ui_display(), x + (int)w / 2, y + (int)h / 2);
+	const int pw = dpx(win->w), ph = dpx(win->h), b = dpx(BORDER), cap = dpx(CAPTION);
+	const int in_x = clampi(x - (pw - (int)w) / 2, m.x + b, imax(m.x + b, m.x + m.w - pw - b));
+	const struct { int x, y; } at[] = {{in_x, y + (int)h + cap}, {x + (int)w + 2 * b, y}, {x - pw - 2 * b, y}, {in_x, y - cap - ph}};   /* (its inside's) */
+	for (int i = 0; i < LEN(at); i++)
+		if (at[i].x >= m.x + b && at[i].y >= m.y + cap && at[i].x + pw + b <= m.x + m.w && at[i].y + ph + b <= m.y + m.h) {
+			XSizeHints hints = {.flags = USPosition | PPosition | PMinSize | PMaxSize, .x = at[i].x, .y = at[i].y,
+			                    .min_width = win->w, .min_height = win->h, .max_width = win->w, .max_height = win->h};
+			ui_set_size_hints(win, &hints);
+			XMoveWindow(ui_display(), win->xwin, at[i].x, at[i].y);
+			return;
+		}
+}
+
+void convert_open(const ConvertHost *h, Window calculator)
 {
 	if (win) {
 		ui_to_front(win);
@@ -233,5 +257,6 @@ void convert_open(const ConvertHost *h)
 	show_kind();
 	win->focus = from_e;
 	ui_edit_select(from_e, 0, (int)strlen(from_e->text));
+	beside(calculator);
 	ui_show(win);
 }

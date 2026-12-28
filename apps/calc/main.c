@@ -573,7 +573,7 @@ static int on_key(UiWindow *uw, KeySym sym, unsigned state)
 		return 1;
 	}
 	if ((state & ControlMask) && (sym == XK_u || sym == XK_U)) {
-		convert_open(&convert_host);
+		convert_open(&convert_host, win->xwin);
 		return 1;
 	}
 	if (sym >= XK_A && sym <= XK_Z && !(state & ShiftMask))   /* (Caps Lock: the same key) */
@@ -711,7 +711,7 @@ static void menu_chosen(UiWindow *uw, int id)
 		stats_refresh();
 		refresh();
 		break;
-	case M_CONVERT: convert_open(&convert_host); break;
+	case M_CONVERT: convert_open(&convert_host, win->xwin); break;
 	case M_ABOUT: {
 		char t[256];
 		snprintf(t, sizeof t, _("Deskpad Calculator\nVersion %s"), DESKPAD_VERSION);
