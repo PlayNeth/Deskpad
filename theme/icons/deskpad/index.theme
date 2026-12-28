@@ -3,7 +3,7 @@ Name=Deskpad
 Comment=Deskpad's icons, in the manner of Windows 2000
 Inherits=Adwaita,hicolor
 Example=folder
-Directories=16x16/places,16x16/devices,16x16/mimetypes,16x16/apps,16x16/status,16x16/actions,20x20/places,20x20/devices,20x20/mimetypes,20x20/apps,20x20/status,20x20/actions,22x22/places,22x22/devices,22x22/mimetypes,22x22/apps,22x22/status,22x22/actions,24x24/places,24x24/devices,24x24/mimetypes,24x24/apps,24x24/status,24x24/actions,32x32/places,32x32/devices,32x32/mimetypes,32x32/apps,32x32/status,32x32/actions,48x48/places,48x48/devices,48x48/mimetypes,48x48/apps,48x48/status,48x48/actions,64x64/places,64x64/devices,64x64/mimetypes,64x64/apps,64x64/status,64x64/actions,96x96/places,96x96/devices,96x96/mimetypes,96x96/apps,96x96/status,96x96/actions,128x128/places,128x128/devices,128x128/mimetypes,128x128/apps,128x128/status,128x128/actions
+Directories=16x16/places,16x16/devices,16x16/mimetypes,16x16/apps,16x16/status,16x16/actions,20x20/places,20x20/devices,20x20/mimetypes,20x20/apps,20x20/status,20x20/actions,22x22/places,22x22/devices,22x22/mimetypes,22x22/apps,22x22/status,22x22/actions,24x24/places,24x24/devices,24x24/mimetypes,24x24/apps,24x24/status,24x24/actions,32x32/places,32x32/devices,32x32/mimetypes,32x32/apps,32x32/status,32x32/actions,48x48/places,48x48/devices,48x48/mimetypes,48x48/apps,48x48/status,48x48/actions,64x64/places,64x64/devices,64x64/mimetypes,64x64/apps,64x64/status,64x64/actions,96x96/places,96x96/devices,96x96/mimetypes,96x96/apps,96x96/status,96x96/actions,128x128/places,128x128/devices,128x128/mimetypes,128x128/apps,128x128/status,128x128/actions,symbolic/actions,symbolic/places,symbolic/devices,symbolic/mimetypes,symbolic/apps,symbolic/status
 
 [16x16/places]
 Size=16
@@ -286,4 +286,46 @@ Context=Actions
 Type=Scalable
 MinSize=97
 MaxSize=512
+
+[symbolic/actions]
+Size=16
+MinSize=8
+MaxSize=512
+Context=Actions
+Type=Scalable
+
+[symbolic/places]
+Size=16
+MinSize=8
+MaxSize=512
+Context=Places
+Type=Scalable
+
+[symbolic/devices]
+Size=16
+MinSize=8
+MaxSize=512
+Context=Devices
+Type=Scalable
+
+[symbolic/mimetypes]
+Size=16
+MinSize=8
+MaxSize=512
+Context=MimeTypes
+Type=Scalable
+
+[symbolic/apps]
+Size=16
+MinSize=8
+MaxSize=512
+Context=Applications
+Type=Scalable
+
+[symbolic/status]
+Size=16
+MinSize=8
+MaxSize=512
+Context=Status
+Type=Scalable
 

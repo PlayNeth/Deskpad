@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """The Deskpad icon theme: Deskpad's own pictures (smooth.py draws them), at 16 pixels to 128, under all the names they
-go by; and the classic ones (classic.py), a theme of their own over it. What isn't here comes from Adwaita (Inherits).
+go by; and the classic ones (classic.py), a theme of their own over it; and the small ones of one colour that newer GTK programs
+ask for (symbolic.py), the same for both. What isn't here comes from Adwaita (Inherits).
 
     python3 make-icons.py        (writes deskpad/ and deskpad-classic/ next to itself; needs Pillow and cairocffi)
 """
@@ -9,6 +10,7 @@ import shutil
 
 import classic
 import smooth
+import symbolic
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SIZES = (16, 20, 22, 24, 32, 48, 64, 96, 128)
@@ -42,7 +44,7 @@ NAMES = {
         "printer": "",
         "network-wired": "network-workgroup network-server",
         "camera-photo": "applets-screenshooter accessories-screenshot",
-        "audio-input-microphone": "audio-input-microphone-symbolic",
+        "audio-input-microphone": "",
         "drive-removable-media": "drive-removable-media-usb media-removable media-flash",
         "phone": "smartphone pda",
         "input-touchpad": "input-tablet",
@@ -123,7 +125,7 @@ NAMES = {
         "preferences-system-power": "preferences-system-power-management",
         "preferences-desktop-sound": "multimedia-volume-control",
         "preferences-system-time": "preferences-system-date x-office-calendar clock",
-        "system-users": "preferences-desktop-user user-info avatar-default system-users-symbolic",
+        "system-users": "preferences-desktop-user user-info avatar-default",
         "appointment-soon": "appointment-new",
         "preferences-desktop-locale": "preferences-desktop-language",
         "deskpad-taskbar": "",
@@ -176,7 +178,7 @@ NAMES = {
         "bluetooth-disabled": "",
         "bluetooth": "bluetooth-active preferences-bluetooth",
         "notifications-disabled": "notification-disabled weather-clear-night",
-        "display-brightness": "display-brightness-symbolic weather-clear",
+        "display-brightness": "weather-clear",
         "dialog-information": "gtk-dialog-info dialog-info",
         "dialog-warning": "gtk-dialog-warning important",
         "dialog-error": "gtk-dialog-error process-stop dialog-cancel",
@@ -265,6 +267,23 @@ CONTEXTS = {"places": "Places", "devices": "Devices", "mimetypes": "MimeTypes", 
             "status": "Status", "actions": "Actions"}
 
 
+def small_ones(out):
+    """symbolic.py's, as SVG: a folder for each kind, like the sizes'"""
+    shutil.rmtree(out, ignore_errors=True)
+    count = 0
+    for ctx in symbolic.ICONS:
+        os.makedirs(os.path.join(out, ctx))
+        for name, svg in symbolic.pictures(ctx).items():
+            path = os.path.join(out, ctx, name + ".svg")
+            if svg.startswith("<"):
+                with open(path, "w") as f:
+                    f.write(svg)
+                count += 1
+            else:
+                os.symlink(svg + ".svg", path)
+    print(f"symbolic: {count} pictures")
+
+
 def write(theme, title, inherits, sizes, names, draw):
     """a theme's folders: draw(name, size) gives a picture, None: it has none of that one"""
     out = os.path.join(HERE, theme)
@@ -287,10 +306,14 @@ def write(theme, title, inherits, sizes, names, draw):
     with open(os.path.join(out, "index.theme"), "w") as f:
         f.write(f"[Icon Theme]\nName={title}\nComment=Deskpad's icons, in the manner of Windows 2000\n"
                 f"Inherits={inherits}\nExample=folder\n")
-        f.write("Directories=" + ",".join(f"{size}x{size}/{ctx}" for size, ctx in dirs) + "\n\n")
+        # (none of the pictures goes by a name of the small ones' too: GTK would take it, in all its colours, for theirs)
+        small = [f"symbolic/{ctx}" for ctx in symbolic.ICONS]
+        f.write("Directories=" + ",".join([f"{size}x{size}/{ctx}" for size, ctx in dirs] + small) + "\n\n")
         for size, ctx in dirs:   # (bigger than the biggest: that one, grown)
             kind = f"Scalable\nMinSize={size - 31}\nMaxSize=512" if size == sizes[-1] else "Fixed"
             f.write(f"[{size}x{size}/{ctx}]\nSize={size}\nContext={CONTEXTS[ctx]}\nType={kind}\n\n")
+        for ctx in symbolic.ICONS:
+            f.write(f"[symbolic/{ctx}]\nSize=16\nMinSize=8\nMaxSize=512\nContext={CONTEXTS[ctx]}\nType=Scalable\n\n")
     print(f"{theme}: {count // len(sizes)} pictures, {len(sizes)} sizes")
 
 
@@ -313,6 +336,9 @@ def main():
     write("deskpad", "Deskpad", "Adwaita,hicolor", SIZES, NAMES, modern)
     modern("deskpad", 512).save(os.path.join(HERE, "..", "logo.png"), optimize=True)   # (the screen saver's)
     write("deskpad-classic", "Deskpad Classic", "deskpad,Adwaita,hicolor", CLASSIC_SIZES, NAMES, pixels)
+    small_ones(os.path.join(HERE, "deskpad", "symbolic"))
+    if not os.path.islink(os.path.join(HERE, "deskpad-classic", "symbolic")):   # (a theme looked in before the one it inherits: its own, then)
+        os.symlink("../deskpad/symbolic", os.path.join(HERE, "deskpad-classic", "symbolic"))
 
 
 if __name__ == "__main__":

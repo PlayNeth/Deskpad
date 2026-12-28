@@ -561,7 +561,7 @@ def _gamepad(pen):
     pen.ellipse(20, 18, 3, 3, YELLOW, INK)
 
 
-@icon("devices", "audio-input-microphone", "audio-input-microphone-symbolic")
+@icon("devices", "audio-input-microphone")
 def _microphone(pen):
     with pen.mirror(8, 16) as m:
         pen.line([(8.5, 12), (8.5, 16), (11, 21), (16, 21)], OUTLINE, max(1, pen.p(1.8)))   # the holder
@@ -1015,7 +1015,7 @@ def _scanner(pen):
     pen.rect(5, 23, 3, 2, GREEN)
 
 
-@icon("status", "display-brightness", "display-brightness-symbolic", "weather-clear")
+@icon("status", "display-brightness", "weather-clear")
 def _sun(pen):
     with pen.mirror(2, 28, 2, 28, turn=True):
         w = max(1, pen.p(2))
@@ -1083,7 +1083,7 @@ def _taskbar(pen):
     pen.rect(7, 16, 6, 4, GREEN)
 
 
-@icon("apps", "system-users", "preferences-desktop-user", "user-info", "avatar-default", "system-users-symbolic")
+@icon("apps", "system-users", "preferences-desktop-user", "user-info", "avatar-default")
 def _users(pen):
     with pen.mirror(4, 24):
         pen.poly([(4, 30), (6, 20), (12, 16), (20, 16), (26, 20), (28, 30)], BLUE, OUTLINE)

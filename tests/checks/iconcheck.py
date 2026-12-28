@@ -7,16 +7,19 @@ those deliberately looked for in other themes (ALLOW below: the programs Deskpad
 left out. One line per name missing, with where it's asked for; nothing (exit 0) when all are there. And the classic
 icons against the others: each picture is in both sets, at every size the classic ones have (one that's missing there is
 taken from the other set, and stands out beside its neighbours). And the programs: one whose windows never say their icon
-has Deskpad's own logo on the taskbar.
+has Deskpad's own logo on the taskbar. And the small ones of one colour, that newer GTK programs
+ask for: those in the folder are those symbolic.py draws, in both sets, of what GTK can colour, and no picture
+has the name of one.
   iconcheck.py [REPO]"""
 import os, re, sys
+import xml.etree.ElementTree as ET
 
 repo = sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 theme = os.path.join(repo, "theme/icons/deskpad")
 have = set()
 for root, _, files in os.walk(theme):
     for f in files:
-        if f.endswith((".png", ".svg")):
+        if f.endswith(".png"):   # (all that icons.c reads)
             have.add(f.rsplit(".", 1)[0])
 # (the names icons.c falls back on when the theme hasn't one: its own drawings)
 ALLOW = set()
@@ -57,7 +60,7 @@ for root, _, files in os.walk(repo):
             if in_table and "};" in line:
                 in_table = 0
 
-missing = sorted(n for n in asked if n not in have and n not in made and n not in ALLOW)
+missing = sorted(n for n in asked if n.removesuffix("-symbolic") not in have and n not in made and n not in ALLOW)
 for n in missing:
     print(f"{n}: not in Deskpad's icons ({asked[n]})")
 classic = os.path.join(repo, "theme/icons/deskpad-classic")
@@ -79,4 +82,36 @@ for top in ("apps", "daemons"):
             plain.append(f"{top}/{d}")
 for d in plain:
     print(f"{d}: its windows have no icon")
-sys.exit(1 if missing or lacking or plain else 0)
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.join(repo, "theme/icons"))
+import symbolic
+wrong = [f"{n}: a picture by the name of a small icon of one colour" for n in sorted(have) if n.endswith("-symbolic")]
+kinds = {"error", "warning", "success", None}
+for set_ in (theme, classic):
+    here, small = os.path.basename(set_), os.path.join(set_, "symbolic")
+    index = open(os.path.join(set_, "index.theme")).read()
+    listed = re.search(r"^Directories=(.*)", index, re.M).group(1).split(",")
+    wrong += [f"{here}: {d} isn't there, or index.theme doesn't say what's in it" for d in listed if not os.path.isdir(os.path.join(set_, d)) or f"[{d}]" not in index]
+    there = {(ctx, f) for ctx in (os.listdir(small) if os.path.isdir(small) else ()) for f in os.listdir(os.path.join(small, ctx))}
+    drawn = {(ctx, n + ".svg"): svg for ctx in symbolic.ICONS for n, svg in symbolic.pictures(ctx).items()}
+    wrong += [f"{here}: {'/'.join(p)} is only in {'symbolic.py' if p in drawn else 'the folder'} (make-icons.py wasn't run)" for p in sorted(there ^ set(drawn))]
+    wrong += [f"{here}: symbolic/{ctx} isn't in index.theme" for ctx in sorted({c for c, _ in there}) if f"symbolic/{ctx}" not in listed]
+    for ctx, f in sorted(there & set(drawn)):
+        path = os.path.join(small, ctx, f)
+        if not os.path.exists(path):
+            wrong.append(f"{here}: {ctx}/{f} is a link to nothing")
+            continue
+        text, svg = open(path).read(), drawn[ctx, f]
+        if text != (svg if svg.startswith("<") else drawn[ctx, svg + ".svg"]):
+            wrong.append(f"{here}: {ctx}/{f} isn't as symbolic.py draws it (make-icons.py wasn't run)")
+        root = ET.fromstring(text)
+        shapes = list(root)
+        if root.get("viewBox") != "0 0 16 16" or not shapes or any(e.tag != "{http://www.w3.org/2000/svg}path" or e.get("class") not in kinds for e in shapes):
+            wrong.append(f"{here}: {ctx}/{f} has what GTK can't colour, or nothing")
+for n in symbolic.MIRRORED:
+    if not any(n in v for v in symbolic.ICONS.values()):
+        wrong.append(f"{n}: turned for who reads from right to left, but not drawn")
+for w in wrong:
+    print(w)
+sys.exit(1 if missing or lacking or plain or wrong else 0)

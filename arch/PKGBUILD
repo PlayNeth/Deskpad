@@ -44,7 +44,7 @@ optdepends=('ttf-liberation: the UI font when Tahoma is not installed'
             "gtk3: deskpad-gtk, and Qt programs taking their look from GTK (Qt's gtk3 platform theme)"
             'gtk4: deskpad-gtk for GTK 4 programs'
             'flatpak: Check a Program: letting Flatpak programs read the theme'
-            "librsvg: GTK's small symbolic icons (taken from Adwaita)"
+            "librsvg: GTK's small symbolic icons (Deskpad's, and Adwaita's for the rest)"
             'accountsservice: Users and Passwords: account pictures for every user (your own works without it)'
             'sound-theme-freedesktop: the event sounds Deskpad has none of its own for'
             'networkmanager: the network icon, Network Connections and Wireless Networks'

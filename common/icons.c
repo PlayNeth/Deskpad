@@ -485,7 +485,13 @@ static int resolve(const char *name, int size, char *out, size_t n)
 	snprintf(out, n, "/usr/share/pixmaps/%.255s.png", name);
 	if (has(out))
 		return 1;
-	size_t len = strlen(name);   /* "foo.png" given as a name */
+	size_t len = strlen(name);
+	if (len > 9 && !strcmp(name + len - 9, "-symbolic")) {   /* (another program's, in the tray, say: GTK's name for the small one of one colour. The picture, then) */
+		char full[256];
+		snprintf(full, sizeof full, "%.*s", (int)(len - 9), name);
+		return resolve(full, size, out, n);
+	}
+	/* "foo.png" given as a name */
 	if (len > 4 && !strcasecmp(name + len - 4, ".png")) {
 		snprintf(out, n, "/usr/share/pixmaps/%.255s", name);
 		if (has(out))
