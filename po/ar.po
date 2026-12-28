@@ -19169,6 +19169,12 @@ msgstr "تأشير"
 msgid "Choose where these formats go"
 msgstr "اختر أين تطبق هذه التنسيقات"
 
+msgid "Out of date: this formula can't be worked out here"
+msgstr "قيمة قديمة: لا يمكن حساب هذه الصيغة هنا"
+
+msgid "It reads a value that's out of date"
+msgstr "تقرأ هذه الخلية قيمة قديمة"
+
 #: apps/sheet/main.c:331
 msgid "%d of %d rows shown"
 msgstr "%d من %d من الصفوف ظاهرة"

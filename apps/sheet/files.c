@@ -512,8 +512,9 @@ Book *file_load(const char *path, int *kind)
 		seen |= !b->tab[b->order[i]]->hidden;
 	if (!seen)
 		b->tab[b->order[0]]->hidden = 0;
-	b->stale = 1;
+	b->stale = b->fresh = 1;
 	book_recalc(b);
+	b->fresh = 0;
 	return b;
 }
 

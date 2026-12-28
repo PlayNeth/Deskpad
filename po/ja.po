@@ -18834,6 +18834,12 @@ msgstr "参照"
 msgid "Choose where these formats go"
 msgstr "この書式を適用する場所を選択してください"
 
+msgid "Out of date: this formula can't be worked out here"
+msgstr "古い値: この数式はここでは計算できません"
+
+msgid "It reads a value that's out of date"
+msgstr "古い値を参照しています"
+
 #: apps/sheet/main.c:331
 msgid "%d of %d rows shown"
 msgstr "%d / %d 行を表示"

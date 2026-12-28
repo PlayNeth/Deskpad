@@ -32,6 +32,7 @@ typedef struct {
 	uint32_t *f;               /* (formulas' numbers + 1, where there's any) */
 	uint16_t *st;              /* (how they look, where any isn't plain) */
 	uint64_t dirty[4], wait[4];
+	uint64_t off[4], old[4];   /* (off: a formula we don't know, whose value isn't what it'd be now; old: it, and all that reads it) */
 	int nnum, nerr;
 } Block;
 
@@ -240,6 +241,10 @@ typedef struct Book {
 	int stale, loading;        /* (formulas put in since what reads what was worked out; a file being read) */
 	int hid_changed;           /* (rows hidden or shown since: SUBTOTAL's to be worked out) */
 	long worked;
+	uint64_t *check; int ncheck, ccheck;   /* (formulas we don't know, to be looked at once the rest's worked out: what they read may have changed) */
+	uint64_t *right; uint32_t nright, nrslot;   /* (what they read and what they came to, as their file had it, hashed: 0 none) */
+	long reading;              /* (another with every look at them) */
+	int fresh, some_old;       /* (just read from its file: what it has goes together; any out of date) */
 	Undo *undo, *redo, *now;
 	int nundo, depth;
 	long id, serial, saved, base;   /* (which book this is; another with every change; the change last saved, and the one its undoing goes back to) */
@@ -258,6 +263,8 @@ enum { LOST_CHART = 1, LOST_COND = 2, LOST_VALID = 4, LOST_NOTE = 8, LOST_PICTUR
 
 Book *book_new(void);          /* (no sheets yet) */
 void book_free(Book *b);
+void book_put_off(Book *b, int gc, int r);       /* (its value was out of date already, says its file) */
+int book_old(const Book *b, int gc, int r);      /* its value isn't what it'd be now: 1, it's a formula we don't know; 2, it reads one's */
 int book_changed(const Book *b);   /* (since it was saved) */
 void book_saved(Book *b);
 void book_touched(Book *b);    /* (changed in a way that can't be undone) */
@@ -412,6 +419,7 @@ int64_t formula_opaque(Book *b, const char *text, int r, int gc, int dialect);
 int formula_mark(char c);                         /* (in a Formula's text: a place, a function or another part, by the two letters after it) */
 char *formula_text(const Book *b, uint32_t f, int r, int gc, int dialect);        /* (malloc'd, without its =) */
 int64_t formula_shift(Book *b, uint32_t f, int r, int gc, int nr, int ngc, int slot, const Moves *m);
+uint64_t formula_reads(Book *b, const Formula *f, int r, int gc);   /* (what the places in it have now, hashed) */
 Val formula_eval(Book *b, const Formula *f, int r, int gc, int *need);   /* (need: it waits for others, put on the stack) */
 int val_meets(Book *b, Val v, const char *want);         /* (">5", "<>x", "text*": as SUMIF has it) */
 int formula_subtotals(const Formula *f);                 /* (it has SUBTOTAL: what's hidden counts) */

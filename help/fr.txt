@@ -275,6 +275,7 @@ Deskpad Sheet tient des tableaux, fait des calculs et trace des graphiques. Il o
 - Insertion > Fonction affiche la liste des fonctions et ce que fait chacune. Leurs noms sont ceux habituels dans d'autres tableurs.
 - Faites glisser le petit carré au coin de la sélection pour continuer une série, ou pour copier une formule dans les cellules voisines.
 - F4 transforme une référence d'une formule en une référence qui ne change pas quand on la copie, comme $B$2.
+- Un coin orange signale une valeur périmée : sa formule a une fonction que Deskpad Sheet ne connaît pas ; elle garde donc la valeur qu'elle avait dans le fichier, et ce qu'elle lit a changé depuis. Les cellules qui la lisent sont signalées aussi.
 - Format > Cellules définit l'affichage des nombres et des dates, les bordures, les couleurs et l'alignement.
 - Données > Filtre place une flèche sur chaque titre, pour n'afficher que les lignes choisies. La copie laisse de côté les lignes masquées.
 - Format > Mise en forme conditionnelle fait ressortir les cellules selon leur contenu : les plus élevées, celles au-dessus d'une valeur, les répétées, ou toutes par des nuances de couleurs, des barres de données ou des icônes. Les règles suivent les valeurs quand elles changent.
@@ -606,7 +607,7 @@ Options régionales définit la langue et la façon d'écrire les nombres, la mo
 L'icône réseau dans la zone de notification indique la connexion. Cliquez dessus pour voir les réseaux sans fil à portée et vous connecter à l'un d'eux.
 - Connexions réseau affiche les connexions et leurs paramètres : adresses, DNS, VPN.
 - Périphériques Bluetooth associe et connecte claviers, souris, casques et manettes de jeu.
-- Pare-feu choisit les connexions venant de l'extérieur qui sont autorisées.
+- Pare-feu choisit les connexions venant de l'extérieur qui sont autorisées. Il s'appuie sur ufw, et signale si un autre pare-feu est activé.
 ! deskpad-connections network | Ouvrir les Connexions réseau
 ! deskpad-connections bluetooth | Ouvrir les Périphériques Bluetooth
 

@@ -18834,6 +18834,12 @@ msgstr "指向"
 msgid "Choose where these formats go"
 msgstr "选择要应用这些格式的位置"
 
+msgid "Out of date: this formula can't be worked out here"
+msgstr "已过期：此处无法计算该公式"
+
+msgid "It reads a value that's out of date"
+msgstr "它读取的值已过期"
+
 #: apps/sheet/main.c:331
 msgid "%d of %d rows shown"
 msgstr "显示 %d/%d 行"

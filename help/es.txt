@@ -275,6 +275,7 @@ Deskpad Sheet guarda tablas, hace cálculos y dibuja gráficos. Abre y guarda Op
 - Insertar > Función muestra la lista de funciones, con lo que hace cada una. Sus nombres son los habituales en otras hojas de cálculo.
 - Arrastre el cuadradito de la esquina de lo seleccionado para continuar una serie, o para copiar una fórmula en las celdas contiguas.
 - F4 cambia una referencia de una fórmula por otra que no varía al copiarla, como $B$2.
+- Una esquina naranja marca un valor desactualizado: su fórmula tiene una función que Deskpad Sheet no conoce, así que conserva el valor que tenía en el archivo, y lo que lee ha cambiado desde entonces. Las celdas que lo leen también se marcan.
 - Formato > Celdas define cómo se muestran los números y las fechas, los bordes, los colores y la alineación.
 - Datos > Filtro pone una flecha en cada encabezado, para mostrar solo las filas que elija. Al copiar, las ocultas se quedan fuera.
 - Formato > Formato condicional destaca las celdas según lo que contienen: las mayores, las que superan un valor, las repetidas, o todas con una escala de colores, barras de datos o iconos. Las reglas siguen los cambios de los valores.
@@ -606,7 +607,7 @@ Opciones regionales establece el idioma y cómo se escriben los números, la mon
 El icono de red del área de notificación muestra la conexión. Haga clic en él para ver las redes inalámbricas al alcance y conectarse a una.
 - Conexiones de red muestra las conexiones y su configuración: direcciones, DNS, VPN.
 - Dispositivos Bluetooth empareja y conecta teclados, mouse, auriculares y mandos de juego.
-- Firewall elige qué conexiones desde fuera pueden pasar.
+- Firewall elige qué conexiones desde fuera pueden pasar. Trabaja con ufw, y avisa si hay otro firewall activado.
 ! deskpad-connections network | Abrir Conexiones de red
 ! deskpad-connections bluetooth | Abrir Dispositivos Bluetooth
 

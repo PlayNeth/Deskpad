@@ -18901,6 +18901,12 @@ msgstr "Zeigen"
 msgid "Choose where these formats go"
 msgstr "Wählen Sie, wohin diese Formate sollen"
 
+msgid "Out of date: this formula can't be worked out here"
+msgstr "Veraltet: Diese Formel kann hier nicht berechnet werden"
+
+msgid "It reads a value that's out of date"
+msgstr "Liest einen veralteten Wert"
+
 #: apps/sheet/main.c:331
 msgid "%d of %d rows shown"
 msgstr "%d von %d Zeilen angezeigt"

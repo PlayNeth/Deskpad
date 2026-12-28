@@ -18968,6 +18968,12 @@ msgstr "Wskazywanie"
 msgid "Choose where these formats go"
 msgstr "Wybierz, gdzie zastosować te formaty"
 
+msgid "Out of date: this formula can't be worked out here"
+msgstr "Nieaktualne: tej formuły nie można tu obliczyć"
+
+msgid "It reads a value that's out of date"
+msgstr "Odczytuje nieaktualną wartość"
+
 #: apps/sheet/main.c:331
 msgid "%d of %d rows shown"
 msgstr "Wyświetlone wiersze: %d z %d"

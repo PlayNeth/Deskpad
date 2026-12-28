@@ -18901,6 +18901,12 @@ msgstr "Señalar"
 msgid "Choose where these formats go"
 msgstr "Elija dónde aplicar estos formatos"
 
+msgid "Out of date: this formula can't be worked out here"
+msgstr "Desactualizado: aquí no se puede calcular esta fórmula"
+
+msgid "It reads a value that's out of date"
+msgstr "Lee un valor desactualizado"
+
 #: apps/sheet/main.c:331
 msgid "%d of %d rows shown"
 msgstr "%d de %d filas mostradas"

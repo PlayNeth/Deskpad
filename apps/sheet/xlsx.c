@@ -38,6 +38,7 @@ typedef struct {
 	uint16_t *xf;
 	int nxf;
 	Later later;
+	int again;                 /* (it asks to be worked out anew when it's opened) */
 	int bad, loose;            /* (loose: its theme can't be kept, so its colours are written by themselves) */
 	char (*drawing)[64];       /* (each sheet's, by its slot: its relation's name) */
 	Dxf *dxf;                  /* (the looks conditional formats have) */
@@ -590,7 +591,7 @@ typedef struct {
 	Book *b;
 	Tab *tab;
 	int slot;
-	int r, c, in_f, in_v, rich, has_f, array, odd, si;   /* (in_f, in_v: its formula's text is coming, its value's; rich: how a text is read aloud; odd: a kind only its file knows; si: which shared one) */
+	int r, c, in_f, in_v, rich, has_f, array, odd, off, si;   /* (in_f, in_v: its formula's text is coming, its value's; rich: how a text is read aloud; odd: a kind only its file knows; off: its value's out of date; si: which shared one) */
 	char type;
 	uint16_t st;
 	Text f, v;
@@ -604,7 +605,7 @@ typedef struct {
 static void cell_begun(SheetIn *s, const Xml *x)
 {
 	const char *a;
-	s->f.n = s->v.n = 0, s->has_f = s->array = s->odd = 0, s->si = -1, s->type = 'n';
+	s->f.n = s->v.n = 0, s->has_f = s->array = s->odd = s->off = 0, s->si = -1, s->type = 'n';
 	if (!(a = xml_attr(x, "r")) || !cell_parse(a, &s->r, &s->c))
 		s->c++;
 	if ((a = xml_attr(x, "t")))
@@ -634,7 +635,7 @@ static void row_begun(SheetIn *s, const Xml *x)
 static void formula_begun(SheetIn *s, const Xml *x)
 {
 	const char *a;
-	s->in_f = s->has_f = 1;
+	s->in_f = s->has_f = 1, s->off = s->in->again && attr_on(x, "ca", 0);
 	if ((a = xml_attr(x, "t"))) {
 		if (!strcmp(a, "shared"))
 			s->si = (int)attr_num(x, "si", -1);
@@ -801,6 +802,8 @@ static void cell_value(SheetIn *s, int gc)
 /* its formula: its own, or the one it shares */
 static void cell_formula(SheetIn *s, int gc)
 {
+	if (s->off && !s->odd)
+		book_put_off(s->b, gc, s->r);
 	if (s->odd)
 		s->b->lost |= LOST_FORMULA;
 	else if (s->f.n) {
@@ -947,7 +950,9 @@ int xlsx_load(Book *b, const char *path)
 					for (int j = 0; j < nrel; j++)
 						if (!strcmp(rel[j].id, x.at[i].v))
 							memcpy(file[s], rel[j].to, sizeof rel->to);
-		} else if (!strcmp(n, "workbookPr")) {
+		} else if (!strcmp(n, "calcPr"))
+			in.again = attr_on(&x, "fullCalcOnLoad", 0);
+		else if (!strcmp(n, "workbookPr")) {
 			if (attr_on(&x, "date1904", 0))
 				b->date1904 = 1462;
 		} else if (!strcmp(n, "workbookProtection"))   /* (some write one that protects nothing) */
@@ -1277,11 +1282,12 @@ static void cell_out(const Book *b, ZipOut *z, Strings *u, int slot, int r, int 
 	}
 	zip_put(z, q.v.t == T_STR ? q.f ? " t=\"str\">" : " t=\"s\">" : q.v.t == T_BOOL ? " t=\"b\">" : q.v.t == T_ERR ? " t=\"e\">" : ">");
 	if (q.f && formula_kept(&b->f[q.f - 1], FILE_XLSX)) {
+		const char *off = book_old(b, GC(slot, c), r) == 1 ? " ca=\"1\"" : "";   /* (out of date: Excel works it out again) */
 		char *f = formula_text(b, q.f - 1, r, GC(slot, c), D_XLSX);
 		if (b->f[q.f - 1].array)
-			zip_printf(z, "<f t=\"array\" ref=\"%s\">", n);
+			zip_printf(z, "<f t=\"array\" ref=\"%s\"%s>", n, off);
 		else
-			zip_put(z, "<f>");
+			zip_printf(z, "<f%s>", off);
 		zip_text(z, f, strlen(f)), zip_put(z, "</f>");
 		free(f);
 	}
@@ -1685,7 +1691,7 @@ static void workbook_out(Book *b, ZipOut *z, const int64_t *name)
 	}
 	zip_put(z, "</sheets>");
 	names_of_sheets(b, z, &names), names_out(b, z, name, &names);
-	zip_put(z, names ? "</definedNames><calcPr calcId=\"191029\"/>" : "<calcPr calcId=\"191029\"/>");
+	zip_printf(z, "%s<calcPr calcId=\"191029\"%s/>", names ? "</definedNames>" : "", b->some_old ? " fullCalcOnLoad=\"1\"" : "");
 	pivots_book(b, z), zip_put(z, "</workbook>");
 }
 

@@ -18968,6 +18968,12 @@ msgstr "Указание"
 msgid "Choose where these formats go"
 msgstr "Выберите, куда применить эти форматы"
 
+msgid "Out of date: this formula can't be worked out here"
+msgstr "Устарело: здесь эту формулу нельзя вычислить"
+
+msgid "It reads a value that's out of date"
+msgstr "Использует устаревшее значение"
+
 #: apps/sheet/main.c:331
 msgid "%d of %d rows shown"
 msgstr "Показано строк: %d из %d"

@@ -18901,6 +18901,12 @@ msgstr "Puntamento"
 msgid "Choose where these formats go"
 msgstr "Scegliere dove applicare questi formati"
 
+msgid "Out of date: this formula can't be worked out here"
+msgstr "Non aggiornato: qui questa formula non si può calcolare"
+
+msgid "It reads a value that's out of date"
+msgstr "Legge un valore non aggiornato"
+
 #: apps/sheet/main.c:331
 msgid "%d of %d rows shown"
 msgstr "%d di %d righe visibili"

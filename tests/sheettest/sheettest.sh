@@ -45,6 +45,19 @@ other = b"".join(b'<number:number-style style:name="N%d"><number:text>no</number
 changed("styled.ods", "twice.ods", "styles.xml", b"<office:automatic-styles>", b"<office:automatic-styles>" + other)
 # (letters by their numbers)
 changed("ok.xlsx", "numbers.xlsx", "xl/sharedStrings.xml", b"some text", b"_x0041__x00e9__xD83D__xDE00__x005F_x0041_ _x12_")
+# (what a formula we don't know came to, and what goes out of date with it)
+def book(name, cells, calc=b""):
+    changed("loose.xlsx", name, "xl/worksheets/sheet1.xml", *between("loose.xlsx", "xl/worksheets/sheet1.xml", b"<sheetData>", b"</sheetData>", cells))
+    if calc:
+        changed(name, "x" + name, "xl/workbook.xml", b'<calcPr calcId="191029"/>', calc)
+def between(name, part, a, z, now):
+    d = zipfile.ZipFile(name).read(part)
+    i, j = d.index(a), d.index(z) + len(z)
+    return d[i:j], a + now + z
+unknown = b'<row r="1"><c r="A1"><v>1</v></c><c r="B1"><f>MYSTERY(A1:A3)</f><v>6</v></c><c r="C1"><f>B1*2</f><v>12</v></c><c r="D1"><f>SUM(C1:C2)</f><v>12</v></c><c r="E1"><f>A1+1</f><v>2</v></c></row>' \
+          b'<row r="2"><c r="A2"><v>2</v></c><c r="B2"><f>RIDDLE(E1)</f><v>4</v></c></row><row r="3"><c r="A3"><v>3</v></c><c r="B3"><f>PUZZLE(B1)</f><v>9</v></c></row>'
+book("unknown.xlsx", unknown)
+book("again.xlsx", unknown.replace(b"<f>MYSTERY", b'<f ca="1">MYSTERY'), b'<calcPr calcId="1" fullCalcOnLoad="1"/>')
 # (formulas we can't read: their places are followed all the same)
 loose = b"SUM({1;2}*A3:A4,(Two!B5,'Two'!$B$5),INDEX(A3:A4,1):INDEX($A3:$A4,2),A3:OFFSET(A4,1,0),A2#)&amp;&quot;A3&quot;&amp;LOG10(1E5)&amp;TAX"
 changed("loose.xlsx", "loose1.xlsx", "xl/worksheets/sheet1.xml", b"SUM(A3:A4)", loose)
@@ -133,6 +146,75 @@ no|nosheet.xlsx
 no|notexts.xlsx
 load|twice.ods
 is|A1|2.50
+load|unknown.xlsx
+go|S1
+old|B1|no
+old|C1|no
+old|D1|no
+recalc
+old|B1|no
+put|F9|7
+old|B1|no
+put|A2|5
+is|B1|6
+old|A2|no
+old|B1|yes
+old|C1|reads
+old|D1|reads
+old|B3|reads
+old|E1|no
+old|B2|no
+save|unknown1.xlsx
+save|unknown1.ods
+save|unknown2.xlsx
+undo
+old|B1|no
+old|D1|no
+old|B3|no
+put|A2|5
+put|A2|2
+old|B1|no
+put|A1|9
+is|E1|10
+old|B1|yes
+old|B2|yes
+put|A1|1
+rows|2|3
+old|B1|no
+old|C1|no
+is|A5|2
+has|B1|MYSTERY(A1:A6)
+put|A3|1
+old|B1|yes
+put|B1|6
+old|B1|no
+old|C1|no
+old|B5|no
+load|unknown1.xlsx
+go|S1
+is|B1|6
+old|B1|yes
+old|C1|reads
+old|B3|reads
+old|B2|no
+put|A2|2
+old|B1|yes
+put|B1|1
+old|C1|no
+load|unknown1.ods
+go|S1
+is|B1|6
+old|B1|yes
+old|D1|reads
+old|B2|no
+load|again.xlsx
+go|S1
+old|B1|no
+load|xagain.xlsx
+go|S1
+old|B1|yes
+old|C1|reads
+old|B2|no
 load|loose2.xlsx
 go|S1
 is|C1|3

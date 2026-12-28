@@ -275,6 +275,7 @@ Deskpad Sheet verwaltet Tabellen, rechnet und zeichnet Diagramme. Es öffnet und
 - Einfügen > Funktion listet die Funktionen auf und erklärt, was jede tut. Ihre Namen sind die in anderen Tabellenprogrammen üblichen englischen.
 - Ziehen Sie das kleine Quadrat an der Ecke der Markierung, um eine Reihe fortzusetzen oder eine Formel in die Nachbarzellen zu kopieren.
 - F4 ändert einen Bezug in einer Formel in einen, der beim Kopieren gleich bleibt, wie $B$2.
+- Eine orange Ecke kennzeichnet einen veralteten Wert: Die Formel enthält eine Funktion, die Deskpad Sheet nicht kennt. Sie behält den Wert aus der Datei, und was sie liest, hat sich seitdem geändert. Zellen, die ihn lesen, werden ebenfalls gekennzeichnet.
 - Format > Zellen legt fest, wie Zahlen und Datumsangaben angezeigt werden, sowie Rahmen, Farben und Ausrichtung.
 - Daten > Filter setzt einen Pfeil an jede Überschrift, um nur die gewünschten Zeilen anzuzeigen. Beim Kopieren werden die ausgeblendeten ausgelassen.
 - Format > Bedingte Formatierung hebt Zellen nach ihrem Inhalt hervor: die höchsten, die über einem Wert, mehrfach vorhandene oder alle mit einer Farbskala, Datenbalken oder Symbolen. Die Regeln folgen, wenn sich Werte ändern.
@@ -606,7 +607,7 @@ Das Lautsprechersymbol im Infobereich regelt die Lautstärke: Klicken Sie darauf
 Das Netzwerksymbol im Infobereich zeigt die Verbindung an. Klicken Sie darauf, um die Drahtlosnetzwerke in Reichweite zu sehen und eine Verbindung herzustellen.
 - "Netzwerkverbindungen" listet die Verbindungen und ihre Einstellungen auf: Adressen, DNS, VPNs.
 - "Bluetooth-Geräte" koppelt und verbindet Tastaturen, Mäuse, Kopfhörer und Gamecontroller.
-- "Firewall" legt fest, welche Verbindungen von außen durchgelassen werden.
+- "Firewall" legt fest, welche Verbindungen von außen durchgelassen werden. Sie arbeitet mit ufw und weist darauf hin, wenn eine andere Firewall aktiv ist.
 ! deskpad-connections network | Netzwerkverbindungen öffnen
 ! deskpad-connections bluetooth | Bluetooth-Geräte öffnen
 

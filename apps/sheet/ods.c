@@ -517,7 +517,7 @@ static const Dxf *look_named(void *arg, const char *name)   /* (for a conditiona
 	return &d;
 }
 
-typedef struct { Val v; char *f; uint16_t st; int col, n; } Held;
+typedef struct { Val v; char *f; uint16_t st; int col, n, off; } Held;   /* (off: its value's out of date) */
 
 static double time_of(const char *a)   /* (PT12H30M00S) */
 {
@@ -576,6 +576,8 @@ static void place(In *in, int slot, int r, const Held *h, int k)
 				book_put_style(b, gc, r, h[i].st);
 			if (h[i].f)
 				formula_in(b, &in->later, h[i].f, gc, r, D_ODF, 0);
+			if (h[i].f && h[i].off)
+				book_put_off(b, gc, r);
 		}
 }
 
@@ -666,7 +668,7 @@ typedef struct {
 	int rows, height, hid, most, nhid;   /* (rows: how many alike; most: the most so far; nhid: rows hidden so far) */
 	int head_row, head_col;    /* (where those on every page began; -1) */
 	/* a cell's */
-	int cols, spans[2], in_cell, in_p, paras, texty, array;   /* (texty: what it says is what it is: 1 a text, 2 an error) */
+	int cols, spans[2], in_cell, in_p, paras, texty, array, off;   /* (texty: what it says is what it is: 1 a text, 2 an error) */
 	uint16_t look;
 	char *formula;
 	Text t;
@@ -723,6 +725,7 @@ static void cell_begun(Sheets *g, const Xml *x)
 		g->array = 2, g->b->lost |= LOST_FORMULA;   /* (over several cells: only what it came to is kept) */
 	if ((a = xml_attr(x, "table:formula")) && g->array < 2)
 		g->formula = strdup(a);
+	g->off = (a = xml_attr(x, "deskpad:out-of-date")) && *a == 't';
 	const char *ty = xml_attr(x, "office:value-type");
 	if (!ty) ;
 	else if (!strcmp(ty, "string")) {
@@ -915,7 +918,7 @@ static void cell_ended(Sheets *g)
 				g->v = val_err(e);
 	} else if (g->texty)
 		g->v = val_str(g->b, text_of(&g->t), g->t.n);
-	h->v = g->v, h->f = NULL;
+	h->v = g->v, h->f = NULL, h->off = g->off;
 	if (g->formula && g->slot >= 0 && g->c < COLS && g->r < ROWS) {
 		const char *p = strchr(g->formula, '=');
 		h->f = strdup(p ? p + 1 : g->formula);
@@ -926,6 +929,8 @@ static void cell_ended(Sheets *g)
 			formula_in(g->b, &g->in->later, h->f, GC(g->slot, g->c), g->r, D_ODF, 1);
 			if (h->st)
 				book_put_style(g->b, GC(g->slot, g->c), g->r, h->st);
+			if (g->off)
+				book_put_off(g->b, GC(g->slot, g->c), g->r);
 			free(h->f), h->f = NULL, h->v = (Val){0};
 		}
 	}
@@ -1140,7 +1145,7 @@ int ods_load(Book *b, const char *path)
 	"xmlns:fo=\"urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0\" xmlns:number=\"urn:oasis:names:tc:opendocument:xmlns:datastyle:1.0\" " \
 	"xmlns:svg=\"urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0\" xmlns:of=\"urn:oasis:names:tc:opendocument:xmlns:of:1.2\" " \
 	"xmlns:config=\"urn:oasis:names:tc:opendocument:xmlns:config:1.0\" xmlns:tableooo=\"http://openoffice.org/2009/table\" " \
-	"xmlns:calcext=\"urn:org:documentfoundation:names:experimental:calc:xmlns:calcext:1.0\" office:version=\"1.3\""
+	"xmlns:calcext=\"urn:org:documentfoundation:names:experimental:calc:xmlns:calcext:1.0\" xmlns:deskpad=\"urn:deskpad:sheet:1.0\" office:version=\"1.3\""
 static const char decl[] = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n";
 
 static const char *section(const char *p)   /* (where a code's part ends) */
@@ -1412,7 +1417,7 @@ static void cell_out(const Book *b, ZipOut *z, int slot, int r, int c, Cell q, i
 		char *f = formula_text(b, q.f - 1, r, GC(slot, c), D_ODF);
 		if (b->f[q.f - 1].array)
 			zip_put(z, " table:number-matrix-columns-spanned=\"1\" table:number-matrix-rows-spanned=\"1\"");
-		zip_put(z, " table:formula=\"of:="), zip_text(z, f, strlen(f)), zip_put(z, "\"");
+		zip_put(z, " table:formula=\"of:="), zip_text(z, f, strlen(f)), zip_put(z, book_old(b, GC(slot, c), r) == 1 ? "\" deskpad:out-of-date=\"true\"" : "\"");
 		free(f);
 	}
 	if (!q.v.t) {

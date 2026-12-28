@@ -15168,6 +15168,12 @@ msgstr "Recalcular\tF9"
 msgid "Choose where these formats go"
 msgstr "Escolha onde aplicar estes formatos"
 
+msgid "Out of date: this formula can't be worked out here"
+msgstr "Desatualizado: esta fórmula não pode ser calculada aqui"
+
+msgid "It reads a value that's out of date"
+msgstr "Lê um valor desatualizado"
+
 msgid "Clear Formats"
 msgstr "Limpar formatos"
 

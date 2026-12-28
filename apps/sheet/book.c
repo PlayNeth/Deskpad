@@ -392,7 +392,7 @@ void book_free(Book *b)
 		free(b->keep[i].name), free(b->keep[i].type), free(b->keep[i].data);
 	free(b->keep), free(b->old_fmt), free(b->old_dxf), free(b->color), free(b->palette), free(b->named), free(b->names);
 	free(b->fold), free(b->read), free(b->f), free(b->fslot), free(b->str), free(b->slen), free(b->sslot), free(b->style), free(b->stslot), free(b->fmt), free(b->name);
-	free(b->run), free(b->wide), free(b->seg), free(b->stack), free(b);
+	free(b->run), free(b->wide), free(b->seg), free(b->stack), free(b->check), free(b->right), free(b);
 }
 
 /* ---------- cells ---------- */
@@ -466,7 +466,7 @@ void book_put_val(Book *b, int gc, int r, Val v)
 		return;
 	Block *k = make(b, r, gc);
 	if (k->f && k->f[r & 255])
-		k->f[r & 255] = 0, k->dirty[(r & 255) >> 6] &= ~(1ull << (r & 63)), b->stale = 1;
+		k->f[r & 255] = 0, k->dirty[(r & 255) >> 6] &= ~(1ull << (r & 63)), k->off[(r & 255) >> 6] &= ~(1ull << (r & 63)), b->stale = 1;
 	store(k, r & 255, v);
 	touch(b, gc, r, r);
 }
@@ -477,10 +477,21 @@ void book_put_formula(Book *b, int gc, int r, uint32_t f)
 	if (!k->f)
 		k->f = grow(NULL, BLOCK, 0, 4);
 	k->f[r & 255] = f + 1;
-	if (!b->f[f].opaque)
-		k->dirty[(r & 255) >> 6] |= 1ull << (r & 63);
+	k->dirty[(r & 255) >> 6] |= 1ull << (r & 63);   /* (one we don't know: only looked at, its value stays) */
 	b->stale = 1;
 	touch(b, gc, r, r);
+}
+
+void book_put_off(Book *b, int gc, int r)
+{
+	make(b, r, gc)->off[(r & 255) >> 6] |= 1ull << (r & 63);
+}
+
+int book_old(const Book *b, int gc, int r)
+{
+	const Block *k = b->some_old ? block_at(b, r, gc) : NULL;
+	int w = (r & 255) >> 6, i = r & 63;
+	return !k ? 0 : k->off[w] >> i & 1 ? 1 : k->old[w] >> i & 1 ? 2 : 0;
 }
 
 void book_put_style(Book *b, int gc, int r, uint16_t st)
@@ -625,7 +636,7 @@ static void deps_build(Book *s)
 		}
 	for (int n = 0; n < s->nrun; n++) {
 		const Formula *f = &s->f[s->run[n].f];
-		for (int i = 0; i < f->n && !f->opaque; i++) {
+		for (int i = 0; i < f->n; i++) {
 			const Op *o = &f->code[i];
 			if (o->op == O_RANGE)
 				dep_of(s, n, o, &f->code[++i]);
@@ -749,6 +760,12 @@ static void work(Book *s, int r, int c)
 			s->nstack--;
 			continue;
 		}
+		if (s->f[b->f[i] - 1].opaque) {   /* (it has the value it has: nobody waits for it, and it waits for nobody) */
+			ROOM(s->check, s->ncheck, s->ccheck);
+			s->check[s->ncheck++] = at;
+			b->dirty[i >> 6] &= ~bit, s->nstack--;
+			continue;
+		}
 		size_t here = s->nstack;
 		int need = 0;
 		b->wait[i >> 6] |= bit;
@@ -772,11 +789,96 @@ static void work(Book *s, int r, int c)
 		s->nstack = here - 1;
 		b->wait[i >> 6] &= ~bit, b->dirty[i >> 6] &= ~bit;
 		store(b, i, v);
+		b->off[i >> 6] &= ~bit;
 		s->worked++;
 	}
 }
 
-static void again(Book *s, int subtotals)   /* (NOW, RAND: each time; SUBTOTAL: when rows are hidden, or shown. One we don't know keeps the value it has) */
+/* ---------- formulas we don't know ----------
+ * They keep the value their file has. It's right for what they read then: that's remembered, the two together, whichever cell
+ * it's in (it may be moved, or copied), and it's out of date when they read something else. Undone, it's right again. */
+
+static int right_has(const Book *s, uint64_t h, uint32_t *at)
+{
+	uint32_t i = (uint32_t)(h >> 7) & (s->nrslot - 1);
+	for (; s->right[i] && s->right[i] != h; i = (i + 1) & (s->nrslot - 1))
+		;
+	*at = i;
+	return s->right[i] == h;
+}
+
+static void right_add(Book *s, uint64_t h)
+{
+	uint32_t at;
+	if (s->nright * 2 >= s->nrslot) {
+		uint64_t *was = s->right;
+		uint32_t n = s->nrslot;
+		s->nrslot = n ? n * 2 : 64, s->right = grow(NULL, s->nrslot, 0, sizeof *s->right);
+		for (uint32_t i = 0; i < n; i++)
+			if (was[i])
+				right_has(s, was[i], &at), s->right[at] = was[i];
+		free(was);
+	}
+	if (!right_has(s, h, &at))
+		s->right[at] = h, s->nright++;
+}
+
+static void checked(Book *s)
+{
+	static long looks;
+	s->reading = ++looks;
+	for (int i = 0; i < s->ncheck; i++) {
+		int r = (int)(uint32_t)s->check[i], c = (int)(s->check[i] >> 32), w = (r & 255) >> 6;
+		Block *b = block_at(s, r, c);
+		uint64_t bit = 1ull << (r & 63);
+		uint32_t at;
+		const Formula *f = &s->f[b->f[r & 255] - 1];
+		if (!f->n)   /* (what it reads can't be told: as its file says) */
+			continue;
+		Val v = book_val(s, c, r);
+		uint64_t h[3] = {formula_reads(s, f, r, c), (uint64_t)v.t << 32 | v.s, 0};
+		memcpy(&h[2], &v.d, sizeof v.d);
+		uint64_t k = (hash(h, sizeof h) ^ hash(f->text, strlen(f->text)) * 31) | 1;
+		if (s->fresh && !(b->off[w] & bit))
+			right_add(s, k);
+		else if (s->nright && right_has(s, k, &at))
+			b->off[w] &= ~bit;
+		else
+			b->off[w] |= bit;
+	}
+	s->ncheck = 0;
+}
+
+/* all that reads those out of date, however far (nothing's to be worked out by now: the same marks serve to find them) */
+static void spread(Book *s)
+{
+	int some = 0;
+	for (int t = 0; t < s->nslot; t++)
+		for (int c = 0; s->tab[t] && c < s->tab[t]->ncol; c++)
+			for (int i = 0; i < s->tab[t]->col[c].nb; i++) {
+				Block *b = s->tab[t]->col[c].b[i];
+				for (int w = 0; b && b->f && w < 4; w++) {
+					b->old[w] = b->off[w];
+					for (uint64_t m = b->off[w]; m; m &= m - 1) {
+						int r = i * BLOCK + w * 64 + __builtin_ctzll(m);
+						readers(s, GC(t, c), r, r), some = 1;
+					}
+				}
+			}
+	for (int i = 0; i < s->nseg; i++) {   /* (this grows as it goes) */
+		Seg g = s->seg[i];
+		readers(s, g.col, g.lo, g.hi);
+	}
+	for (int i = 0; i < s->nseg; i++)
+		for (int r = s->seg[i].lo; r <= s->seg[i].hi; r++) {
+			Block *b = block_at(s, r, s->seg[i].col);
+			uint64_t bit = b->dirty[(r & 255) >> 6] & 1ull << (r & 63);
+			b->dirty[(r & 255) >> 6] &= ~bit, b->old[(r & 255) >> 6] |= bit;
+		}
+	s->nseg = 0, s->some_old = some;
+}
+
+static void again(Book *s, int subtotals)   /* (NOW, RAND: each time; SUBTOTAL: when rows are hidden, or shown) */
 {
 	for (int k = 0; k < s->nrun; k++)
 		if (subtotals ? formula_subtotals(&s->f[s->run[k].f]) : s->f[s->run[k].f].always && !s->f[s->run[k].f].opaque) {
@@ -817,6 +919,8 @@ void book_recalc(Book *s)
 				work(s, r, s->seg[i].col);
 		}
 	s->nseg = 0;
+	if (s->nright || s->ncheck || s->some_old)
+		checked(s), spread(s);
 }
 
 static void all_dirty(Book *s)
@@ -827,7 +931,7 @@ static void all_dirty(Book *s)
 			for (int i = 0; i < s->tab[t]->col[c].nb; i++) {
 				Block *b = s->tab[t]->col[c].b[i];
 				for (int k = 0; b && b->f && k < BLOCK; k++)
-					if (b->f[k] && !s->f[b->f[k] - 1].opaque)
+					if (b->f[k])
 						b->dirty[k >> 6] |= 1ull << (k & 63);
 			}
 	s->stale = 1;

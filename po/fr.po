@@ -18901,6 +18901,12 @@ msgstr "Pointer"
 msgid "Choose where these formats go"
 msgstr "Choisissez où appliquer ces formats"
 
+msgid "Out of date: this formula can't be worked out here"
+msgstr "Périmé : cette formule ne peut pas être calculée ici"
+
+msgid "It reads a value that's out of date"
+msgstr "Elle lit une valeur périmée"
+
 #: apps/sheet/main.c:331
 msgid "%d of %d rows shown"
 msgstr "%d lignes affichées sur %d"

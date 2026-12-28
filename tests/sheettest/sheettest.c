@@ -7,7 +7,7 @@
      fmt CODE NUMBER TEXT, look PLACE CODE, rows/cols AT MANY, name NAME PLACE [SHEET], move PLACE ROWS COLS,
      merge PLACE, unmerge PLACE, rejoin PLACE (instead of those in it),
      joined PLACE yes, end AT MANY 1 (rows put in there would push something off), print PLACE and printed PLACE (its area), sheet NAME, copy NAME NEW, go NAME, drop NAME,
-     recalc, undo, lost shapes, or looks (an .xlsx loses them), fill PLACE COLOR, save FILE, load FILE, no FILE (it mustn't open) */
+     old PLACE yes|reads|no (its value's out of date: its own, what it reads), recalc, undo, lost shapes, or looks (an .xlsx loses them), fill PLACE COLOR, save FILE, load FILE, no FILE (it mustn't open) */
 #include "files.h"
 #include "i18n.h"
 #include <locale.h>
@@ -89,7 +89,9 @@ static void run(char **w, int n)
 		Cell k = book_get(b, GC(slot, q.c0), q.r0);
 		char *t = k.f ? formula_text(b, k.f - 1, q.r0, GC(slot, q.c0), D_LOCAL) : strdup("");
 		same(x, t, y), free(t);
-	} else if (!strcmp(c, "eval")) {
+	} else if (!strcmp(c, "old") && place(x, &slot, &q))
+		same(x, (const char *[]){"no", "yes", "reads"}[book_old(b, GC(slot, q.c0), q.r0)], y);
+	else if (!strcmp(c, "eval")) {
 		edit_begin(b, "eval");
 		edit_cell(b, GC(b->active, 50), 60, (Cell){{0}, 0, 0});
 		typed(GC(b->active, 50), 60, x);

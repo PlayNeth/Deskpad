@@ -537,6 +537,25 @@ static void draw_texts(Surface *s, int hide)
 	}
 }
 
+/* a value that's out of date (a formula we don't know, or what reads it): its corner */
+static void old_mark(Drawable d, int x, int y, int w, int h)
+{
+	for (int i = 0; i < 6 && i < h - 1; i++)
+		fill(d, x, y + i, 6 - i < w - 1 ? 6 - i : w - 1, 1, (RGB){208, 110, 0});
+}
+
+static void draw_old(Surface *s)
+{
+	if (!book->some_old)
+		return;
+	clip_cells(s);
+	for (int i = 0; i < nvr; i++)
+		for (int j = 0; j < nvc; j++)
+			if (book_old(book, gcol(vc[j].i), vr[i].i))
+				old_mark(s->pm, grid->x + vc[j].at, grid->y + vr[i].at, vc[j].size, vr[i].size);
+	draw_unclip(s);
+}
+
 /* a joined cell, over what it covers */
 static void draw_joined(Surface *s, const Rect *m, Rect q, int hide)
 {
@@ -692,6 +711,7 @@ static void draw_cells(Surface *s)
 	for (int i = 0; i < t->nmerge; i++)
 		draw_joined(s, &t->merge[i], q, hide);
 	draw_borders(d);
+	draw_old(s);
 	draw_frozen(d);
 	draw_arrows(s);
 	draw_chosen(d, q);

@@ -304,6 +304,9 @@ static void status_draw(Widget *w, Surface *s)
 			n += !(row_hidden(f, r) & HID_FILTER);
 		snprintf(some, sizeof some, _("%d of %d rows shown"), n, all), t = some;
 	}
+	int old = *tip_text || ed.mode || painter_on() ? 0 : book_old(book, gcol(f->c), f->r);
+	if (old)
+		t = old == 1 ? _("Out of date: this formula can't be worked out here") : _("It reads a value that's out of date");
 	font_draw_fit(ui_font(0), s, 8, ty, x1 - 16, C_TEXT, t);
 	double sum, lo, hi;
 	uint16_t first = 0;   /* (the first number's look: theirs) */

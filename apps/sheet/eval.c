@@ -1878,6 +1878,50 @@ static Item function(const Ctx *x, const Op *o, Item *q)
 	return spread ? each(x, -1, f->id, f->sig, q, n) : whole(x, f->id, q, n);
 }
 
+/* (each range once, however many read it: often it's the same column for all) */
+uint64_t formula_reads(Book *b, const Formula *f, int r, int gc)
+{
+	static struct { const Book *b; long when; int slot, r0, c0, r1, c1; uint64_t h; } last[8];
+	static int next;
+	Ctx x = {b, r, gc, NULL};
+	uint64_t h = 1469598103934665603ull;
+	for (int i = 0; i < f->n; i++) {
+		const Op *o = &f->code[i], *p = o;
+		if (o->op != O_REF && o->op != O_RANGE)
+			continue;
+		if (o->op == O_RANGE)
+			p = &f->code[++i];
+		Item q = o->fl & DEAD ? ERR(E_REF) : range_of(&x, o->n ? o->n - 1 : SLOT(gc), o->a + (o->fl & ABS_R ? 0 : r), o->b + (o->fl & ABS_C ? 0 : COL(gc)),
+		                                              p->a + (p->fl & ABS_R ? 0 : r), p->b + (p->fl & ABS_C ? 0 : COL(gc)));
+		uint64_t k = 0;
+		int at = -1;
+		for (int j = 0; j < 8 && q.k == K_RANGE; j++)
+			if (last[j].b == b && last[j].when == b->reading && last[j].slot == q.slot && last[j].r0 == q.r0 && last[j].c0 == q.c0 && last[j].r1 == q.r1 && last[j].c1 == q.c1)
+				at = j, k = last[j].h;
+		if (at < 0 && q.k == K_RANGE) {
+			const Tab *t = b->tab[q.slot];
+			for (int c = q.c0; c <= q.c1 && c < t->ncol; c++) {
+				k = (k ^ 0x9e3779b97f4a7c15ull) * 1099511628211ull;
+				for (int n = q.r0 >> 8; n <= q.r1 >> 8 && n < t->col[c].nb; n++) {
+					const Block *z = t->col[c].b[n];
+					int e = n == q.r1 >> 8 ? q.r1 & 255 : 255;
+					for (int j = n == q.r0 >> 8 ? q.r0 & 255 : 0; z && j <= e; j++)
+						if (z->t[j]) {   /* (an empty one put in between changes nothing) */
+							uint64_t d;
+							memcpy(&d, &z->v[j], 8);
+							k = (k ^ d ^ (uint64_t)z->t[j] << 56) * 1099511628211ull, k ^= k >> 29;
+							k = (k ^ (z->s ? z->s[j] : 0)) * 1099511628211ull;
+						}
+				}
+			}
+			last[next].b = b, last[next].when = b->reading, last[next].slot = q.slot, last[next].r0 = q.r0, last[next].c0 = q.c0;
+			last[next].r1 = q.r1, last[next].c1 = q.c1, last[next].h = k, next = (next + 1) & 7;
+		}
+		h = (h ^ (k + (q.k != K_RANGE))) * 1099511628211ull, h ^= h >> 31;
+	}
+	return h;
+}
+
 Val formula_eval(Book *b, const Formula *fp, int r, int gc, int *need)
 {
 	Ctx x = {b, r, gc, need};
