@@ -341,8 +341,8 @@ int games_apply_env(const GameSettings *s)
 			DXVK("dxvk.tearFree = False");
 		}
 	}
-	if (strcmp(s->freesync, "app"))   /* (Mesa's driconf option; X still has to allow it: Option "VariableRefresh") */
-		setenv("adaptive_sync", !strcmp(s->freesync, "on") ? "1" : "0", 1);
+	if (strcmp(s->freesync, "app"))   /* (Mesa's driconf option, which takes no 1 or 0; X still has to allow it: Option "VariableRefresh") */
+		setenv("adaptive_sync", !strcmp(s->freesync, "on") ? "true" : "false", 1);
 	const char *vb = vkbasalt(s);
 	if (vb) {
 		setenv("ENABLE_VKBASALT", "1", 1);
