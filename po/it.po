@@ -2712,6 +2712,9 @@ msgstr "Suoni di conferma per clic e pressione dei tasti"
 msgid "Animations (menus, pop-ups and switches fading and sliding)"
 msgstr "Animazioni (dissolvenza e scorrimento di menu, popup e interruttori)"
 
+msgid "Classic buttons and scroll bars in Qt programs"
+msgstr "Pulsanti e barre di scorrimento classici nei programmi Qt"
+
 #: apps/cpl/looks.c:499
 msgid "Also give Qt programs the icons and the font (qt5ct/qt6ct)"
 msgstr "Applica icone e carattere anche ai programmi Qt (qt5ct/qt6ct)"

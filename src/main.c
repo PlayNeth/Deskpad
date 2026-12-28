@@ -1,5 +1,6 @@
 /* Deskpad: setup, the event loop, keys, and commands from deskpadctl. */
 #include "deskpad.h"
+#include "qtlook.h"
 #include "effects.h"
 #include "fontpref.h"
 #include "image.h"
@@ -231,13 +232,36 @@ void workarea_tell(void)
 	XChangeProperty(dpy, root, atoms[NET_WORKAREA], XA_CARDINAL, 32, PropModeReplace, (unsigned char *)wa, nd * 4);
 }
 
-/* what the programs Deskpad starts inherit (the pointer theme too: pointers.c): Qt told to take its look from
- * GTK (its gtk3 platform theme: deskpad-gtk's colors, fonts and icons, GTK's file dialogs) unless the user
- * already chose something */
+/* what Qt programs are told of their look (common/qtlook.c), for those that D-Bus and systemd start: Deskpad's environment isn't
+ * theirs. Again when the settings change; at the end taken back, as systemd keeps it for a while after the session, and another
+ * desktop's programs would have it. What isn't said is told as "" (D-Bus can't forget one; Qt takes it as not set) */
+static void qt_tell(int end)
+{
+	static char told[QTLOOK_VARS][16];
+	char set[200] = "", forget[100] = "", cmd[600];
+	if (getenv("DESKPAD_LOCALEDIR"))
+		return;
+	for (int i = 0; i < QTLOOK_VARS; i++) {
+		const char *v = end || !qtlook_ours(i) ? NULL : getenv(qtlook_vars[i]);
+		if (!strcmp(v ? v : "", told[i]))
+			continue;
+		snprintf(told[i], sizeof told[i], "%s", v ? v : "");
+		snprintf(set + strlen(set), sizeof set - strlen(set), " %s=%s", qtlook_vars[i], told[i]);
+		if (!v)
+			snprintf(forget + strlen(forget), sizeof forget - strlen(forget), " %s", qtlook_vars[i]);
+	}
+	if (!*set)
+		return;
+	snprintf(cmd, sizeof cmd, "command -v dbus-update-activation-environment >/dev/null 2>&1 && dbus-update-activation-environment --systemd%s%s%s >/dev/null 2>&1",
+	         set, *forget ? "; command -v systemctl >/dev/null 2>&1 && systemctl --user unset-environment" : "", forget);
+	spawn(cmd);
+}
+
+/* what the programs Deskpad starts inherit (the pointer theme too: pointers.c) */
 static void session_environment(void)
 {
-	if (*settings.gtk_theme && !getenv("QT_QPA_PLATFORMTHEME"))
-		setenv("QT_QPA_PLATFORMTHEME", "gtk3", 1);
+	qtlook_begin();
+	qt_tell(0);
 	if (!getenv("XDG_CURRENT_DESKTOP"))   /* (a login screen sets it from deskpad.desktop; startx doesn't) */
 		setenv("XDG_CURRENT_DESKTOP", "Deskpad", 1);
 	input_method_environment();
@@ -827,6 +851,8 @@ static void run_command(const char *cmd)
 		taskbar_show_desktop();
 	else if (!strcmp(cmd, "reload")) {
 		settings_load();
+		qtlook_apply();
+		qt_tell(0);
 		tray_reload();
 		settings_apply();
 		dpi_reload();
@@ -1400,6 +1426,7 @@ int main(int argc, char **argv)
 
 	run();
 
+	qt_tell(1);
 	bell_restore();
 	let_windows_go();
 	tray_shutdown();

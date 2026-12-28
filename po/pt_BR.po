@@ -10737,6 +10737,9 @@ msgstr "Aplicar também os ícones e a fonte aos programas Qt (qt5ct/qt6ct)"
 msgid "Animations (menus, pop-ups and switches fading and sliding)"
 msgstr "Animações (menus, pop-ups e chaves com esmaecimento e deslizamento)"
 
+msgid "Classic buttons and scroll bars in Qt programs"
+msgstr "Botões e barras de rolagem clássicos nos programas Qt"
+
 msgid "BGR"
 msgstr "BGR"
 

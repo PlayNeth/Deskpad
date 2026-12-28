@@ -2703,7 +2703,7 @@ msgstr "Сглаживать неровности шрифтов"
 
 #: apps/cpl/looks.c:490
 msgid "Prefer dark (programs that have a dark version, libadwaita's too)"
-msgstr "Предпочитать темное оформление (программы с темным вариантом, включая libadwaita)"
+msgstr "Предпочитать темное оформление (где оно есть, и в libadwaita)"
 
 #: apps/cpl/looks.c:491
 msgid "Event sounds (alerts, errors, finished tasks)"
@@ -2716,6 +2716,9 @@ msgstr "Звуки при щелчках и нажатиях клавиш"
 #: apps/cpl/looks.c:493
 msgid "Animations (menus, pop-ups and switches fading and sliding)"
 msgstr "Анимация (затухание и скольжение меню, всплывающих окон и переключателей)"
+
+msgid "Classic buttons and scroll bars in Qt programs"
+msgstr "Классические кнопки и полосы прокрутки в программах Qt"
 
 #: apps/cpl/looks.c:499
 msgid "Also give Qt programs the icons and the font (qt5ct/qt6ct)"

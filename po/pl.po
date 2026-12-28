@@ -2717,6 +2717,9 @@ msgstr "Dźwięki przy kliknięciach i naciśnięciach klawiszy"
 msgid "Animations (menus, pop-ups and switches fading and sliding)"
 msgstr "Animacje (zanikanie i przesuwanie menu, okienek i przełączników)"
 
+msgid "Classic buttons and scroll bars in Qt programs"
+msgstr "Klasyczne przyciski i paski przewijania w programach Qt"
+
 #: apps/cpl/looks.c:499
 msgid "Also give Qt programs the icons and the font (qt5ct/qt6ct)"
 msgstr "Przekaż także programom Qt ikony i czcionkę (qt5ct/qt6ct)"

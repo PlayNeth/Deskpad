@@ -2707,6 +2707,9 @@ msgstr "单击和按键时的反馈声音"
 msgid "Animations (menus, pop-ups and switches fading and sliding)"
 msgstr "动画（菜单、弹出窗口和开关的淡入淡出与滑动）"
 
+msgid "Classic buttons and scroll bars in Qt programs"
+msgstr "在 Qt 程序中使用经典按钮和滚动条"
+
 #: apps/cpl/looks.c:499
 msgid "Also give Qt programs the icons and the font (qt5ct/qt6ct)"
 msgstr "同时将图标和字体应用于 Qt 程序（qt5ct/qt6ct）"

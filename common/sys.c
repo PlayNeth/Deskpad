@@ -2,6 +2,7 @@
 #define _GNU_SOURCE
 #include "sys.h"
 #include "i18n.h"
+#include "qtlook.h"
 
 #include <dirent.h>
 #include <fcntl.h>
@@ -17,6 +18,7 @@
 
 int sys_spawn_in(char *const argv[], const char *dir, void (*ready)(void *arg), void *arg)
 {
+	qtlook_apply();
 	pid_t p = fork();
 	if (p == 0) {   /* (a double fork: nothing left to wait for, nothing inherited to wait on) */
 		if (fork() == 0) {

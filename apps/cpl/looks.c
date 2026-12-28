@@ -2,7 +2,7 @@
  * how fonts are smoothed (antialiasing, hinting, subpixel order), the dark variant of programs that have one, GTK's
  * event and feedback sounds and its animations. Qt programs follow GTK's settings through Qt's own GTK 3 platform
  * theme (QT_QPA_PLATFORMTHEME=gtk3, which Deskpad's session sets); for those who chose qt5ct/qt6ct instead, the
- * icons and the font are copied into theirs.
+ * icons and the font are copied into theirs. The others can have Qt's classic style (common/qtlook.c).
  *
  * Every toolkit reads a different place, so Apply writes them all (the rest of each file kept):
  *   - GTK 2, 3 and 4 programs as they run: Deskpad's XSETTINGS ([appearance] in deskpad.conf: src/xsettings.c),
@@ -14,6 +14,7 @@
  * Settings in deskpad.conf that were never set fall back to what GTK's settings.ini has, then GTK's defaults. */
 #include "cpl.h"
 #include "fontpref.h"
+#include "qtlook.h"
 #include "sys.h"
 
 #include <glob.h>
@@ -37,7 +38,7 @@ typedef struct {
 	char font[128];                 /* "Family Size" */
 	int antialias, hinting, hint_style, subpixel;   /* hint_style: none, slight, medium, full; subpixel: none, rgb,
 	                                                   bgr, vrgb, vbgr */
-	int prefer_dark, event_sounds, input_sounds, animations, qt;
+	int prefer_dark, event_sounds, input_sounds, animations, qt, qt_classic;
 	int set;                        /* (set here once: until then GTK's own, and its files only get the themes) */
 } Look;
 
@@ -73,6 +74,7 @@ static void look_read(Look *l)
 	l->animations = truthy(FROM("animations", "gtk-enable-animations", "1"));
 #undef FROM
 	l->qt = config_bool(c, "appearance", "qt", 1);
+	l->qt_classic = config_bool(c, "appearance", "qt_classic", 0);
 	l->set = config_get(c, "appearance", "font", NULL) != NULL;
 	config_free(g);
 	config_free(c);
@@ -90,6 +92,7 @@ static void look_save(Config *c, const Look *l)
 	config_set_bool(c, "appearance", "input_sounds", l->input_sounds);
 	config_set_bool(c, "appearance", "animations", l->animations);
 	config_set_bool(c, "appearance", "qt", l->qt);
+	config_set_bool(c, "appearance", "qt_classic", l->qt_classic);
 }
 
 /* ---------- where the toolkits read them ---------- */
@@ -361,7 +364,7 @@ int looks_user_css_off(void)
 /* ---------- the dialog ---------- */
 
 static UiWindow *dlg;
-static Widget *fam_c, *size_c, *aa_chk, *hint_c, *rgba_c, *dark_chk, *ev_chk, *in_chk, *anim_chk, *qt_chk;
+static Widget *fam_c, *size_c, *aa_chk, *hint_c, *rgba_c, *dark_chk, *ev_chk, *in_chk, *anim_chk, *qt_chk, *classic_chk;
 static char **families;
 static int nfamilies;
 static void (*on_done)(void);
@@ -388,6 +391,8 @@ static void ok_clicked(Widget *w)
 	l.animations = anim_chk->value;
 	if (qt_chk)
 		l.qt = qt_chk->value;
+	if (classic_chk && !classic_chk->disabled)
+		l.qt_classic = classic_chk->value;
 	char path[1024];
 	Config *c = cpl_deskpad_config(path, sizeof path);
 	look_save(c, &l);
@@ -420,7 +425,7 @@ void looks_dialog(UiWindow *owner, void (*done)(void))
 		nfamilies = fontpref_families(&families);
 	Look l;
 	look_read(&l);
-	int qt = looks_qt_ct(), W = 480, H = qt ? 388 : 402;
+	int qt = looks_qt_ct(), W = 480, H = qt ? 388 : 426;
 	dlg = ui_window(_("Fonts and Effects"), W, H, 1);
 	if (!dlg)
 		return;
@@ -486,7 +491,7 @@ void looks_dialog(UiWindow *owner, void (*done)(void))
 	ui_set_items(rgba_c, rn, 5);
 	rgba_c->value = l.subpixel;
 
-	ui_add(dlg, UI_GROUP, 12, 150, W - 24, 128, _("Programs"));
+	ui_add(dlg, UI_GROUP, 12, 150, W - 24, qt ? 128 : 152, _("Programs"));
 	dark_chk = ui_add(dlg, UI_CHECK, x, 172, W - 48, 18, _("Prefer dark (programs that have a dark version, libadwaita's too)"));
 	ev_chk = ui_add(dlg, UI_CHECK, x, 196, W - 48, 18, _("Event sounds (alerts, errors, finished tasks)"));
 	in_chk = ui_add(dlg, UI_CHECK, x, 220, W - 48, 18, _("Feedback sounds on clicks and key presses"));
@@ -494,12 +499,17 @@ void looks_dialog(UiWindow *owner, void (*done)(void))
 	dark_chk->value = l.prefer_dark, ev_chk->value = l.event_sounds, in_chk->value = l.input_sounds;
 	anim_chk->value = l.animations;
 	int y = 288;
-	qt_chk = NULL;
+	qt_chk = classic_chk = NULL;
 	if (qt) {
 		qt_chk = ui_add(dlg, UI_CHECK, 12, y, W - 24, 18, _("Also give Qt programs the icons and the font (qt5ct/qt6ct)"));
 		qt_chk->value = l.qt;
 		y += 26;
 	} else {   /* (Qt's GTK 3 platform theme: they follow GTK's settings, nothing to copy) */
+		const char *own = qtlook_ours(1) ? NULL : getenv(qtlook_vars[1]);   /* (the user's own: it wins) */
+		classic_chk = ui_add(dlg, UI_CHECK, x, 268, W - 48, 18, _("Classic buttons and scroll bars in Qt programs"));
+		classic_chk->value = own && *own ? !strcasecmp(own, "windows") : l.qt_classic;
+		classic_chk->disabled = own && *own;
+		y += 24;
 		ui_add(dlg, UI_LABEL, 12, y, W - 24, 30, _("Qt programs follow these through Qt's GTK integration, when "
 		                                          "they're started."));
 		y += 40;
