@@ -422,7 +422,7 @@ static int more_save(void)
 	char path[1024];
 	Config *c = cpl_deskpad_config(path, sizeof path);
 	for (int i = 0; i < 2; i++) {
-		char show[8], zone[8], name[8], *t = trimmed(more_name[i]->text);
+		char show[16], zone[16], name[16], *t = trimmed(more_name[i]->text);
 		snprintf(show, sizeof show, "show%d", i + 1), snprintf(zone, sizeof zone, "zone%d", i + 1), snprintf(name, sizeof name, "name%d", i + 1);
 		int v = more_zone[i]->value;
 		if (v >= 0 && v < nzones)
@@ -589,7 +589,7 @@ void datetime_applet_open(void)
 	const char *lz = _("Time zone:"), *ln = _("Name:");
 	int lw = imin(imax(ui_text_w(lz, 0), ui_text_w(ln, 0)) + 8, pw / 2);
 	for (int i = 0; i < 2; i++, my += 96) {
-		char show[8], name[8];
+		char show[16], name[16];
 		snprintf(show, sizeof show, "show%d", i + 1), snprintf(name, sizeof name, "name%d", i + 1);
 		more_show[i] = on(ui_add(uw, UI_CHECK, px, my, pw, 18, _("Show this clock")), P_CLOCKS);
 		more_show[i]->value = config_bool(conf, "clocks", show, 0) && *more_kept[i];

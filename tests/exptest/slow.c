@@ -9,7 +9,7 @@ static void hold(const char *path)
 {
 	size_t n = path ? strlen(path) : 0;
 	if (n > 5 && !strcmp(path + n - 5, "/slow"))
-		sleep(60);
+		sleep(20);   /* (longer than Explorer waits; gone by the end of the test) */
 }
 
 char *realpath(const char *path, char *out)

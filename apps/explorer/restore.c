@@ -45,16 +45,27 @@ static void mount_of(const char *path, char *out, size_t n)
 
 void folders_tell(void)
 {
-	static char *told;
+	static char *told;       /* (which is shown, and the folders, as they were told last) */
 	static size_t told_n;
 	const char *folder[MOST_TABS];
 	if (props_only || !win || !*cwd)
 		return;
 	int n = tab_folders(folder, LEN(folder));
-	char *now = NULL, mount[PATH_MAX];
-	size_t len = 0;
-	FILE *f = open_memstream(&now, &len);
+	char *now = NULL, *list = NULL, mount[PATH_MAX];
+	size_t now_n = 0, list_n = 0;
+	FILE *f = open_memstream(&now, &now_n);
 	if (!f)
+		return;
+	fprintf(f, "%d%c", cur + 1, 0);
+	for (int i = 0; i < n; i++)
+		fprintf(f, "%s%c", folder[i], 0);
+	if (fclose(f) != 0 || (told && now_n == told_n && !memcmp(now, told, now_n))) {   /* (asked at every change of the window's size too) */
+		free(now);
+		return;
+	}
+	free(told);
+	told = now, told_n = now_n;
+	if (!(f = open_memstream(&list, &list_n)))
 		return;
 	fprintf(f, "%d%c", cur + 1, 0);
 	for (int i = 0; i < n; i++) {
@@ -64,15 +75,11 @@ void folders_tell(void)
 			*mount = 0;
 		fprintf(f, "%s%c%s%c", mount, 0, folder[i], 0);
 	}
-	if (fclose(f) != 0 || (told && len == told_n && !memcmp(now, told, len))) {
-		free(now);
-		return;
-	}
-	free(told);
-	told = now, told_n = len;
 	Display *d = ui_display();
-	XChangeProperty(d, win->xwin, XInternAtom(d, "_DESKPAD_FOLDERS", False), XInternAtom(d, "UTF8_STRING", False), 8, PropModeReplace,
-	                (unsigned char *)told, (int)told_n);
+	if (fclose(f) == 0)
+		XChangeProperty(d, win->xwin, XInternAtom(d, "_DESKPAD_FOLDERS", False), XInternAtom(d, "UTF8_STRING", False), 8, PropModeReplace,
+		                (unsigned char *)list, (int)list_n);
+	free(list);
 }
 
 /* ---------- and had ---------- */
