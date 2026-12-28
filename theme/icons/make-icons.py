@@ -301,8 +301,6 @@ def modern(name, size):
 
 
 def pixels(name, size):
-    if name not in classic.ICONS or name.startswith("network-wireless-"):   # (the signal's bars: only the others' now)
-        return None
     pen = classic.Pen(size)
     classic.ICONS[name][1](pen)
     return pen.img

@@ -1592,17 +1592,23 @@ def wireless(p):
             p.arc(32, 31, r, a - 42, a + 42, "2f6fd8", 4)
 
 
-def bars(p, n, off=False):
-    p.shadow(32, 60, 29, 3)
-    px = round(p.px)   # (counted in whole pixels: each as wide as the next, and as much taller)
+def bar_boxes(px):
+    """a signal's four bars (the classic ones are these too), counted in whole pixels: each as wide as the next, and as
+    much taller: [(x, y, wide, high)]"""
     gap = 0 if px < 19 else max(1, round(px * 3 / 64))
     wide = (px - px // 32 * 2 - 3 * gap) // 4
     left, foot = (px - 4 * wide - 3 * gap) // 2, px - max(1, round(px / 16))
     step = int(foot * 0.24)
-    for i in range(4):
-        h = foot - 1 - (3 - i) * step
+    high = [foot - 1 - (3 - i) * step for i in range(4)]
+    return [(left + i * (wide + gap), foot - h, wide, h) for i, h in enumerate(high)]
+
+
+def bars(p, n, off=False):
+    p.shadow(32, 60, 29, 3)
+    px = round(p.px)
+    for i, box in enumerate(bar_boxes(px)):
         lit = i < n
-        at = (v * 64 / px for v in (left + i * (wide + gap), foot - h, wide, h))
+        at = (v * 64 / px for v in box)
         p.box(*at, H("8cc0ff", "2f6fd8", "163c84") if lit else H("e8eaee", "c4c9d0", "9aa1aa"),
               "14306a" if lit else "7a828c", 0, 1)
     if off:

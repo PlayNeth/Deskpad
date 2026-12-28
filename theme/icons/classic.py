@@ -923,7 +923,7 @@ def _sound(pen):
     speaker(pen, 2)
 
 
-@icon("status", "network-wireless", "network-wireless-signal-excellent", "network-wireless-connected")
+@icon("status", "network-wireless", "network-wireless-connected")
 def _wireless(pen):
     """radio waves fanning up from a mast, as Windows drew a wireless network"""
     with pen.mirror(2, 28):
@@ -933,8 +933,7 @@ def _wireless(pen):
             pen.d.arc(pen.box(16 - r, 17 - r, r * 2, r * 2), 200, 250, fill=BLUE, width=max(1, pen.p(2)))
 
 
-@icon("status", "bluetooth", "bluetooth-active", "preferences-bluetooth")
-def _bluetooth(pen):
+def bluetooth(pen, color, rim):
     """Bluetooth's rune on its blue oval: the oval cut to smooth.py's, so the two sets' are one shape at every size, with
     a navy edge (beside the signal's bars in the tray, a gray one is the heavier)"""
     n = pen.n
@@ -946,7 +945,7 @@ def _bluetooth(pen):
         for x in range(n):
             if inside(x, y):
                 edge = not (inside(x - 1, y) and inside(x + 1, y) and inside(x, y - 1) and inside(x, y + 1))
-                pen.d.point((x, y), fill=NAVY if edge else BLUE)
+                pen.d.point((x, y), fill=rim if edge else color)
     left, top, right, foot = pen.img.getbbox()
     if wide:   # (pixel by pixel, as the others' is)
         rows = smooth.bluetooth_rune(n)
@@ -963,6 +962,11 @@ def _bluetooth(pen):
         for y in ((top + foot) // 2 - 1 - i, (top + foot) // 2 + i):
             for at in (0, i if i <= a else 2 * a - i, -i if i <= a else 0):
                 pen.d.rectangle((x + at, y, x + at + w - 1, y), fill=WHITE)
+
+
+@icon("status", "bluetooth", "bluetooth-active", "preferences-bluetooth")
+def _bluetooth(pen):
+    bluetooth(pen, BLUE, NAVY)
 
 
 @icon("status", "notifications-disabled", "notification-disabled", "weather-clear-night")
@@ -1853,3 +1857,468 @@ def _viewgrid(pen):
     for r in range(2):
         for c in range(2):
             pen.rect(5 + c * 12, 5 + r * 12, 10, 10, (90, 140, 220, 255), OUTLINE)
+
+
+# ---------- the drawing tools (Paint's, Works' and the screenshot editor's) and what's by the clock ----------
+
+def cut(pen, shape, fill, edge=OUTLINE):
+    """a shape cut out on whole pixels, its edge one pixel wide just inside it at every size (slants and curves drawn as
+    lines would come out ragged when they're small): shape(pen) tells what's inside, (x, y) -> whether that pixel is, and
+    that's given back. fill: a color, or one for each pixel (x, y); None: only its edge"""
+    within = shape(pen)
+    inside = lambda x, y: 0 <= x < pen.n and 0 <= y < pen.n and within(x, y)
+    for y in range(pen.n):
+        for x in range(pen.n):
+            if not inside(x, y):
+                continue
+            rim = edge and not (inside(x - 1, y) and inside(x + 1, y) and inside(x, y - 1) and inside(x, y + 1))
+            color = edge if rim else fill(x, y) if callable(fill) else fill
+            if color:
+                pen.d.point((x, y), fill=color)
+    return inside
+
+
+def sheet(draw):
+    """a shape drawn eight times the size, a pixel in it when more than half of it is: draw(d, z), z pixels there to one here"""
+    def shape(pen):
+        big = Image.new("L", (pen.n * 8, pen.n * 8), 0)
+        draw(ImageDraw.Draw(big), 8, pen)
+        solid = big.resize((pen.n, pen.n), Image.BOX).load()
+        return lambda x, y: solid[x, y] > 127
+    return shape
+
+
+def polygon(*pts):
+    return sheet(lambda d, z, pen: d.polygon([(a * z * pen.k, b * z * pen.k) for a, b in pts], fill=255))
+
+
+def oval(x, y, w, h, round_=None):
+    """an oval in a box of whole pixels, so it's the same on both sides (round_: a box with corners that round)"""
+    def draw(d, z, pen):
+        x0, y0, x1, y1 = pen.box(*pen.mid(x, y, w, h))
+        at = (x0 * z, y0 * z, (x1 + 1) * z - 1, (y1 + 1) * z - 1)
+        if round_:
+            d.rounded_rectangle(at, round_ * z * pen.k, fill=255)
+        else:
+            d.ellipse(at, fill=255)
+    return sheet(draw)
+
+
+def bezier(*pts, n=24):
+    """the points of curves end to end: a start, then three for each"""
+    out = [pts[0]]
+    for i in range(1, len(pts), 3):
+        a, (b, c, d) = out[-1], pts[i:i + 3]
+        for j in range(1, n + 1):
+            t = j / n
+            u = 1 - t
+            out.append(tuple(u ** 3 * a[k] + 3 * u * u * t * b[k] + 3 * u * t * t * c[k] + t ** 3 * d[k] for k in (0, 1)))
+    return out
+
+
+def slant(start, end, wide, aside=0):
+    """what goes up to the right, corner to corner: from `start` to `end` along the grid (0 to 32) and `wide` across, or as
+    wide as wide(where along it) says, moved `aside` to the right. Counted in whole pixels along the diagonal, so its
+    edges are clean stairs"""
+    def shape(pen):
+        def inside(x, y):
+            x -= pen.p(aside)
+            along, off = (x + pen.n - 1 - y) / 2 / pen.k, abs(x - (pen.n - 1 - y))
+            return start <= along <= end and off <= pen.p((wide(along) if callable(wide) else wide) / 2 * 1.42)
+        return inside
+    return shape
+
+
+def dither(a, b, share):
+    """two colors as Windows mixed them, in dots: share(x, y), 0 to 1, of the second"""
+    order = ((0, 8, 2, 10), (12, 4, 14, 6), (3, 11, 1, 9), (15, 7, 13, 5))
+    return lambda x, y: b if share(x, y) > (order[y % 4][x % 4] + 0.5) / 16 else a
+
+
+def marching(pen, shape):
+    """a selection's dotted line, round any shape: dots a pixel apart (two each where there's room), going round it"""
+    n = pen.n
+    inside = cut(Pen(n), shape, None)
+    edge = [(x, y) for y in range(n) for x in range(n) if inside(x, y)
+            and not (inside(x - 1, y) and inside(x + 1, y) and inside(x, y - 1) and inside(x, y + 1))]
+    left = set(edge)
+    at, path = min(edge, key=lambda q: (q[1], q[0])), []
+    while at:   # (from each to one beside it: straight on before across a corner)
+        path.append(at)
+        left.discard(at)
+        at = next((q for q in ((at[0] + a, at[1] + b) for a, b in ((1, 0), (0, 1), (-1, 0), (0, -1), (1, 1), (-1, 1), (-1, -1), (1, -1)))
+                   if q in left), None)
+    dot = 2 if n < 48 else 3
+    each = len(path) / max(1, round(len(path) / (2 * dot - (n < 48))))
+    for i, q in enumerate(path):
+        if i % each < dot:
+            pen.d.point(q, fill=INK)
+
+
+@icon("actions", "deskpad-tool-select")
+def _tool_select(pen):
+    dot, step = (2, 3) if pen.n < 48 else (3, 5)
+    wide, high = (dot + step * math.floor((pen.p(v) - dot) / step + 0.5) for v in (27, 22))   # (a dot in every corner)
+    x0, y0 = (pen.n - wide) // 2, (pen.n - high) // 2
+    for i in range(0, wide, step):
+        for y in (y0, y0 + high - 1):
+            pen.d.line([(x0 + i, y), (x0 + i + dot - 1, y)], fill=INK)
+    for i in range(0, high, step):
+        for x in (x0, x0 + wide - 1):
+            pen.d.line([(x, y0 + i), (x, y0 + i + dot - 1)], fill=INK)
+
+
+@icon("actions", "deskpad-tool-freeselect")
+def _tool_freeselect(pen):
+    marching(pen, polygon(*bezier((6, 20), (1, 12), (7, 3), (15, 6), (22, 8.5), (26, 2), (29.5, 9), (32, 16), (24, 18), (26, 23),
+                                  (27, 29), (17, 27), (13, 29), (8, 31), (10, 25), (6, 20))))
+
+
+@icon("actions", "deskpad-tool-select-ellipse")
+def _tool_select_ellipse(pen):
+    marching(pen, oval(2, 5, 28, 22))
+
+
+@icon("actions", "deskpad-tool-eraser")
+def _tool_eraser(pen):
+    pink, light, dark = (248, 152, 168, 255), (255, 208, 216, 255), (200, 88, 112, 255)
+    cut(pen, polygon((1, 22), (15, 6), (23, 6), (23, 13), (9, 29), (1, 29)), pink, DKRED)
+    if pen.n > 16:
+        cut(pen, polygon((1, 22), (15, 6), (23, 6), (9, 22)), light, DKRED)
+        cut(pen, polygon((9, 22), (23, 6), (23, 13), (9, 29)), dark, DKRED)
+        cut(pen, polygon((1, 22), (9, 22), (9, 29), (1, 29)), pink, DKRED)
+    else:
+        cut(pen, polygon((1, 22), (9, 22), (9, 29), (1, 29)), light, DKRED)
+    pen.hline(13, 30, 28, GRAY)
+
+
+@icon("actions", "deskpad-tool-fill")
+def _tool_fill(pen):
+    """a paint can tipped over, the paint running out of it"""
+    with pen.clean(OUTLINE) as (d, z):
+        d.arc((9 * z, 1 * z, 18 * z, 14 * z), 150, 380, fill=255, width=round(max(1, pen.p(1.4)) * 8))
+    level = pen.p(17)
+    cut(pen, polygon((14, 4), (27.5, 17), (15, 30), (2, 17)), lambda x, y: BLUE if y >= level else WHITE, OUTLINE)
+    cut(pen, polygon(*bezier((28, 16), (30, 20), (31.5, 22), (31.5, 25), (31.5, 30), (24.5, 30), (24.5, 25), (24.5, 22), (26, 20), (28, 16))),
+        BLUE, NAVY if pen.n > 20 else BLUE)
+
+
+@icon("actions", "deskpad-tool-picker")
+def _tool_picker(pen):
+    big = pen.n > 20
+    cut(pen, slant(4, 21, 5), lambda x, y: SKY if x + (pen.n - 1 - y) < pen.n * 0.72 else WHITE, OUTLINE)
+    cut(pen, slant(1.5, 4.5, 1), OUTLINE)
+    cut(pen, slant(21, 29, 8 if big else 6), GRAY if big else OUTLINE, INK)
+    cut(pen, slant(18, 21.5, 13), GRAY if big else OUTLINE, INK)
+
+
+@icon("actions", "deskpad-tool-pencil")
+def _tool_pencil(pen):
+    edge = (120, 72, 0, 255)
+    cut(pen, slant(8, 27, 7), lambda x, y: YELLOW if x + y < pen.n - 1 else ORANGE, edge)
+    cut(pen, slant(25, 29.5, 7), RED, DKRED)
+    cut(pen, slant(1.5, 9, lambda a: (a - 1.5) * 0.85), (240, 208, 160, 255), edge)
+    cut(pen, slant(1.5, 4.5, lambda a: (a - 1.5) * 0.85), INK, INK)
+
+
+@icon("actions", "deskpad-tool-brush")
+def _tool_brush(pen):
+    cut(pen, slant(15, 29.5, 4), BROWN, (72, 40, 16, 255))
+    cut(pen, slant(1.5, 13, lambda a: min((a - 1.5) * 1.8, 9 * math.sqrt(max(0, 1 - ((a - 7.5) / 7.5) ** 2)))), BLUE, NAVY)
+    cut(pen, slant(11.5, 16, 5.5), SILVER, OUTLINE)
+
+
+@icon("actions", "deskpad-tool-airbrush")
+def _tool_airbrush(pen):
+    """a spray can, and its spray"""
+    pen.rect(14, 13, 14, 17, RED, DKRED)
+    x0, y0, x1, y1 = pen.box(14, 13, 14, 17)
+    pen.d.rectangle((x0 + 1, y0 + (y1 - y0) // 3, x1 - 1, y0 + (y1 - y0) * 2 // 3), fill=WHITE)
+    pen.rect(16, 9, 10, 5, SILVER, OUTLINE)
+    pen.rect(19, 4, 5, 6, OUTLINE)
+    one = max(1, pen.p(1.4))
+    for x, y in ((15, 5), (11, 2), (11, 8), (7, 5), (6, 0.5), (6, 10), (2, 3), (2, 8)):
+        at = pen.p(x), pen.p(y)
+        pen.d.rectangle((*at, at[0] + one - 1, at[1] + one - 1), fill=NAVY)
+
+
+@icon("actions", "deskpad-tool-text")
+def _tool_text(pen):
+    """a capital A: its slants filled in, its two sides alike"""
+    thick = max(2, pen.p(4.6)) / pen.k
+    with pen.mirror(3, 26):
+        cut(pen, polygon((16 - thick * 0.55, 3), (16 + thick * 0.55, 3), (16 + thick * 0.55, 3.1), (3 + thick * 1.15, 29), (3, 29)), NAVY, None)
+        t = max(1, pen.p(3.4))
+        y = pen.p(19)
+        pen.d.rectangle((pen.p(9), y, pen.n - 1, y + t - 1), fill=NAVY)
+
+
+@icon("actions", "deskpad-tool-line")
+def _tool_line(pen):
+    w, a = max(1, pen.p(1.6)), pen.p(4)
+    for i in range(a, pen.n - a):   # (a step a row: the same both ways)
+        pen.d.rectangle((i, pen.n - 1 - i, min(i + w - 1, pen.n - 1), pen.n - 1 - i), fill=INK)
+
+
+@icon("actions", "deskpad-tool-arrow")
+def _tool_arrow(pen):
+    cut(pen, slant(3, 26, 2), INK, INK)
+    far, long = pen.n - 1 - pen.p(3), pen.p(13)   # (its head: a corner cut across)
+    for i in range(long):
+        pen.d.line([(far - long + 1 + i, pen.n - 1 - far + i), (far, pen.n - 1 - far + i)], fill=INK)
+
+
+@icon("actions", "deskpad-tool-curve")
+def _tool_curve(pen):
+    w = max(1.25, pen.p(1.6)) / pen.k
+    with pen.clean(INK) as (d, z):
+        for x, y in bezier((3, 25), (9, -7), (20, 40), (29, 7), n=200):
+            d.ellipse(((x - w / 2) * z, (y - w / 2) * z, (x + w / 2) * z, (y + w / 2) * z), fill=255)
+
+
+@icon("actions", "deskpad-tool-rectangle")
+def _tool_rectangle(pen):
+    pen.rect(*pen.mid(3, 6, 26, 20), WHITE, INK)
+
+
+@icon("actions", "deskpad-tool-roundrect")
+def _tool_roundrect(pen):
+    cut(pen, oval(3, 6, 26, 20, 6.5), WHITE, INK)
+
+
+@icon("actions", "deskpad-tool-ellipse")
+def _tool_ellipse(pen):
+    cut(pen, oval(2, 6, 28, 20), WHITE, INK)
+
+
+@icon("actions", "deskpad-tool-polygon")
+def _tool_polygon(pen):
+    pen.poly([(3, 28), (7, 4), (18, 13), (29, 4), (27, 28)], WHITE, INK)
+
+
+@icon("actions", "deskpad-tool-move")
+def _tool_move(pen):
+    """four arrows, out from the middle: drawn once, and turned"""
+    n = pen.n
+    stem = max(1, pen.p(2.1)) * 2 - n % 2   # (as odd or even across as the picture is)
+    head, a = max(3, pen.p(6)), (n - stem) // 2
+    top = pen.p(1.5)
+    dots = {(x, y) for y in range(top + head - 1, n // 2 + 1) for x in range(a, a + stem)}
+    for i in range(head):
+        dots |= {(x, top + i) for x in range((n - 1) // 2 - i, n // 2 + i + 1)}   # (from its point out)
+    for x, y in dots:
+        for _ in range(4):
+            pen.d.point((x, y), fill=NAVY)
+            x, y = n - 1 - y, x
+
+
+@icon("actions", "deskpad-tool-wand")
+def _tool_wand(pen):
+    big = pen.n > 20
+    cut(pen, slant(2.5, 19, 4 if big else 3), GRAY if big else INK, INK)
+    cut(pen, slant(16.5, 20, 4 if big else 3), WHITE, OUTLINE)
+    if pen.n < 24:   # (its star put pixel by pixel)
+        star(pen, 32 - 7.4 / pen.k, 0.6, 7.4 / pen.k)
+    else:
+        star(pen, 15.5, 1, 16)
+
+
+@icon("actions", "deskpad-tool-crop")
+def _tool_crop(pen):
+    """a frame of two corners that cross: drawn once, and turned round"""
+    n, w = pen.n, max(1, pen.p(2.4))
+    a, end = pen.p(7), pen.p(1)
+    b = n - 1 - a
+    for r in ((a, end, a + w - 1, b), (end, a, b, a + w - 1)):
+        pen.d.rectangle(r, fill=INK)
+        pen.d.rectangle((n - 1 - r[2], n - 1 - r[3], n - 1 - r[0], n - 1 - r[1]), fill=INK)
+    pen.d.rectangle((a + w, a + w, b - w, b - w), fill=WHITE)
+
+
+@icon("actions", "deskpad-tool-gradient")
+def _tool_gradient(pen):
+    box = pen.mid(3, 6, 26, 20)
+    x0, y0, x1, y1 = pen.box(*box)
+    mix = dither(WHITE, NAVY, lambda x, y: (x - x0 - 0.5) / (x1 - x0 - 1))
+    pen.rect(*box, WHITE, INK)
+    for y in range(y0 + 1, y1):
+        for x in range(x0 + 1, x1):
+            pen.d.point((x, y), fill=mix(x, y))
+
+
+@icon("actions", "deskpad-tool-hand")
+def _tool_hand(pen):
+    skin, edge = (255, 220, 184, 255), (96, 56, 24, 255)
+    if pen.n < 20:   # (too few pixels for four fingers drawn: put one by one)
+        for y, row in enumerate(("      ##    ", "    ##ss##  ", "   #ss#ss#s#", "   #ss#ss#s#", "   #ss#ss#s##", "   #ss#ss#s#s#", "   #ss#ss#s#s#",
+                                 "## #ss#ss#s#s#", "#s##ssssssss#", "#ss#ssssssss#", " #ssssssssss#", "  #sssssssss#", "  #sssssssss#",
+                                 "   #sssssss#", "    #ssssss#", "    ########")):
+            for x, c in enumerate(row, 1):
+                if c != " ":
+                    pen.d.point((x, y), fill=edge if c == "#" else skin)
+        return
+    inside = cut(pen, polygon(*bezier((10, 31), (8, 26), (1.5, 22), (1.5, 17.5), (1.5, 14.5), (5.5, 14.5), (8, 18.5)),
+                              *bezier((8, 6.5), (8, 3), (12, 3), (12, 6.5)), *bezier((12, 4), (12, 0.5), (16, 0.5), (16, 4)),
+                              *bezier((16, 5.5), (16, 2), (20, 2), (20, 5.5)), *bezier((20, 8.5), (20, 5.5), (24, 5.5), (24, 8.5)),
+                              *bezier((24, 20), (24, 26), (22.5, 28), (22, 31))), skin, edge)
+    for x in (12, 16, 20):   # (between its fingers)
+        at = pen.p(x)
+        for y in range(pen.p(3), pen.p(16)):
+            if inside(at, y):
+                pen.d.point((at, y), fill=edge)
+
+
+@icon("actions", "deskpad-tool-marker")
+def _tool_marker(pen):
+    big = pen.n > 20
+    pen.rect(1, 25, 30, 6, YELLOW)
+    cut(pen, slant(13, 27, 8 if big else 6, 3), GRAY if big else OUTLINE, INK)
+    cut(pen, slant(8.5, 13.5, 5, 3), SILVER, OUTLINE)
+    cut(pen, slant(5, 8.5, 3, 3), ORANGE, OUTLINE if big else ORANGE)
+
+
+@icon("actions", "deskpad-tool-pixelate")
+def _tool_pixelate(pen):
+    n = 4
+    each = max(2, (pen.n - 2 * pen.p(1.5) - 2) // n)
+    a = (pen.n - each * n - 2) // 2
+    pen.d.rectangle((a, a, a + each * n + 1, a + each * n + 1), fill=INK)
+    tones = (WHITE, SKY, BLUE, SILVER, NAVY, SKY, BLUE, WHITE)
+    for j in range(n):
+        for i in range(n):
+            x, y = a + 1 + i * each, a + 1 + j * each
+            pen.d.rectangle((x, y, x + each - 1, y + each - 1), fill=tones[(i * 3 + j * 5) % 8])
+
+
+@icon("actions", "deskpad-tool-counter")
+def _tool_counter(pen):
+    cut(pen, oval(2, 2, 28, 28), RED, DKRED)
+    n = pen.n
+    stem = max(1, pen.p(2)) * 2 - n % 2
+    top, foot = pen.p(8), n - 1 - pen.p(8)
+    a = (n - stem) // 2
+    pen.d.rectangle((a, top, a + stem - 1, foot), fill=WHITE)
+    for i in range(1, max(2, pen.p(3.5)) + 1):   # (the 1's flag)
+        pen.d.rectangle((a - i, top + i, a - 1, top + i + (stem - 1) // 2), fill=WHITE)
+
+
+@icon("actions", "deskpad-tool-painter")
+def _tool_painter(pen):
+    """a wide brush"""
+    with pen.mirror(4, 24):
+        pen.rect(13, 1, 6, 12, BROWN, (72, 40, 16, 255))
+        pen.rect(5, 17, 22, 13, YELLOW, (128, 88, 0, 255))
+        pen.rect(4, 11, 24, 7, SILVER, OUTLINE)
+        if pen.n > 20:
+            for x in (10, 14):
+                pen.vline(x, 20, 27, (176, 128, 0, 255))
+
+
+@icon("actions", "deskpad-tool-filter")
+def _tool_filter(pen):
+    n = pen.n
+    edge = (128, 88, 0, 255)
+    with pen.mirror(2, 28):
+        cut(pen, polygon((2, 3), (30, 3), (30, 6), (19, 17.5), (19, 29), (13, 29), (13, 17.5), (2, 6)), YELLOW, edge)
+    if n > 20:   # (the light on its left)
+        x, y = pen.box(2, 3, 28, 3)[:2]
+        for i in range(pen.p(9)):
+            pen.d.point((x + 3 + i, y + pen.p(3) + i), fill=WHITE)
+
+
+@icon("actions", "deskpad-tool-freeze")
+def _tool_freeze(pen):
+    """a table, its first row and column held"""
+    x0, y0, x1, y1 = pen.box(*pen.mid(2, 2, 28, 28))
+    each = max(3, (x1 - x0) // (3 if pen.n < 24 else 4))
+    pen.d.rectangle((x0, y0, x1, y1), fill=WHITE)
+    pen.d.rectangle((x0, y0, x1, y0 + each), fill=SKY)
+    pen.d.rectangle((x0, y0, x0 + each, y1), fill=SKY)
+    for i in range(2, 8):
+        if x0 + i * each < x1 - 1:
+            pen.d.line([(x0 + i * each, y0), (x0 + i * each, y1)], fill=GRAY)
+            pen.d.line([(x0, y0 + i * each), (x1, y0 + i * each)], fill=GRAY)
+    w = max(1, pen.p(1.4))
+    pen.d.rectangle((x0 + each, y0, x0 + each + w - 1, y1), fill=NAVY)
+    pen.d.rectangle((x0, y0 + each, x1, y0 + each + w - 1), fill=NAVY)
+    pen.d.rectangle((x0, y0, x1, y1), outline=INK)
+
+
+@icon("actions", "deskpad-tool-chart")
+def _tool_chart(pen):
+    left, foot = pen.p(3), pen.p(28)
+    wide = max(3, pen.p(6))
+    gap = max(1, (pen.p(30) - left - 1 - 3 * wide) // 3)
+    for i, (h, color, edge) in enumerate(((11, BLUE, NAVY), (22, RED, DKRED), (16, YELLOW, (128, 88, 0, 255)))):
+        x = left + 1 + gap + i * (wide + gap)
+        pen.d.rectangle((x, foot - pen.p(h), x + wide - 1, foot), fill=color, outline=edge)
+    pen.d.line([(left, pen.p(2)), (left, foot)], fill=INK)
+    pen.d.line([(left, foot), (pen.p(31) - 1, foot)], fill=INK)
+
+
+def signal(pen, lit, off=False):
+    """a wireless network's four bars, `lit` of them: as wide, as tall and as far apart as smooth.py's, to the pixel"""
+    for i, (x, y, w, h) in enumerate(smooth.bar_boxes(pen.n)):
+        pen.d.rectangle((x, y, x + w - 1, y + h - 1), fill=BLUE if i < lit else SILVER, outline=NAVY if i < lit else GRAY)
+    if off:
+        badge_x(pen, 14, 14, 17)
+
+
+for _i, _name in enumerate(("none", "weak", "ok", "good", "excellent")):
+    icon("status", "network-wireless-signal-" + _name)(lambda pen, i=_i: signal(pen, i))
+icon("status", "network-wireless-offline")(lambda pen: signal(pen, 0, True))
+
+
+def balloon(pen, fill=WHITE):
+    """what a notification says, by the clock: gives its box inside, in pixels"""
+    x0, y0, x1, y1 = pen.box(*pen.mid(1, 3, 30, 20))
+    a, tail = pen.p(8), pen.p(7)
+    pen.d.rectangle((x0 + 1, y0, x1 - 1, y1), fill=OUTLINE)   # (its corners a pixel off)
+    pen.d.rectangle((x0, y0 + 1, x1, y1 - 1), fill=OUTLINE)
+    pen.d.rectangle((x0 + 1, y0 + 1, x1 - 1, y1 - 1), fill=fill)
+    for i in range(tail):   # (its tail, down to a point: open where it leaves the box)
+        pen.d.line([(a, y1 + i), (a + tail - i, y1 + i)], fill=fill)
+        pen.d.point([(a, y1 + i), (a + tail - i, y1 + i)], fill=OUTLINE)
+    pen.d.point((a, y1 + tail), fill=OUTLINE)
+    return x0 + 1, y0 + 1, x1 - 1, y1 - 1
+
+
+@icon("status", "deskpad-notify")
+def _notify(pen):
+    x0, y0, x1, y1 = balloon(pen)
+    n = 3 if y1 - y0 > 6 else 2
+    step = (y1 - y0 + 3) // (n + 1)
+    top = y0 + (y1 - y0 - step * (n - 1)) // 2
+    in_ = max(2, pen.p(4))
+    for i in range(n):
+        long = x1 - x0 - 2 * in_
+        pen.d.line([(x0 + in_, top + i * step), (x0 + in_ + (long if i < n - 1 else long * 2 // 3), top + i * step)], fill=NAVY)
+
+
+@icon("status", "deskpad-notify-new")
+def _notify_new(pen):
+    balloon(pen, (255, 240, 128, 255))
+
+
+@icon("status", "deskpad-notify-quiet")
+def _notify_quiet(pen):
+    """a moon in it: Do Not Disturb"""
+    x0, y0, x1, y1 = balloon(pen)
+    s = min(y1 - y0 + 1, max(7, round((y1 - y0 + 1) * 0.86)))
+    x, y = (x0 + x1 + 1 - s) // 2, (y0 + y1 + 1 - s) // 2
+
+    def crescent(d, z, pen):
+        d.ellipse((x * z, y * z, (x + s) * z - 1, (y + s) * z - 1), fill=255)
+        d.ellipse(((x + s * 0.36) * z, (y - s * 0.2) * z, (x + s * 1.28) * z, (y + s * 0.72) * z), fill=0)
+    if pen.n < 24:   # (no room for an edge: put pixel by pixel)
+        for j, row in enumerate(("  oo  ", " oo   ", " oo   ", " ooo o", "  oooo", "   oo ")):
+            for i, c in enumerate(row):
+                if c != " ":
+                    pen.d.point(((x0 + x1 + 1 - 6) // 2 + i, (y0 + y1 + 1 - 6) // 2 + j), fill=ORANGE)
+    else:
+        cut(pen, sheet(crescent), YELLOW, (150, 110, 0, 255))
+
+
+@icon("status", "bluetooth-disabled")
+def _bluetooth_off(pen):
+    bluetooth(pen, GRAY, OUTLINE)
