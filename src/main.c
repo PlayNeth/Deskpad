@@ -744,6 +744,7 @@ static void hotkey_do(const HotKey *h, unsigned mods)
 	case HK_SHOT_FULL: spawn("exec deskpad-screenshot --full"); break;
 	case HK_SHOT_SAVE: spawn("exec deskpad-screenshot --full --save --copy"); break;
 	case HK_SHOT_COPY: spawn("exec deskpad-screenshot --full --copy"); break;
+	case HK_PICK_COLOR: spawn("exec deskpad-magnifier --pick"); break;
 	case HK_CLIPBOARD: spawn("exec deskpad-clipboard --show"); break;
 	case HK_EMOJI: spawn("exec deskpad-emoji"); break;
 	/* (over a game, or anything else that has the whole screen, Recorder is a bar; else its window) */
@@ -1020,6 +1021,11 @@ static void on_configure_request(XConfigureRequestEvent *e)
 
 static void on_key(XKeyEvent *e, int press)
 {
+	static unsigned let_go;   /* (a key held down repeats as let go of and pressed in the same moment) */
+	static Time let_go_at;
+	int again = press && e->keycode == let_go && e->time == let_go_at;
+	if (!press)
+		let_go = e->keycode, let_go_at = e->time;
 	KeySym k = XLookupKeysym(e, 0);
 	unsigned mods = e->state & (ShiftMask | ControlMask | Mod1Mask | Mod4Mask);
 	if (k == XK_Super_L || k == XK_Super_R) {
@@ -1038,7 +1044,8 @@ static void on_key(XKeyEvent *e, int press)
 		return;
 	const HotKey *h = hotkey_find(hotkeys, nhotkeys, e);
 	if (h) {
-		hotkey_do(h, mods);
+		if (!again || !hotkey_picks(h->action))
+			hotkey_do(h, mods);
 		return;
 	}
 	if ((mods & ~ShiftMask) == Mod4Mask)   /* (by the key: on AZERTY the digits are shifted) */

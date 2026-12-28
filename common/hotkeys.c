@@ -13,7 +13,7 @@
 const char *const hotkey_ids[HK_NACTIONS] = {
     "start_menu", "close_window", "switch_windows", "run", "show_desktop", "explorer", "control_panel", "maximize",
     "minimize", "lock", "volume_up", "volume_down", "mute", "task_manager", "screenshot", "screenshot_window",
-    "screenshot_screen", "screenshot_save", "screenshot_copy", "clipboard_history", "window_menu", "always_on_top", "snap_left", "snap_right",
+    "screenshot_screen", "screenshot_save", "screenshot_copy", "pick_color", "clipboard_history", "window_menu", "always_on_top", "snap_left", "snap_right",
     "monitor_left", "monitor_right", "play_pause", "stop", "previous_track", "next_track", "microphone_mute",
     "media_player", "my_computer", "web_browser", "mail", "calculator", "search", "system_properties",
     "minimize_all", "cycle_windows", "desktop_prev", "desktop_next", "desktop_new", "desktop_close",
@@ -23,7 +23,7 @@ const char *const hotkey_defaults[HK_NACTIONS] = {
     "Ctrl+Escape", "Alt+F4", "Alt+Tab", "Super+R", "Super+D", "Super+E", "none", "Super+Up", "Super+Down",
     "Super+L, XF86ScreenSaver",
     "XF86AudioRaiseVolume", "XF86AudioLowerVolume", "XF86AudioMute", "Ctrl+Shift+Escape", "Print", "Alt+Print",
-    "Shift+Print", "Super+Print", "Ctrl+Print", "Super+V", "Alt+space", "Ctrl+Super+T", "Super+Left", "Super+Right", "Shift+Super+Left",
+    "Shift+Print", "Super+Print", "Ctrl+Print", "Shift+Super+C", "Super+V", "Alt+space", "Ctrl+Super+T", "Super+Left", "Super+Right", "Shift+Super+Left",
     "Shift+Super+Right",
     /* (the keyboards' own keys, by the names X gives the standard USB ones; two names where keyboards differ) */
     "XF86AudioPlay, XF86AudioPause", "XF86AudioStop", "XF86AudioPrev", "XF86AudioNext", "XF86AudioMicMute",
@@ -176,6 +176,11 @@ int hotkey_is_screenshot(int action)
 {
 	return action == HK_SHOT || action == HK_SHOT_WINDOW || action == HK_SHOT_FULL ||
 	       action == HK_SHOT_SAVE || action == HK_SHOT_COPY;
+}
+
+int hotkey_picks(int action)
+{
+	return action == HK_PICK_COLOR || hotkey_is_screenshot(action);
 }
 
 int hotkey_has_shift(int action)

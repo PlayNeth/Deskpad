@@ -21,7 +21,7 @@ static const char *const labels[HK_NACTIONS] = {
     N_("Show the desktop"), N_("Open Explorer"), N_("Open the Control Panel"), N_("Maximize or restore the window"),
     N_("Minimize the window"), N_("Lock the computer"), N_("Volume up"), N_("Volume down"), N_("Mute"),
     N_("Task Manager"), N_("Screenshot of an area"), N_("Screenshot of the window"), N_("Screenshot of the screen"),
-    N_("Quick screenshot (save and copy)"), N_("Quick screenshot to clipboard"),
+    N_("Quick screenshot (save and copy)"), N_("Quick screenshot to clipboard"), N_("Pick a color from the screen"),
     N_("Clipboard history"), N_("Window menu"), N_("Always on top"), N_("Snap the window left"),
     N_("Snap the window right"), N_("Move the window to the left monitor"), N_("Move the window to the right monitor"),
     N_("Play or pause"), N_("Stop"), N_("Previous track"), N_("Next track"), N_("Mute the microphone"),

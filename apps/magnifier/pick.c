@@ -1,12 +1,13 @@
-/* Pick Color (deskpad-magnifier --pick, Magnifier's button): the pointer becomes a cross, with what's under it bigger beside
- * it, and its color; a click takes that, Escape or the right button gives it up. The arrows move the pointer a pixel at a
- * time, and Enter takes too. The color is the screen's own pixel, whatever's the text size. Its code goes on the clipboard,
- * and a small window has it, to copy as RGB or HSL as well.
+/* Pick Color (deskpad-magnifier --pick: the Start menu's, Win+Shift+C's and Magnifier's button's): the pointer becomes a
+ * cross, with what's under it bigger beside it, and its color; a click takes that, Escape or the right button gives it up.
+ * The arrows move the pointer a pixel at a time, and Enter takes too. The color is the screen's own pixel, whatever's the
+ * text size. Its code goes on the clipboard, and a small window has it, to copy as RGB or HSL as well.
  * A program of its own, so that unlike Magnifier it's as large as the text is set to be. */
 #include "pick.h"
 #include "colorfield.h"
 #include "i18n.h"
 #include "monitors.h"
+#include "one.h"
 #include "raster.h"
 #include "sys.h"
 #include "ui.h"
@@ -27,6 +28,7 @@
 #define PIC (ACROSS * CELL)
 #define LW (PIC + 6)
 #define LH (PIC + 30)
+#define PICK "deskpad-pickcolor"   /* (its windows' class, and its entry in the Start menu) */
 #define LOOK_MS 40              /* (what's there may move by itself) */
 
 static Display *dpy;
@@ -38,6 +40,7 @@ static int px, py, tries;
 static char code[16], rgb_text[48], hsl_text[48];
 
 static void look(void *arg);
+static void keys(void *arg);
 
 static int on_xerror(Display *d, XErrorEvent *e)   /* (the screen made smaller just as it's read) */
 {
@@ -104,6 +107,7 @@ static void lens_place(void)
 static void over(void)   /* (the pointer and the keyboard given back) */
 {
 	ui_timer_cancel(look, NULL);
+	ui_timer_cancel(keys, NULL);
 	XUngrabPointer(dpy, CurrentTime);
 	XUngrabKeyboard(dpy, CurrentTime);
 	XDestroyWindow(dpy, lens);
@@ -154,6 +158,7 @@ static void show_found(void)
 	snprintf(rgb_text, sizeof rgb_text, "rgb(%u, %u, %u)", color >> 16, color >> 8 & 255, color & 255);
 	snprintf(hsl_text, sizeof hsl_text, "hsl(%d, %d%%, %d%%)", (int)lround(h * 360) % 360, (int)lround(s * 100), (int)lround(l * 100));
 	ui_clip_copy_text(code);
+	one_instead("_DESKPAD_PICK_COLOR", ui_quit);   /* (what was found before goes: they'd pile up) */
 	int W = win->w, cw = ui_text_w(_("Copy"), 0) + 16;
 	cw = cw < 75 ? 75 : cw;
 	ui_add(win, UI_CUSTOM, 12, 12, 78, 78, "")->draw = swatch_draw;
@@ -183,6 +188,8 @@ static void show_found(void)
 static int hook(XEvent *e)
 {
 	static int taken;
+	if (one_event(e))
+		return 1;
 	if (!lens)
 		return 0;
 	switch (e->type) {
@@ -231,6 +238,14 @@ static int hook(XEvent *e)
 	return 0;
 }
 
+/* the keyboard: a hot key's keys have it until they're let go of, so it's asked for until then */
+static void keys(void *arg)
+{
+	(void)arg;
+	if (XGrabKeyboard(dpy, root, False, GrabModeAsync, GrabModeAsync, CurrentTime) != GrabSuccess)
+		ui_timer(50, keys, NULL);
+}
+
 static void begin(void *arg)
 {
 	(void)arg;
@@ -247,7 +262,7 @@ static void begin(void *arg)
 		ui_close(win);
 		return;
 	}
-	XGrabKeyboard(dpy, root, False, GrabModeAsync, GrabModeAsync, CurrentTime);
+	keys(NULL);
 	XSetWindowAttributes a = {.override_redirect = True, .event_mask = ExposureMask};
 	lens = XCreateWindow(dpy, root, 0, 0, (unsigned)dpx(LW), (unsigned)dpx(LH), 0, CopyFromParent, InputOutput, CopyFromParent,
 	                     CWOverrideRedirect | CWEventMask, &a);
@@ -264,7 +279,7 @@ int pick_main(void)
 {
 	signal(SIGPIPE, SIG_IGN);
 	unsetenv("DESKPAD_UNSCALED");   /* (Magnifier's own, when it's from there) */
-	ui_set_class("deskpad-magnifier");
+	ui_set_class(PICK);
 	if (ui_init()) {
 		fprintf(stderr, "deskpad-magnifier: can't open the display\n");
 		return 1;
@@ -276,7 +291,7 @@ int pick_main(void)
 	win = ui_window(_("Pick Color"), 330, 104 + ui_label_h(note, 330 - 24) + 46, 1);   /* (shown when there's one to show) */
 	if (!win)
 		return 1;
-	ui_window_icon_named(win, "deskpad-magnifier");
+	ui_window_icon_named(win, "deskpad-tool-picker");
 	ui_event_hook(hook);
 	begin(NULL);
 	ui_run();

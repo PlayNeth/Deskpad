@@ -12,6 +12,10 @@
 int one_send(const char *name, const char *prop, const char *data, size_t n, void (*got)(const char *data, size_t n));
 int one_event(XEvent *e);   /* (from the event hook: 1 when it was something sent here) */
 
+/* this one in the place of the one there is by that name, which has its `gone` called, as this one's will be when the next
+   comes: for what's asked for anew rather than added to */
+void one_instead(const char *name, void (*gone)(void));
+
 /* the files of a command line, whole paths ("--" left out, addresses as they are), each ending in a NUL: malloc'd, n bytes
    (NULL: no memory for them) */
 char *one_paths(int argc, char **argv, size_t *n);

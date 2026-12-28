@@ -10,9 +10,10 @@
 #include <string.h>
 #include <unistd.h>
 
-static Window ipc;
-static Atom a_sent;
+static Window ipc, place;
+static Atom a_sent, a_place;
 static void (*got_cb)(const char *data, size_t n);
+static void (*gone_cb)(void);
 
 /* (the server held while it's decided: two started at once don't both become the one) */
 int one_send(const char *name, const char *prop, const char *data, size_t n, void (*got)(const char *data, size_t n))
@@ -35,8 +36,23 @@ int one_send(const char *name, const char *prop, const char *data, size_t n, voi
 	return owner != None;
 }
 
+void one_instead(const char *name, void (*gone)(void))
+{
+	Display *d = ui_display();
+	a_place = XInternAtom(d, name, False);
+	gone_cb = gone;
+	if (!place)
+		place = XCreateWindow(d, DefaultRootWindow(d), -10, -10, 1, 1, 0, 0, InputOnly, CopyFromParent, 0, NULL);
+	XSetSelectionOwner(d, a_place, place, CurrentTime);
+	XFlush(d);
+}
+
 int one_event(XEvent *e)
 {
+	if (place && e->type == SelectionClear && e->xselectionclear.window == place && e->xselectionclear.selection == a_place) {
+		gone_cb();
+		return 1;
+	}
 	if (!ipc || e->type != PropertyNotify || e->xproperty.window != ipc || e->xproperty.atom != a_sent ||
 	    e->xproperty.state != PropertyNewValue)
 		return 0;

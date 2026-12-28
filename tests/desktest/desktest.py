@@ -682,6 +682,36 @@ def pick(s, size, pic):
         if not until(lambda: p.poll() is not None, 3):
             say('its window did not close')
             p.kill()
+    # (its hot key, held down as it opens: one of it, whose Escape is its own once they're let go of)
+    subprocess.run(['xclip', '-selection', 'clipboard'], input=b'before', stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    run('xdotool', 'mousemove', 300, 300, 'keydown', 'super', 'keydown', 'shift', 'keydown', 'c')
+    if not window('deskpad-colorlens'):
+        say('its hot key brought nothing up')
+    time.sleep(1.8)
+    if len(windows().get('deskpad-colorlens', [])) > 1:
+        say('its hot key held down brought up several')
+    run('xdotool', 'keyup', 'c', 'keyup', 'shift', 'keyup', 'super'), time.sleep(0.3)
+    run('xdotool', 'key', 'Escape')
+    if not until(lambda: 'deskpad-colorlens' not in windows(), 3):
+        say('its hot key held down: Escape did not give it up')
+        run('xdotool', 'click', 3)
+    time.sleep(0.5)
+    if clip() != 'before' or 'Pick Color' in run('xdotool', 'getactivewindow', 'getwindowname'):
+        say('its hot key held down, and given up: there is', clip(), run('xdotool', 'getactivewindow', 'getwindowname').strip())
+    # (picked twice: the first one's window goes, and the code stays when the last is closed)
+    for x, y in (100, 100), (900, 640):
+        run('xdotool', 'mousemove', x, y, 'key', 'super+shift+c')
+        window('deskpad-colorlens'), time.sleep(0.4)
+        run('xdotool', 'click', 1)
+        if not until(lambda: clip() == code(x, y), 3):
+            say(f'by its hot key, {code(x, y)} came out as {clip()}')
+        time.sleep(0.6)
+    n = sum(w[2] > 100 for w in windows().get('deskpad-pickcolor', []))
+    if n != 1:
+        say(f'picked twice, {n} windows of it')
+    run('xdotool', 'key', 'Escape'), time.sleep(1)
+    if 'deskpad-pickcolor' in windows() or clip() != code(900, 640):
+        say(f'closed, the clipboard has {clip()}')
     # (from Magnifier's button)
     m = subprocess.Popen([PROGS + '/deskpad-magnifier'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     until(lambda: 'Magnifier' in run('xdotool', 'getactivewindow', 'getwindowname'))
