@@ -439,8 +439,20 @@ void clip_keep(void)
 		return;
 	}
 	/* the keeper: its own connection and window; gone when another program takes the clipboard */
-	if (!clip_detach(ConnectionNumber(dpy)))
+	if (!clip_detach(ConnectionNumber(dpy))) {
+		/* (until it has it, what's asked for is asked of us: gone without an answer, who asked might wait for ever) */
+		for (long until = now_ms() + 1000; data && now_ms() < until;) {
+			while (data && XPending(dpy)) {
+				XEvent e;
+				XNextEvent(dpy, &e);
+				clip_event(&e);
+			}
+			struct timespec ts = {0, 2 * 1000000L};
+			nanosleep(&ts, NULL);
+		}
+		XSync(dpy, False);   /* (the last answer sent, too) */
 		return;
+	}
 	dpy = XOpenDisplay(NULL);
 	if (!dpy)
 		_exit(1);
@@ -456,7 +468,9 @@ void clip_keep(void)
 		XEvent e;
 		XNextEvent(dpy, &e);
 		clip_event(&e);
-		if (!data)
+		if (!data) {
+			XSync(dpy, False);   /* (what it answered last isn't lost with it) */
 			_exit(0);
+		}
 	}
 }
