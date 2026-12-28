@@ -15,7 +15,7 @@ int tb_start_down;           /* Start menu open (the button stays pressed) */
 int tb_hidden;            /* auto_hide: collapsed to 2px edge strip */
 long tb_hide_due = -1;       /* ms when auto-hide collapses after pointer leave */
 char tb_shown_clock[40];
-int tb_clock_x0 = -1, tb_clock_x1 = -1, tb_area_right;   /* (where the clock is on the bar: a click there opens its calendar) */
+int tb_clock_x0 = -1, tb_clock_x1 = -1, tb_clock_y0, tb_area_right;   /* (where the clock is on the bar: a click there opens its calendar) */
 int tb_pager_x0 = -1, tb_pager_x1 = -1, tb_pager_y0 = -1, tb_pager_y1 = -1;   /* virtual desktop buttons */
 SubBar tb_sub_bars[8];
 int tb_nsub_bars;
@@ -35,7 +35,7 @@ int tb_nhidden, tb_desk_pressed, tb_desk_hover;
 /* the tooltip: a pale yellow box above the pointer, as in Windows */
 Window tb_tip;
 static Surface tip_buf;
-static char tip_text[256];
+static char tip_text[512];       /* (its lines, if there are several) */
 static int tip_x;
 static long tip_due = -1;        /* when the pending tooltip shows (ms), -1: none */
 static const void *tip_owner;    /* what it's for: a change of button restarts it */
@@ -211,10 +211,43 @@ void tb_tip_want(const void *owner, const char *text, int x)
 	tip_due = showing ? 0 : now_ms() + TIP_DELAY;
 }
 
+/* the clock's: the date, as Windows had it, and the other places' time */
+static const char clock_tip[] = "clock";   /* (its address is the tooltip's owner) */
+
+static void clock_tip_text(char *out, size_t n, int fresh)
+{
+	time_t now = time(NULL);
+	struct tm tm;
+	OtherClock o[2];
+	localtime_r(&now, &tm);
+	if (!strftime(out, n, _("%A, %x"), &tm))
+		*out = 0;
+	int k = clocks_elsewhere(now, fresh, o);
+	for (int i = 0; i < k; i++) {
+		size_t l = strlen(out);
+		setf(out + l, n - l, *o[i].day ? "\n%s: %s (%s)" : "\n%s: %s", o[i].name, o[i].time, o[i].day);
+	}
+}
+
+void tb_clock_tip_want(int x)
+{
+	if (tip_owner == clock_tip)
+		return;
+	char t[sizeof tip_text];
+	clock_tip_text(t, sizeof t, 1);
+	tb_tip_want(clock_tip, t, x);
+}
+
 static void tip_show(void)
 {
 	tip_due = -1;
-	int w = font_width(font, tip_text, -1) + 8, h = font_height(font) + 6;   /* (logical: the text size's) */
+	int w = 0, lines = 0, lh = font_height(font), len;
+	for (const char *p = tip_text; p; p = p[len] ? p + len + 1 : NULL, lines++) {
+		len = (int)strcspn(p, "\n");
+		w = imax(w, font_width(font, p, len));
+	}
+	int h = lines * lh + 6;   /* (logical: the text size's) */
+	w += 8;
 	int pw = wm_px(w), ph = wm_px(h), x = tip_x;   /* (where it goes: the screen's) */
 	if (wm_rtl)   /* (right to left: its right edge at the pointer) */
 		x -= pw;
@@ -238,7 +271,11 @@ static void tip_show(void)
 	fill(tip_buf.pm, 0, h - 1, w, 1, C_TEXT);
 	fill(tip_buf.pm, 0, 0, 1, h, C_TEXT);
 	fill(tip_buf.pm, w - 1, 0, 1, h, C_TEXT);
-	font_draw(font, &tip_buf, 4, 3 + font_ascent(font), C_TEXT, tip_text, -1);
+	int ty = 3 + font_ascent(font);
+	for (const char *p = tip_text; p; p = p[len] ? p + len + 1 : NULL, ty += lh) {
+		len = (int)strcspn(p, "\n");
+		font_draw(font, &tip_buf, 4, ty, C_TEXT, p, len);
+	}
 	draw_at_end();
 	wm_present(&tip_buf, tb_tip, pw, ph);
 }
@@ -297,9 +334,19 @@ int taskbar_tick(void)
 {
 	char clk[40];
 	tb_clock_text(clk, sizeof clk);
-	if (strcmp(clk, tb_shown_clock) != 0)
-		tb_clock_changed(clk);
 	time_t t = time(NULL);
+	if (strcmp(clk, tb_shown_clock) != 0) {
+		tb_clock_changed(clk);
+		if (tb_tip && tip_owner == clock_tip) {   /* (its tooltip's up: that too) */
+			char now[sizeof tip_text];
+			clock_tip_text(now, sizeof now, 0);
+			if (strcmp(now, tip_text) != 0) {
+				snprintf(tip_text, sizeof tip_text, "%s", now);
+				XDestroyWindow(dpy, tb_tip);
+				tip_show();
+			}
+		}
+	}
 	int next = settings.show_clock && settings.clock_seconds && !(settings.auto_hide && tb_hidden) ? next_second_ms()
 	                                                                                              : (int)(60 - t % 60) * 1000 + 50;
 	if (tb_hide_due >= 0) {

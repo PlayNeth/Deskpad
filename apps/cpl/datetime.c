@@ -2,11 +2,15 @@
  *   Date & Time:    a month's calendar to pick the day, and a clock with the time to set
  *   Time Zone:      the zone (by its distance from UTC, as Windows listed them), and whether the computer's
  *                   hardware clock keeps local time (as Windows does: for computers that start Windows too)
+ *   Additional Clocks:  the time in one or two other places, by the taskbar's clock (as Windows 7 had them)
  *   Internet Time:  setting the clock from the Internet (systemd-timesyncd, chrony...)
- * All through timedated (org.freedesktop.timedate1, on D-Bus); polkit asks for a password when it wants one. */
+ * All but the clocks, which are Deskpad's own, through timedated (org.freedesktop.timedate1, on D-Bus); polkit asks for a
+ * password when it wants one. */
 #define _GNU_SOURCE
 #include "clockface.h"
 #include "cpl.h"
+#include "util.h"
+#include "zone.h"
 
 #include <langinfo.h>
 #include <stdio.h>
@@ -15,7 +19,7 @@
 #include <time.h>
 
 #define TD "org.freedesktop.timedate1", "/org/freedesktop/timedate1", "org.freedesktop.timedate1"
-enum { P_DATE, P_ZONE, P_NET };
+enum { P_DATE, P_ZONE, P_CLOCKS, P_NET };
 
 static UiSheet *sheet;
 static Widget *month_c, *year_c, *cal, *clock_w, *time_e, *zone_label, *date_note;
@@ -25,6 +29,10 @@ static int date_dirty, time_dirty, zone_dirty, rtc_dirty, ntp_dirty;
 static int ntp_on, can_ntp, local_rtc, synced, have_td;
 static char tz_now[128];
 static sd_bus_slot *watch;
+static Widget *more_show[2], *more_zone[2], *more_name[2], *more_label[2][2];
+static char more_kept[2][64];   /* (the additional clocks' zones, as they're saved: one may be gone from the list) */
+static int more_dirty;
+#define NAME_MOST 20            /* (letters) */
 
 /* ---------- the zones ---------- */
 
@@ -36,6 +44,32 @@ static int by_offset(const void *a, const void *b)
 {
 	const Zone *x = a, *y = b;
 	return x->off != y->off ? (x->off < y->off ? -1 : 1) : i18n_collate(x->name, y->name);
+}
+
+static void add_zone(const char *name, time_t now)
+{
+	ZoneFile *f = strlen(name) < sizeof zones[0].name ? zone_open(name) : NULL;
+	if (!f)
+		return;
+	setf(zones[nzones].name, sizeof zones[0].name, "%s", name);
+	zones[nzones++].off = zone_offset(f, now, NULL);
+	zone_free(f);
+}
+
+/* without timedated: the list it would have read */
+static char **listed_zones(void)
+{
+	FILE *f = fopen("/usr/share/zoneinfo/zone1970.tab", "r");
+	char line[512], name[64], **out = calloc(1001, sizeof *out);
+	int n = 0;
+	if (out && f && (out[n] = strdup("UTC")))
+		n++;
+	while (out && f && n < 1000 && fgets(line, sizeof line, f))
+		if (*line != '#' && sscanf(line, "%*s %*s %63s", name) == 1 && (out[n] = strdup(name)))
+			n++;
+	if (f)
+		fclose(f);
+	return out;
 }
 
 static void load_zones(void)
@@ -50,30 +84,22 @@ static void load_zones(void)
 		sd_bus_message_read_strv(reply, &names);
 	sd_bus_message_unref(reply);
 	bus_kick();
+	if (!names)
+		names = listed_zones();
 	int n = 0;
 	for (char **p = names; p && *p; p++)
 		n++;
-	zones = calloc((size_t)(n ? n : 1), sizeof *zones);
-	const char *old = getenv("TZ");
-	char keep[256] = "";
-	if (old)
-		snprintf(keep, sizeof keep, "%s", old);
+	zones = calloc((size_t)n + 2, sizeof *zones);
 	time_t now = time(NULL);
-	for (int i = 0; zones && i < n; i++) {   /* (each zone's offset now: through TZ, as the C library knows them) */
-		char tzv[80];
-		snprintf(tzv, sizeof tzv, ":%s", names[i]);
-		setenv("TZ", tzv, 1);
-		tzset();
-		struct tm tm;
-		localtime_r(&now, &tm);
-		snprintf(zones[nzones].name, sizeof zones[0].name, "%s", names[i]);
-		zones[nzones++].off = tm.tm_gmtoff;
+	for (int i = 0; zones && i < n; i++)
+		add_zone(names[i], now);
+	for (int k = 0; zones && k < 2; k++) {   /* (an additional clock's that isn't listed: another name for one) */
+		int i = 0;
+		while (i < nzones && strcmp(zones[i].name, more_kept[k]))
+			i++;
+		if (i == nzones)
+			add_zone(more_kept[k], now);
 	}
-	if (old)
-		setenv("TZ", keep, 1);
-	else
-		unsetenv("TZ");
-	tzset();
 	for (char **p = names; p && *p; p++)
 		free(*p);
 	free(names);
@@ -297,6 +323,7 @@ static void show_state(void)
 			if (!strcmp(zones[i].name, tz_now))
 				zone_c->value = i;
 	}
+	zone_c->disabled = rtc_check->disabled = !have_td;   /* (nobody to set them: the list's for the clocks alone) */
 	ui_redraw(sheet->win);
 }
 
@@ -360,9 +387,64 @@ static void next_step(const char *error, void *arg)
 	}
 }
 
+/* ---------- the additional clocks: Deskpad's own ([clocks] in deskpad.conf) ---------- */
+
+static void more_state(void)
+{
+	for (int i = 0; i < 2; i++) {
+		more_show[i]->disabled = !nzones && !*more_kept[i];
+		more_zone[i]->disabled = more_name[i]->disabled = more_label[i][0]->disabled = more_label[i][1]->disabled = !more_show[i]->value;
+	}
+	ui_redraw(sheet->win);
+}
+
+static void more_changed(Widget *wd)
+{
+	if (wd->type == UI_EDIT) {   /* (as long as there's room for by the clock) */
+		char *p = wd->text;
+		for (int n = 0; *p && n < NAME_MOST; n++)
+			for (p++; (*p & 0xc0) == 0x80; p++)
+				;
+		if (*p) {
+			char t[sizeof wd->text];
+			snprintf(t, sizeof t, "%.*s", (int)(p - wd->text), wd->text);
+			ui_set_text(wd, t);
+			wd->caret = imin(wd->caret, (int)strlen(t));
+		}
+	}
+	more_dirty = 1;
+	more_state();
+	ui_sheet_changed(sheet);
+}
+
+static int more_save(void)
+{
+	char path[1024];
+	Config *c = cpl_deskpad_config(path, sizeof path);
+	for (int i = 0; i < 2; i++) {
+		char show[8], zone[8], name[8], *t = trimmed(more_name[i]->text);
+		snprintf(show, sizeof show, "show%d", i + 1), snprintf(zone, sizeof zone, "zone%d", i + 1), snprintf(name, sizeof name, "name%d", i + 1);
+		int v = more_zone[i]->value;
+		if (v >= 0 && v < nzones)
+			setf(more_kept[i], sizeof more_kept[i], "%s", zones[v].name);
+		config_set_bool(c, "clocks", show, more_show[i]->value);
+		config_set(c, "clocks", zone, more_kept[i]);
+		config_set(c, "clocks", name, t);
+	}
+	int ok = config_save(c, path) == 0;
+	config_free(c);
+	if (ok)
+		ui_deskpad_command("reload");
+	else
+		ui_message(_("Date/Time Properties"), _("The settings couldn't be saved.\nCheck that ~/.config/deskpad can be written to."));
+	return ok;
+}
+
 static void apply(UiWindow *uw)
 {
 	(void)uw;
+	if (more_dirty && more_save())
+		more_dirty = 0;
 	if (step)   /* (the last Apply is still going) */
 		return;
 	new_usec = 0;
@@ -378,21 +460,10 @@ static void apply(UiWindow *uw)
 		tm.tm_mon = sel_m;
 		tm.tm_mday = sel_d;
 		tm.tm_isdst = -1;
-		const char *old = getenv("TZ");   /* (a new zone too: the time typed is that zone's) */
-		char keep[256] = "", tzv[80];
-		if (old)
-			snprintf(keep, sizeof keep, "%s", old);
-		if (zone_dirty && zone_c->value >= 0 && zone_c->value < nzones) {
-			snprintf(tzv, sizeof tzv, ":%s", zones[zone_c->value].name);
-			setenv("TZ", tzv, 1);
-			tzset();
-		}
-		time_t t = mktime(&tm);
-		if (old)
-			setenv("TZ", keep, 1);
-		else
-			unsetenv("TZ");
-		tzset();
+		/* (a new zone too: the time typed is that zone's) */
+		ZoneFile *z = zone_dirty && zone_c->value >= 0 && zone_c->value < nzones ? zone_open(zones[zone_c->value].name) : NULL;
+		time_t t = z ? zone_when(z, &tm) : mktime(&tm);
+		zone_free(z);
 		if (t != (time_t)-1)
 			new_usec = (int64_t)t * 1000000;
 		date_dirty = time_dirty = 0;
@@ -443,8 +514,8 @@ void datetime_applet_open(void)
 		XRaiseWindow(ui_display(), sheet->win->xwin);
 		return;
 	}
-	const char *const tabs[] = {_("Date & Time"), _("Time Zone"), _("Internet Time")};
-	sheet = ui_sheet(_("Date/Time Properties"), tabs, 3, 420, 380, apply);
+	const char *const tabs[] = {_("Date & Time"), _("Time Zone"), _("Additional Clocks"), _("Internet Time")};
+	sheet = ui_sheet(_("Date/Time Properties"), tabs, 4, 420, 380, apply);
 	if (!sheet)
 		return;
 	UiWindow *uw = sheet->win;
@@ -492,6 +563,11 @@ void datetime_applet_open(void)
 	date_note = on(ui_add(uw, UI_LABEL, px, py + 208, pw, 30, ""), P_DATE);
 	zone_label = on(ui_add(uw, UI_LABEL, px, py + ph - 18, pw, 16, ""), P_DATE);
 
+	char path[1024];
+	Config *conf = cpl_deskpad_config(path, sizeof path);
+	setf(more_kept[0], sizeof more_kept[0], "%s", config_get(conf, "clocks", "zone1", ""));
+	setf(more_kept[1], sizeof more_kept[1], "%s", config_get(conf, "clocks", "zone2", ""));
+
 	/* Time Zone */
 	load_zones();
 	zone_c = on(ui_add(uw, UI_COMBO, px, py + 4, pw, 21, ""), P_ZONE);
@@ -504,6 +580,28 @@ void datetime_applet_open(void)
 		ok = texts[i] != NULL;
 	if (ok)
 		ui_set_items(zone_c, (const char *const *)texts, nzones);
+
+	/* Additional Clocks */
+	const char *more_t = _("Additional clocks can show the time in other time zones. To see them, click the taskbar's clock or point to it.");
+	int my = py + 4 + ui_label_h(more_t, pw) + 10;
+	on(ui_add(uw, UI_LABEL, px, py + 4, pw, my - py - 14, more_t), P_CLOCKS);
+	more_dirty = 0;
+	const char *lz = _("Time zone:"), *ln = _("Name:");
+	int lw = imin(imax(ui_text_w(lz, 0), ui_text_w(ln, 0)) + 8, pw / 2);
+	for (int i = 0; i < 2; i++, my += 96) {
+		char show[8], name[8];
+		snprintf(show, sizeof show, "show%d", i + 1), snprintf(name, sizeof name, "name%d", i + 1);
+		more_show[i] = on(ui_add(uw, UI_CHECK, px, my, pw, 18, _("Show this clock")), P_CLOCKS);
+		more_show[i]->value = config_bool(conf, "clocks", show, 0) && *more_kept[i];
+		more_label[i][0] = on(ui_add(uw, UI_LABEL, px + 20, my + 27, lw, 16, lz), P_CLOCKS);
+		more_zone[i] = on(ui_add(uw, UI_COMBO, px + 20 + lw, my + 24, pw - 20 - lw, 21, ""), P_CLOCKS);
+		if (ok)
+			ui_set_items(more_zone[i], (const char *const *)texts, nzones);
+		more_label[i][1] = on(ui_add(uw, UI_LABEL, px + 20, my + 54, lw, 16, ln), P_CLOCKS);
+		more_name[i] = on(ui_add(uw, UI_EDIT, px + 20 + lw, my + 51, pw - 20 - lw, 21, config_get(conf, "clocks", name, "")), P_CLOCKS);
+		more_show[i]->on_change = more_zone[i]->on_change = more_name[i]->on_change = more_changed;
+	}
+	config_free(conf);
 	for (int i = 0; texts && i < nzones; i++)
 		free(texts[i]);
 	free(texts);
@@ -528,6 +626,15 @@ void datetime_applet_open(void)
 
 	read_state();
 	show_state();
+	for (int i = 0; i < 2; i++) {   /* (none chosen yet: this place's) */
+		more_zone[i]->value = -1;
+		for (int k = 0; k < nzones; k++)
+			if (!strcmp(zones[k].name, *more_kept[i] ? more_kept[i] : tz_now))
+				more_zone[i]->value = k;
+		if (more_zone[i]->value < 0 && !*more_kept[i] && nzones)
+			more_zone[i]->value = 0;
+	}
+	more_state();
 	watch = bus_on_changed("org.freedesktop.timedate1", "/org/freedesktop/timedate1", "org.freedesktop.timedate1",
 	                       td_changed, NULL);
 	tick(NULL);

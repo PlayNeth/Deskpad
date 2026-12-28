@@ -41,7 +41,7 @@ extern int tb_start_down;
 extern int tb_hidden;
 extern long tb_hide_due;
 extern char tb_shown_clock[40];
-extern int tb_clock_x0, tb_clock_x1, tb_area_right;
+extern int tb_clock_x0, tb_clock_x1, tb_clock_y0, tb_area_right;
 extern int tb_pager_x0, tb_pager_x1, tb_pager_y0, tb_pager_y1;
 extern SubBar tb_sub_bars[8];
 extern int tb_nsub_bars;
@@ -73,6 +73,7 @@ void tb_open_run(const MenuItem *it);
 void tb_start_closed(void);
 void tb_tip_hide(void);
 void tb_tip_want(const void *owner, const char *text, int x);
+void tb_clock_tip_want(int x);
 
 /* taskbar_groups.c */
 void tb_ql_load(void);

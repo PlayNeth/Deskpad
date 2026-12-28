@@ -2,11 +2,14 @@
  * Windows 2000's Date/Time Properties), the time and the date under it, and a way into Date/Time Properties.
  * It holds the pointer and the keyboard as the menus do: a click anywhere else, or Escape, closes it; the arrows
  * (or Page Up and Page Down, or the wheel) go through the months, Home back to this one. The weeks' numbers (ISO 8601)
- * stand before them when that's asked for (Taskbar and Start Menu). */
+ * stand before them when that's asked for (Taskbar and Start Menu); the clocks of one or two other places (Date/Time
+ * Properties > Additional Clocks) in a column of their own at its end. */
 #define _GNU_SOURCE
 #include "deskpad.h"
 #include "clockface.h"
 #include "isoweek.h"
+#include "util.h"
+#include "zone.h"
 
 #include <X11/keysym.h>
 #include <langinfo.h>
@@ -15,7 +18,8 @@
 #include <string.h>
 #include <time.h>
 
-#define W (404 + WEEKS_W)
+#define LOCAL_W (404 + WEEKS_W)   /* (the days and this place's clock) */
+#define W (LOCAL_W + others_w)
 #define H 200
 #define CELL_W 26
 #define CELL_H 18
@@ -23,6 +27,7 @@
 #define CAL_X (12 + WEEKS_W)
 #define CAL_Y 12
 #define CLOCK_R 62
+#define OTHER_R 32
 
 static Window win;
 static time_t drawn;             /* (the second the clock shows) */
@@ -30,6 +35,8 @@ static Surface buf;
 static int month, year;          /* (the month shown) */
 static int hot = -1;             /* (the pointer over: 0 previous, 1 next, 2 the link) */
 static BFont *title_font, *time_font;
+static OtherClock others[2];
+static int nothers, others_w;    /* (the other places' clocks, and how wide their column is: 0 without any) */
 
 static int weekday_of(int d, int m, int y);
 
@@ -54,6 +61,38 @@ static int weekday_of(int d, int m, int y)   /* 0 Sunday */
 	struct tm tm = {.tm_mday = d, .tm_mon = m, .tm_year = y - 1900, .tm_hour = 12};
 	mktime(&tm);
 	return tm.tm_wday;
+}
+
+int clocks_elsewhere(time_t now, int fresh, OtherClock out[2])
+{
+	static ZoneFile *files[2];
+	struct tm here, there;
+	int n = 0;
+	localtime_r(&now, &here);
+	for (int i = 0; i < 2; i++) {
+		if (fresh) {
+			zone_free(files[i]);
+			files[i] = *settings.clocks[i].zone ? zone_open(settings.clocks[i].zone) : NULL;
+		}
+		if (!*settings.clocks[i].zone)
+			continue;
+		OtherClock *o = &out[n++];
+		*o = (OtherClock){.h = -1, .time = "--:--"};
+		setf(o->name, sizeof o->name, "%s", settings.clocks[i].name);
+		if (!*o->name) {   /* (none given: its city's) */
+			setf(o->name, sizeof o->name, "%s", path_name(settings.clocks[i].zone));
+			for (char *p = o->name; *p; p++)
+				if (*p == '_')
+					*p = ' ';
+		}
+		if (!files[i] || zone_local(files[i], now, &there))
+			continue;
+		o->h = there.tm_hour, o->m = there.tm_min, o->s = there.tm_sec;
+		i18n_clock(o->time, sizeof o->time, &there, settings.clock_24h);
+		if (there.tm_mday != here.tm_mday)
+			strftime(o->day, sizeof o->day, "%A", &there);
+	}
+	return n;
 }
 
 /* where things are */
@@ -163,7 +202,7 @@ static void draw(void)
 	}
 
 	/* the clock, the time and the date */
-	int cx = CAL_X + gw + (W - CAL_X - gw) / 2, cy = CAL_Y + CLOCK_R + 4;
+	int cx = CAL_X + gw + (LOCAL_W - CAL_X - gw) / 2, cy = CAL_Y + CLOCK_R + 4;
 	clockface_draw(&buf, cx, cy, CLOCK_R + 4, tm.tm_hour, tm.tm_min, tm.tm_sec);
 	char tt[32], dt[128];
 	i18n_clock_seconds(tt, sizeof tt, &tm, settings.clock_24h);
@@ -173,6 +212,23 @@ static void draw(void)
 	int w1 = font_width(tf, tt, -1), w2 = font_width(font, dt, -1);
 	font_draw(tf, &buf, cx - w1 / 2, cy + CLOCK_R + 26, C_TEXT, tt, -1);
 	font_draw(font, &buf, cx - w2 / 2, cy + CLOCK_R + 44, C_TEXT, dt, -1);
+
+	/* the other places' */
+	if (nothers) {
+		clocks_elsewhere(now, 0, others);
+		line(pm, LOCAL_W - 2, 12, LOCAL_W - 2, H - 13, C_SHADOW);
+		line(pm, LOCAL_W - 1, 12, LOCAL_W - 1, H - 13, C_HILIGHT);
+	}
+	for (int i = 0; i < nothers; i++) {
+		const OtherClock *o = &others[i];
+		int oy = nothers == 1 ? H / 2 : H / 4 + 2 + i * (H / 2 - 4), ox = LOCAL_W + 12 + OTHER_R, tx = ox + OTHER_R + 10;
+		int lh = font_height(font) + 2, ty = oy - (*o->day ? 3 : 2) * lh / 2 + font_ascent(font) + 1, room = W - 10 - tx;
+		if (o->h >= 0)
+			clockface_draw(&buf, ox, oy, OTHER_R, o->h, o->m, o->s);
+		font_draw_fit(font_bold, &buf, tx, ty, room, C_TEXT, o->name);
+		font_draw_fit(font, &buf, tx, ty + lh, room, C_TEXT, o->time);
+		font_draw_fit(font, &buf, tx, ty + 2 * lh, room, C_TEXT, o->day);
+	}
 
 	/* Date/Time Properties, as a link */
 	int lx, ly, lw, lh;
@@ -220,7 +276,19 @@ void calendar_toggle(int x, int y)
 	menu_close();
 	this_month();
 	hot = -1;
+	nothers = clocks_elsewhere(time(NULL), 1, others), others_w = 0;
+	for (int i = 0; i < nothers; i++) {   /* (as wide as what's written beside their faces, any weekday; a long name's cut) */
+		int w = imax(font_width(font_bold, others[i].name, -1), font_width(font, others[i].time, -1) + 12);
+		for (struct tm d = {.tm_wday = 0}; d.tm_wday < 7; d.tm_wday++) {
+			char day[48];
+			strftime(day, sizeof day, "%A", &d);
+			w = imax(w, font_width(font, day, -1));
+		}
+		others_w = imax(others_w, 12 + 2 * OTHER_R + 10 + clampi(w, 60, 130) + 12);
+	}
 	const MonRect *m = taskbar_mon();
+	if (wm_px(W) > m->w)   /* (no room for them at this text size: in the tooltip alone) */
+		nothers = others_w = 0;
 	int wx = wm_rtl ? x : x - wm_px(W), wy = y - wm_px(H);
 	wx = wm_rtl && wx + wm_px(W) > m->x + m->w ? m->x + m->w - wm_px(W) : wx;
 	wx = wx < m->x ? m->x : wx;

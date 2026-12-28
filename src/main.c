@@ -370,6 +370,16 @@ static void settings_load(void)
 	settings.clock_24h = config_bool(c, "taskbar", "clock_24h", 1);
 	settings.clock_seconds = config_bool(c, "taskbar", "clock_seconds", 0);
 	settings.week_numbers = config_bool(c, "taskbar", "week_numbers", 0);
+	memset(settings.clocks, 0, sizeof settings.clocks);
+	for (int i = 0; i < 2; i++) {
+		char show[8] = "show1", zone[8] = "zone1", name[8] = "name1";
+		show[4] = zone[4] = name[4] = (char)('1' + i);
+		if (config_bool(c, "clocks", show, 0)) {
+			snprintf(settings.clocks[i].zone, sizeof settings.clocks[i].zone, "%s", config_get(c, "clocks", zone, ""));
+			const char *n = config_get(c, "clocks", name, "");
+			text_whole(settings.clocks[i].name, sizeof settings.clocks[i].name, n, strlen(n));
+		}
+	}
 	settings.show_quick_launch = config_bool(c, "taskbar", "show_quick_launch", 1);
 	settings.modern = strcmp(config_get(c, "taskbar", "buttons", "icons"), "labels") != 0;
 	const char *edge = config_get(c, "taskbar", "edge", "bottom");
@@ -426,6 +436,7 @@ static void settings_load(void)
 static void settings_apply(void)
 {
 	menu_close();
+	calendar_close();   /* (as wide as what it showed needed) */
 	fonts_open();   /* (Appearance > Advanced's fonts: title bars of another height are framed again below) */
 	draw_palette_reload();   /* (High Contrast, on or off: every frame drawn again below) */
 	if (icons_reload()) {    /* (another icon theme: here, and in every window of Deskpad's) */

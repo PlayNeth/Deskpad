@@ -145,6 +145,10 @@ typedef struct {
 	int always_on_top;            /* [taskbar] always_on_top: windows can't cover it; maximized ones stop above it */
 	int show_clock, clock_24h;    /* [taskbar] show_clock, clock_24h */
 	int clock_seconds, week_numbers;   /* [taskbar]: the clock's seconds; the weeks' numbers in its calendar */
+	struct {                      /* [clocks] zone1, name1, zone2, name2: other places' time, in the clock's tooltip and calendar
+	                                 (show1, show2 off: none) */
+		char zone[64], name[96];
+	} clocks[2];
 	int volume_icon;              /* [taskbar] volume_icon: the speaker in the tray (deskpad-volume --tray) */
 	int show_quick_launch;        /* [taskbar] show_quick_launch (classic) */
 	int modern;                   /* [taskbar] buttons = icons (modern: grouped, pinned) | labels (classic) */
@@ -431,6 +435,12 @@ int menu_tick(void);                 /* a submenu that waited its delay; ms to t
 void calendar_toggle(int x, int y);
 void calendar_close(void);
 int calendar_is_open(void);
+/* the other places' clocks (Date/Time Properties > Additional Clocks): what each shows now */
+typedef struct {
+	char name[96], time[32], day[48];   /* (day: its weekday, when that isn't today's here; "": it is) */
+	int h, m, s;                  /* (h -1: its zone is gone from the system) */
+} OtherClock;
+int clocks_elsewhere(time_t now, int fresh, OtherClock out[2]);   /* how many; fresh: their zones' files read again */
 int calendar_handle(XEvent *e);
 int next_second_ms(void);            /* ms until the time of day's next second has begun */
 int calendar_tick(void);             /* ms to the clock's next second while open, or -1 */

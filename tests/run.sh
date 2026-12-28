@@ -364,7 +364,7 @@ step() {
 		m=$(missing $XSERVER xdotool xprop xclip pgrep md5sum sha1sum sha256sum xwininfo) || m=$(pymissing PIL) && { skip exptest "$m"; return; }
 		need_fix || { skip exptest "the plain build and what's made from it (see $LOG/install.log)"; return; }
 		simple exptest problems sess env XSERVER="$XSERVER" bash "$T/exptest/exptest.sh" "$WORK/plain";;
-	# (what's by the clock: Keep Awake, the low disk space warning, its seconds and weeks; and Magnifier's Pick Color)
+	# (what's by the clock: Keep Awake, the low disk space warning, its seconds and weeks, other places' clocks; and Magnifier's Pick Color)
 	desktest)
 		m=$(missing $XSERVER xdotool xprop xwininfo xclip) || m=$(pymissing PIL) && { skip desktest "$m"; return; }
 		need_fix || { skip desktest "the plain build and what's made from it (see $LOG/install.log)"; return; }

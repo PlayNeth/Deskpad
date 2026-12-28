@@ -340,6 +340,14 @@ void taskbar_motion(XMotionEvent *e0)
 		tb_tip_want(desk_tip, _(desk_tip), e->x_root);
 		return;
 	}
+	if (tb_clock_x0 >= 0 && e->x >= tb_clock_x0 && e->x < tb_clock_x1 && e->y >= tb_clock_y0) {
+		if (tb_g_hover >= 0 || tb_ql_hover >= 0) {
+			tb_g_hover = tb_ql_hover = -1;
+			taskbar_draw();
+		}
+		tb_clock_tip_want(e->x_root);
+		return;
+	}
 	if (!tb_is_vertical() && settings.modern) {
 		int g = tb_group_at(e->x, e->y);
 		if (g != tb_g_hover) {

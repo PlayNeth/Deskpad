@@ -188,7 +188,7 @@ static void draw_vertical(void)
 		clock_x = ix + (iw - tw > 8 ? (iw - tw) / 2 : 4), clock_w = iw - tw > 8 ? tw : iw - 8;
 		clock_y = bot + 1, clock_h = 18;
 		draw_clock(clk);
-		tb_clock_x0 = ix, tb_clock_x1 = ix + iw;
+		tb_clock_x0 = ix, tb_clock_x1 = ix + iw, tb_clock_y0 = bot;
 		bot -= 4;
 	} else
 		tb_clock_x0 = tb_clock_x1 = -1;
@@ -281,7 +281,7 @@ static void draw_horizontal(int lsw)
 	int right = lsw - DESK_W - 2;   /* (the show desktop button takes the far right) */
 	int area_x = right - area_w, clock_r = right - tail_w;
 	tb_area_right = right;
-	tb_clock_x0 = room ? clock_r - room : -1, tb_clock_x1 = clock_r;
+	tb_clock_x0 = room ? clock_r - room : -1, tb_clock_x1 = clock_r, tb_clock_y0 = 0;
 	clock_x = clock_r - room + 11, clock_w = room ? room - 22 : 0, clock_y = by + 1, clock_h = TASK_H - 2;
 	if (area_w) {   /* (no clock and no icons: no notification area at all) */
 		bevel(pm, area_x, by, area_w, TASK_H, BEVEL_THIN_IN);

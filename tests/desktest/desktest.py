@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """desktest.py PROGRAMS FOLDER XSERVER [PART...]: what's by the clock, used as it's meant to be, on an X server of its own:
 the Action Center's buttons,
-Keep Awake, the low disk space warning, the clock's seconds and the calendar's
-weeks; and Magnifier's Pick Color. Prints problems only."""
-import colorsys, datetime, os, re, subprocess, sys, time
+Keep Awake, the low disk space warning, the clock's seconds, the calendar's
+weeks and the additional clocks; and Magnifier's Pick Color. Prints problems only."""
+import colorsys, datetime, os, random, re, subprocess, sys, time, zoneinfo
 from PIL import Image, ImageGrab
 
 PROGS, DIR, XSERVER = sys.argv[1:4]
@@ -490,6 +490,124 @@ def calendar(s, what, first, rtl=False):   # (first: the day its weeks start on,
     run('xdotool', 'key', 'Escape')
 
 
+# ---------- the additional clocks ----------
+def times():   # (each zone there is, at thousands of moments, against Python's; then their files broken)
+    utc, r = datetime.timezone.utc, random.Random(4)
+    names = [n for n in sorted(zoneinfo.available_timezones()) if os.path.exists('/usr/share/zoneinfo/' + n)]
+    at = [r.randrange(0, 8 * 10 ** 9) for _ in range(300)]
+    at += [int(datetime.datetime(y, m, d, h, tzinfo=utc).timestamp()) + s for y in (2025, 2028, 2037, 2038, 2100) for m in (3, 4, 9, 10, 11) for d in (1, 8, 25, 30)
+           for h in (0, 1, 2, 7, 10, 16) for s in (-1, 0)]
+    open(DIR + '/times', 'w').write('\n'.join(map(str, at)))
+    p = subprocess.run([DIR + '/zones', DIR + '/times'], input='\n'.join(names + ['Mars/Olympus', '../zoneinfo/UTC', '/etc/localtime', 'zone.tab', 'Europe']),
+                       capture_output=True, text=True, env={**os.environ, 'TZ': 'Asia/Kathmandu'})
+    got = p.stdout.splitlines()
+    if p.returncode or p.stderr or len(got) != len(names) + 5:
+        return say('zones: ended with an error', p.stderr[:1000], got[-1:])
+    if got[-5:] != ['none'] * 5:
+        say('zones: one that is not there was found')
+    for n, line in zip(names, got):
+        z = zoneinfo.ZoneInfo(n)
+        for t, g in zip(at, line.split()):
+            d = datetime.datetime.fromtimestamp(t, z)
+            if g != f"{int(d.utcoffset().total_seconds())}{'s' if d.dst() else ''}":
+                say(f'{n}: at {t} ({d}) it is {g} from UTC')
+                break
+    p = subprocess.run([DIR + '/zones', 'break', '7'], input='America/New_York Europe/Dublin Africa/Casablanca Asia/Kolkata UTC', capture_output=True, text=True)
+    if p.returncode or p.stderr:
+        say('zones: a broken file brought it down:', p.stderr[:1000])
+
+
+def others():
+    times()
+    conf = '[notifications]\nlow_disk = false\n'
+
+    def ink(box):   # (what's written there, black on the windows' gray)
+        p = screen(box).getchannel('R').point(lambda v: 255 * (v < 100))
+        return p.crop(p.getbbox()) if p.getbbox() else None
+
+    def calendar_at(w):
+        c = tray('deskpad-actioncenter')
+        click(c[0] - 30, c[1] + 8)
+        return sized(w, 200, 3) if w else until(lambda: next((tuple(int(v) for v in m.groups()) for m in re.finditer(
+            r'\s([4-9]\d\d)x200[+-]-?\d+[+-]-?\d+\s+\+(-?\d+)\+(-?\d+)', run('xwininfo', '-root', '-tree'))), None), 3)
+
+    def tip():   # (how many lines it has)
+        c = tray('deskpad-actioncenter')
+        run('xdotool', 'mousemove', 300, 300), run('xdotool', 'mousemove', c[0] - 30, c[1] + 8), run('xdotool', 'mousemove_relative', 1, 0), time.sleep(1.2)
+        p = screen((400, 600, 1024, 740)).point(lambda v: v)
+        rows = [y for y in range(p.height) if sum(p.getpixel((x, y)) == (255, 255, 225) for x in range(p.width)) > 20]
+        run('xdotool', 'mousemove', 300, 300), time.sleep(0.3)
+        return round((len(rows) - 4) / 13) if rows else 0
+
+    # (as it's written by the clock of a desktop that is there; and here it's always another day: 26 hours apart)
+    s = Session(conf, TZ='Pacific/Kiritimati')
+    c = tray('deskpad-actioncenter')
+    there = lambda: ink((c[0] - 48, 744, c[0] - 8, 764))
+    want, minute = there(), int(time.time() / 60)
+    s.end()
+    s = Session(conf, TZ='Etc/GMT+12')
+    if tip() != 1:
+        say('without other clocks, the tooltip is not the date alone')
+    if not calendar_at(404):
+        say('without other clocks, the calendar is not as wide as it was')
+    run('xdotool', 'key', 'Escape')
+    p = subprocess.Popen([PROGS + '/deskpad-control', 'datetime'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=s.env)
+    if not until(lambda: 'Date/Time' in run('xdotool', 'getactivewindow', 'getwindowname')):
+        say('Date/Time Properties did not open')
+    time.sleep(0.6)
+    run('xdotool', 'key', 'ctrl+Tab'), run('xdotool', 'key', 'ctrl+Tab'), time.sleep(0.4)
+    x, y, w, h = active()
+    click(x + 21, y + 86), click(x + 200, y + 111), run('xdotool', 'key', 'End', 'Return'), click(x + 200, y + 138)   # (the last there is: the most to the east)
+    run('xdotool', 'type', 'Twenty letters is most of all'), time.sleep(0.3)
+    click(x + 380, y + h - 20, wait=1)   # (Apply)
+    got = [l for l in open(s.conf).read().splitlines() if l.startswith(('show1', 'zone1', 'name1', 'show2'))]
+    if got != ['show1 = true', 'zone1 = Pacific/Kiritimati', 'name1 = Twenty letters is mo', 'show2 = false']:
+        say('set in Date/Time Properties, it is kept as:', got)
+        open(s.conf, 'a').write('\n[clocks]\nshow1 = true\nzone1 = Pacific/Kiritimati\nname1 = Twenty\n')
+        run('deskpadctl', 'reload'), time.sleep(1)
+    click(x + 300, y + h - 20)   # (Cancel)
+    if tip() != 2:
+        say('one more clock, and the tooltip has no line for it')
+    if at := calendar_at(None):
+        now = int(time.time() / 60)
+        if at[0] < 520:
+            say(f'one more clock, and the calendar is {at[0]} wide')
+        shown = ink((at[1] + 490, at[2] + 93, at[1] + at[0] - 4, at[2] + 107))
+        day = ink((at[1] + 490, at[2] + 108, at[1] + at[0] - 4, at[2] + 123))
+        run('xdotool', 'key', 'Escape')
+        if now != minute:   # (time has gone on: how it's written now)
+            s.end()
+            s = Session(conf, TZ='Pacific/Kiritimati')
+            want, minute = there(), int(time.time() / 60)
+            s.end()
+            s = Session(conf + '\n[clocks]\nshow1 = true\nzone1 = Pacific/Kiritimati\nname1 = Twenty\n', TZ='Etc/GMT+12')
+            if (at := calendar_at(None)) and int(time.time() / 60) == minute:
+                shown = ink((at[1] + 490, at[2] + 93, at[1] + at[0] - 4, at[2] + 107))
+            else:
+                shown = want
+            run('xdotool', 'key', 'Escape')
+        if not shown or shown.size != want.size or shown.tobytes() != want.tobytes():
+            say('the time there is not what the clock of a desktop there shows')
+            want.save(DIR + '/want.png'), shown and shown.save(DIR + '/shown.png')
+        if not day:
+            say('it is another day there, and the weekday is not said')
+    else:
+        say('with one more clock, the calendar did not open')
+    # (one whose zone the system has no more, and one with no name of its own; then none again)
+    base = conf + '\n[clocks]\nshow1 = %s\nzone1 = Mars/Olympus\nshow2 = %s\nzone2 = Asia/Kolkata\n'
+    for on, lines in ('true', 3), ('false', 1):
+        open(s.conf, 'w').write(base % (on, on))
+        run('deskpadctl', 'reload'), time.sleep(1)
+        if (n := tip()) != lines:
+            say(f'clocks {on}: the tooltip has {n} lines, not {lines}')
+        if on == 'true' and (not (at := calendar_at(None)) or at[0] < 520):
+            say('a zone that is gone: the calendar did not open with its clocks')
+        run('xdotool', 'key', 'Escape')
+    if s.wm.poll() is not None:
+        say('the desktop ended')
+    s.end()
+
+
 # ---------- Magnifier's Pick Color ----------
 def picker():
     pic = Image.new('RGB', (1024, 768))   # (no pixel like the one beside it)
@@ -576,7 +694,7 @@ def pick(s, size, pic):
     m.kill(), m.wait()
 
 
-for f in center, awake, lowdisk, clock, picker:
+for f in center, awake, lowdisk, clock, others, picker:
     if not PARTS or f.__name__ in PARTS:
         part = f.__name__
         try:

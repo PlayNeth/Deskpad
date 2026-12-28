@@ -11,8 +11,10 @@
 typedef struct { float r, g, b; } Ink;
 typedef struct { float x, y; } Pt;
 
-static uint32_t *face, *shot;   /* (premultiplied ARGB, n x n: the marks alone; with the hands) */
-static int face_n;
+/* (premultiplied ARGB, n x n: the marks alone, at the sizes drawn last (the calendar has two), and one with its hands) */
+static struct { uint32_t *px; int n; } faces[2];
+static uint32_t *shot;
+static int shot_n, last_face;
 
 static float clamp01(float v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
 static Ink mix(Ink a, Ink b, float t) { return (Ink){a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t}; }
@@ -163,19 +165,23 @@ void clockface_draw(Surface *s, int cx, int cy, int r, int hour, int min, int se
 	int n = dpx(2 * r);
 	if (n < 8 || n > 1024)
 		return;
-	size_t bytes = (size_t)n * (size_t)n * sizeof *face;
-	if (n != face_n) {
-		free(face), free(shot);
-		face = malloc(bytes), shot = malloc(bytes);
-		face_n = face && shot ? n : 0;
-		if (!face_n) {
-			free(face), free(shot);
-			face = shot = NULL;
+	size_t bytes = (size_t)n * (size_t)n * sizeof *shot;
+	if (n > shot_n) {
+		uint32_t *more = realloc(shot, bytes);
+		if (!more)
 			return;
-		}
-		draw_face(face, n);
+		shot = more, shot_n = n;
 	}
-	memcpy(shot, face, bytes);
+	if (faces[last_face].n != n)
+		last_face = !last_face;
+	if (faces[last_face].n != n) {
+		free(faces[last_face].px);
+		faces[last_face].px = malloc(bytes), faces[last_face].n = 0;
+		if (!faces[last_face].px)
+			return;
+		draw_face(faces[last_face].px, n), faces[last_face].n = n;
+	}
+	memcpy(shot, faces[last_face].px, bytes);
 	draw_hands(shot, n, hour, min, sec);
 	Picture p = icons_picture(shot, n);
 	icons_draw(s, p, cx - r, cy - r, 2 * r);
