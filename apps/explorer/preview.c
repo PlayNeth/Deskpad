@@ -365,6 +365,10 @@ static void draw_preview(Widget *wd, Surface *s)
 		draw_upright_begin(s, px, top, pw, ph);
 		image_draw(ui_display(), s->pm, &fitted, FIT_CENTER, px, top, pw, ph);
 		draw_upright(s, px, top, pw, ph);   /* (the right way round, in a window laid out right to left) */
+		if (peek.what == PEEK_PICTURE && !peek.pic.full_w) {   /* (a page, white as the pane is: where it ends) */
+			fill(s->pm, px - 1, top - 1, pw + 2, 1, C_SHADOW), fill(s->pm, px - 1, top + ph, pw + 2, 1, C_SHADOW);
+			fill(s->pm, px - 1, top, 1, ph, C_SHADOW), fill(s->pm, px + pw, top, 1, ph, C_SHADOW);
+		}
 	} else if (!icons_show(s, now.icon, x + (w - ICON) / 2, top, ICON))
 		icons_show(s, "text-x-generic", x + (w - ICON) / 2, top, ICON);
 	y = top + ph + 6;
