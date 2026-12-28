@@ -91,6 +91,7 @@ Estos son los métodos abreviados propios de Deskpad. Cada uno se puede cambiar 
 - Ctrl+Alt+T: Símbolo del sistema
 - Impr Pant: captura de un área; Alt+Impr Pant: de la ventana; Mayús+Impr Pant: de la pantalla
 - Alt+Win+R: iniciar o detener la grabación de la pantalla; Alt+Win+P: pausar o reanudar
+- Win+Shift+T: copiar texto de la pantalla; Win+Shift+C: seleccionar un color de la pantalla
 > paint-keys
 > movie-maker-keys
 ! deskpad-control keyboard | Abrir Propiedades de Teclado
@@ -184,7 +185,7 @@ Mi PC muestra los discos. Una unidad USB o un CD aparece ahí al insertarlo.
 - Grabadora: graba la pantalla como vídeo, o solo el sonido
 - Símbolo del sistema: ejecuta comandos
 - Ampliador y Teclado en pantalla: para ver y escribir con más facilidad
-- Seleccionar color, en el Ampliador, toma un color de cualquier punto de la pantalla: señálelo y haga clic (las teclas de dirección mueven un píxel cada vez y Esc cancela). Su código se copia en el Portapapeles, y también se puede copiar como RGB o HSL.
+- Seleccionar color, en el Ampliador, toma un color de cualquier punto de la pantalla: señálelo y haga clic (las teclas de dirección mueven un píxel cada vez y Esc cancela). Su código se copia en el Portapapeles, y también se puede copiar como RGB o HSL. También está en el menú Inicio y se abre con Win+Shift+C.
 - Administrador de tareas: los programas en ejecución y lo ocupado que está el equipo
 > notepad-developer
 > paint-advanced
@@ -208,6 +209,7 @@ Ahí también se ofrecen las actualizaciones de todo lo instalado. Se pide su co
 - Alt+Impr Pant: la ventana activa.
 - Mayús+Impr Pant: toda la pantalla.
 - Win+Impr Pant guarda al instante toda la pantalla en la carpeta Imágenes y la copia; Ctrl+Impr Pant solo la copia.
+- Win+Shift+T copia el texto de una parte de la pantalla, incluso de una imagen o un vídeo: arrastre sobre él o haga clic en una ventana. Necesita el paquete tesseract y los datos de un idioma, como tesseract-data-spa. En el editor, Ctrl+T hace lo mismo.
 La imagen se abre en un editor donde se puede recortar y marcar antes de guardarla o copiarla.
 
 @ screen-recorder | Grabar la pantalla y el sonido | grabar; vídeo; sonido; audio; micrófono; Grabadora; grabadora de pantalla; grabadora de sonidos; juego; capturar; pausa

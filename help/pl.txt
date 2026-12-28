@@ -91,6 +91,7 @@ Oto skróty wbudowane w Deskpad. Każdy z nich można zmienić lub wyłączyć w
 - Ctrl+Alt+T: Wiersz polecenia
 - Print Screen: zrzut obszaru; Alt+Print Screen: okna; Shift+Print Screen: ekranu
 - Alt+Win+R: rozpocznij lub zatrzymaj nagrywanie ekranu; Alt+Win+P: wstrzymaj lub wznów
+- Win+Shift+T: kopiuj tekst z ekranu; Win+Shift+C: pobierz kolor z ekranu
 > paint-keys
 > movie-maker-keys
 ! deskpad-control keyboard | Otwórz Właściwości: Klawiatura
@@ -184,7 +185,7 @@ Mój komputer wyświetla listę dysków. Dysk USB lub płyta CD pojawia się tam
 - Rejestrator: nagrywa ekran jako wideo lub sam dźwięk
 - Wiersz polecenia: wykonuje polecenia
 - Lupa i Klawiatura ekranowa: ułatwiają widzenie i pisanie
-- Pobierz kolor w programie Lupa pobiera kolor z dowolnego miejsca ekranu: wskaż go i kliknij (klawisze strzałek przesuwają o jeden piksel, Esc anuluje). Jego kod trafia do Schowka; można go też skopiować jako RGB lub HSL.
+- Pobierz kolor w programie Lupa pobiera kolor z dowolnego miejsca ekranu: wskaż go i kliknij (klawisze strzałek przesuwają o jeden piksel, Esc anuluje). Jego kod trafia do Schowka; można go też skopiować jako RGB lub HSL. Jest też w menu Start, a uruchamia je Win+Shift+C.
 - Menedżer zadań: uruchomione programy i obciążenie komputera
 > notepad-developer
 > paint-advanced
@@ -208,6 +209,7 @@ Są tam też oferowane aktualizacje wszystkiego, co zainstalowano. Przed wprowad
 - Alt+Print Screen: aktywne okno.
 - Shift+Print Screen: cały ekran.
 - Win+Print Screen od razu zapisuje cały ekran w folderze Obrazy i go kopiuje; Ctrl+Print Screen tylko go kopiuje.
+- Win+Shift+T kopiuje tekst z części ekranu, nawet z obrazu lub filmu: przeciągnij po nim lub kliknij okno. Potrzebny jest pakiet tesseract i dane języka, na przykład tesseract-data-pol. W edytorze to samo robi Ctrl+T.
 Obraz otwiera się w edytorze, w którym przed zapisaniem lub skopiowaniem można go przyciąć i dodać oznaczenia.
 
 @ screen-recorder | Nagrywanie ekranu i dźwięku | nagrywanie; wideo; dźwięk; audio; mikrofon; Rejestrator; rejestrator ekranu; rejestrator dźwięku; gra; przechwytywanie; wstrzymaj

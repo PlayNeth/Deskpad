@@ -91,6 +91,7 @@ These are Deskpad's own shortcuts. Each can be changed or turned off in Control 
 - Ctrl+Alt+T: Command Prompt
 - Print Screen: a screenshot of an area; Alt+Print Screen: of the window; Shift+Print Screen: of the screen
 - Alt+Win+R: start or stop recording the screen; Alt+Win+P: pause or resume
+- Win+Shift+T: copy text from the screen; Win+Shift+C: pick a color from the screen
 > paint-keys
 > movie-maker-keys
 ! deskpad-control keyboard | Open Keyboard Properties
@@ -184,7 +185,7 @@ My Computer lists the disks. A USB drive or a CD appears there when it is put in
 - Recorder: records the screen as video, or the sound alone
 - Command Prompt: runs commands
 - Magnifier and On-Screen Keyboard: for seeing and typing more easily
-- Pick Color, in Magnifier, takes a color from anywhere on the screen: point at it and click (the arrow keys move a pixel at a time, Escape gives up). Its code goes on the clipboard, and can be copied as RGB or HSL too.
+- Pick Color, in Magnifier, takes a color from anywhere on the screen: point at it and click (the arrow keys move a pixel at a time, Escape gives up). Its code goes on the clipboard, and can be copied as RGB or HSL too. It's in the Start menu too, and Win+Shift+C starts it.
 - Task Manager: the programs running, and how busy the computer is
 > notepad-developer
 > paint-advanced
@@ -208,6 +209,7 @@ Updates for everything installed are offered there as well. Your password is ask
 - Alt+Print Screen: the active window.
 - Shift+Print Screen: the whole screen.
 - Win+Print Screen saves the whole screen to the Pictures folder at once and copies it; Ctrl+Print Screen only copies it.
+- Win+Shift+T copies the text in a part of the screen, even in a picture or a video: drag over it, or click a window. It needs the tesseract package and a language's data, such as tesseract-data-eng. In the editor, Ctrl+T does the same.
 The picture opens in an editor where it can be cropped and marked before it is saved or copied.
 
 @ screen-recorder | Recording the screen and sound | record; video; sound; audio; microphone; Recorder; Screen Recorder; Sound Recorder; game; capture; pause

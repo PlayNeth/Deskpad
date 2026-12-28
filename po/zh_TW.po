@@ -22424,6 +22424,54 @@ msgstr "在行事曆中顯示週數"
 msgid "Pick Color"
 msgstr "挑選色彩"
 
+msgid "Pick a color from the screen"
+msgstr "從螢幕挑選色彩"
+
+msgid "Copy text from the screen"
+msgstr "複製螢幕上的文字"
+
+msgid "Copy Text from Screen"
+msgstr "複製螢幕上的文字"
+
+msgid "Copy the Text"
+msgstr "複製文字"
+
+msgid "Drag over the text to copy, or click a window. Esc cancels."
+msgstr "拖曳框選要複製的文字，或按一下一個視窗。按 Esc 取消。"
+
+msgid "Text copied"
+msgstr "文字已複製"
+
+msgid "No text found"
+msgstr "找不到文字"
+
+msgid "There's nothing that could be read in that area."
+msgstr "該區域中沒有可以辨識的內容。"
+
+msgid "The text couldn't be read"
+msgstr "無法辨識文字"
+
+msgid "The text couldn't be read."
+msgstr "無法辨識文字。"
+
+msgid "Reading the text..."
+msgstr "正在辨識文字..."
+
+msgid "It'll be on the clipboard when it's done."
+msgstr "完成後會複製到剪貼簿。"
+
+msgid "It took too long. Choose a smaller area."
+msgstr "花費時間過長。請選取較小的區域。"
+
+msgid "For text in your language, install %s."
+msgstr "若要辨識您的語言的文字，請安裝 %s。"
+
+msgid "Copying text from the screen needs tesseract, which isn't installed.\nPackages to install: %s"
+msgstr "複製螢幕上的文字需要 tesseract，但尚未安裝。\n要安裝的套件：%s"
+
+msgid "tesseract has no language's data, so it can't read text.\nPackages to install: %s"
+msgstr "tesseract 沒有任何語言的資料，因此無法辨識文字。\n要安裝的套件：%s"
+
 msgid "Pick Again"
 msgstr "再次挑選"
 

@@ -91,6 +91,7 @@ Voici les raccourcis propres à Deskpad. Chacun peut être modifié ou désactiv
 - Ctrl+Alt+T : l'Invite de commandes
 - Impr écran : capture d'une zone ; Alt+Impr écran : de la fenêtre ; Maj+Impr écran : de l'écran
 - Alt+Win+R : démarrer ou arrêter l'enregistrement de l'écran ; Alt+Win+P : suspendre ou reprendre
+- Win+Shift+T : copier du texte à l'écran ; Win+Shift+C : prélever une couleur à l'écran
 > paint-keys
 > movie-maker-keys
 ! deskpad-control keyboard | Ouvrir les Propriétés de Clavier
@@ -184,7 +185,7 @@ Le Poste de travail affiche la liste des disques. Une clé USB ou un CD y appara
 - Enregistreur : enregistre l'écran en vidéo, ou le son seul
 - Invite de commandes : exécute des commandes
 - Loupe et Clavier visuel : pour voir et taper plus facilement
-- Prélever une couleur, dans la Loupe, prend une couleur n'importe où à l'écran : pointez-la et cliquez (les touches de direction déplacent d'un pixel, Échap annule). Son code est copié dans le Presse-papiers, et peut aussi être copié en RGB ou en HSL.
+- Prélever une couleur, dans la Loupe, prend une couleur n'importe où à l'écran : pointez-la et cliquez (les touches de direction déplacent d'un pixel, Échap annule). Son code est copié dans le Presse-papiers, et peut aussi être copié en RGB ou en HSL. Il se trouve aussi dans le menu Démarrer, et Win+Shift+C le lance.
 - Gestionnaire des tâches : les programmes en cours d'exécution, et l'activité de l'ordinateur
 > notepad-developer
 > paint-advanced
@@ -208,6 +209,7 @@ Les mises à jour de tout ce qui est installé y sont aussi proposées. Votre mo
 - Alt+Impr écran : la fenêtre active.
 - Maj+Impr écran : tout l'écran.
 - Win+Impr écran enregistre immédiatement tout l'écran dans le dossier Images et le copie ; Ctrl+Impr écran se contente de le copier.
+- Win+Shift+T copie le texte d'une partie de l'écran, même dans une image ou une vidéo : faites glisser dessus, ou cliquez sur une fenêtre. Il faut le paquet tesseract et les données d'une langue, comme tesseract-data-fra. Dans l'éditeur, Ctrl+T fait de même.
 L'image s'ouvre dans un éditeur où elle peut être recadrée et annotée avant d'être enregistrée ou copiée.
 
 @ screen-recorder | Enregistrer l'écran et le son | enregistrer; vidéo; son; audio; microphone; Enregistreur; enregistreur d'écran; Magnétophone; jeu; capture; pause

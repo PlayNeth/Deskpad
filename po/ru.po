@@ -22574,6 +22574,54 @@ msgstr "Показывать номера недель в календаре"
 msgid "Pick Color"
 msgstr "Взять цвет"
 
+msgid "Pick a color from the screen"
+msgstr "Взять цвет с экрана"
+
+msgid "Copy text from the screen"
+msgstr "Копировать текст с экрана"
+
+msgid "Copy Text from Screen"
+msgstr "Копировать текст с экрана"
+
+msgid "Copy the Text"
+msgstr "Копировать текст"
+
+msgid "Drag over the text to copy, or click a window. Esc cancels."
+msgstr "Обведите мышью текст, который нужно скопировать, или щелкните окно. Esc — отмена."
+
+msgid "Text copied"
+msgstr "Текст скопирован"
+
+msgid "No text found"
+msgstr "Текст не найден"
+
+msgid "There's nothing that could be read in that area."
+msgstr "В этой области не удалось ничего прочитать."
+
+msgid "The text couldn't be read"
+msgstr "Не удалось прочитать текст"
+
+msgid "The text couldn't be read."
+msgstr "Не удалось прочитать текст."
+
+msgid "Reading the text..."
+msgstr "Чтение текста..."
+
+msgid "It'll be on the clipboard when it's done."
+msgstr "Когда все будет готово, он окажется в буфере обмена."
+
+msgid "It took too long. Choose a smaller area."
+msgstr "Это заняло слишком много времени. Выберите область поменьше."
+
+msgid "For text in your language, install %s."
+msgstr "Для текста на вашем языке установите %s."
+
+msgid "Copying text from the screen needs tesseract, which isn't installed.\nPackages to install: %s"
+msgstr "Для копирования текста с экрана нужна программа tesseract, а она не установлена.\nУстановите пакеты: %s"
+
+msgid "tesseract has no language's data, so it can't read text.\nPackages to install: %s"
+msgstr "У tesseract нет данных ни для одного языка, поэтому он не может читать текст.\nУстановите пакеты: %s"
+
 msgid "Pick Again"
 msgstr "Взять еще раз"
 

@@ -91,6 +91,7 @@ Deskpad 是一个 Linux 桌面，外观和使用方式都与 Windows 2000 相同
 - Ctrl+Alt+T：命令提示符
 - Print Screen：截取区域；Alt+Print Screen：截取窗口；Shift+Print Screen：截取全屏
 - Alt+Win+R：开始或停止录制屏幕；Alt+Win+P：暂停或继续录制
+- Win+Shift+T：复制屏幕上的文字；Win+Shift+C：从屏幕拾取颜色
 > paint-keys
 > movie-maker-keys
 ! deskpad-control keyboard | 打开“键盘 属性”
@@ -184,7 +185,7 @@ Deskpad 是一个 Linux 桌面，外观和使用方式都与 Windows 2000 相同
 - 录像机：将屏幕录制为视频，或只录制声音
 - 命令提示符：运行命令
 - 放大镜和屏幕键盘：让查看和键入更轻松
-- 放大镜中的“拾取颜色”可从屏幕上的任何位置获取颜色：指向该处并单击（箭头键每次移动一个像素，Esc 取消）。颜色代码会复制到剪贴板，也可以复制为 RGB 或 HSL。
+- 放大镜中的“拾取颜色”可从屏幕上的任何位置获取颜色：指向该处并单击（箭头键每次移动一个像素，Esc 取消）。颜色代码会复制到剪贴板，也可以复制为 RGB 或 HSL。它也在“开始”菜单中，按 Win+Shift+C 即可启动。
 - 任务管理器：正在运行的程序以及计算机的繁忙程度
 > notepad-developer
 > paint-advanced
@@ -208,6 +209,7 @@ Deskpad 是一个 Linux 桌面，外观和使用方式都与 Windows 2000 相同
 - Alt+Print Screen：活动窗口。
 - Shift+Print Screen：整个屏幕。
 - Win+Print Screen 立即将整个屏幕保存到“图片”文件夹并复制；Ctrl+Print Screen 只复制。
+- Win+Shift+T 复制屏幕某一部分中的文字，图片或视频中的也可以：拖动框选，或单击一个窗口。需要 tesseract 软件包和语言数据，例如 tesseract-data-chi_sim。在编辑器中按 Ctrl+T 效果相同。
 图片会在编辑器中打开，在保存或复制之前可以在其中裁剪和标注。
 
 @ screen-recorder | 录制屏幕和声音 | 录制; 录像; 视频; 声音; 音频; 麦克风; 录像机; 屏幕录像; 录音机; 游戏; 捕获; 暂停

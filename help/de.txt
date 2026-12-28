@@ -91,6 +91,7 @@ Dies sind die Tastenkombinationen von Deskpad. Jede kann in der Systemsteuerung 
 - Strg+Alt+T: Eingabeaufforderung
 - Druck: Bildschirmfoto eines Bereichs; Alt+Druck: des Fensters; Umschalt+Druck: des ganzen Bildschirms
 - Alt+Win+R: Bildschirmaufnahme starten oder beenden; Alt+Win+P: anhalten oder fortsetzen
+- Win+Shift+T: Text vom Bildschirm kopieren; Win+Shift+C: Farbe vom Bildschirm aufnehmen
 > paint-keys
 > movie-maker-keys
 ! deskpad-control keyboard | Eigenschaften von Tastatur öffnen
@@ -184,7 +185,7 @@ Der Arbeitsplatz listet die Datenträger auf. Ein USB-Laufwerk oder eine CD ersc
 - Rekorder: nimmt den Bildschirm als Video oder nur den Ton auf
 - Eingabeaufforderung: führt Befehle aus
 - Bildschirmlupe und Bildschirmtastatur: für leichteres Sehen und Tippen
-- "Farbe aufnehmen" in der Bildschirmlupe übernimmt eine Farbe von einer beliebigen Stelle des Bildschirms: Zeigen Sie darauf, und klicken Sie (die Pfeiltasten bewegen den Zeiger um je ein Pixel, Esc bricht ab). Ihr Code wird in die Zwischenablage kopiert und kann auch als RGB oder HSL kopiert werden.
+- "Farbe aufnehmen" in der Bildschirmlupe übernimmt eine Farbe von einer beliebigen Stelle des Bildschirms: Zeigen Sie darauf, und klicken Sie (die Pfeiltasten bewegen den Zeiger um je ein Pixel, Esc bricht ab). Ihr Code wird in die Zwischenablage kopiert und kann auch als RGB oder HSL kopiert werden. Es steht auch im Startmenü, und Win+Shift+C startet es.
 - Task-Manager: die laufenden Programme und die Auslastung des Computers
 > notepad-developer
 > paint-advanced
@@ -208,6 +209,7 @@ Dort werden auch Updates für alles Installierte angeboten. Bevor etwas geänder
 - Alt+Druck: das aktive Fenster.
 - Umschalt+Druck: der ganze Bildschirm.
 - Win+Druck speichert den ganzen Bildschirm sofort im Ordner "Bilder" und kopiert ihn; Strg+Druck kopiert ihn nur.
+- Win+Shift+T kopiert den Text in einem Teil des Bildschirms, auch in einem Bild oder Video: Ziehen Sie darüber, oder klicken Sie auf ein Fenster. Nötig sind das Paket tesseract und die Daten einer Sprache, etwa tesseract-data-deu. Im Editor bewirkt Strg+T dasselbe.
 Das Bild wird in einem Editor geöffnet, wo es zugeschnitten und markiert werden kann, bevor es gespeichert oder kopiert wird.
 
 @ screen-recorder | Bildschirm und Ton aufnehmen | aufnehmen; Video; Ton; Audio; Mikrofon; Rekorder; Bildschirmaufnahme; Tonaufnahme; Spiel; Aufnahme; anhalten

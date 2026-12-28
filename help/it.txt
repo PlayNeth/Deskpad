@@ -91,6 +91,7 @@ Questi sono i tasti di scelta rapida di Deskpad. Ciascuno può essere modificato
 - CTRL+ALT+T: Prompt dei comandi
 - STAMP: screenshot di un'area; ALT+STAMP: della finestra; MAIUSC+STAMP: dello schermo
 - ALT+Win+R: avvia o interrompe la registrazione dello schermo; ALT+Win+P: sospende o riprende
+- Win+Shift+T: copia testo dallo schermo; Win+Shift+C: preleva un colore dallo schermo
 > paint-keys
 > movie-maker-keys
 ! deskpad-control keyboard | Apri Proprietà - Tastiera
@@ -184,7 +185,7 @@ Risorse del computer elenca i dischi. Un'unità USB o un CD vi compare quando vi
 - Registratore: registra lo schermo come video, oppure solo l'audio
 - Prompt dei comandi: esegue comandi
 - Lente di ingrandimento e Tastiera su schermo: per vedere e digitare più facilmente
-- Preleva colore, nella Lente di ingrandimento, prende un colore da qualsiasi punto dello schermo: puntarlo e fare clic (i tasti di direzione spostano di un pixel alla volta, Esc annulla). Il codice viene copiato negli Appunti e può essere copiato anche come RGB o HSL.
+- Preleva colore, nella Lente di ingrandimento, prende un colore da qualsiasi punto dello schermo: puntarlo e fare clic (i tasti di direzione spostano di un pixel alla volta, Esc annulla). Il codice viene copiato negli Appunti e può essere copiato anche come RGB o HSL. Si trova anche nel menu Start e si avvia con Win+Shift+C.
 - Task Manager: i programmi in esecuzione e il carico del computer
 > notepad-developer
 > paint-advanced
@@ -208,6 +209,7 @@ Qui vengono proposti anche gli aggiornamenti per tutto ciò che è installato. P
 - ALT+STAMP: la finestra attiva.
 - MAIUSC+STAMP: l'intero schermo.
 - Win+STAMP salva subito l'intero schermo nella cartella Immagini e lo copia; CTRL+STAMP si limita a copiarlo.
+- Win+Shift+T copia il testo di una parte dello schermo, anche in un'immagine o in un video: trascinarvi sopra o fare clic su una finestra. Servono il pacchetto tesseract e i dati di una lingua, come tesseract-data-ita. Nell'editor, CTRL+T fa lo stesso.
 L'immagine si apre in un editor dove è possibile ritagliarla e annotarla prima di salvarla o copiarla.
 
 @ screen-recorder | Registrazione di schermo e audio | registra; video; suono; audio; microfono; Registratore; registrazione schermo; Registratore di suoni; gioco; cattura; pausa

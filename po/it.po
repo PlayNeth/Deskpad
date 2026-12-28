@@ -22499,6 +22499,54 @@ msgstr "Mostra i numeri delle settimane nel calendario"
 msgid "Pick Color"
 msgstr "Preleva colore"
 
+msgid "Pick a color from the screen"
+msgstr "Preleva un colore dallo schermo"
+
+msgid "Copy text from the screen"
+msgstr "Copia testo dallo schermo"
+
+msgid "Copy Text from Screen"
+msgstr "Copia testo dallo schermo"
+
+msgid "Copy the Text"
+msgstr "Copia il testo"
+
+msgid "Drag over the text to copy, or click a window. Esc cancels."
+msgstr "Trascinare sul testo da copiare o fare clic su una finestra. ESC per annullare."
+
+msgid "Text copied"
+msgstr "Testo copiato"
+
+msgid "No text found"
+msgstr "Nessun testo trovato"
+
+msgid "There's nothing that could be read in that area."
+msgstr "In quest'area non c'è nulla che sia stato possibile leggere."
+
+msgid "The text couldn't be read"
+msgstr "Impossibile leggere il testo"
+
+msgid "The text couldn't be read."
+msgstr "Impossibile leggere il testo."
+
+msgid "Reading the text..."
+msgstr "Lettura del testo..."
+
+msgid "It'll be on the clipboard when it's done."
+msgstr "Al termine sarà negli Appunti."
+
+msgid "It took too long. Choose a smaller area."
+msgstr "Ha richiesto troppo tempo. Scegliere un'area più piccola."
+
+msgid "For text in your language, install %s."
+msgstr "Per testo nella propria lingua, installare %s."
+
+msgid "Copying text from the screen needs tesseract, which isn't installed.\nPackages to install: %s"
+msgstr "Per copiare testo dallo schermo serve tesseract, che non è installato.\nPacchetti da installare: %s"
+
+msgid "tesseract has no language's data, so it can't read text.\nPackages to install: %s"
+msgstr "tesseract non ha i dati di alcuna lingua, quindi non può leggere testo.\nPacchetti da installare: %s"
+
 msgid "Pick Again"
 msgstr "Preleva di nuovo"
 
