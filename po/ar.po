@@ -2536,6 +2536,12 @@ msgstr "الإعدادات العامة (كل الألعاب)"
 msgid "3D Graphics Properties"
 msgstr "خصائص الرسومات ثلاثية الأبعاد"
 
+msgid "A shortcut to %s is on the desktop. It starts it with this profile's settings."
+msgstr "يوجد الآن اختصار إلى %s على سطح المكتب، ويبدأ تشغيله بإعدادات ملف التعريف هذا."
+
+msgid "A shortcut to %s is on the desktop. Steam starts it with this profile's settings once its launch options are:\ndeskpad-run %%command%%"
+msgstr "يوجد الآن اختصار إلى %s على سطح المكتب. يبدأ Steam تشغيله بإعدادات ملف التعريف هذا عندما تكون خيارات التشغيل الخاصة به:\ndeskpad-run %%command%%"
+
 #: apps/cpl/graphics.c:258
 msgid "No installed Steam games were found in the usual Steam folders. You can still add one with Add Program, and type steam:APPID into Applies to."
 msgstr "لم يتم العثور على ألعاب Steam مثبتة في مجلدات Steam المعتادة. لا يزال بإمكانك إضافة لعبة باستخدام إضافة برنامج، واكتب steam:APPID في ينطبق على."

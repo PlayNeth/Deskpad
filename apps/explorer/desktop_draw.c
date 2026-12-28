@@ -172,7 +172,7 @@ void desk_exe_icons_arrived(void)
 			continue;
 		char p[PATH_MAX];
 		desk_item_path(it, p, sizeof p);
-		const char *key = exeicon_get(p);
+		const char *key = exeicon_get(*it->exe_at ? it->exe_at : p);
 		if (key)
 			snprintf(it->icon, sizeof it->icon, "%s", key);
 	}

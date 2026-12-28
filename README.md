@@ -114,7 +114,7 @@ make run
 - **Login screen (`deskpad-greeter`):** a LightDM greeter in Deskpad's look: the users with their pictures, the password and Caps Lock warning, the session and keyboard layout, Shut Down and Accessibility.
 - **Screen lock and screensavers (`deskpad-lock`):** PAM-backed lock screen with classic screensavers (Blank, Starfield, Mystify, Marquee, Deskpad Logo).
 - **Controller service (`deskpad-pads`):** gamepad remapping, gyro-to-mouse/stick, touchpad support, and DualSense adaptive triggers.
-- **3D graphics runner (`deskpad-run`, `libdeskpad_gl.so`, `libVkLayer_deskpad.so`):** per-game OpenGL and Vulkan overrides (anisotropic filtering, MSAA, frame rate limit), and the OpenGL driver's own options (Mesa's driconf).
+- **3D graphics runner (`deskpad-run`, `libdeskpad_gl.so`, `libVkLayer_deskpad.so`):** per-game OpenGL and Vulkan overrides (anisotropic filtering, MSAA, frame rate limit), the OpenGL driver's own options (Mesa's driconf), and shortcuts on the desktop to games with their settings.
 
 ### Applications and utilities
 

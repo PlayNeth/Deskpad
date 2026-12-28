@@ -1,7 +1,7 @@
 /* 3D Graphics, laid out as the graphics cards' own Windows 2000 control panels were (ported from XControl's
  * Graphics):
  *   Profiles:         the global settings and a profile per game (a Steam game, or any program), the game's
- *                     name, what it applies to, and a command to start it from here
+ *                     name, what it applies to, and a command to start it from here, or from a shortcut on the desktop
  *   Anti-Aliasing:    multisampling, transparency anti-aliasing, Direct3D 8/9 through WineD3D, anisotropic
  *                     filtering
  *   Frame Rate:       vertical sync, a frame limiter, FreeSync
@@ -10,11 +10,17 @@
  * Saved in ~/.config/deskpad/games.conf; deskpad-run puts them in a game's environment when it starts
  * (Steam: "deskpad-run %command%" as its launch options). See common/games.c. */
 #define _GNU_SOURCE
+#include "browse.h"
 #include "cpl.h"
 #include "driveropts.h"
 #include "games.h"
+#include "gameshort.h"
+#include "icons.h"
 #include "sys.h"
+#include "util.h"
 
+#include <errno.h>
+#include <limits.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -27,7 +33,7 @@ enum { P_PROFILES, P_AA, P_RATE, P_POST, P_DRIVER, N_PAGES };
 static UiSheet *sheet;
 static Games g;
 static int cur = -1, loading;   /* (the profile shown: -1 the global settings) */
-static Widget *prof_list, *del_btn, *name_e, *match_e, *cmd_e, *launch_btn, *game_widgets[8];
+static Widget *prof_list, *del_btn, *name_e, *match_e, *cmd_e, *launch_btn, *short_btn, *game_widgets[8];
 static Widget *heads[4], *msaa_app, *msaa_t, *traa_c, *d3d_c, *af_app, *af_t, *vsync_c, *fps_check, *fps_e,
     *freesync_c, *post_c, *sharpen_c;
 static const int sharpen_values[] = {0, 25, 50, 75};
@@ -61,6 +67,7 @@ static void show_profile(void)
 	ui_set_text(match_e, cur >= 0 ? g.games[cur].match : "");
 	ui_set_text(cmd_e, cur >= 0 ? g.games[cur].command : "");
 	launch_btn->disabled = cur < 0 || !*g.games[cur].command;
+	short_btn->disabled = cur < 0 || !game_can_shortcut(&g.games[cur]);
 	del_btn->disabled = cur < 0;
 	msaa_app->value = s->msaa == 0;
 	msaa_t->value = 0;
@@ -161,7 +168,7 @@ static void details_edited(Widget *wd)
 	while (*n == ' ')
 		n++;
 	if (*n && strcmp(n, x->name)) {
-		snprintf(x->name, sizeof x->name, "%.127s", n);
+		text_whole(x->name, sizeof x->name, n, strlen(n));
 		int keep = cur, at = name_e->caret;
 		loading = 1;
 		fill_profiles(keep);   /* (its new name in the list) */
@@ -172,6 +179,7 @@ static void details_edited(Widget *wd)
 	snprintf(x->match, sizeof x->match, "%s", match_e->text);
 	snprintf(x->command, sizeof x->command, "%s", cmd_e->text);
 	launch_btn->disabled = !*x->command;
+	short_btn->disabled = !game_can_shortcut(x);
 	ui_sheet_changed(sheet);
 	ui_redraw(sheet->win);
 }
@@ -182,9 +190,11 @@ static void with_settings(void *arg) { games_apply_env(arg); }
 
 static void start_with(const char *cmd)
 {
+	char dir[PATH_MAX];
+	command_folder(cmd, dir, sizeof dir);
 	GameSettings s = *settings();   /* (the ones shown now, saved or not) */
 	char *argv[] = {"/bin/sh", "-c", (char *)cmd, NULL};
-	sys_spawn_in(argv, NULL, with_settings, &s);
+	sys_spawn_in(argv, *dir ? dir : NULL, with_settings, &s);
 }
 
 static void launch(Widget *wd)
@@ -192,6 +202,33 @@ static void launch(Widget *wd)
 	(void)wd;
 	if (cur >= 0 && *g.games[cur].command)
 		start_with(g.games[cur].command);
+}
+
+static int icon_there(const char *name)
+{
+	return *name && *name != '/' && icons_lookup(name, 32) != None;
+}
+
+/* a shortcut on the desktop that starts it with these settings, which are saved: it goes by its profile */
+static void shortcut(Widget *wd)
+{
+	(void)wd;
+	char dir[PATH_MAX], path[PATH_MAX + NAME_MAX + 32], t[700];
+	if (cur < 0 || !game_can_shortcut(&g.games[cur]))
+		return;
+	const Game *x = &g.games[cur];
+	if (games_save(&g) != 0) {
+		ui_message(_("3D Graphics Properties"), _("The settings couldn't be saved.\nCheck that ~/.config/deskpad can be written to."));
+		return;
+	}
+	if (!config_user_dir("DESKTOP", "Desktop", dir, sizeof dir) || game_shortcut(x, dir, icon_there, path, sizeof path) != 0) {
+		ui_message(_("Create Shortcut"), _("The shortcut couldn't be made."));
+		return;
+	}
+	snprintf(t, sizeof t, x->command[strspn(x->command, " \t")] ? _("A shortcut to %s is on the desktop. It starts it with this profile's settings.")
+	                                  : _("A shortcut to %s is on the desktop. Steam starts it with this profile's settings once its launch options are:\ndeskpad-run %%command%%"),
+	         x->name);
+	ui_message(_("Create Shortcut"), t);
 }
 
 static void test_gl(Widget *wd)
@@ -215,7 +252,7 @@ static int nsteam;
 
 static void dlg_gone(UiWindow *uw)
 {
-	(void)uw;
+	file_browse_close(uw);
 	dlg = NULL;
 	free(steam);
 	steam = NULL;
@@ -308,12 +345,7 @@ static void program_ok(Widget *wd)
 	if (!*c)
 		return;
 	char prog[512];   /* (the profile applies to its file name: "game.exe" under Wine too) */
-	snprintf(prog, sizeof prog, "%.*s", (int)strcspn(c, " \t"), c);
-	if (prog[0] == '\'' || prog[0] == '"') {
-		char q = prog[0];
-		const char *end = strchr(c + 1, q);
-		snprintf(prog, sizeof prog, "%.*s", end ? (int)(end - c - 1) : (int)strlen(c + 1), c + 1);
-	}
+	command_program(c, prog, sizeof prog);
 	const char *b = strrchr(prog, '/');
 	const char *n = d_name->text;
 	while (*n == ' ')
@@ -321,6 +353,35 @@ static void program_ok(Widget *wd)
 	games_add(&g, *n ? n : b ? b + 1 : prog, b ? b + 1 : prog, c);
 	ui_close(dlg);
 	added();
+}
+
+static void program_picked(const char *path)
+{
+	char c[sizeof d_cmd->text], name[NAME_MAX + 1];
+	if (!dlg)
+		return;
+	command_for_file(path, c, sizeof c);
+	if (strlen(c) + 1 == sizeof c) {   /* (cut short: it'd start something else) */
+		ui_message(_("Add Program"), strerror(ENAMETOOLONG));
+		return;
+	}
+	ui_set_text(d_cmd, c);
+	const char *b = strrchr(path, '/');
+	snprintf(name, sizeof name, "%s", b ? b + 1 : path);
+	char *dot = strrchr(name, '.');
+	if (dot && dot != name)
+		*dot = 0;
+	if (!d_name->text[strspn(d_name->text, " ")])
+		ui_set_text(d_name, name);
+	dlg->focus = d_name;   /* (Enter adds it, and isn't Browse... again) */
+	ui_edit_select(d_name, 0, (int)strlen(d_name->text));
+	ui_redraw(dlg);
+}
+
+static void program_browse(Widget *wd)
+{
+	(void)wd;
+	file_browse(dlg, NULL, NULL, "application-x-executable", program_picked);
 }
 
 static void add_program(Widget *wd)
@@ -335,7 +396,11 @@ static void add_program(Widget *wd)
 	ui_add(dlg, UI_LABEL, 12, 12, 356, 30, _("The command that starts the game, as you'd type it in a terminal (a "
 	                                         "Windows game: wine game.exe)."));
 	ui_add(dlg, UI_LABEL, 12, 54, 80, 16, _("Command:"));
-	d_cmd = ui_add(dlg, UI_EDIT, 96, 50, 272, 21, "");
+	const char *br = _("Browse...");
+	int bw = ui_text_w(br, 0) + 20;
+	bw = bw < 75 ? 75 : bw;
+	d_cmd = ui_add(dlg, UI_EDIT, 96, 50, 272 - bw - 6, 21, "");
+	ui_add(dlg, UI_BUTTON, 380 - 12 - bw, 49, bw, 23, br)->on_change = program_browse;
 	ui_add(dlg, UI_LABEL, 12, 84, 80, 16, _("Name:"));
 	d_name = ui_add(dlg, UI_EDIT, 96, 80, 272, 21, "");
 	Widget *b = ui_add(dlg, UI_BUTTON, 380 - 12 - 75 * 2 - 6, 132, 75, 23, _("Add"));
@@ -437,9 +502,9 @@ static void profiles_page(int px, int py, int pw, int ph)
 {
 	UiWindow *uw = sheet->win;
 	on(ui_add(uw, UI_LABEL, px, py, pw, 16, _("Profiles:")), P_PROFILES);
-	const char *const blabel[3] = {_("Add Steam Game..."), _("Add Program..."), _("Delete")};
+	const char *const blabel[4] = {_("Add Steam Game..."), _("Add Program..."), _("Delete"), _("Create Shortcut")};
 	int bw = 112;   /* (as wide as the longest label needs: translations run longer) */
-	for (int i = 0; i < 3; i++)
+	for (int i = 0; i < 4; i++)
 		if (font_width(ui_font(0), blabel[i], -1) + 16 > bw)
 			bw = font_width(ui_font(0), blabel[i], -1) + 16;
 	prof_list = on(ui_add(uw, UI_LIST, px, py + 18, pw - bw - 8, 120, ""), P_PROFILES);
@@ -451,6 +516,8 @@ static void profiles_page(int px, int py, int pw, int ph)
 	b->on_change = add_program;
 	del_btn = on(ui_add(uw, UI_BUTTON, px + pw - bw, py + 74, bw, 23, blabel[2]), P_PROFILES);
 	del_btn->on_change = delete_game;
+	short_btn = on(ui_add(uw, UI_BUTTON, px + pw - bw, py + 115, bw, 23, blabel[3]), P_PROFILES);
+	short_btn->on_change = shortcut;
 	on(ui_add(uw, UI_GROUP, px, py + 148, pw, 116, _("Game")), P_PROFILES);
 	int k = 0;
 	game_widgets[k++] = on(ui_add(uw, UI_LABEL, px + 10, py + 172, 80, 16, _("Name:")), P_PROFILES);

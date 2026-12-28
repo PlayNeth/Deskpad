@@ -589,6 +589,7 @@ As Propriedades de visualização alteram o aspeto do ambiente de trabalho. Cliq
 - Aspeto: as cores e os tipos de letra das janelas e os temas que os outros programas utilizam. Ícones clássicos, ao lado da lista de ícones, traz de volta os desenhados píxel a píxel, como no Windows 2000. O ecrã de início de sessão do Deskpad muda também, depois de indicada a palavra-passe do administrador. Em Tipos de letra e efeitos, no mesmo sítio, os programas Qt também podem ter botões e barras de deslocamento clássicos, a partir da próxima vez que cada um for iniciado.
 - Definições: a resolução e a taxa de atualização do ecrã, o tamanho do que nele aparece e, com vários monitores, qual é o principal (o da barra de tarefas e do menu Iniciar).
 - Gráficos 3D, no Painel de controlo, tem definições para os jogos, para todos ou para cada um. O separador Avançadas lista as opções do próprio controlador do OpenGL (do Mesa), para contornar um problema de um certo programa: de preferência no perfil desse programa. Um jogo iniciado pelo Steam recebe-as com deskpad-run %command% nas opções de arranque.
+- Em Gráficos 3D, Criar atalho põe o jogo escolhido no ambiente de trabalho, para ser iniciado daí com as definições do seu perfil. Adicionar programa, com Procurar, cria antes um perfil para qualquer programa; um do Windows é iniciado como indicam as Opções de pastas.
 ! deskpad-control display | Abrir Propriedades de visualização
 
 @ sounds | Som e volume | som; volume; sem som; altifalantes; microfone; áudio

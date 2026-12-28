@@ -589,6 +589,7 @@ Display Properties changes how the desktop looks. Right-click the desktop and ch
 - Appearance: the colors and fonts of windows, and the themes that other programs use. Classic icons, beside the icons' list, brings back the ones drawn pixel by pixel, as in Windows 2000. Deskpad's login screen changes with it, once the administrator's password is given. Fonts and Effects there can give Qt programs classic buttons and scroll bars too, from the next time each is started.
 - Settings: the screen's resolution and refresh rate, how large things are, and with several monitors which is the main one (the taskbar and the Start menu are on it).
 - 3D Graphics, in the Control Panel, has settings for games, for all of them or for each. Its Advanced tab lists the OpenGL driver's own options (Mesa's), for getting round a problem in a particular program: best set in that program's profile. A game started from Steam gets them with deskpad-run %command% as its launch options.
+- In 3D Graphics, Create Shortcut puts the chosen game on the desktop, to be started with its profile's settings from there. Add Program, with Browse, makes a profile for any program first; a Windows one is started as Folder Options says.
 ! deskpad-control display | Open Display Properties
 
 @ sounds | Sound and volume | sound; volume; mute; speakers; microphone; audio

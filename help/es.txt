@@ -589,6 +589,7 @@ Propiedades de Pantalla cambia el aspecto del escritorio. Haga clic con el botó
 - Apariencia: los colores y las fuentes de las ventanas, y los temas que usan los demás programas. Iconos clásicos, junto a la lista de iconos, recupera los dibujados píxel a píxel, como en Windows 2000. La pantalla de inicio de sesión de Deskpad cambia también, una vez indicada la contraseña del administrador. En Fuentes y efectos, ahí mismo, también se pueden dar botones y barras de desplazamiento clásicos a los programas Qt, desde la próxima vez que se inicie cada uno.
 - Configuración: la resolución y la frecuencia de actualización de la pantalla, el tamaño de lo que se ve y, con varios monitores, cuál es el principal (el que tiene la barra de tareas y el menú Inicio).
 - Gráficos 3D, en el Panel de control, tiene ajustes para los juegos, para todos o para cada uno. Su ficha Opciones avanzadas muestra las opciones propias del controlador de OpenGL (de Mesa), para evitar un problema de un programa concreto: mejor en el perfil de ese programa. Un juego iniciado desde Steam las recibe con deskpad-run %command% en sus opciones de lanzamiento.
+- En Gráficos 3D, Crear acceso directo pone el juego elegido en el escritorio, para iniciarlo desde allí con la configuración de su perfil. Agregar programa, con Examinar, crea antes un perfil para cualquier programa; uno de Windows se inicia como indican las Opciones de carpeta.
 ! deskpad-control display | Abrir Propiedades de Pantalla
 
 @ sounds | Sonido y volumen | sonido; volumen; silencio; altavoces; micrófono; audio

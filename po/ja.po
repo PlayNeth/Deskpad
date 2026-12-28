@@ -2511,6 +2511,12 @@ msgstr "グローバル設定 (すべてのゲーム)"
 msgid "3D Graphics Properties"
 msgstr "3D グラフィックスのプロパティ"
 
+msgid "A shortcut to %s is on the desktop. It starts it with this profile's settings."
+msgstr "%s へのショートカットをデスクトップに作成しました。このプロファイルの設定で起動します。"
+
+msgid "A shortcut to %s is on the desktop. Steam starts it with this profile's settings once its launch options are:\ndeskpad-run %%command%%"
+msgstr "%s へのショートカットをデスクトップに作成しました。Steam の起動オプションを次のようにすると、このプロファイルの設定で起動します。\ndeskpad-run %%command%%"
+
 #: apps/cpl/graphics.c:258
 msgid "No installed Steam games were found in the usual Steam folders. You can still add one with Add Program, and type steam:APPID into Applies to."
 msgstr "通常の Steam フォルダにインストール済みの Steam ゲームが見つかりませんでした。[プログラムの追加] でゲームを追加し、[適用先] に steam:APPID を入力することもできます。"

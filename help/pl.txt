@@ -589,6 +589,7 @@ Właściwości: Ekran zmieniają wygląd pulpitu. Kliknij prawym przyciskiem mys
 - Wygląd: kolory i czcionki okien oraz motywy używane przez inne programy. Klasyczne ikony, obok listy ikon, przywraca ikony rysowane piksel po pikselu, jak w Windows 2000. Ekran logowania Deskpad zmienia się razem z nimi, po podaniu hasła administratora. Czcionki i efekty w tym samym miejscu może też nadać programom Qt klasyczne przyciski i paski przewijania, od następnego uruchomienia każdego z nich.
 - Ustawienia: rozdzielczość i częstotliwość odświeżania ekranu, wielkość wyświetlanych elementów, a przy kilku monitorach wybór głównego (jest na nim pasek zadań i menu Start).
 - Grafika 3D w Panelu sterowania ma ustawienia dla gier, wszystkich lub każdej z osobna. Karta Zaawansowane pokazuje własne opcje sterownika OpenGL (Mesa), do obejścia problemu w konkretnym programie: najlepiej w profilu tego programu. Gra uruchamiana ze Steam otrzymuje je, gdy jej opcje uruchamiania to deskpad-run %command%.
+- W Grafice 3D polecenie Utwórz skrót umieszcza wybraną grę na pulpicie, skąd uruchamia się ona z ustawieniami swojego profilu. Dodaj program, z przyciskiem Przeglądaj, tworzy najpierw profil dowolnego programu; program Windows uruchamia się tak, jak ustawiono w Opcjach folderów.
 ! deskpad-control display | Otwórz Właściwości: Ekran
 
 @ sounds | Dźwięk i głośność | dźwięk; głośność; wycisz; głośniki; mikrofon; audio

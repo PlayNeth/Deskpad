@@ -15,6 +15,7 @@
  * show_documents, show_computer, show_trash, auto_arrange, align_to_grid. */
 #define _GNU_SOURCE
 #include "desktop_internal.h"
+#include "util.h"
 
 #include <X11/Xatom.h>
 #include <limits.h>
@@ -320,9 +321,14 @@ void desk_reload(void)
 				snprintf(it->icon, sizeof it->icon, "%s", l.icon);
 			else if (!strcmp(l.type, "Link"))
 				snprintf(it->icon, sizeof it->icon, "%s", "text-html");
+			const char *ext = strrchr(l.icon, '.');
+			if (*l.icon == '/' && ext && !strcasecmp(ext, ".exe")) {   /* (a game's, made by 3D Graphics) */
+				it->exe = 1;
+				setf(it->exe_at, sizeof it->exe_at, "%s", l.icon), setf(it->icon, sizeof it->icon, "application-x-executable");
+			}
 		}
 		if (it->exe) {   /* (a Windows program: its own icon, once it's read) */
-			const char *key = exeicon_get(p);
+			const char *key = exeicon_get(*it->exe_at ? it->exe_at : p);
 			if (key)
 				snprintf(it->icon, sizeof it->icon, "%s", key);
 		}

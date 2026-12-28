@@ -52,6 +52,10 @@ int main(int argc, char **argv)
 		for (int k = 0; k < g.n && !game; k++)
 			if (!strcmp(g.games[k].name, profile))
 				game = &g.games[k];
+		/* (a shortcut's, given another name since: the one that has this command, started as its shortcut does: sh -c "...") */
+		for (int k = 0; k < g.n && !game && argc - i == 3 && !strcmp(argv[i + 1], "-c"); k++)
+			if (!strcmp(g.games[k].command + strspn(g.games[k].command, " \t"), argv[i + 2]))
+				game = &g.games[k];
 		if (!game)
 			fprintf(stderr, "deskpad-run: no profile named %s: the global settings are used\n", profile);
 	} else

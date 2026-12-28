@@ -2521,6 +2521,12 @@ msgstr "Ustawienia globalne (wszystkie gry)"
 msgid "3D Graphics Properties"
 msgstr "Właściwości: Grafika 3D"
 
+msgid "A shortcut to %s is on the desktop. It starts it with this profile's settings."
+msgstr "Skrót do programu %s jest na pulpicie. Uruchamia go z ustawieniami tego profilu."
+
+msgid "A shortcut to %s is on the desktop. Steam starts it with this profile's settings once its launch options are:\ndeskpad-run %%command%%"
+msgstr "Skrót do gry %s jest na pulpicie. Steam uruchamia ją z ustawieniami tego profilu, gdy jej opcje uruchamiania to:\ndeskpad-run %%command%%"
+
 #: apps/cpl/graphics.c:258
 msgid "No installed Steam games were found in the usual Steam folders. You can still add one with Add Program, and type steam:APPID into Applies to."
 msgstr "Nie znaleziono zainstalowanych gier Steam w typowych folderach Steam. Nadal możesz dodać grę przyciskiem Dodaj program i wpisać steam:APPID w polu Dotyczy."

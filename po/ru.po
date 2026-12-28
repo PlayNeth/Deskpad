@@ -2521,6 +2521,12 @@ msgstr "Глобальные параметры (все игры)"
 msgid "3D Graphics Properties"
 msgstr "Свойства 3D-графики"
 
+msgid "A shortcut to %s is on the desktop. It starts it with this profile's settings."
+msgstr "Ярлык для %s находится на рабочем столе. Он запускает программу с параметрами этого профиля."
+
+msgid "A shortcut to %s is on the desktop. Steam starts it with this profile's settings once its launch options are:\ndeskpad-run %%command%%"
+msgstr "Ярлык для %s находится на рабочем столе. Steam запускает игру с параметрами этого профиля, если её параметры запуска такие:\ndeskpad-run %%command%%"
+
 #: apps/cpl/graphics.c:258
 msgid "No installed Steam games were found in the usual Steam folders. You can still add one with Add Program, and type steam:APPID into Applies to."
 msgstr "В обычных папках Steam не найдено установленных игр Steam. Можно добавить игру кнопкой «Добавить программу» и ввести steam:APPID в поле «Применяется к»."

@@ -589,6 +589,7 @@ Sie öffnet sich mit Kategorien: Wählen Sie eine aus, um ihre Symbole zu sehen,
 - Darstellung: Farben und Schriftarten der Fenster sowie die Designs, die andere Programme verwenden. Klassische Symbole, neben der Symbolliste, bringt die Pixel für Pixel gezeichneten zurück, wie in Windows 2000. Der Anmeldebildschirm von Deskpad ändert sich mit, sobald das Administratorkennwort eingegeben wurde. Unter „Schriftarten und Effekte“ dort können auch Qt-Programme klassische Schaltflächen und Bildlaufleisten bekommen, jeweils ab dem nächsten Start.
 - Einstellungen: Auflösung und Bildwiederholfrequenz des Bildschirms, wie groß alles ist, und bei mehreren Monitoren, welcher der Hauptbildschirm ist (mit der Taskleiste und dem Startmenü).
 - 3D-Grafik in der Systemsteuerung enthält Einstellungen für Spiele, für alle oder für jedes einzelne. Die Registerkarte Erweitert zeigt die eigenen Optionen des OpenGL-Treibers (von Mesa), um ein Problem eines bestimmten Programms zu umgehen: am besten im Profil dieses Programms. Ein aus Steam gestartetes Spiel erhält sie mit deskpad-run %command% als Startoptionen.
+- In 3D-Grafik legt Verknüpfung erstellen das gewählte Spiel auf den Desktop, von wo es mit den Einstellungen seines Profils startet. Programm hinzufügen legt mit Durchsuchen zuerst ein Profil für ein beliebiges Programm an; ein Windows-Programm startet so, wie es die Ordneroptionen vorgeben.
 ! deskpad-control display | Eigenschaften von Anzeige öffnen
 
 @ sounds | Sound und Lautstärke | Sound; Ton; Lautstärke; Ton aus; Lautsprecher; Mikrofon; Audio

@@ -589,6 +589,7 @@ Proprietà - Schermo modifica l'aspetto del desktop. Fare clic con il pulsante d
 - Aspetto: i colori e i caratteri delle finestre e i temi utilizzati dagli altri programmi. Icone classiche, accanto all'elenco delle icone, riporta quelle disegnate pixel per pixel, come in Windows 2000. Anche la schermata di accesso di Deskpad cambia, dopo aver immesso la password dell'amministratore. Da Caratteri ed effetti, nella stessa scheda, si possono dare pulsanti e barre di scorrimento classici anche ai programmi Qt, dal prossimo avvio di ciascuno.
 - Impostazioni: la risoluzione e la frequenza di aggiornamento dello schermo, la grandezza di ciò che si vede e, con più monitor, qual è quello principale (con la barra delle applicazioni e il menu Start).
 - Grafica 3D, nel Pannello di controllo, ha le impostazioni per i giochi, per tutti o per ciascuno. La scheda Avanzate elenca le opzioni proprie del driver OpenGL (di Mesa), per aggirare un problema di un certo programma: meglio nel profilo di quel programma. Un gioco avviato da Steam le riceve con deskpad-run %command% nelle opzioni di avvio.
+- In Grafica 3D, Crea collegamento mette il gioco scelto sul desktop, da dove si avvia con le impostazioni del suo profilo. Aggiungi programma, con Sfoglia, crea prima un profilo per qualsiasi programma; uno di Windows si avvia come indicato in Opzioni cartella.
 ! deskpad-control display | Apri Proprietà - Schermo
 
 @ sounds | Audio e volume | suono; audio; volume; disattiva audio; altoparlanti; microfono

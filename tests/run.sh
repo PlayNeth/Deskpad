@@ -15,7 +15,7 @@
 #   BUS=1                   the sweeps with the private D-Bus buses and the fake services on them (harness/bus)
 T=$(dirname "$(readlink -f "$0")")
 R=$(dirname "$T")
-STEPS="compilers asan plain sweep100 sweep150 wallcheck wallpreview pocheck helpcheck iconcheck installcheck filetest sheettest writetest roundtrip syntest proof comptest oratest psdtest fxtest mmfxtest overtest mtptest traytest fadetest blinktest shadowtest opentest idletest awaketest slidetest desktest montest fulltest flashtest qttest polkittest greettest exptest calctest imtest pastetest emojitest cleantest pkgtest accesstest cliptest texttest warptest pivottest mmkeys paintkeys projtest mmtest playtest fwtest firewalltest drvtest padstest badfiles libtest barcheck"
+STEPS="compilers asan plain sweep100 sweep150 wallcheck wallpreview pocheck helpcheck iconcheck installcheck filetest sheettest writetest roundtrip syntest proof comptest oratest psdtest fxtest mmfxtest overtest mtptest traytest fadetest blinktest shadowtest opentest idletest awaketest slidetest desktest montest fulltest flashtest qttest polkittest greettest exptest calctest imtest pastetest emojitest cleantest pkgtest accesstest cliptest texttest warptest pivottest mmkeys paintkeys projtest mmtest playtest fwtest firewalltest drvtest gametest padstest badfiles libtest barcheck"
 case ${1:-all} in
 -l) echo $STEPS | tr ' ' '\n'; exit 0;;
 -*) sed -n '2,/^T=/p' "$0" | grep '^#' | sed 's/^# \{0,1\}//'; exit 0;;
@@ -553,6 +553,9 @@ step() {
 	fwtest) simple fwtest problems bash "$T/fwtest/fwtest.sh" "$R";;
 	firewalltest) simple firewalltest problems bash "$T/firewalltest/firewalltest.sh" "$R";;
 	drvtest) simple drvtest problems bash "$T/drvtest/drvtest.sh" "$R";;
+	gametest)
+		need_plain || { skip gametest "the plain build"; return; }
+		simple gametest problems bash "$T/gametest/gametest.sh" "$R" "$WORK/plain";;
 	padstest)
 		need_plain || { skip padstest "the plain build"; return; }
 		cc -shared -fPIC -O1 -o "$WORK/padstest.so" "$T/padstest/shim.c" -ldl > "$LOG/padstest.txt" 2>&1 || { line "padstest: 1 (shim.c didn't build)"; bad; return; }

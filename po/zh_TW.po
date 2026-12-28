@@ -2511,6 +2511,12 @@ msgstr "全域設定（所有遊戲）"
 msgid "3D Graphics Properties"
 msgstr "3D 圖形 內容"
 
+msgid "A shortcut to %s is on the desktop. It starts it with this profile's settings."
+msgstr "%s 的捷徑已放在桌面上，它會使用此設定檔的設定啟動。"
+
+msgid "A shortcut to %s is on the desktop. Steam starts it with this profile's settings once its launch options are:\ndeskpad-run %%command%%"
+msgstr "%s 的捷徑已放在桌面上。將其啟動選項設為以下內容後，Steam 會使用此設定檔的設定啟動它：\ndeskpad-run %%command%%"
+
 #: apps/cpl/graphics.c:258
 msgid "No installed Steam games were found in the usual Steam folders. You can still add one with Add Program, and type steam:APPID into Applies to."
 msgstr "在常用的 Steam 資料夾中未找到已安裝的 Steam 遊戲。您仍可以用「新增程式」新增一個，並在「套用於」中輸入 steam:APPID。"

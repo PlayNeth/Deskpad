@@ -19,6 +19,7 @@ typedef struct {
 	char label[512], icon[512], type[128];
 	int dir, shortcut, launcher, app;   /* (app: a launcher that starts a program: files can be dropped on it) */
 	int exe;                   /* (a Windows program: its own icon, read in the background) */
+	char exe_at[512];          /* (a shortcut whose icon is one's: where that is) */
 	off_t size;
 	time_t mtime;
 	int x, y;                  /* (its cell's top left, in the window) */
