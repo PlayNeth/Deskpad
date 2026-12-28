@@ -1,6 +1,7 @@
 /* Calculator: Windows 2000's, in its two views. Standard has the four operations, the square root, percent, the
  * inverse and the memory; Scientific adds the functions, parentheses with precedence, hexadecimal, octal and
- * binary over words of 8 to 64 bits, and statistics (their numbers kept in the Statistics Box). The keyboard does
+ * binary over words of 8 to 64 bits, and statistics (their numbers kept in the Statistics Box). Either opens Unit
+ * Conversion (convert.c), as Windows 7's did. The keyboard does
  * everything the buttons do, with Windows' keys; Edit > Copy and Paste take the number out, or type what's pasted
  * as if it were keys. */
 #define _GNU_SOURCE
@@ -9,6 +10,7 @@
 #include "config.h"
 #include "i18n.h"
 #include "ui.h"
+#include "util.h"
 #include "version.h"
 
 #include <X11/Xutil.h>
@@ -467,6 +469,23 @@ static void stats_open(void)
 	refresh();
 }
 
+/* ---------- Unit Conversion's ---------- */
+
+static long double shown(void)
+{
+	return calc.error ? 0 : calc_value(&calc);
+}
+
+static void use(long double v)   /* (a number as if it had been typed; an error is cleared as by its first digit) */
+{
+	if (calc.error)
+		calc_key(&calc, K_CE);
+	calc_set_value(&calc, v);
+	refresh();
+}
+
+static const ConvertHost convert_host = {shown, use};
+
 /* ---------- the keyboard (Windows' keys) and pasting ---------- */
 
 static int key_of(KeySym sym, unsigned state)
@@ -551,6 +570,10 @@ static int on_key(UiWindow *uw, KeySym sym, unsigned state)
 	}
 	if (((state & ControlMask) && (sym == XK_v || sym == XK_V)) || ((state & ShiftMask) && sym == XK_Insert)) {
 		paste();
+		return 1;
+	}
+	if ((state & ControlMask) && (sym == XK_u || sym == XK_U)) {
+		convert_open(&convert_host);
 		return 1;
 	}
 	if (sym >= XK_A && sym <= XK_Z && !(state & ShiftMask))   /* (Caps Lock: the same key) */
@@ -666,7 +689,7 @@ static void paste(void)
 
 /* ---------- menus ---------- */
 
-enum { M_COPY = 1, M_PASTE, M_STANDARD, M_SCIENTIFIC, M_GROUPING, M_ABOUT };
+enum { M_COPY = 1, M_PASTE, M_STANDARD, M_SCIENTIFIC, M_GROUPING, M_CONVERT, M_ABOUT };
 
 static void menu_chosen(UiWindow *uw, int id)
 {
@@ -688,6 +711,7 @@ static void menu_chosen(UiWindow *uw, int id)
 		stats_refresh();
 		refresh();
 		break;
+	case M_CONVERT: convert_open(&convert_host); break;
 	case M_ABOUT: {
 		char t[256];
 		snprintf(t, sizeof t, _("Deskpad Calculator\nVersion %s"), DESKPAD_VERSION);
@@ -709,8 +733,10 @@ static void menubar_clicked(Widget *w)
 		UiMenuItem m[] = {{.label = _("Standard"), .id = M_STANDARD, .radio = 1, .checked = !sci},
 		                  {.label = _("Scientific"), .id = M_SCIENTIFIC, .radio = 1, .checked = sci},
 		                  {.separator = 1},
-		                  {.label = _("Digit grouping"), .id = M_GROUPING, .checked = calc.grouping}};
-		ui_menubar_open(w, m, 4, menu_chosen);
+		                  {.label = _("Digit grouping"), .id = M_GROUPING, .checked = calc.grouping},
+		                  {.separator = 1},
+		                  {.label = _("Unit Conversion...\tCtrl+U"), .id = M_CONVERT}};
+		ui_menubar_open(w, m, LEN(m), menu_chosen);
 		break;
 	}
 	default: {

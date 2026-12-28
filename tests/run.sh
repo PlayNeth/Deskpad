@@ -15,7 +15,7 @@
 #   BUS=1                   the sweeps with the private D-Bus buses and the fake services on them (harness/bus)
 T=$(dirname "$(readlink -f "$0")")
 R=$(dirname "$T")
-STEPS="compilers asan plain sweep100 sweep150 wallcheck wallpreview pocheck helpcheck iconcheck installcheck filetest sheettest writetest roundtrip syntest proof comptest oratest psdtest fxtest mmfxtest overtest mtptest traytest fadetest blinktest shadowtest opentest idletest awaketest slidetest desktest montest fulltest qttest polkittest greettest exptest imtest pastetest emojitest cleantest pkgtest accesstest cliptest warptest pivottest mmkeys paintkeys projtest mmtest playtest fwtest firewalltest drvtest padstest badfiles libtest barcheck"
+STEPS="compilers asan plain sweep100 sweep150 wallcheck wallpreview pocheck helpcheck iconcheck installcheck filetest sheettest writetest roundtrip syntest proof comptest oratest psdtest fxtest mmfxtest overtest mtptest traytest fadetest blinktest shadowtest opentest idletest awaketest slidetest desktest montest fulltest qttest polkittest greettest exptest calctest imtest pastetest emojitest cleantest pkgtest accesstest cliptest warptest pivottest mmkeys paintkeys projtest mmtest playtest fwtest firewalltest drvtest padstest badfiles libtest barcheck"
 case ${1:-all} in
 -l) echo $STEPS | tr ' ' '\n'; exit 0;;
 -*) sed -n '2,/^T=/p' "$0" | grep '^#' | sed 's/^# \{0,1\}//'; exit 0;;
@@ -364,6 +364,11 @@ step() {
 		m=$(missing $XSERVER xdotool xprop xclip pgrep md5sum sha1sum sha256sum xwininfo) || m=$(pymissing PIL) && { skip exptest "$m"; return; }
 		need_fix || { skip exptest "the plain build and what's made from it (see $LOG/install.log)"; return; }
 		simple exptest problems sess env XSERVER="$XSERVER" bash "$T/exptest/exptest.sh" "$WORK/plain";;
+	# (Calculator's Unit Conversion: what it works out, and its window)
+	calctest)
+		m=$(missing $XSERVER xdotool xprop xclip) && { skip calctest "$m"; return; }
+		need_fix || { skip calctest "the plain build and what's made from it (see $LOG/install.log)"; return; }
+		simple calctest problems sess env XSERVER="$XSERVER" LD_LIBRARY_PATH="$WORK/plain" bash "$T/calctest/calctest.sh" "$WORK/plain";;
 	# (what's by the clock: Keep Awake, the low disk space warning, its seconds and weeks, other places' clocks; and Magnifier's Pick Color)
 	desktest)
 		m=$(missing $XSERVER xdotool xprop xwininfo xclip) || m=$(pymissing PIL) && { skip desktest "$m"; return; }

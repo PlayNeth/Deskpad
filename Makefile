@@ -71,7 +71,7 @@ PADSVC_OBJ = $(PADSVC:.c=.o)
 TASKMGR = apps/taskmgr/main.c apps/taskmgr/apps.c apps/taskmgr/procs.c apps/taskmgr/perf.c apps/taskmgr/stats.c apps/taskmgr/sensors.c apps/taskmgr/engines.c apps/taskmgr/usage.c
 TASKMGR_OBJ = $(TASKMGR:.c=.o)
 
-CALC = apps/calc/main.c apps/calc/engine.c
+CALC = apps/calc/main.c apps/calc/engine.c apps/calc/convert.c apps/calc/units.c
 DEFRAG_OBJ = apps/defrag/main.o
 FIREWALL_OBJ = apps/firewall/main.o apps/firewall/ufw.o
 CLIPBOARD_OBJ = apps/clipboard/main.o
@@ -369,7 +369,7 @@ $(CLIPBOARD_OBJ): common/clip.h common/image.h common/i18n.h common/ui.h common/
 
 deskpad-calc: $(CALC_OBJ) | libdeskpad.so
 	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(CALC_OBJ) $(DESKPAD_LIB) $(LDLIBS) -lm
-$(CALC_OBJ): apps/calc/calc.h common/clip.h common/i18n.h common/ui.h common/draw.h common/font.h common/config.h common/version.h
+$(CALC_OBJ): apps/calc/calc.h apps/calc/units.h common/util.h common/clip.h common/i18n.h common/ui.h common/draw.h common/font.h common/config.h common/version.h
 
 deskpad: $(OBJ) $(COMMON_OBJ)
 	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -pthread -o $@ $(OBJ) $(COMMON_OBJ) $(LDLIBS) $(XCURSOR_LIBS) -lm

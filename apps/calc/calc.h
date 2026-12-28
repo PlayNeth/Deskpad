@@ -58,5 +58,14 @@ void calc_set_value(Calc *c, long double v);   /* (as if it had been typed: a st
 void calc_set_base(Calc *c, int base);
 void calc_set_bits(Calc *c, int bits);
 void calc_set_sci(Calc *c, int on);
+
+/* convert.c: the Unit Conversion window (or that brought to the front), and what it asks of the calculator: the number it shows,
+   and to take another in its place */
+typedef struct {
+	long double (*shown)(void);
+	void (*use)(long double v);
+} ConvertHost;
+void convert_open(const ConvertHost *h);
+
 int calc_digit_ok(const Calc *c, int digit);   /* (a digit this base has) */
 #endif
