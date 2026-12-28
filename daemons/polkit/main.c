@@ -458,6 +458,7 @@ static void show_next(void)
 		finish(0);
 		return;
 	}
+	ui_window_icon_named(dlg, "dialog-password");
 	dlg->on_destroy = dlg_gone;
 	dlg->on_close = cancel_window;
 	dlg->on_key = key_down;

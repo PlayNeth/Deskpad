@@ -447,6 +447,7 @@ void newconn_open(UiWindow *owner)
 	dlg = ui_window(_("New Connection"), W, H, 1);
 	if (!dlg)
 		return;
+	ui_window_icon_named(dlg, "preferences-system-network");
 	dlg->on_destroy = dlg_gone;
 	ui_add(dlg, UI_LABEL, 12, 12, W - 24, 16, _("What kind of connection do you want to make?"))->value = 1;
 	const char *labels[NCHOICE] = {

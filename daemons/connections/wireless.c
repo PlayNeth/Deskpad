@@ -134,6 +134,7 @@ static void ask_password(const Net *t, const Dev *d)
 	pw_dlg = ui_window(_("Wireless Network Connection"), W, H, 1);
 	if (!pw_dlg)
 		return;
+	ui_window_icon_named(pw_dlg, "network-wireless");
 	pw_dlg->on_destroy = pw_gone;
 	char t1[300];
 	snprintf(t1, sizeof t1, _("The network %s needs a network key (a password). Type it to connect."), t->name);
@@ -391,6 +392,7 @@ void wifi_window_open(void)
 	wifi = ui_window(_("Wireless Networks"), W, H, 1);
 	if (!wifi)
 		return;
+	ui_window_icon_named(wifi, "network-wireless");
 	wifi->on_destroy = wifi_gone;
 	ui_add(wifi, UI_LABEL, 12, 12, W - 24, 30, _("Networks in range. Click one, then Connect; a secured one asks for "
 	                                             "its network key the first time."));
@@ -565,6 +567,7 @@ void wifi_prefs_open(void)
 	prefs = ui_window(_("Wireless Network Connection Properties"), W, H, 1);
 	if (!prefs)
 		return;
+	ui_window_icon_named(prefs, "network-wireless");
 	prefs->on_destroy = prefs_gone;
 	Dev *d = wifi_dev();
 	char t[200];

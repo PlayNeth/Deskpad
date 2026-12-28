@@ -101,6 +101,7 @@ UiWindow *form_open(UiWindow *owner, const FormSpec *spec, int (*done)(char (*va
 		free(f);
 		return NULL;
 	}
+	ui_window_icon_named(f->win, "preferences-system-network");
 	f->win->data = f;
 	f->win->on_destroy = form_gone;
 	f->n = n, f->done = done, f->arg = arg, f->cancelled = spec->cancelled, f->owner = owner;

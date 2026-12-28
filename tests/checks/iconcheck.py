@@ -6,7 +6,8 @@ speak of icons, and those in tables of them; names the programs make themselves 
 those deliberately looked for in other themes (ALLOW below: the programs Deskpad offers to open things with), are
 left out. One line per name missing, with where it's asked for; nothing (exit 0) when all are there. And the classic
 icons against the others: each picture is in both sets, at every size the classic ones have (one that's missing there is
-taken from the other set, and stands out beside its neighbours).
+taken from the other set, and stands out beside its neighbours). And the programs: one whose windows never say their icon
+has Deskpad's own logo on the taskbar.
   iconcheck.py [REPO]"""
 import os, re, sys
 
@@ -68,4 +69,14 @@ for size in sorted((d for d in os.listdir(classic) if d[0].isdigit()), key=lambd
             lacking.setdefault(f.rsplit(".", 1)[0], []).append(size)
 for n in sorted(lacking):
     print(f"{n}: no classic icon ({', '.join(lacking[n])})")
-sys.exit(1 if missing or lacking else 0)
+# (these have no window on the taskbar: the lock and login screens, notifications)
+plain = []
+for top in ("apps", "daemons"):
+    for d in sorted(os.listdir(os.path.join(repo, top))):
+        where = os.path.join(repo, top, d)
+        text = "".join(open(os.path.join(where, f), encoding="utf-8").read() for f in os.listdir(where) if f.endswith(".c")) if os.path.isdir(where) else ""
+        if "ui_set_class(" in text and "ui_window(" in text and "ui_window_icon_named(" not in text and d not in ("greeter", "lock", "notify"):
+            plain.append(f"{top}/{d}")
+for d in plain:
+    print(f"{d}: its windows have no icon")
+sys.exit(1 if missing or lacking or plain else 0)

@@ -393,6 +393,7 @@ static int ask(sd_bus_message *m, const char *text, int edit, int numeric)
 		answer(0, NULL);
 		return 1;
 	}
+	ui_window_icon_named(ask_w, "bluetooth");
 	ask_w->on_destroy = ask_gone;
 	ui_add(ask_w, UI_LABEL, 12, 12, W - 24, 48, text);
 	if (edit) {
@@ -688,6 +689,7 @@ void bt_window_open(void)
 	win = ui_window(_("Bluetooth Devices"), W, H, 1);
 	if (!win)
 		return;
+	ui_window_icon_named(win, "bluetooth");
 	win->on_destroy = win_gone;
 	power_c = ui_add(win, UI_CHECK, 12, 12, 200, 18, _("Bluetooth on"));
 	power_c->on_change = power_toggled;
@@ -793,6 +795,7 @@ void bt_add_open(void)
 	add_w = ui_window(_("Add a Device"), W, H, 1);
 	if (!add_w)
 		return;
+	ui_window_icon_named(add_w, "bluetooth");
 	add_w->on_destroy = add_gone;
 	ui_add(add_w, UI_LABEL, 12, 12, W - 24, 30, _("Put the device in pairing mode (see its manual), then choose it "
 	                                              "below and click Pair."));

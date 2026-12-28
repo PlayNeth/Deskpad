@@ -745,6 +745,7 @@ static void status_open(const char *what, const char *title)
 	status_w = ui_window(title, W, H, 1);
 	if (!status_w)
 		return;
+	ui_window_icon_named(status_w, "preferences-system-network");
 	status_w->on_destroy = status_gone;
 	ui_add(status_w, UI_GROUP, 12, 8, W - 24, H - 8 - 48, _("Connection"));
 	for (int i = 0; i < STATUS_PARTS; i++)
@@ -1152,6 +1153,7 @@ void net_window_open(void)
 	win = ui_window(_("Network Connections"), W, H, 1);
 	if (!win)
 		return;
+	ui_window_icon_named(win, "preferences-system-network");
 	win->on_destroy = win_gone;
 	dev_list = ui_add(win, UI_LIST, 12, 12, W - 24, H - 12 - 118, "");
 	dev_list->view = UI_VIEW_DETAILS;

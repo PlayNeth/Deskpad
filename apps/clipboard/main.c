@@ -694,6 +694,7 @@ int main(int argc, char **argv)
 	win = ui_window(_("Clipboard"), W, H, 1);
 	if (!win)
 		return 1;
+	ui_window_icon_named(win, "edit-paste");
 	win->on_close = closed;
 	win->on_key = on_key;
 	view = ui_add(win, UI_CUSTOM, 6, 6, W - 12, H - 12 - 57, "");
