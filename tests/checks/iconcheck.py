@@ -4,7 +4,9 @@
 Names are the string literals shaped like icon names ("folder", "text-x-generic", "dialog-warning") on lines that
 speak of icons, and those in tables of them; names the programs make themselves (icons_register, "#..."), and
 those deliberately looked for in other themes (ALLOW below: the programs Deskpad offers to open things with), are
-left out. One line per name missing, with where it's asked for; nothing (exit 0) when all are there.
+left out. One line per name missing, with where it's asked for; nothing (exit 0) when all are there. And the classic
+icons against the others: each picture is in both sets, at every size the classic ones have (one that's missing there is
+taken from the other set, and stands out beside its neighbours).
   iconcheck.py [REPO]"""
 import os, re, sys
 
@@ -57,4 +59,13 @@ for root, _, files in os.walk(repo):
 missing = sorted(n for n in asked if n not in have and n not in made and n not in ALLOW)
 for n in missing:
     print(f"{n}: not in Deskpad's icons ({asked[n]})")
-sys.exit(1 if missing else 0)
+classic = os.path.join(repo, "theme/icons/deskpad-classic")
+lacking = {}
+for size in sorted((d for d in os.listdir(classic) if d[0].isdigit()), key=lambda d: int(d.split("x")[0])):
+    for ctx in os.listdir(os.path.join(theme, size)):
+        there = os.path.join(classic, size, ctx)
+        for f in set(os.listdir(os.path.join(theme, size, ctx))) - set(os.listdir(there) if os.path.isdir(there) else ()):
+            lacking.setdefault(f.rsplit(".", 1)[0], []).append(size)
+for n in sorted(lacking):
+    print(f"{n}: no classic icon ({', '.join(lacking[n])})")
+sys.exit(1 if missing or lacking else 0)
