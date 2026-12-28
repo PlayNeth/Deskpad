@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """exptest.py PROGRAMS FOLDER XSERVER [PART...]: Explorer's windows and the desktop's icons, driven as they're used, on an X server
 of its own: pictures put on the desktop and into its slide show; several files renamed at once; a file's checksums
-in its Properties; tabs that were closed, back. Prints problems only."""
+in its Properties; tabs that were closed, back; the Preview Pane. Prints problems only."""
 import os, re, subprocess, sys, time
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'harness'))
 sys.dont_write_bytecode = True   # (nothing left in the source)
 from place import place
 
 PROGS, DIR, XSERVER = sys.argv[1:4]
-PARTS = sys.argv[4:] or ['pictures', 'rename', 'checksums', 'tabs']
+PARTS = sys.argv[4:] or ['pictures', 'rename', 'checksums', 'tabs', 'preview']
 HOME = DIR + '/home'
 CONF = HOME + '/c/deskpad'
 DESK = HOME + '/Desktop'
@@ -460,6 +460,148 @@ def tabs():
     key('ctrl+shift+t'), at('t04', 'no more are kept')
     if e.p.poll() is not None:
         say('tabs: Explorer ended with', e.p.returncode)
+    e.close()
+
+
+# ---------- the Preview Pane ----------
+def preview():
+    import ctypes, wave, zipfile
+    from PIL import Image, ImageGrab
+    P, MANY = FILES + '/preview', FILES + '/many'
+    os.makedirs(P), os.makedirs(MANY)
+    RED, GREEN, BLUE = (255, 0, 0), (0, 128, 0), (0, 0, 255)
+    Image.new('RGB', (1600, 1000), RED).save(P + '/big.png')
+    Image.new('RGB', (40, 30), GREEN).save(P + '/small.png')
+    f = [Image.new('RGB', (300, 200), c) for c in (BLUE, RED, GREEN)]
+    f[0].save(P + '/moves.gif', save_all=True, append_images=f[1:], duration=50)
+    write(P + '/broken.png', open(P + '/big.png', 'rb').read()[:200])
+    os.mkfifo(P + '/pipe.txt')
+    write(P + '/text.txt', 'word ' * 4000)
+    write(P + '/wide.txt', b'\xff\xfe' + ('\u2588' * 3000).encode('utf-16-le'))   # (UTF-16: solid blocks)
+    write(P + '/data.bin', bytes(range(256)) * 40)
+    Image.new('RGB', (200, 300), GREEN).save(P + '/page.pdf')
+    Image.new('RGB', (100, 60), BLUE).save(DIR + '/inside.png')
+    with zipfile.ZipFile(P + '/letter.odt', 'w') as z:
+        z.writestr('mimetype', 'application/vnd.oasis.opendocument.text'), z.write(DIR + '/inside.png', 'Thumbnails/thumbnail.png')
+    with wave.open(P + '/sound.wav', 'wb') as w:
+        w.setparams((1, 2, 8000, 0, 'NONE', '')), w.writeframes(bytes(16000 * 60))
+    im = Image.new('RGB', (64, 64), RED)
+    for i in range(1500):
+        im.save(f'{MANY}/{i:04}.png')
+    Image.new('RGB', (64, 64), BLUE).save(MANY + '/last.png')
+    made = lambda: sum(len(fs) for d, _, fs in os.walk(HOME + '/k/thumbnails'))
+    setting = lambda k: (re.findall(rf'^{k} = (.*)$', open(CONF + '/explorer.conf').read(), re.M) or [None])[0] if os.path.exists(CONF + '/explorer.conf') else None
+
+    def seen(left=None):   # (the pane's colors, but its edge: how many pixels of each. It's 220 wide, and ends above the details pane)
+        x, y, w, h = place()
+        im = ImageGrab.grab(bbox=(x + w - 214 if left is None else x + left, y + 96, x + w - 6, y + h - 90), xdisplay=os.environ['DISPLAY']).convert('RGB')
+        return {c: n for n, c in im.getcolors(1 << 24)}
+
+    def shows(what, name, test, secs=8):
+        if name:
+            pick(name)
+        if not until(lambda: test(seen()), secs):
+            say(f'preview, {what}: the pane has {sorted(seen().items(), key=lambda c: -c[1])[:4]}')
+
+    def pick(name):   # (by its name typed; not one that begins as the one that's chosen does)
+        time.sleep(1.1)
+        typed(name[:4])
+
+    def size(w, h):
+        run('xdotool', 'windowsize', '--sync', run('xdotool', 'getactivewindow').strip(), w, h), time.sleep(0.5)
+
+    e = Explorer(P)
+    size(800, 560)
+    pick('big.png')
+    time.sleep(1)
+    if seen().get(RED):
+        say('preview: it is there before it was asked for')
+    key('alt+p')
+    shows('a big picture', None, lambda c: 24000 < c.get(RED, 0) < 26500)   # (200 x 125)
+    if (setting('preview'), setting('preview_width')) != ('true', '220'):
+        say('preview: the settings are', setting('preview'), setting('preview_width'))
+    shows('a small picture, as big as it is', 'small.png', lambda c: c.get(GREEN) == 1200)
+    shows('one that moves, still', 'moves.gif', lambda c: c.get(BLUE, 0) > 24000 and not c.get(RED))
+    time.sleep(0.3)
+    if not seen().get(BLUE):
+        say('preview: one that moves, moves')
+    grey = lambda c: sum(n for (r, g, b), n in c.items() if max(r, g, b) < 100)
+    shows('a text', 'text.txt', lambda c: 3000 < grey(c) and not c.get(BLUE))
+    n = made()
+    shows('a text in UTF-16', 'wide.txt', lambda c: grey(c) > 40000)
+    # (the same file, changed: read again)
+    write(P + '/wide.txt', 'x\n')
+    shows('a text that was changed', None, lambda c: grey(c) < 100)
+    icon = lambda c: 20 < grey(c) < 3000 and c.get((255, 255, 255), 0) > 60000
+    shows('no text', 'data.bin', icon)
+    if made() != n:
+        say('preview: texts are in the cache of thumbnails')
+    shows('a broken picture', 'broken.png', icon)
+    shows('a pipe', 'pipe.txt', icon)
+    shows('an office document', 'letter.odt', lambda c: c.get(BLUE, 0) > 5000)
+    try:
+        ctypes.CDLL('libpoppler-glib.so.8')
+        shows('a PDF', 'page.pdf', lambda c: sum(n for (r, g, b), n in c.items() if r < 9 and abs(g - 128) < 9 and b < 9) > 20000)
+    except OSError:
+        pass
+    # (a sound: played by a process of its own, ended with a click, and with another file chosen)
+    player = lambda: [p for p in run('pgrep', '-P', e.p.pid).split() if '--play' in open(f'/proc/{p}/cmdline').read()]
+    pick('sound.wav'), time.sleep(1.5)
+    x, y, w, h = place()
+    for how in 'clicked', 'left':
+        click(x + w - 110, y + h - 100)
+        if not until(player, 4):
+            say('preview: Play plays nothing')
+        if how == 'clicked':
+            click(x + w - 110, y + h - 100)
+        else:
+            key('Up')   # (the keys are still the list's)
+        if not until(lambda: not player(), 4):
+            say(f'preview: a sound that is {how} plays on')
+    # (its edge dragged: as wide as that from then on, but not less than there's sense in)
+    def drag(by):
+        run('xdotool', 'mousemove', x + w - setw0 - 2, y + 200, 'mousedown', 1)
+        for i in range(1, 9):
+            run('xdotool', 'mousemove', x + w - setw0 - 2 + by * i // 8, y + 200)
+        run('xdotool', 'mouseup', 1), time.sleep(0.4)
+    setw = lambda: int(setting('preview_width'))
+    for by, want in (-60, 280), (500, 120), (-100, 220):
+        setw0 = setw()
+        drag(by)
+        if abs(setw() - want) > 2:
+            say(f'preview: its edge dragged by {by}: {setw()} wide, not {want}')
+    # (too narrow for it: not there, and back when there's room; in a tab, and in each view)
+    pick('big.png')
+    size(500, 560), size(310, 560)
+    if seen(120).get(RED):
+        say('preview: it is there in a window that is too narrow')
+    size(800, 560)
+    shows('the window wide again', None, lambda c: c.get(RED, 0) > 20000)
+    key('ctrl+t')
+    shows('in another tab', None, lambda c: not c.get(RED))
+    shows('in another tab, a file', 'small.png', lambda c: c.get(GREEN) == 1200)
+    key('ctrl+Tab')
+    shows('the first tab again', None, lambda c: c.get(RED, 0) > 20000)
+    key('ctrl+a')
+    shows('all of them', None, lambda c: not c.get(RED) and grey(c) > 20)
+    if e.p.poll() is not None:
+        say('preview: Explorer ended with', e.p.returncode)
+    e.close()
+    # (an arrow held through many of them: what's passed by isn't read, and the last one is shown)
+    e = Explorer(MANY)
+    size(800, 560)
+    key('Home'), time.sleep(1)
+    n = made()
+    run('xdotool', 'key', '--delay', '4', '--repeat', '600', 'Down')
+    if not until(lambda: seen().get(RED, 0) == 64 * 64, 8):
+        say('preview: after an arrow was held, the pane has', sorted(seen().items(), key=lambda c: -c[1])[:3])
+    if made() - n > 60:
+        say(f'preview: {made() - n} thumbnails were made of what was only passed by')
+    key('End')
+    shows('the last of many', None, lambda c: c.get(BLUE) == 64 * 64)
+    key('alt+p')
+    if setting('preview') != 'false':
+        say('preview: put away, and it is remembered as', setting('preview'))
     e.close()
 
 
