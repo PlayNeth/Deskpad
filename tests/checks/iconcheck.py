@@ -9,7 +9,7 @@ icons against the others: each picture is in both sets, at every size the classi
 taken from the other set, and stands out beside its neighbours). And the programs: one whose windows never say their icon
 has Deskpad's own logo on the taskbar. And the small ones of one colour, that newer GTK programs
 ask for: those in the folder are those symbolic.py draws, in both sets, of what GTK can colour, and no picture
-has the name of one.
+has the name of one. And none of the modern ones is cut off at its edge (with python-cairocffi).
   iconcheck.py [REPO]"""
 import os, re, sys
 import xml.etree.ElementTree as ET
@@ -112,6 +112,16 @@ for set_ in (theme, classic):
 for n in symbolic.MIRRORED:
     if not any(n in v for v in symbolic.ICONS.values()):
         wrong.append(f"{n}: turned for who reads from right to left, but not drawn")
+try:   # (the larger ones: what they're drawn with is only needed to make them)
+    import smooth
+except ImportError:
+    smooth = None
+if smooth:
+    for fn in dict.fromkeys(smooth.PICTURES.values()):
+        n = next(n for n, f in smooth.PICTURES.items() if f is fn)
+        cut = [s for s in (16, 20, 22, 24, 32, 48, 64, 96, 128) if smooth.cut_off(n, s)]
+        if cut:
+            wrong.append(f"{n}: cut off at the picture's edge, at {', '.join(map(str, cut))} pixels")
 for w in wrong:
     print(w)
 sys.exit(1 if missing or lacking or plain or wrong else 0)

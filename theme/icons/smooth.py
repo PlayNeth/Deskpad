@@ -32,14 +32,16 @@ def flat(c): return "d", (c, c)
 
 
 class Pen:
-    def __init__(self, size):
-        self.n = size
+    def __init__(self, size, room=0):
+        """room: so many pixels more all round it, to see what runs past its edges"""
+        px, self.n = size, size + 2 * room
+        size = self.n
         self.surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, size, size)
         self.c = cairo.Context(self.surface)
         self.c.set_line_join(cairo.LINE_JOIN_ROUND)
         self.c.set_line_cap(cairo.LINE_CAP_ROUND)
-        self.ox = self.oy = 0.0
-        self.k = size / 64.0
+        self.ox = self.oy = float(room)
+        self.k = px / 64.0
         self.snap = True
 
     def image(self):
@@ -87,7 +89,16 @@ class Pen:
         if (mid - wide) % 2:
             wide += 1 if s * self.k > wide or wide == 1 else -1
         top = self.oy + (y + s / 2) * self.k - wide / 2
-        self.ox, self.oy, self.k = (mid - wide) // 2, math.floor(top + 0.5), wide / 64.0
+        left, top = (mid - wide) // 2, math.floor(top + 0.5)
+        if x + s <= 64:   # (nor past the picture's edge, where a pixel more would be cut off)
+            left = min(left, math.floor(self.ox + 64 * self.k + 0.01) - wide)
+        if y + s <= 64:
+            top = min(top, math.floor(self.oy + 64 * self.k + 0.01) - wide)
+        if x >= 0:
+            left = max(left, math.ceil(self.ox - 0.01))
+        if y >= 0:
+            top = max(top, math.ceil(self.oy - 0.01))
+        self.ox, self.oy, self.k = left, top, wide / 64.0
         yield
         self.ox, self.oy, self.k = was
 
@@ -319,6 +330,17 @@ def pic(*names):
             PICTURES[n] = fn
         return fn
     return deco
+
+
+def cut_off(name, size):
+    """does it run past the picture's edge? (drawn with room round it, and what's in that room looked at)"""
+    if name == "deskpad-tool-hand":   # (it goes by the picture's own pixels, and stays inside)
+        return False
+    pen = Pen(size, 12)
+    PICTURES[name](pen)
+    alpha = pen.image().getchannel("A")
+    alpha.paste(0, (12, 12, 12 + size, 12 + size))
+    return alpha.getextrema()[1] > 40
 
 
 def put(p, fn, x, y, s, *a, **k):
@@ -697,7 +719,7 @@ def keyboard(p):
 
 def mouse(p):
     p.shadow(34, 60, 19, 4)
-    p.curve([(32, 12), (32, 4, 42, 8, 44, 1)], "6a7078", 2.6)
+    p.curve([(32, 12), (32, 4, 42, 8, 43.5, 2.4)], "6a7078", 2.6)
     p.poly([(32, 11), (45, 11, 49, 20, 49, 34), (49, 52, 42, 60, 32, 60), (22, 60, 15, 52, 15, 34), (15, 20, 19, 11, 32, 11)],
            D("ffffff", "e9e4d6", "aca48e"))
     p.curve([(15.5, 31), (24, 34.5, 40, 34.5, 48.5, 31)], "5e5849", 1.3)
@@ -1111,7 +1133,7 @@ def terminal(p):
 
 @pic("system-file-manager")
 def file_manager(p):
-    put(p, folder, -2, -5, 56, True)
+    put(p, folder, -1, -5, 56, True)
     put(p, lens, 26, 26, 38)
 
 
@@ -1211,7 +1233,7 @@ def system_monitor(p):
 
 @pic("preferences-system-power")
 def plug(p):
-    p.curve([(32, 44), (32, 56, 44, 50, 46, 62)], "17181d", 6), p.curve([(32, 44), (32, 56, 44, 50, 46, 62)], "6a6e78", 3)
+    p.curve([(32, 44), (32, 55, 42, 50, 45, 59.5)], "17181d", 6), p.curve([(32, 44), (32, 55, 42, 50, 45, 59.5)], "6a6e78", 3)
     for x in (20, 38):
         p.box(x, 3, 6, 19, H("f4f6f8", "bcc4cc", "808a94"), OUT, 1.5)
     p.poly([(12, 20), (52, 20), (52, 31), (52, 42, 44, 47, 37, 47), (27, 47), (20, 47, 12, 42, 12, 31)], D("8a8f9c", "454954", "1e2026"), "101114")
@@ -1235,15 +1257,15 @@ pic("system-users")(person)
 
 @pic("appointment-soon")
 def tasks(p):
-    put(p, program_window, -2, -5, 56)
-    with p.at(25, 26, 39):
+    put(p, program_window, -1, -4, 56)
+    with p.at(23, 23, 39):
         clock_face(p), clock_hands(p, r=17)
 
 
 @pic("preferences-desktop-locale")
 def locale(p):
     """the world, and a calendar"""
-    put(p, globe, -1, -1, 50)
+    put(p, globe, 0, 0, 50)
     p.shadow(45, 62, 19, 3)
     p.box(28, 27, 34, 35, D("ffffff", "f6f8fc", "dce3ed"), OUT, 2)
     with p.inside(28, 27, 34, 35):
@@ -1306,8 +1328,8 @@ def programs(p):
 
 @pic("deskpad-programs-add")
 def programs_add(p):
-    put(p, program_window, -2, -4, 56)
-    with p.at(28, 28, 36):
+    put(p, program_window, -1, -4, 56)
+    with p.at(26, 26, 36):
         p.ball(32, 32, 30, GREEN, DKGREEN)
         p.box(15, 27, 34, 10, flat("ffffff"), None), p.box(27, 15, 10, 34, flat("ffffff"), None)
 
@@ -1351,12 +1373,12 @@ def device_manager(p):
 
 @pic("deskpad-services")
 def services(p):
-    put(p, gear, -1, -1, 44), put(p, gear, 30, 30, 34, "9ab4d8")
+    put(p, gear, 0, 0, 44), put(p, gear, 30, 30, 34, "9ab4d8")
 
 
 @pic("deskpad-events")
 def events(p):
-    put(p, sheet_of_text, -6, -2, 60), put(p, warning, 27, 27, 37)
+    put(p, sheet_of_text, -6, -1, 60), put(p, warning, 27, 27, 37)
 
 
 @pic("deskpad-sysinfo")
@@ -1367,7 +1389,7 @@ def system_information(p):
             badge(p, "2f6fd8", "14306a"), letter_i(p)
         return
     computer(p)
-    with p.at(0, 29, 35):
+    with p.at(2, 27, 35):
         badge(p, "2f6fd8", "14306a"), letter_i(p)
 
 
@@ -1525,7 +1547,7 @@ def firewall(p):
                 p.box(a + 0.9, 13 + r * h + 0.9, b - a - 1.8, h - 1.8, D("f09a70", "c4552c", "8a3414"), None, 0.6)
             x += brick
     p.box(3, 13, 58, 46, None, "5a2410", 1)
-    put(p, globe, 31, 1, 33)
+    put(p, globe, 29, 1, 33)
 
 
 @pic("deskpad-security")
@@ -1818,7 +1840,7 @@ def floppy(p):
 
 @pic("document-print-preview")
 def preview(p):
-    put(p, sheet_of_text, -6, -2, 62), put(p, lens, 24, 24, 40)
+    put(p, sheet_of_text, -6, 0, 60), put(p, lens, 24, 24, 40)
 
 
 @pic("edit-cut")
@@ -1890,7 +1912,7 @@ def shutdown(p):
         p.cells(32, 23, ("oo",) * round(p.px * 0.44), {"o": "ffffff"})
         return
     monitor(p, 3, 2, 52, 40)
-    with p.at(29, 29, 35):
+    with p.at(27, 27, 35):
         badge(p, "d6281e", DKRED)
         p.arc(32, 34, 14.5, -50, 230, "ffffff", 5.4)
         p.line([(32, 13), (32, 31)], "ffffff", 5.4)

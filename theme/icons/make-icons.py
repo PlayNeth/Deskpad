@@ -319,6 +319,8 @@ def write(theme, title, inherits, sizes, names, draw):
 
 
 def modern(name, size):
+    if smooth.cut_off(name, size):
+        raise SystemExit(f"{name} at {size}: it's cut off at the picture's edge")
     pen = smooth.Pen(size)
     smooth.PICTURES[name](pen)
     return pen.image()

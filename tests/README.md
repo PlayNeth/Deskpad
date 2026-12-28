@@ -62,7 +62,7 @@ One line per step is printed, and kept in `summary.txt` in the work folder:
 | `wallpreview` | Display's background preview against each picture |
 | `pocheck` | every `po/*.po`: printf formats, tabs, fuzzy and double entries |
 | `helpcheck` | `help/*.txt`: every language has the same topics and lines, links go somewhere, shortcuts are named as the menus name them |
-| `iconcheck` | every icon name the code asks for is in Deskpad's icon theme; and every one of its pictures there in the classic set too, at each size; the small icons of one colour as symbolic.py draws them, in both |
+| `iconcheck` | every icon name the code asks for is in Deskpad's icon theme; and every one of its pictures there in the classic set too, at each size; the small icons of one colour as symbolic.py draws them, in both; and none of the modern ones cut off at its edge (with `python-cairocffi`) |
 | `installcheck` | `make install` into a scratch folder ships everything; `make uninstall` removes it all |
 | `roundtrip` | Notepad's files, each encoding and line ending, read and written back; and developer mode asking only tools it knows for their version, never a command of the user's own |
 | `syntest` | Notepad's syntax colouring |
@@ -148,6 +148,7 @@ For the tests:
 | `xorg-xrandr` | `emojitest`, `montest` | skipped |
 | `fcitx5` with `fcitx5-chinese-addons` (optional) | `imtest`: the real one tried as well | that part is left out, silently |
 | the `pt_BR.UTF-8` locale (in `/etc/locale.gen`, then `locale-gen`) | the sweeps, `wallpreview`, `proof`, `mtptest`, `barcheck` | skipped |
+| `python-cairocffi` (optional) | `iconcheck` | it doesn't look for pictures cut off at their edge |
 | `python-pillow`, `python-numpy` | `wallcheck`, `wallpreview`, `psdtest`, `fxtest`, `mmtest`, `cliptest`, `shadowtest`, `slidetest`, `desktest`, `polkittest`, `greettest`, `pkgtest`, `exptest`, `imtest`, `mmkeys`, `paintkeys`, `barcheck` | skipped |
 | `xclip` | `calctest`, `cliptest`, `desktest`, `exptest`, `pastetest`, `emojitest` | skipped |
 | the `pt_BR.UTF-8` locale (in `/etc/locale.gen`, then `locale-gen`) | the sweeps, `wallpreview`, `proof`, `mtptest`, `texttest`, `barcheck` | skipped |
