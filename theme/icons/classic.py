@@ -2322,3 +2322,17 @@ def _notify_quiet(pen):
 @icon("status", "bluetooth-disabled")
 def _bluetooth_off(pen):
     bluetooth(pen, GRAY, OUTLINE)
+
+
+@icon("apps", "deskpad-copytext")
+def _copy_text(pen):
+    """Copy Text from Screen: a letter with the dotted box drawn round it"""
+    _tool_select(pen)
+    n = max(8, pen.p(15)) // 2 * 2   # (two halves alike: an even width, as the box's place is)
+    x0, y0, t = (pen.n - n) // 2, (pen.n - n) // 2, max(1, pen.p(3.4))
+    for y in range(n):
+        out = round((n / 2 - t / 2 - 0.5) * (1 - y / (n - 1)))
+        for x in (x0 + out, x0 + n - out - t):
+            pen.d.rectangle((x, y0 + y, x + t - 1, y0 + y), fill=NAVY)
+        if n * 0.58 <= y < n * 0.58 + max(1, pen.p(2.4)):
+            pen.d.rectangle((x0 + out, y0 + y, x0 + n - out - 1, y0 + y), fill=NAVY)

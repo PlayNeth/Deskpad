@@ -15,7 +15,7 @@
 #   BUS=1                   the sweeps with the private D-Bus buses and the fake services on them (harness/bus)
 T=$(dirname "$(readlink -f "$0")")
 R=$(dirname "$T")
-STEPS="compilers asan plain sweep100 sweep150 wallcheck wallpreview pocheck helpcheck iconcheck installcheck filetest sheettest writetest roundtrip syntest proof comptest oratest psdtest fxtest mmfxtest overtest mtptest traytest fadetest blinktest shadowtest opentest idletest awaketest slidetest desktest montest fulltest flashtest qttest polkittest greettest exptest calctest imtest pastetest emojitest cleantest pkgtest accesstest cliptest warptest pivottest mmkeys paintkeys projtest mmtest playtest fwtest firewalltest drvtest padstest badfiles libtest barcheck"
+STEPS="compilers asan plain sweep100 sweep150 wallcheck wallpreview pocheck helpcheck iconcheck installcheck filetest sheettest writetest roundtrip syntest proof comptest oratest psdtest fxtest mmfxtest overtest mtptest traytest fadetest blinktest shadowtest opentest idletest awaketest slidetest desktest montest fulltest flashtest qttest polkittest greettest exptest calctest imtest pastetest emojitest cleantest pkgtest accesstest cliptest texttest warptest pivottest mmkeys paintkeys projtest mmtest playtest fwtest firewalltest drvtest padstest badfiles libtest barcheck"
 case ${1:-all} in
 -l) echo $STEPS | tr ' ' '\n'; exit 0;;
 -*) sed -n '2,/^T=/p' "$0" | grep '^#' | sed 's/^# \{0,1\}//'; exit 0;;
@@ -488,6 +488,13 @@ step() {
 		else
 			line "cliptest: 1 (the session didn't start)"; bad
 		fi;;
+	# (the text in a part of the screen, with a pretend tesseract; and the real one, when there is one)
+	texttest)
+		m=$(missing $XSERVER xdotool xclip xprop xwininfo dbus-daemon dbus-monitor fc-match) || m=$(pymissing PIL) && { skip texttest "$m"; return; }
+		has_locale || { skip texttest "the pt_BR.UTF-8 locale"; return; }
+		need_fix || { skip texttest "the plain build and what's made from it (see $LOG/install.log)"; return; }
+		rm -rf "$WORK/texttest"; mkdir -p "$WORK/texttest"
+		simple texttest problems sess env LD_LIBRARY_PATH="$WORK/plain" python3 "$T/texttest/texttest.py" "$WORK/plain" "$WORK/texttest" "$XSERVER";;
 	# (the middle button: it pastes nothing unless it's asked to)
 	pastetest)
 		m=$(missing $XSERVER xdotool xprop xwininfo xclip) && { skip pastetest "$m"; return; }

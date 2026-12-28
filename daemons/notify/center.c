@@ -851,6 +851,8 @@ static int panel_event(XEvent *e)
 			} else if (h->action == HK_SHOT_COPY) {
 				argv[argc++] = "--full";
 				argv[argc++] = "--copy";
+			} else if (h->action == HK_SHOT_TEXT) {
+				argv[argc++] = "--text";
 			} else if (h->action == HK_SHOT_FULL) {
 				argv[argc++] = "--full";
 			} else if (h->action == HK_SHOT_WINDOW) {

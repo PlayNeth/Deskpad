@@ -744,6 +744,7 @@ static void hotkey_do(const HotKey *h, unsigned mods)
 	case HK_SHOT_FULL: spawn("exec deskpad-screenshot --full"); break;
 	case HK_SHOT_SAVE: spawn("exec deskpad-screenshot --full --save --copy"); break;
 	case HK_SHOT_COPY: spawn("exec deskpad-screenshot --full --copy"); break;
+	case HK_SHOT_TEXT: spawn("exec deskpad-screenshot --text"); break;
 	case HK_PICK_COLOR: spawn("exec deskpad-magnifier --pick"); break;
 	case HK_CLIPBOARD: spawn("exec deskpad-clipboard --show"); break;
 	case HK_EMOJI: spawn("exec deskpad-emoji"); break;

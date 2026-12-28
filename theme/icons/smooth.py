@@ -2304,3 +2304,11 @@ def tool_chart(p):
     for x, h, c in ((12, 24, BLUE), (28, 46, RED), (44, 34, "f0b41c")):
         p.box(x, 56 - h, 12, h, H(mix(c, "ffffff", 0.45), c, mix(c, "000000", 0.25)), mix(c, "000000", 0.5), 0, 1)
     p.line([(6, 4), (6, 57)], PEN, 2.6), p.line([(5, 57), (61, 57)], PEN, 2.6)
+
+
+@pic("deskpad-copytext")
+def copy_text(p):
+    """Copy Text from Screen: a letter with the dotted box drawn round it"""
+    tool_select(p)
+    with p.at(18 if p.px < 40 else 17, 18 if p.px < 40 else 17, 28 if p.px < 40 else 30):
+        letter_a(p, PEN)

@@ -94,7 +94,7 @@ PAINT = apps/paint/main.c apps/paint/canvas.c apps/paint/adv.c apps/paint/advtoo
         common/comp.c common/compfx.c common/warp.c common/ora.c common/psd.c
 PAINT_OBJ = $(PAINT:.c=.o)
 
-SHOT = apps/shot/main.c apps/shot/editor.c
+SHOT = apps/shot/main.c apps/shot/editor.c apps/shot/text.c
 SHOT_OBJ = $(SHOT:.c=.o)
 # (drawing on pictures, and reading and writing them through FFmpeg: the screenshot's editor and Paint)
 PICS_OBJ = common/raster.o common/imgio.o
@@ -315,10 +315,11 @@ apps/media/mpris.o: DP_CFLAGS += $(BUS_CFLAGS)
 apps/media/mpris.o: common/bus.h common/sdbus.h
 $(MEDIA_OBJ): apps/media/media.h common/i18n.h common/ui.h common/draw.h common/font.h common/icons.h common/config.h common/browse.h common/version.h
 
-# Screenshot: the screen through Xlib, PNG and the others through FFmpeg, the notification over D-Bus
-deskpad-screenshot: $(SHOT_OBJ) $(PICS_OBJ) common/notice.o | libdeskpad.so
-	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(SHOT_OBJ) $(PICS_OBJ) common/notice.o $(DESKPAD_LIB) $(LDLIBS) $(shell pkg-config --libs libavformat libavcodec libavutil libswscale) $(BUS_LIBS) -lm
-$(SHOT_OBJ): apps/shot/shot.h common/notice.h common/raster.h common/imgio.h common/clip.h common/browse.h common/i18n.h common/ui.h common/draw.h common/font.h common/config.h
+# Screenshot: the screen through Xlib, PNG and the others through FFmpeg, the notification over D-Bus; its text by tesseract,
+# run in the background
+deskpad-screenshot: $(SHOT_OBJ) $(PICS_OBJ) common/notice.o common/job.o | libdeskpad.so
+	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(SHOT_OBJ) $(PICS_OBJ) common/notice.o common/job.o $(DESKPAD_LIB) $(LDLIBS) $(shell pkg-config --libs libavformat libavcodec libavutil libswscale) $(BUS_LIBS) -lm
+$(SHOT_OBJ): apps/shot/shot.h common/job.h common/one.h common/hotkeys.h common/notice.h common/raster.h common/imgio.h common/clip.h common/browse.h common/i18n.h common/ui.h common/draw.h common/font.h common/config.h
 common/imgio.o: DP_CFLAGS += $(shell pkg-config --cflags libavformat libavcodec libavutil libswscale)
 $(PICS_OBJ): common/raster.h common/imgio.h common/draw.h common/font.h common/i18n.h
 

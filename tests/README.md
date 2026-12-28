@@ -104,6 +104,7 @@ One line per step is printed, and kept in `summary.txt` in the work folder:
 | `pkgtest` | Add New Programs in Add/Remove Programs, with a pacman and a yay that only say what they're told to: a group's packages and every one again, the list narrowed down at each letter by every word typed, and the AUR asked once it's typed |
 | `accesstest` | Shift held for eight seconds or pressed five times: nothing comes of it, unless the shortcut's been turned on, and then it's asked about first |
 | `cliptest` | the clipboard history's Edit; in Paint's advanced mode Copy, Cut, Paste, Copy Merged, Free Transform and the arrow keys |
+| `texttest` | Copy Text from Screen, with a pretend `tesseract` that writes down how it was called and what picture it got: the part dragged over, grown, gray and dark on light whatever it was; the languages, the interface's and those there are; what it says tidied, copied, said in a notification, and there once the program's gone; nothing found, an error, far too much; given up; asked again while it reads; by its hot key held down, from the editor and from the window closed meanwhile; no `tesseract` or no language; nothing left of the picture. The real one reads three pieces of text too when it's there |
 | `warptest` | the engine that scales, turns and slants pictures (`common/warp.c`), against plain sums, with SSE2 and without; and thousands of drags of Free Transform's handles, given up or undone |
 | `pivottest` | Sheet's pivot tables refreshed: 300 made as Excel writes them, each against the same table worked out in Python (cells, undo, the parts of the file that's saved); those that must be left alone; 300 broken files, with sanitizers |
 | `mmkeys` | Movie Maker's timeline by the keyboard: groups, trims, frames, edges, the loop |
@@ -137,6 +138,10 @@ For the tests:
 | `xorg-xprop` | the same: keeps the machine's own autostart programs out of the test session | they'd be started in it |
 | `imagemagick` (`import`), `xorg-xdpyinfo` | `wallpreview`, `barcheck`, `flashtest` (`import`) | skipped |
 | `xorg-xwininfo` | `slidetest`, `desktest`, `montest`, `exptest`, `imtest`, `pastetest`, `emojitest`, `mmkeys` | skipped |
+| `xorg-server-xvfb` (with XLibre: `xlibre-xserver-xvfb`), `xdotool` | the sweeps, `writetest`, `wallpreview`, `proof`, `mtptest`, `traytest`, `fadetest`, `blinktest`, `shadowtest`, `opentest`, `idletest`, `awaketest`, `slidetest`, `desktest`, `fulltest`, `qttest`, `polkittest`, `greettest`, `montest`, `pkgtest`, `exptest`, `imtest`, `pastetest`, `emojitest`, `accesstest`, `cliptest`, `texttest`, `mmkeys`, `paintkeys`, `badfiles`, `libtest`, `barcheck` | those are skipped |
+| `xorg-xprop` | the same: keeps the machine's own autostart programs out of the test session | they'd be started in it |
+| `imagemagick` (`import`), `xorg-xdpyinfo` | `wallpreview`, `barcheck` | skipped |
+| `xorg-xwininfo` | `slidetest`, `desktest`, `montest`, `exptest`, `imtest`, `pastetest`, `emojitest`, `texttest`, `mmkeys` | skipped |
 | `xorg-setxkbmap` | `imtest` | skipped |
 | `xorg-xmodmap`, `noto-fonts-emoji` | `emojitest` | skipped |
 | `xorg-xrandr` | `emojitest`, `montest` | skipped |
@@ -144,6 +149,10 @@ For the tests:
 | the `pt_BR.UTF-8` locale (in `/etc/locale.gen`, then `locale-gen`) | the sweeps, `wallpreview`, `proof`, `mtptest`, `barcheck` | skipped |
 | `python-pillow`, `python-numpy` | `wallcheck`, `wallpreview`, `psdtest`, `fxtest`, `mmtest`, `cliptest`, `shadowtest`, `slidetest`, `desktest`, `polkittest`, `greettest`, `pkgtest`, `exptest`, `imtest`, `mmkeys`, `paintkeys`, `barcheck` | skipped |
 | `xclip` | `calctest`, `cliptest`, `desktest`, `exptest`, `pastetest`, `emojitest` | skipped |
+| the `pt_BR.UTF-8` locale (in `/etc/locale.gen`, then `locale-gen`) | the sweeps, `wallpreview`, `proof`, `mtptest`, `texttest`, `barcheck` | skipped |
+| `python-pillow`, `python-numpy` | `wallcheck`, `wallpreview`, `psdtest`, `fxtest`, `mmtest`, `cliptest`, `texttest`, `shadowtest`, `slidetest`, `desktest`, `polkittest`, `greettest`, `pkgtest`, `exptest`, `imtest`, `mmkeys`, `paintkeys`, `barcheck` | skipped |
+| `xclip` | `cliptest`, `desktest`, `exptest`, `pastetest`, `emojitest`, `texttest` | skipped |
+| `tesseract` with `tesseract-data-eng` (optional) | `texttest`: the real one tried as well | that part is left out, silently |
 | `binutils` | `libtest` | skipped |
 | `libxres` (optional) | `libtest`: counts what's left in the X server | that isn't counted |
 | `python-scipy` | `fxtest` | skipped |
@@ -151,7 +160,7 @@ For the tests:
 | `enchant`, and `pt_BR` and `en_US` dictionaries it can use (`hunspell` with `hunspell-en_us` and a `pt_BR` hunspell dictionary; `aspell-pt` and `aspell-en` are taken too, untried) | `proof` | skipped |
 | `ffmpeg` (the program and its libraries, with x264, AAC, MP3), `libpulse` | `mmtest`, `playtest` | skipped |
 | `pulseaudio` (optional) | `mmtest`: the sound output is played into a null sink of a private server; `playtest`: all but what needs no sound card | that part is left out, silently |
-| `dbus`, `systemd-libs` | `awaketest`, and `BUS=1` | those are skipped |
+| `dbus`, `systemd-libs` | `awaketest`, `texttest` (`dbus` alone), and `BUS=1` | those are skipped |
 
 `traytest` is skipped on any machine that has pacman: the tray reads `/var/lib/pacman` itself, and the test would
 have to write there. It runs only where there is no pacman and `/var/lib/pacman` can be made (as root).

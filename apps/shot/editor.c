@@ -2,7 +2,8 @@
  * chosen. Drag to choose a part, or click a window; its edges and corners resize it, and with the Select tool it
  * moves. The toolbar beside it draws on the picture (pencil, line, arrow, rectangle, ellipse, marker, text,
  * pixelate, numbered counters), in a colour (right-click: the palette) and a thickness (the wheel); then copies,
- * saves, or opens it in Paint. What's drawn is undone a step at a time: each step keeps the part it covered. */
+ * saves, or opens it in Paint, or copies the text in it. What's drawn is undone a step at a time: each step keeps the
+ * part it covered. */
 #define _GNU_SOURCE
 #include "shot.h"
 #include "clip.h"
@@ -23,7 +24,7 @@
 #include <string.h>
 
 enum { T_SELECT, T_PENCIL, T_LINE, T_ARROW, T_RECT, T_ELLIPSE, T_MARKER, T_TEXT, T_PIXELATE, T_COUNTER, NTOOLS };
-enum { A_SEP = -1, A_COLOR = 100, A_UNDO, A_REDO, A_COPY, A_SAVE, A_PAINT, A_CLOSE };
+enum { A_SEP = -1, A_COLOR = 100, A_UNDO, A_REDO, A_COPY, A_TEXT, A_SAVE, A_PAINT, A_CLOSE };
 
 static const struct { int id; const char *name, *key; } bar[] = {
 	{T_SELECT, N_("Select"), "S"}, {T_PENCIL, N_("Pencil"), "P"}, {T_LINE, N_("Line"), "L"},
@@ -31,7 +32,8 @@ static const struct { int id; const char *name, *key; } bar[] = {
 	{T_MARKER, N_("Marker"), "M"}, {T_TEXT, N_("Text"), "T"}, {T_PIXELATE, N_("Pixelate"), "B"},
 	{T_COUNTER, N_("Counter"), "N"}, {A_SEP, NULL, NULL}, {A_COLOR, N_("Color (right-click)"), NULL},
 	{A_SEP, NULL, NULL}, {A_UNDO, N_("Undo"), "Ctrl+Z"}, {A_REDO, N_("Redo"), "Ctrl+Y"}, {A_SEP, NULL, NULL},
-	{A_COPY, N_("Copy to Clipboard"), "Ctrl+C"}, {A_SAVE, N_("Save"), "Ctrl+S"}, {A_PAINT, N_("Open in Paint"), NULL},
+	{A_COPY, N_("Copy to Clipboard"), "Ctrl+C"}, {A_TEXT, N_("Copy the Text"), "Ctrl+T"},
+	{A_SAVE, N_("Save"), "Ctrl+S"}, {A_PAINT, N_("Open in Paint"), NULL},
 	{A_CLOSE, N_("Close"), "Esc"},
 };
 #define NBAR ((int)(sizeof bar / sizeof *bar))
@@ -72,6 +74,7 @@ static Image *shot;
 static Rect sel;
 static Rect room;          /* (what can be chosen from: the screen, or the picture on it that's being edited) */
 static int has_sel;
+static int for_text;       /* (a part is chosen, and that's all: its text is wanted) */
 static int tool = T_SELECT, thick = 3, counter = 1, palette_open, palette_x, palette_y;
 static uint32_t color = 0xe02020;
 static Step undo[MAX_STEPS], redo[MAX_STEPS];
@@ -383,7 +386,7 @@ static void icon(Surface *s, int id, int x, int y)   /* (in a 20 x 20 box) */
 	    {T_SELECT, "deskpad-tool-select"}, {T_PENCIL, "deskpad-tool-pencil"}, {T_LINE, "deskpad-tool-line"},
 	    {T_ARROW, "deskpad-tool-arrow"}, {T_RECT, "deskpad-tool-rectangle"}, {T_ELLIPSE, "deskpad-tool-ellipse"},
 	    {T_MARKER, "deskpad-tool-marker"}, {T_PIXELATE, "deskpad-tool-pixelate"}, {T_COUNTER, "deskpad-tool-counter"},
-	    {A_UNDO, "edit-undo"}, {A_REDO, "edit-redo"}, {A_COPY, "edit-copy"}, {A_SAVE, "document-save"},
+	    {A_UNDO, "edit-undo"}, {A_REDO, "edit-redo"}, {A_COPY, "edit-copy"}, {A_TEXT, "deskpad-copytext"}, {A_SAVE, "document-save"},
 	    {A_PAINT, "applications-graphics"}, {A_CLOSE, "window-close"}};
 	for (size_t i = 0; i < sizeof names / sizeof *names; i++)
 		if (names[i].id == id)
@@ -559,7 +562,7 @@ static void render(void)
 		if (drag != D_NEWSEL && drag != D_DRAW)
 			draw_bar(s);
 	} else {
-		const char *t = _("Drag to choose an area, or click a window. Esc cancels.");
+		const char *t = for_text ? _("Drag over the text to copy, or click a window. Esc cancels.") : _("Drag to choose an area, or click a window. Esc cancels.");
 		BFont *f = ui_font(1);
 		int w = font_width(f, t, -1) + 24, h = font_height(f) + 14, x = SW / 2 - w / 2, y = 40;
 		fill(s->pm, x, y, w, h, (RGB){32, 32, 32});
@@ -676,6 +679,8 @@ static int press(XButtonEvent *e)
 {
 	int x = e->x, y = e->y;
 	show_size = 0;
+	if (for_text && e->button != Button1)   /* (the right button gives it up, as in Pick Color) */
+		return e->button == Button3 ? DONE_CANCEL : -1;
 	if (e->button == Button4 || e->button == Button5) {   /* (the thickness) */
 		thick = clampi(thick + (e->button == Button4 ? 1 : -1), 1, 30);
 		if (typing)
@@ -901,6 +906,7 @@ static int key(XKeyEvent *e)
 	if (ctrl) {
 		switch (sym) {
 		case XK_c: case XK_Insert: return act(A_COPY);
+		case XK_t: return act(A_TEXT);
 		case XK_s: return shift ? (has_sel ? DONE_SAVE_AS : -1) : act(A_SAVE);
 		case XK_z: return act(shift ? A_REDO : A_UNDO);
 		case XK_y: return act(A_REDO);
@@ -968,6 +974,7 @@ static int act(int id)
 		step_back(redo, &nredo, undo, &nundo, 1);
 		return -1;
 	case A_COPY: text_commit(); return has_sel ? DONE_COPY : -1;
+	case A_TEXT: text_commit(); return has_sel ? DONE_TEXT : -1;
 	case A_SAVE: text_commit(); return has_sel ? DONE_SAVE : -1;
 	case A_PAINT: text_commit(); return has_sel ? DONE_PAINT : -1;
 	case A_CLOSE: return DONE_CANCEL;
@@ -1012,15 +1019,16 @@ static int quiet_error(Display *d, XErrorEvent *e)
 static int grab(void)
 {
 	/* Take input focus first so fullscreen games (Wine, SDL2, etc.) receive FocusOut and release any pointer grab. */
-	for (int i = 0; i < 60; i++) {
+	int keys_only = 0;   /* (a hot key's keys have the keyboard until they're let go of: waited for longer) */
+	for (int i = 0; i < (keys_only ? 300 : 60); i++) {
 		if (i % 10 == 0) {
 			XRaiseWindow(dpy, ov);
 			XSetInputFocus(dpy, ov, RevertToPointerRoot, CurrentTime);
 			XSync(dpy, False);
 		}
-		if (XGrabPointer(dpy, ov, False, ButtonPressMask | ButtonReleaseMask | PointerMotionMask, GrabModeAsync,
-		                 GrabModeAsync, None, None, CurrentTime) == GrabSuccess &&
-		    XGrabKeyboard(dpy, ov, False, GrabModeAsync, GrabModeAsync, CurrentTime) == GrabSuccess)
+		keys_only = XGrabPointer(dpy, ov, False, ButtonPressMask | ButtonReleaseMask | PointerMotionMask, GrabModeAsync,
+		                         GrabModeAsync, None, None, CurrentTime) == GrabSuccess;
+		if (keys_only && XGrabKeyboard(dpy, ov, False, GrabModeAsync, GrabModeAsync, CurrentTime) == GrabSuccess)
 			return 0;
 		XUngrabPointer(dpy, CurrentTime);
 		XUngrabKeyboard(dpy, CurrentTime);
@@ -1039,6 +1047,7 @@ int editor_run(Image *screen, int mode, int sx, int sy, int sw, int sh, Image *o
 	hover_win = hover_bar = pressed_bar = -1;
 	last_click = 0;
 	SW = screen->w, SH = screen->h;
+	for_text = mode == SHOT_TEXT;
 	Window prev_focus = None;
 	int prev_revert = RevertToPointerRoot;
 	XGetInputFocus(dpy, &prev_focus, &prev_revert);
@@ -1087,9 +1096,13 @@ int editor_run(Image *screen, int mode, int sx, int sy, int sw, int sh, Image *o
 			continue;
 		if (clip_event(&e))
 			continue;
-		if (e.type == MotionNotify)   /* (only the last of a run of them) */
-			while (XCheckTypedWindowEvent(dpy, ov, MotionNotify, &e))
-				;
+		while (e.type == MotionNotify && XPending(dpy)) {   /* (only the last of a run of them: none from after a button's press) */
+			XEvent next;
+			XPeekEvent(dpy, &next);
+			if (next.type != MotionNotify)
+				break;
+			XNextEvent(dpy, &e);
+		}
 		switch (e.type) {
 		case ButtonPress: done = press(&e.xbutton); break;
 		case ButtonRelease: done = release(&e.xbutton); break;
@@ -1098,6 +1111,8 @@ int editor_run(Image *screen, int mode, int sx, int sy, int sw, int sh, Image *o
 		case Expose: break;
 		default: continue;
 		}
+		if (for_text && done < 0 && has_sel && drag == D_NONE)
+			done = DONE_TEXT;
 		if (done < 0 && !XPending(dpy))
 			render();
 	}

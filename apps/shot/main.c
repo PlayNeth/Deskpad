@@ -1,9 +1,10 @@
-/* Screenshot: deskpad-screenshot [--region | --window | --full] [--save] [--copy] [--delay SECONDS], or --edit. Print Screen
- * takes a part of the screen (Alt: the window in front, Shift: all of it), straight into the editor. With --save
+/* Screenshot: deskpad-screenshot [--region | --window | --full | --text] [--save] [--copy] [--delay SECONDS], or --edit. Print
+ * Screen takes a part of the screen (Alt: the window in front, Shift: all of it), straight into the editor. With --save
  * and/or --copy (Super+Print / Ctrl+Print), it captures directly without opening the overlay, so fullscreen games
  * aren't interrupted. Without a choice, a small window asks which and after how long (as Windows' Snipping Tool).
  * What's taken is copied to the clipboard, saved (Pictures/Screenshots, or Save As), or opened in Paint. With --edit
- * the editor comes up again with a picture taken before, a PNG from standard input (the clipboard's history gives it). */
+ * the editor comes up again with a picture taken before, a PNG from standard input (the clipboard's history gives it).
+ * With --text (Copy Text from Screen, Win+Shift+T) it's the text in the part chosen that's copied (text.c). */
 #define _GNU_SOURCE
 #include "shot.h"
 #include "browse.h"
@@ -15,6 +16,7 @@
 #include "imgio.h"
 #include "monitors.h"
 #include "notice.h"
+#include "one.h"
 #include "sys.h"
 #include "ui.h"
 
@@ -180,6 +182,12 @@ static void in_paint(const Image *im)   /* (saved, and opened there) */
 		sys_spawn((char *const[]){"deskpad-paint", path, NULL});
 }
 
+static void own_size(void *arg)
+{
+	(void)arg;
+	unsetenv("DESKPAD_UNSCALED");
+}
+
 /* the editor, and what was asked for there done (DONE_*); screen: freed */
 static int edited(Image *screen, int mode, int x, int y, int w, int h)
 {
@@ -201,6 +209,12 @@ static int edited(Image *screen, int mode, int x, int y, int w, int h)
 	case DONE_PAINT:
 		in_paint(&out);
 		break;
+	case DONE_TEXT:
+		if (text_ready(path, sizeof path) == 0)
+			text_read(&out);
+		else   /* (one of its own says why, in letters as large as the others') */
+			sys_spawn_in((char *const[]){"deskpad-screenshot", "--text", NULL}, NULL, own_size, NULL);
+		break;
 	case DONE_SAVE_AS:
 		img_free(&taken);
 		taken = out;
@@ -209,12 +223,21 @@ static int edited(Image *screen, int mode, int x, int y, int w, int h)
 		save_as();
 		break;
 	case DONE_GRAB_FAILED:
-		notify(_("Screenshot"),
+		notify(_("Screenshot"), mode == SHOT_TEXT ? _("Another program is holding the mouse. Try again in a moment.") :
 		       _("Another application is holding the mouse or keyboard. Use Super+Print to save a screenshot directly, or Ctrl+Print to copy it."));
 		break;
 	}
 	img_free(&out);
 	return done;
+}
+
+/* (the screen taken, or not to be: a menu left up to be in it can close) */
+static void taken_say(Display *d)
+{
+	long me = (long)getpid();
+	XChangeProperty(d, DefaultRootWindow(d), XInternAtom(d, SCREENSHOT_TAKEN, False), XA_CARDINAL, 32,
+	                PropModeReplace, (unsigned char *)&me, 1);
+	XFlush(d);
 }
 
 /* the screen taken (directly if direct_save/direct_copy, else edited); what was done with it (DONE_*) */
@@ -235,10 +258,7 @@ static int take(int mode, int delay, int direct_save, int direct_copy)
 	}
 	Image screen;
 	int failed = img_grab(&screen, d, DefaultRootWindow(d), 0, 0, sw, sh);
-	long me = (long)getpid();   /* (taken, or not to be: a menu left up to be in it can close) */
-	XChangeProperty(d, DefaultRootWindow(d), XInternAtom(d, SCREENSHOT_TAKEN, False), XA_CARDINAL, 32,
-	                PropModeReplace, (unsigned char *)&me, 1);
-	XFlush(d);
+	taken_say(d);
 	if (failed) {
 		error(_("The screen couldn't be read."));
 		return DONE_CANCEL;
@@ -313,8 +333,8 @@ static int edit(int fd)
 	img_blit(&screen, &im, x, y, -1);
 	int w = im.w, h = im.h;
 	img_free(&im);
-	if (edited(&screen, SHOT_EDIT, x, y, w, h) == DONE_SAVE_AS && have_taken)
-		ui_run();   /* (until Save As closes) */
+	edited(&screen, SHOT_EDIT, x, y, w, h);
+	ui_run();   /* (until Save As closes, or the text's been read; at once when there's neither) */
 	return 0;
 }
 
@@ -348,7 +368,43 @@ static void close_clicked(Widget *w)
 
 static int hook(XEvent *e)
 {
-	return clip_event(e);
+	return clip_event(e) || one_event(e);
+}
+
+static void win_gone(UiWindow *uw)
+{
+	(void)uw;
+	win = NULL;   /* (text may still be being read) */
+}
+
+/* Copy Text from Screen */
+static int text(int delay)
+{
+	char why[600];
+	i18n_init();
+	int no = text_ready(why, sizeof why);
+	ui_set_class("deskpad-copytext");
+	if (no)
+		own_size(NULL);
+	else
+		setenv("DESKPAD_UNSCALED", "1", 0);
+	if (ui_init()) {
+		fprintf(stderr, "deskpad-screenshot: can't open the display\n");
+		return 1;
+	}
+	clip_init(ui_display());
+	ui_event_hook(hook);
+	if (no) {
+		one_instead("_DESKPAD_COPY_TEXT", ui_quit);
+		taken_say(ui_display());
+		ui_message(_("Copy Text from Screen"), why);
+	} else {
+		one_instead("_DESKPAD_COPY_TEXT", text_stop);   /* (what's being read is let go of now, not once the new part's chosen) */
+		take(SHOT_TEXT, delay, 0, 0);
+	}
+	ui_run();   /* (until it's read; at once when nothing is) */
+	clip_keep();
+	return 0;
 }
 
 int main(int argc, char **argv)
@@ -362,6 +418,8 @@ int main(int argc, char **argv)
 			mode = SHOT_WINDOW;
 		else if (!strcmp(argv[i], "--full"))
 			mode = SHOT_FULL;
+		else if (!strcmp(argv[i], "--text"))
+			mode = SHOT_TEXT;
 		else if (!strcmp(argv[i], "--save"))
 			direct_save = 1;
 		else if (!strcmp(argv[i], "--copy"))
@@ -373,10 +431,12 @@ int main(int argc, char **argv)
 			if (delay < 0) delay = 0;
 		}
 		else {
-			fprintf(stderr, "usage: deskpad-screenshot [--region | --window | --full] [--save] [--copy] [--delay SECONDS] | --edit < PICTURE.png\n");
+			fprintf(stderr, "usage: deskpad-screenshot [--region | --window | --full | --text] [--save] [--copy] [--delay SECONDS] | --edit < PICTURE.png\n");
 			return 2;
 		}
 	}
+	if (mode == SHOT_TEXT)
+		return text(delay);
 	if ((direct_save || direct_copy) && mode < 0)
 		mode = SHOT_FULL;
 	ui_set_class("deskpad-screenshot");
@@ -393,14 +453,15 @@ int main(int argc, char **argv)
 		return r;
 	}
 	if (mode >= 0) {   /* (from Print Screen: straight in) */
-		if (take(mode, delay, direct_save, direct_copy) == DONE_SAVE_AS && have_taken)
-			ui_run();   /* (until Save As closes) */
+		take(mode, delay, direct_save, direct_copy);
+		ui_run();   /* (until Save As closes, or the text's been read; at once when there's neither) */
 		clip_keep();
 		return 0;
 	}
 	win = ui_window(_("Screenshot"), 300, 150, 1);
 	if (!win)
 		return 1;
+	win->on_destroy = win_gone;
 	ui_window_icon_named(win, "applets-screenshooter");
 	ui_add(win, UI_GROUP, 10, 6, 280, 92, _("Take"));
 	static const char *const names[3] = {N_("A rectangular area"), N_("A window"), N_("The whole screen")};

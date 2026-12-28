@@ -109,6 +109,7 @@ NAMES = {
         "system-run": "application-x-executable-run",
         "system-search": "edit-find search",
         "deskpad-magnifier": "zoom accessories-magnifier",
+        "deskpad-copytext": "",
         "web-browser": "internet-web-browser",
         "image-viewer": "",
         "help-browser": "help-contents help-about system-help",
