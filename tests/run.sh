@@ -333,10 +333,11 @@ step() {
 		need_fix || { skip blinktest "the plain build and what's made from it (see $LOG/install.log)"; return; }
 		rm -rf "$WORK/blinktest"; mkdir -p "$WORK/blinktest"
 		cc -shared -fPIC -O1 -o "$WORK/blinktest/hold.so" "$T/blinktest/hold.c" -ldl -lX11 > "$LOG/blinktest.txt" 2>&1 &&
+			cc -shared -fPIC -O1 -o "$WORK/blinktest/opened.so" "$T/harness/opened.c" -ldl >> "$LOG/blinktest.txt" 2>&1 &&
 			cc -O2 -o "$WORK/blinktest/look" "$T/blinktest/look.c" -lX11 >> "$LOG/blinktest.txt" 2>&1 &&
 			cc -O2 -o "$WORK/blinktest/covered" "$T/blinktest/covered.c" -lX11 >> "$LOG/blinktest.txt" 2>&1 || { line "blinktest: 1 (its programs didn't build)"; bad; return; }
 		f="DESKPAD_WALLPAPERDIR=$WORK/plain/theme/wallpapers/deskpad"
-		if sess_start 1024x768 "$WORK/plain" "$LOG/wm.log" "$WORK/plain" $f LD_PRELOAD="$WORK/blinktest/hold.so"; then
+		if sess_start 1024x768 "$WORK/plain" "$LOG/wm.log" "$WORK/plain" $f LD_PRELOAD="$WORK/blinktest/hold.so:$WORK/blinktest/opened.so" OPENED="$WORK/blinktest/opened"; then
 			simple blinktest problems sess env PATH="$WORK/plain:$PATH" bash "$T/blinktest/blinktest.sh" "$WORK/blinktest/look" 1024 768
 			sess_stop
 		else

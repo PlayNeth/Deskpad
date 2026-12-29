@@ -125,11 +125,9 @@ static const char *slide_now(void)
 
 static void *fetch(void *display)
 {
-	Display *d = XOpenDisplay(display);
-	if (d) {
-		job.ok = image_draw_desktop(d, job.pm, job.path, job.fit, job.w, job.h) == 0;
-		XCloseDisplay(d);   /* (all of it done by then) */
-	}
+	Display *d = display;
+	job.ok = image_draw_desktop(d, job.pm, job.path, job.fit, job.w, job.h) == 0;
+	XCloseDisplay(d);   /* (all of it done by then) */
 	atomic_store(&job.done, 1);
 	return NULL;
 }
@@ -152,7 +150,10 @@ static void start_next(const char *after)
 	XSync(dpy, False);   /* (there before the thread's connection draws on it) */
 	atomic_store(&job.done, 0);
 	pthread_t t;
-	if (pthread_create(&t, NULL, fetch, DisplayString(dpy)) != 0) {
+	Display *d = XOpenDisplay(DisplayString(dpy));   /* (not by the thread: see typing.c's start) */
+	if (!d || pthread_create(&t, NULL, fetch, d) != 0) {
+		if (d)
+			XCloseDisplay(d);
 		XFreePixmap(dpy, job.pm);
 		on.since = time(NULL);
 		return;

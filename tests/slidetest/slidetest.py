@@ -57,7 +57,8 @@ def until(what, secs=8):
 
 
 def desk():
-    p = subprocess.Popen([PROGS + '/deskpad'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    p = subprocess.Popen([PROGS + '/deskpad'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         env={**os.environ, 'LD_PRELOAD': os.environ.get('LD_PRELOAD', '') + ' ' + DIR + '/opened.so', 'OPENED': DIR + '/opened'})
     time.sleep(2.5)
     if p.poll() is not None:
         say('the desktop did not stay up')
@@ -206,3 +207,5 @@ if p.poll() is None:
     p.kill()
 wm.terminate(), wm.wait()
 xs.terminate(), xs.wait()
+if os.path.exists(DIR + '/opened'):
+    say(open(DIR + '/opened').readline().strip())

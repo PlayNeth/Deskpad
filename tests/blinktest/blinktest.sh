@@ -45,4 +45,6 @@ else
 	echo "the lock screen's dialog didn't open"
 fi
 kill $L
+# (the keys typed in the menus: opened.so is preloaded too)
+[ ! -s "$WORK/blinktest/opened" ] || sort -u "$WORK/blinktest/opened"
 exit 0

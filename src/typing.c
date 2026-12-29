@@ -114,12 +114,10 @@ static void answer(Thread *t, int seq, XKeyEvent *e)   /* (e NULL: the input met
 		;
 }
 
-static void *listen_to(void *arg)
+static void *listen_to(void *display)
 {
-	Thread t = {.d = XOpenDisplay(arg)};
+	Thread t = {.d = display};
 	Ask a;
-	if (!t.d)
-		return NULL;   /* (no answers: the keys are taken as they are) */
 	struct pollfd p[2] = {{asks[0], POLLIN, 0}, {ConnectionNumber(t.d), POLLIN, 0}};
 	for (;;) {
 		while (XPending(t.d)) {
@@ -165,13 +163,20 @@ static int ask(const Ask *a)
 static int start(void)
 {
 	pthread_t t;
+	Display *d;
 	if (started)
 		return started > 0;
 	started = -1;
-	/* (what's asked can't hold up either: a full pipe is one that isn't being read) */
+	/* (the connection's opened here, not by the thread: Xlib keeps a lock while it opens one, and should this hold the server
+	   just then (a menu's shadow drawn: effects.c) each would wait for the other for ever, and so would the whole screen.
+	   What's asked can't hold up either: a full pipe is one that isn't being read) */
 	if (pipe2(asks, O_CLOEXEC) != 0 || pipe2(answers, O_CLOEXEC) != 0 || fcntl(asks[1], F_SETFL, O_NONBLOCK) != 0 || fcntl(answers[0], F_SETFL, O_NONBLOCK) != 0 ||
-	    pthread_create(&t, NULL, listen_to, DisplayString(dpy)) != 0)
+	    !(d = XOpenDisplay(DisplayString(dpy))))
+		return 0;   /* (no answers: the keys are taken as they are) */
+	if (pthread_create(&t, NULL, listen_to, d) != 0) {
+		XCloseDisplay(d);
 		return 0;
+	}
 	pthread_detach(t);
 	started = 1;
 	return 1;
