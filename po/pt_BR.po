@@ -11417,26 +11417,14 @@ msgstr "%d pacotes instalados"
 msgid "%d packages, %s"
 msgstr "%d pacotes, %s"
 
-msgid "%d programs, %s"
-msgstr "%d programas, %s"
-
 msgid "%d updates are ready to install"
 msgstr "%d atualizações prontas para instalar"
-
-msgid "%s: %d of %d installed. The other %d: %s to download."
-msgstr "%s: %d de %d instalados. Os outros %d: %s para baixar."
-
-msgid "%s: all %d installed."
-msgstr "%s: todos os %d instalados."
 
 msgid "1 update is ready to install"
 msgstr "1 atualização pronta para instalar"
 
 msgid "A program's name, or what it does"
 msgstr "O nome de um programa, ou o que ele faz"
-
-msgid "Add New Programs"
-msgstr "Adicionar Novos Programas"
 
 msgid "Add/Remove Programs"
 msgstr "Adicionar ou Remover Programas"
@@ -11453,23 +11441,11 @@ msgstr "Compilando a partir do AUR neste computador e depois instalando. Isso po
 msgid "Built on your computer from its source."
 msgstr "Compilado no seu computador a partir do código-fonte."
 
-msgid "Change or Remove Programs"
-msgstr "Alterar ou Remover Programas"
-
 msgid "Check Now"
 msgstr "Verificar Agora"
 
 msgid "Checking for updates..."
 msgstr "Procurando atualizações..."
-
-msgid "Choose a group to see its packages."
-msgstr "Escolha um grupo para ver seus pacotes."
-
-msgid "Currently installed programs:"
-msgstr "Programas instalados atualmente:"
-
-msgid "Date installed"
-msgstr "Data de instalação"
 
 msgid "Details:"
 msgstr "Detalhes:"
@@ -11482,9 +11458,6 @@ msgstr "Concluído. Reinicie o computador para terminar: o próprio sistema foi 
 
 msgid "Download: %s"
 msgstr "Download: %s"
-
-msgid "Download: %s, with the %d packages it needs"
-msgstr "Download: %s, com os %d pacotes de que ele precisa"
 
 msgid "Downloading the build files..."
 msgstr "Baixando os arquivos de compilação..."
@@ -11510,9 +11483,6 @@ msgstr "Instalar"
 msgid "Install %s from the AUR"
 msgstr "Instalar %s do AUR"
 
-msgid "Install All"
-msgstr "Instalar Todos"
-
 msgid "Install Updates"
 msgstr "Instalar Atualizações"
 
@@ -11525,32 +11495,11 @@ msgstr "Instalar, remover e atualizar programas"
 msgid "Installed"
 msgstr "Instalado"
 
-msgid "Installed on"
-msgstr "Instalado em"
-
 msgid "Installing %s"
 msgstr "Instalando %s"
 
-msgid "Installing Programs"
-msgstr "Instalando Programas"
-
-msgid "Removing Programs"
-msgstr "Removendo Programas"
-
-msgid "Remove these programs from your computer?\n\n%s."
-msgstr "Remover estes programas do seu computador?\n\n%s."
-
-msgid "What was installed only for them goes too: %s."
-msgstr "O que foi instalado só para eles também sai: %s."
-
-msgid "Install these programs?\n\n%s."
-msgstr "Instalar estes programas?\n\n%s."
-
 msgid "Installing Updates"
 msgstr "Instalando Atualizações"
-
-msgid "Installing a Program"
-msgstr "Instalando um Programa"
 
 msgid "Installing the updates. You can keep working while they go in."
 msgstr "Instalando as atualizações. Você pode continuar trabalhando enquanto isso."
@@ -11560,9 +11509,6 @@ msgstr "Instalando, com o que ele precisa. Você pode continuar trabalhando enqu
 
 msgid "It didn't work. What went wrong is in the details below."
 msgstr "Não deu certo. O que deu errado está nos detalhes abaixo."
-
-msgid "It's already installed."
-msgstr "Já está instalado."
 
 msgid "Last checked at %s"
 msgstr "Última verificação às %s"
@@ -11579,23 +11525,86 @@ msgstr "No Arch, as atualizações são instaladas juntas: instalar só algumas 
 msgid "Package groups:"
 msgstr "Grupos de pacotes:"
 
+msgid ": %d votes, popularity %.2f"
+msgstr ": %d votos, popularidade %.2f"
+
+msgid "Can use"
+msgstr "Pode usar"
+
+msgid "Can't be with"
+msgstr "Não pode ficar com"
+
+msgid "Choose a package to see what it is."
+msgstr "Escolha um pacote para ver o que ele é."
+
+msgid "Download"
+msgstr "Download"
+
+msgid "Download: %s, with the %d packages they need"
+msgstr "Download: %s, com os %d pacotes de que precisam"
+
+msgid "Groups"
+msgstr "Grupos"
+
+msgid "In the Start menu"
+msgstr "No menu Iniciar"
+
+msgid "Installed ones"
+msgstr "Instalados"
+
+msgid "It has no files of its own."
+msgstr "Ele não tem arquivos próprios."
+
+msgid "License"
+msgstr "Licença"
+
+msgid "Make these changes?"
+msgstr "Fazer estas mudanças?"
+
+msgid "Mark the Whole Group"
+msgstr "Marcar o Grupo Todo"
+
+msgid "Marked"
+msgstr "Marcados"
+
+msgid "Needed by"
+msgstr "Necessário para"
+
+msgid "Needs"
+msgstr "Precisa de"
+
+msgid "Nothing has been changed yet."
+msgstr "Nada foi mudado ainda."
+
+msgid "Nothing is marked. Tick what you want to install; untick what you want to remove."
+msgstr "Nada está marcado. Marque o que quer instalar; desmarque o que quer remover."
+
+msgid "Removed with them: nothing else needs it"
+msgstr "Sai com eles: nada mais precisa disso"
+
+msgid "Tick what you want to install; untick what you want to remove."
+msgstr "Marque o que quer instalar; desmarque o que quer remover."
+
+msgid "Transaction"
+msgstr "Transação"
+
+msgid "Undo All"
+msgstr "Desfazer Tudo"
+
+msgid "Website"
+msgstr "Site"
+
+msgid "What's in a package that isn't installed is only known once pacman has its lists of files (pacman -Fy)."
+msgstr "O que há num pacote não instalado só se sabe quando o pacman tem as listas de arquivos (pacman -Fy)."
+
 msgid "Programs in the AUR are made by its users and aren't checked by Arch. This is the script that builds it: it runs on your computer, so install it only if you trust where it comes from."
 msgstr "Os programas do AUR são feitos pelos usuários e não são verificados pelo Arch. Este é o script que o compila: ele roda no seu computador, então instale só se confiar na origem."
 
 msgid "Progress"
 msgstr "Andamento"
 
-msgid "Remove %s from your computer?"
-msgstr "Remover %s do seu computador?"
-
-msgid "Remove %s from your computer?\n\nWhat was installed only for it goes too: %s."
-msgstr "Remover %s do seu computador?\n\nO que foi instalado só para ele também sai: %s."
-
 msgid "Removing %s"
 msgstr "Removendo %s"
-
-msgid "Removing a Program"
-msgstr "Removendo um Programa"
 
 msgid "Removing the program, and what was installed only for it."
 msgstr "Removendo o programa, e o que foi instalado só para ele."
@@ -11612,12 +11621,6 @@ msgstr "Pesquisando no AUR..."
 msgid "Search the AUR (needs yay)"
 msgstr "Pesquisar no AUR (precisa do yay)"
 
-msgid "Show only programs in the Start menu"
-msgstr "Mostrar só programas do menu Iniciar"
-
-msgid "Sort by:"
-msgstr "Classificar por:"
-
 msgid "Starting..."
 msgstr "Iniciando..."
 
@@ -11627,14 +11630,8 @@ msgstr "O grupo %s: %d pacotes"
 msgid "The build script couldn't be downloaded."
 msgstr "Não foi possível baixar o script de compilação."
 
-msgid "The download size couldn't be worked out."
-msgstr "Não foi possível calcular o tamanho do download."
-
 msgid "The updates couldn't be checked. Is the computer connected to the Internet?"
 msgstr "Não foi possível verificar as atualizações. O computador está conectado à Internet?"
-
-msgid "To remove this program from your computer, click Remove."
-msgstr "Para remover este programa do computador, clique em Remover."
 
 msgid "Updates"
 msgstr "Atualizações"
@@ -11647,12 +11644,6 @@ msgstr "Atualizando %s"
 
 msgid "Updating the programs from the AUR. They're built on this computer, which can take a while."
 msgstr "Atualizando os programas do AUR. Eles são compilados neste computador, o que pode demorar."
-
-msgid "Version %s, from %s"
-msgstr "Versão %s, de %s"
-
-msgid "Version %s, from the AUR: %d votes, popularity %.2f"
-msgstr "Versão %s, do AUR: %d votos, popularidade %.2f"
 
 msgid "Wait until the changes being made are done."
 msgstr "Aguarde até que as alterações em andamento terminem."
@@ -11672,29 +11663,17 @@ msgstr "Não foi possível ler a lista de pacotes instalados do pacman."
 msgid "the AUR"
 msgstr "o AUR"
 
-msgid "%d packages in pacman's repositories"
-msgstr "%d pacotes nos repositórios do pacman"
-
 msgid "Reading the list of packages..."
 msgstr "Lendo a lista de pacotes..."
 
 msgid "pacman's repositories couldn't be read."
 msgstr "Não foi possível ler os repositórios do pacman."
 
-msgid "Installed by you first"
-msgstr "Instalados por você primeiro"
-
-msgid "Repository"
-msgstr "Repositório"
-
 msgid "as a dependency"
 msgstr "como dependência"
 
 msgid "by you"
 msgstr "por você"
-
-msgid "dependency"
-msgstr "dependência"
 
 msgid "Play or pause"
 msgstr "Reproduzir ou pausar"

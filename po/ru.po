@@ -15853,14 +15853,6 @@ msgstr "Увеличение:"
 msgid "Invert colors"
 msgstr "Обратить цвета"
 
-#: apps/programs/main.c:139
-msgid "Change or Remove Programs"
-msgstr "Замена или удаление программ"
-
-#: apps/programs/main.c:140
-msgid "Add New Programs"
-msgstr "Установка программ"
-
 #: apps/programs/main.c:143
 msgid "Updates (%d)"
 msgstr "Обновления (%d)"
@@ -15870,24 +15862,12 @@ msgid "Maintenance"
 msgstr "Обслуживание"
 
 #: apps/programs/main.c:238
-msgid "%d programs, %s"
-msgstr "Программ: %d, %s"
-
-#: apps/programs/main.c:238
 msgid "%d packages, %s"
 msgstr "Пакетов: %d, %s"
-
-#: apps/programs/main.c:276 apps/programs/main.c:387
-msgid "dependency"
-msgstr "зависимость"
 
 #: apps/programs/main.c:298
 msgid "the AUR"
 msgstr "AUR"
-
-#: apps/programs/main.c:299
-msgid "Installed on"
-msgstr "Установлено"
 
 #: apps/programs/main.c:299 apps/programs/main.c:455 apps/programs/main.c:495 apps/programs/main.c:544
 msgid "Installed"
@@ -15901,25 +15881,9 @@ msgstr "вами"
 msgid "as a dependency"
 msgstr "как зависимость"
 
-#: apps/programs/main.c:311
-msgid "To remove this program from your computer, click Remove."
-msgstr "Чтобы удалить эту программу с компьютера, нажмите кнопку «Удалить»."
-
-#: apps/programs/main.c:330
-msgid "Removing a Program"
-msgstr "Удаление программы"
-
 #: apps/programs/main.c:357
 msgid " and %d more"
 msgstr " и еще %d"
-
-#: apps/programs/main.c:361
-msgid "Remove %s from your computer?\n\nWhat was installed only for it goes too: %s."
-msgstr "Удалить %s с компьютера?\n\nТо, что было установлено только для нее, тоже будет удалено: %s."
-
-#: apps/programs/main.c:363
-msgid "Remove %s from your computer?"
-msgstr "Удалить %s с компьютера?"
 
 #: apps/programs/main.c:364 apps/programs/main.c:1223 apps/programs/main.c:1249 apps/programs/main.c:1272 apps/programs/main.c:1281 apps/programs/main.c:1290 apps/programs/main.c:1522 apps/programs/main.c:1548 apps/programs/main.c:1554 common/applets.h:11
 msgid "Add/Remove Programs"
@@ -15933,10 +15897,6 @@ msgstr "Не удалось прочитать список установлен
 msgid "%d packages installed"
 msgstr "Установлено пакетов: %d"
 
-#: apps/programs/main.c:475
-msgid "Version %s, from the AUR: %d votes, popularity %.2f"
-msgstr "Версия %s из AUR: голосов: %d, популярность %.2f"
-
 #: apps/programs/main.c:477
 msgid "Flagged out of date by its users."
 msgstr "Помечен пользователями как устаревший."
@@ -15945,22 +15905,6 @@ msgstr "Помечен пользователями как устаревший.
 msgid "Built on your computer from its source."
 msgstr "Собирается на вашем компьютере из исходного кода."
 
-#: apps/programs/main.c:480
-msgid "Version %s, from %s"
-msgstr "Версия %s из %s"
-
-#: apps/programs/main.c:484
-msgid "It's already installed."
-msgstr "Уже установлено."
-
-#: apps/programs/main.c:486
-msgid "The download size couldn't be worked out."
-msgstr "Не удалось определить объем загрузки."
-
-#: apps/programs/main.c:488
-msgid "Download: %s, with the %d packages it needs"
-msgstr "Загрузка: %s, с необходимыми пакетами (%d)"
-
 #: apps/programs/main.c:490
 msgid "Download: %s"
 msgstr "Загрузка: %s"
@@ -15968,10 +15912,6 @@ msgstr "Загрузка: %s"
 #: apps/programs/main.c:495 apps/programs/run.c:861 apps/fonts/main.c:417
 msgid "Install"
 msgstr "Установить"
-
-#: apps/programs/main.c:508 apps/programs/main.c:522
-msgid "Installing a Program"
-msgstr "Установка программы"
 
 #: apps/programs/main.c:634
 msgid "Nothing was found. Try other words, or a group on the right."
@@ -15985,46 +15925,14 @@ msgstr "Не удалось прочитать репозитории pacman."
 msgid "%d found for \"%s\""
 msgstr "Найдено %d для «%s»"
 
-#: apps/programs/main.c:640
-msgid "%d packages in pacman's repositories"
-msgstr "Пакетов в репозиториях pacman: %d"
-
 #: apps/programs/main.c:662 apps/programs/main.c:669
 #: apps/programs/main.c:662
 msgid "Reading the list of packages..."
 msgstr "Чтение списка пакетов..."
 
-#: apps/programs/main.c:720 apps/programs/main.c:1606
-msgid "Choose a group to see its packages."
-msgstr "Выберите группу, чтобы просмотреть ее пакеты."
-
-#: apps/programs/main.c:732
-msgid "%s: all %d installed."
-msgstr "%s: установлены все (%d)."
-
-#: apps/programs/main.c:737
-msgid "%s: %d of %d installed. The other %d: %s to download."
-msgstr "%s: установлено %d из %d. Остальные (%d): загрузка %s."
-
 #: apps/programs/main.c:761
 msgid "The %s group: %d packages"
 msgstr "Группа %s: пакетов: %d"
-
-#: apps/programs/main.c:792
-msgid "Installing Programs"
-msgstr "Установка программ"
-
-msgid "Removing Programs"
-msgstr "Удаление программ"
-
-msgid "Remove these programs from your computer?\n\n%s."
-msgstr "Удалить эти программы с компьютера?\n\n%s."
-
-msgid "What was installed only for them goes too: %s."
-msgstr "То, что было установлено только для них, тоже будет удалено: %s."
-
-msgid "Install these programs?\n\n%s."
-msgstr "Установить эти программы?\n\n%s."
 
 #: apps/programs/main.c:827
 msgid "a restart finishes these"
@@ -16177,12 +16085,6 @@ msgstr "Сироты и кэши: можно освободить %s"
 msgid "Orphans and caches: nothing to free"
 msgstr "Сироты и кэши: освобождать нечего"
 
-#: apps/programs/main.c:1383
-#: apps/programs/main.c:1384
-#: apps/programs/main.c:1414 apps/programs/main.c:1414 apps/programs/main.c:1430 apps/programs/main.c:1574 apps/programs/main.c:1610
-msgid "Sort by:"
-msgstr "Сортировать по:"
-
 #: apps/programs/main.c:1522
 msgid "Wait until the changes being made are done."
 msgstr "Дождитесь завершения вносимых изменений."
@@ -16190,22 +16092,6 @@ msgstr "Дождитесь завершения вносимых изменен�
 #: apps/programs/main.c:1548
 msgid "pacman isn't installed: Add/Remove Programs works with pacman's packages (Arch Linux and the systems made from it)."
 msgstr "pacman не установлен: «Установка и удаление программ» работает с пакетами pacman (Arch Linux и производные системы)."
-
-#: apps/programs/main.c:1572
-msgid "Currently installed programs:"
-msgstr "Установленные программы:"
-
-#: apps/programs/main.c:1576 apps/programs/main.c:1612
-msgid "Date installed"
-msgstr "Дате установки"
-
-#: apps/programs/main.c:1576 apps/programs/main.c:1612
-msgid "Installed by you first"
-msgstr "Сначала установленные вами"
-
-#: apps/programs/main.c:1582
-msgid "Show only programs in the Start menu"
-msgstr "Показывать только программы из меню «Пуск»"
 
 #: apps/programs/main.c:1592
 msgid "A program's name, or what it does"
@@ -16230,13 +16116,77 @@ msgstr "Искать в AUR (нужен yay)"
 msgid "Package groups:"
 msgstr "Группы пакетов:"
 
-#: apps/programs/main.c:1607
-msgid "Install All"
-msgstr "Установить все"
+msgid ": %d votes, popularity %.2f"
+msgstr ": голосов: %d, популярность %.2f"
 
-#: apps/programs/main.c:1612
-msgid "Repository"
-msgstr "Репозиторий"
+msgid "Can use"
+msgstr "Может использовать"
+
+msgid "Can't be with"
+msgstr "Несовместима с"
+
+msgid "Choose a package to see what it is."
+msgstr "Выберите пакет, чтобы узнать, что это."
+
+msgid "Download"
+msgstr "Загрузка"
+
+msgid "Download: %s, with the %d packages they need"
+msgstr "Загрузка: %s, вместе с нужными пакетами (%d)"
+
+msgid "Groups"
+msgstr "Группы"
+
+msgid "In the Start menu"
+msgstr "В меню «Пуск»"
+
+msgid "Installed ones"
+msgstr "Установленные"
+
+msgid "It has no files of its own."
+msgstr "У него нет собственных файлов."
+
+msgid "License"
+msgstr "Лицензия"
+
+msgid "Make these changes?"
+msgstr "Внести эти изменения?"
+
+msgid "Mark the Whole Group"
+msgstr "Отметить всю группу"
+
+msgid "Marked"
+msgstr "Отмеченные"
+
+msgid "Needed by"
+msgstr "Нужен для"
+
+msgid "Needs"
+msgstr "Нужны"
+
+msgid "Nothing has been changed yet."
+msgstr "Пока ничего не изменено."
+
+msgid "Nothing is marked. Tick what you want to install; untick what you want to remove."
+msgstr "Ничего не отмечено. Установите флажок у того, что нужно установить; снимите у того, что нужно удалить."
+
+msgid "Removed with them: nothing else needs it"
+msgstr "Удаляются вместе с ними: больше никому не нужны"
+
+msgid "Tick what you want to install; untick what you want to remove."
+msgstr "Отметьте то, что нужно установить; снимите отметку с того, что нужно удалить."
+
+msgid "Transaction"
+msgstr "Транзакция"
+
+msgid "Undo All"
+msgstr "Отменить всё"
+
+msgid "Website"
+msgstr "Веб-сайт"
+
+msgid "What's in a package that isn't installed is only known once pacman has its lists of files (pacman -Fy)."
+msgstr "Содержимое неустановленного пакета известно, только когда у pacman есть списки файлов (pacman -Fy)."
 
 #: apps/programs/main.c:1624 apps/programs/tray.c:587
 msgid "Check Now"

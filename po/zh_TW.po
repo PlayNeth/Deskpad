@@ -15741,14 +15741,6 @@ msgstr "放大倍數："
 msgid "Invert colors"
 msgstr "反色"
 
-#: apps/programs/main.c:139
-msgid "Change or Remove Programs"
-msgstr "更改或刪除程式"
-
-#: apps/programs/main.c:140
-msgid "Add New Programs"
-msgstr "新增新程式"
-
 #: apps/programs/main.c:143
 msgid "Updates (%d)"
 msgstr "更新 (%d)"
@@ -15758,24 +15750,12 @@ msgid "Maintenance"
 msgstr "維護"
 
 #: apps/programs/main.c:238
-msgid "%d programs, %s"
-msgstr "%d 個程式，%s"
-
-#: apps/programs/main.c:238
 msgid "%d packages, %s"
 msgstr "%d 個套件，%s"
-
-#: apps/programs/main.c:276 apps/programs/main.c:387
-msgid "dependency"
-msgstr "相依性項"
 
 #: apps/programs/main.c:298
 msgid "the AUR"
 msgstr "AUR"
-
-#: apps/programs/main.c:299
-msgid "Installed on"
-msgstr "安裝於"
 
 #: apps/programs/main.c:299 apps/programs/main.c:455 apps/programs/main.c:495 apps/programs/main.c:544
 msgid "Installed"
@@ -15789,25 +15769,9 @@ msgstr "由您安裝"
 msgid "as a dependency"
 msgstr "作為相依性項安裝"
 
-#: apps/programs/main.c:311
-msgid "To remove this program from your computer, click Remove."
-msgstr "要從電腦刪除此程式，請按一下「刪除」。"
-
-#: apps/programs/main.c:330
-msgid "Removing a Program"
-msgstr "正在刪除程式"
-
 #: apps/programs/main.c:357
 msgid " and %d more"
 msgstr " 及其他 %d 個"
-
-#: apps/programs/main.c:361
-msgid "Remove %s from your computer?\n\nWhat was installed only for it goes too: %s."
-msgstr "要從電腦中刪除 %s 嗎？\n\n僅為它安裝的內容也會被刪除：%s。"
-
-#: apps/programs/main.c:363
-msgid "Remove %s from your computer?"
-msgstr "要從電腦中刪除 %s 嗎？"
 
 #: apps/programs/main.c:364 apps/programs/main.c:1223 apps/programs/main.c:1249 apps/programs/main.c:1272 apps/programs/main.c:1281 apps/programs/main.c:1290 apps/programs/main.c:1522 apps/programs/main.c:1548 apps/programs/main.c:1554 common/applets.h:11
 msgid "Add/Remove Programs"
@@ -15821,10 +15785,6 @@ msgstr "無法讀取 pacman 的已安裝套件清單。"
 msgid "%d packages installed"
 msgstr "已安裝 %d 個套件"
 
-#: apps/programs/main.c:475
-msgid "Version %s, from the AUR: %d votes, popularity %.2f"
-msgstr "版本 %s，來自 AUR：%d 票，熱度 %.2f"
-
 #: apps/programs/main.c:477
 msgid "Flagged out of date by its users."
 msgstr "已被使用者標記為過期。"
@@ -15833,22 +15793,6 @@ msgstr "已被使用者標記為過期。"
 msgid "Built on your computer from its source."
 msgstr "在您的電腦上從原始碼生成。"
 
-#: apps/programs/main.c:480
-msgid "Version %s, from %s"
-msgstr "版本 %s，來自 %s"
-
-#: apps/programs/main.c:484
-msgid "It's already installed."
-msgstr "已經安裝。"
-
-#: apps/programs/main.c:486
-msgid "The download size couldn't be worked out."
-msgstr "無法計算下載大小。"
-
-#: apps/programs/main.c:488
-msgid "Download: %s, with the %d packages it needs"
-msgstr "下載：%s，包括所需的 %d 個套件"
-
 #: apps/programs/main.c:490
 msgid "Download: %s"
 msgstr "下載：%s"
@@ -15856,10 +15800,6 @@ msgstr "下載：%s"
 #: apps/programs/main.c:495 apps/programs/run.c:861 apps/fonts/main.c:417
 msgid "Install"
 msgstr "安裝"
-
-#: apps/programs/main.c:508 apps/programs/main.c:522
-msgid "Installing a Program"
-msgstr "正在安裝程式"
 
 #: apps/programs/main.c:634
 msgid "Nothing was found. Try other words, or a group on the right."
@@ -15873,46 +15813,14 @@ msgstr "無法讀取 pacman 的軟體存放庫。"
 msgid "%d found for \"%s\""
 msgstr "找到 %d 個與「%s」相關的結果"
 
-#: apps/programs/main.c:640
-msgid "%d packages in pacman's repositories"
-msgstr "pacman 軟體存放庫中有 %d 個套件"
-
 #: apps/programs/main.c:662 apps/programs/main.c:669
 #: apps/programs/main.c:662
 msgid "Reading the list of packages..."
 msgstr "正在讀取套件清單..."
 
-#: apps/programs/main.c:720 apps/programs/main.c:1606
-msgid "Choose a group to see its packages."
-msgstr "選取一個組以檢視其中的套件。"
-
-#: apps/programs/main.c:732
-msgid "%s: all %d installed."
-msgstr "%s：全部 %d 個均已安裝。"
-
-#: apps/programs/main.c:737
-msgid "%s: %d of %d installed. The other %d: %s to download."
-msgstr "%s：已安裝 %d 個（共 %d 個）。其餘 %d 個：需下載 %s。"
-
 #: apps/programs/main.c:761
 msgid "The %s group: %d packages"
 msgstr "%s 組：%d 個套件"
-
-#: apps/programs/main.c:792
-msgid "Installing Programs"
-msgstr "正在安裝程式"
-
-msgid "Removing Programs"
-msgstr "正在刪除程式"
-
-msgid "Remove these programs from your computer?\n\n%s."
-msgstr "要從電腦中刪除這些程式嗎？\n\n%s。"
-
-msgid "What was installed only for them goes too: %s."
-msgstr "僅為它們安裝的內容也會被刪除：%s。"
-
-msgid "Install these programs?\n\n%s."
-msgstr "要安裝這些程式嗎？\n\n%s。"
 
 #: apps/programs/main.c:827
 msgid "a restart finishes these"
@@ -16061,12 +15969,6 @@ msgstr "孤立套件和快取：可釋放 %s"
 msgid "Orphans and caches: nothing to free"
 msgstr "孤立套件和快取：沒有可釋放的空間"
 
-#: apps/programs/main.c:1383
-#: apps/programs/main.c:1384
-#: apps/programs/main.c:1414 apps/programs/main.c:1414 apps/programs/main.c:1430 apps/programs/main.c:1574 apps/programs/main.c:1610
-msgid "Sort by:"
-msgstr "排序方式："
-
 #: apps/programs/main.c:1522
 msgid "Wait until the changes being made are done."
 msgstr "請等待正在進行的更改完成。"
@@ -16074,22 +15976,6 @@ msgstr "請等待正在進行的更改完成。"
 #: apps/programs/main.c:1548
 msgid "pacman isn't installed: Add/Remove Programs works with pacman's packages (Arch Linux and the systems made from it)."
 msgstr "未安裝 pacman：「新增或移除程式」使用 pacman 的套件（Arch Linux 及其衍生系統）。"
-
-#: apps/programs/main.c:1572
-msgid "Currently installed programs:"
-msgstr "目前安裝的程式："
-
-#: apps/programs/main.c:1576 apps/programs/main.c:1612
-msgid "Date installed"
-msgstr "安裝日期"
-
-#: apps/programs/main.c:1576 apps/programs/main.c:1612
-msgid "Installed by you first"
-msgstr "優先顯示由您安裝的"
-
-#: apps/programs/main.c:1582
-msgid "Show only programs in the Start menu"
-msgstr "僅顯示「開始」功能表中的程式"
 
 #: apps/programs/main.c:1592
 msgid "A program's name, or what it does"
@@ -16114,13 +16000,77 @@ msgstr "搜尋 AUR（需要 yay）"
 msgid "Package groups:"
 msgstr "套件組："
 
-#: apps/programs/main.c:1607
-msgid "Install All"
-msgstr "全部安裝"
+msgid ": %d votes, popularity %.2f"
+msgstr "：%d 票，熱門度 %.2f"
 
-#: apps/programs/main.c:1612
-msgid "Repository"
-msgstr "軟體存放庫"
+msgid "Can use"
+msgstr "可選用"
+
+msgid "Can't be with"
+msgstr "不能共存"
+
+msgid "Choose a package to see what it is."
+msgstr "選取一個套件以查看其說明。"
+
+msgid "Download"
+msgstr "下載"
+
+msgid "Download: %s, with the %d packages they need"
+msgstr "下載：%s，包括所需的 %d 個套件"
+
+msgid "Groups"
+msgstr "群組"
+
+msgid "In the Start menu"
+msgstr "在 [開始] 功能表中"
+
+msgid "Installed ones"
+msgstr "已安裝的"
+
+msgid "It has no files of its own."
+msgstr "它沒有自己的檔案。"
+
+msgid "License"
+msgstr "授權"
+
+msgid "Make these changes?"
+msgstr "要進行這些變更嗎？"
+
+msgid "Mark the Whole Group"
+msgstr "勾選整個群組"
+
+msgid "Marked"
+msgstr "已標記的"
+
+msgid "Needed by"
+msgstr "被需要於"
+
+msgid "Needs"
+msgstr "需要"
+
+msgid "Nothing has been changed yet."
+msgstr "尚未進行任何變更。"
+
+msgid "Nothing is marked. Tick what you want to install; untick what you want to remove."
+msgstr "沒有標記任何項目。勾選要安裝的，取消勾選要刪除的。"
+
+msgid "Removed with them: nothing else needs it"
+msgstr "一併刪除：沒有其他項目需要它"
+
+msgid "Tick what you want to install; untick what you want to remove."
+msgstr "勾選要安裝的，取消勾選要刪除的。"
+
+msgid "Transaction"
+msgstr "交易"
+
+msgid "Undo All"
+msgstr "全部復原"
+
+msgid "Website"
+msgstr "網站"
+
+msgid "What's in a package that isn't installed is only known once pacman has its lists of files (pacman -Fy)."
+msgstr "只有當 pacman 擁有檔案清單時（pacman -Fy），才能得知未安裝套件的內容。"
 
 #: apps/programs/main.c:1624 apps/programs/tray.c:587
 msgid "Check Now"

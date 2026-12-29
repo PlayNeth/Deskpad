@@ -198,10 +198,10 @@ Meu computador lista os discos. Um pen drive ou um CD aparece ali quando é colo
 @ install-programs | Instalando e removendo programas | instalar; remover; desinstalar; atualizações; pacotes; Adicionar ou Remover Programas
 Adicionar ou Remover Programas, no Painel de Controle, lista os programas instalados e os que podem ser instalados.
 1. Abra o Painel de Controle e clique duas vezes em Adicionar ou Remover Programas.
-2. Para remover um programa, selecione-o e escolha Remover.
-3. Para instalar um, escolha Adicionar Novos Programas e digite o nome dele, ou o que ele faz: a lista se reduz aos programas que têm todas as palavras digitadas. Depois escolha Instalar.
+2. A lista mostra todos os pacotes que existem: os marcados estão no seu computador. Digite o nome de um programa, ou o que ele faz, e a lista se reduz aos que têm todas as palavras digitadas; Mostrar a reduz aos instalados, aos não instalados ou aos que você marcou.
+3. Marque o que quer instalar e desmarque o que quer remover, quantos quiser, e escolha Aplicar: tudo é feito junto. Até lá, Desfazer Tudo volta atrás.
+- As guias embaixo da lista dizem o que é o pacote escolhido e do que ele precisa, seus arquivos, o que está marcado e como vão as mudanças.
 - Um grupo de pacotes mostra só o que há nele. Todos os pacotes, acima dos grupos, traz tudo de volta.
-- A caixa ao lado de cada um o marca: marque vários, mesmo de pesquisas diferentes, e o botão embaixo da lista instala, ou remove, todos juntos.
 As atualizações de tudo o que está instalado também são oferecidas ali. A sua senha é pedida antes de qualquer alteração.
 ! deskpad-programs | Abrir Adicionar ou Remover Programas
 

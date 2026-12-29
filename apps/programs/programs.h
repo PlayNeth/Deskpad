@@ -41,7 +41,6 @@ const Pkg *pkgs_find(const PkgList *l, const char *name);   /* (by name, quickly
 int pkgdb_installed(PkgList *out);                /* the local database, with each package's Start menu entry */
 int pkgdb_groups(Group **out);                    /* pacman -Sg / -Qg */
 int pkgdb_group_members(const char *group, PkgList *out);
-void pkgdb_fill_info(PkgList *l);                 /* each one's repository, version and description (pacman -Si) */
 /* a search's output (pacman -Ss, yay -Ssa) into the list; installed: what's on the computer, to mark */
 void pkgdb_parse_search(const char *out, PkgList *l, const PkgList *installed);
 void pkgdb_parse_updates(const char *out, PkgList *l, const char *repo);   /* "name old -> new" lines */
@@ -54,7 +53,7 @@ int has_text(const char *s);                      /* (more than spaces) */
 enum { MAX_WORDS = 32 };
 typedef struct { char text[256], *v[MAX_WORDS]; int n; } Words;   /* (v: into text) */
 void words_of(Words *w, const char *typed);
-int pkgdb_matches(const Pkg *p, const Words *w);  /* (every one of them in its name or its description) */
+int pkgdb_matches(const Pkg *p, const Words *w);  /* (every one of them in its name, its title or its description) */
 char **pkgdb_all_argv(void);                      /* what lists every package in the repositories... */
 char **pkgdb_aur_argv(const Words *w);            /* ...and what looks for some in the AUR */
 long long pkgdb_synced(void);                     /* (when the repositories' lists here last changed) */
@@ -99,7 +98,6 @@ typedef struct {
 	void (*changed)(int i);                       /* the selection moved */
 	void (*activate)(int i);                      /* Enter, a double-click */
 	const char *empty;                            /* (said when there's nothing) */
-	int (*check)(int i);                          /* its check box clicked, or Space: 1 when it has one (NULL: none do) */
 	int (*width)(int i);                          /* (how wide row i's content is: wider than the list, it scrolls
 	                                                 sideways; NULL: it never does) */
 } RowsKind;
@@ -113,10 +111,41 @@ void rows_set_empty(Rows *r, const char *text);
 /* drawing a row's parts */
 void rows_button(Surface *s, int x, int y, int w, int h, const char *label, int pressed, int disabled);
 void rows_icon(Surface *s, const char *name, int x, int y, int size);
-#define ROWS_CHECK 18                             /* (a check box's room, before the icon) */
-void rows_check(Surface *s, int x, int y, int on);
 
-/* ticks.c: the packages ticked in a list, to be put in or taken out together: kept by name, whatever the list shows now */
+/* doc.c: a page of words with links in it, wrapped and scrolled */
+typedef struct Doc Doc;
+enum { DOC_PLAIN, DOC_BOLD, DOC_TITLE, DOC_DIM, DOC_IN, DOC_OUT };   /* (IN, OUT: the colours of what's put in and taken out) */
+Doc *doc_add(UiWindow *uw, void (*click)(int link, const char *arg));
+Widget *doc_widget(Doc *d);
+void doc_clear(Doc *d, int top);                  /* (top: scrolled back up too) */
+void doc_done(Doc *d);                            /* put together: drawn */
+/* words from the stop x on (-1: after those before them); link: 0, or what click is called with, and arg */
+void doc_put(Doc *d, int x, int style, const char *text, int link, const char *arg);
+void doc_put_icon(Doc *d, int x, const char *icon, const char *text);
+void doc_newline(Doc *d, int more);               /* (more: pixels besides a line's) */
+
+/* catalog.c: the page of all the packages, to be ticked and unticked, and changed together */
+struct Config;
+void catalog_make(UiWindow *uw, const struct Config *cf);
+void catalog_show(int yes);                       /* its page is the one shown, or no longer */
+void catalog_layout(int x, int y, int w, int h);
+void catalog_forget(void);                        /* what's installed is about to be read again... */
+void catalog_reload(void);                        /* ...and has been */
+void catalog_again(void);                         /* (the repositories' lists read again, whatever their date) */
+void catalog_stop(void);
+void catalog_save(struct Config *c);
+RGB programs_link(void);
+RGB programs_in(void);
+RGB programs_out(void);
+
+/* main.c, for the pages */
+const PkgList *programs_installed(void);
+void programs_reload(void);                       /* what's installed read again, and every page told */
+void programs_status(const char *t);
+void programs_size(long long bytes, char *out, int n);
+void programs_save(void);
+
+/* ticks.c: packages marked in a list, kept by name whatever the list shows now */
 typedef struct {
 	struct { char name[128]; int aur; } *v;
 	int n, cap;
@@ -133,6 +162,8 @@ enum { RUN_INSTALL, RUN_REMOVE, RUN_UPGRADE, RUN_AUR_INSTALL, RUN_AUR_UPGRADE, R
 void run_start(int what, const char *const *names, int n, const char *title, int also_aur,
                void (*then)(int ok));
 int run_busy(void);
+/* where those started with no title show how they're going (the others have a window of their own) */
+void run_in(UiWindow *uw, Widget *now, Widget *bar, Widget *log, Widget *term);
 void aur_review(const char *name, void (*go)(const char *name));   /* the build script shown first */
 
 /* news.c: Arch Linux news feed (manual-intervention notices before upgrading) */

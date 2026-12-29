@@ -28,10 +28,12 @@
 #define LOG_MAX 400
 
 static UiWindow *win;
+static struct { UiWindow *win; Widget *now, *bar, *log, *term; } page;   /* (run_in's) */
 static Widget *what_l, *now_l, *bar, *log_w, *term_b, *close_b;
 static char *log_lines[LOG_MAX];
 static int nlog, restart, then_aur, ok_all;
 static void (*then_fn)(int ok);
+static int going_on;   /* (one thing after another: the page's list of what's said goes on too) */
 
 /* the running PTY child */
 static pid_t child_pid = -1;
@@ -434,6 +436,15 @@ static void gone(UiWindow *uw)
 	log_clear();
 }
 
+static void open_terminal(Widget *w);
+
+void run_in(UiWindow *uw, Widget *now, Widget *b, Widget *log, Widget *term)
+{
+	page.win = uw, page.now = now, page.bar = b, page.log = log, page.term = term;
+	term->disabled = 1;
+	term->on_change = open_terminal;
+}
+
 static void close_clicked(Widget *w)
 {
 	closed(w->win);
@@ -608,13 +619,17 @@ static void pty_finish(void)
 		t = _("It didn't work. What went wrong is in the details below.");
 	ui_set_text(now_l, t);
 	bar->max = 1, bar->value = ok;
-	close_b->disabled = 0;
-	if (term_b)
-		term_b->hidden = ok || child_status == 126 || child_status == 127 || !*term_cmd;
-	ui_set_text(close_b, _("Close"));
+	int by_hand = !ok && child_status != 126 && child_status != 127 && *term_cmd;   /* (worth trying in a terminal) */
+	if (close_b)
+		close_b->disabled = 0, term_b->hidden = !by_hand;
+	else
+		term_b->disabled = !by_hand;
 	ui_redraw(win);
-	if (then_fn)
+	if (then_fn) {
+		going_on = 1;
 		then_fn(ok_all);
+		going_on = 0;
+	}
 }
 
 static void start_pty(char **argv)
@@ -684,18 +699,49 @@ static void start_pty(char **argv)
 	ui_watch(pty_fd, pty_readable, NULL);
 }
 
+static void run_what(int what, const char *const *names, int n)
+{
+	ui_timer_cancel(spin, NULL);
+	ui_timer(90, spin, NULL);
+	char **argv;
+	switch (what) {
+	case RUN_REMOVE: argv = helper_argv("remove", names, n); break;
+	case RUN_UPGRADE: argv = helper_argv("upgrade", NULL, 0); break;
+	case RUN_AUR_INSTALL: argv = aur_argv(0, names, n); break;
+	case RUN_AUR_UPGRADE: argv = aur_argv(1, NULL, 0); break;
+	case RUN_CLEAN_CACHE: argv = helper_argv("clean-cache", NULL, 0); break;
+	default: argv = helper_argv("install", names, n); break;
+	}
+	start_pty(argv);
+}
+
 void run_start(int what, const char *const *names, int n, const char *title, int also_aur, void (*then)(int ok))
 {
 	if (run_busy())
 		return;
-	if (win)   /* (the last one's window, done but still open: it makes way) */
+	if (win && win != page.win)   /* (the last one's window, done but still open: it makes way) */
 		ui_close(win);
+	if (win && (title || !going_on))   /* (or it was on the page) */
+		gone(win);
 	then_fn = then;
 	restart = 0, ok_all = 1;
 	then_aur = what == RUN_UPGRADE && also_aur;
 	build_term_cmd(what, names, n);
+	ops_seen = 0;
+	if (!title && page.win) {
+		win = page.win;
+		now_l = page.now, bar = page.bar, log_w = page.log, term_b = page.term;
+		ui_set_text(now_l, _("Starting..."));
+		bar->max = bar->value = 0;
+		term_b->disabled = 1;
+		if (!nlog)
+			ui_set_items(log_w, NULL, 0);
+		ui_redraw(win);
+		run_what(what, names, n);
+		return;
+	}
 	int W = 470, H = 360;
-	win = ui_window(title, W, H, 1);
+	win = ui_window(title ? title : _("Add/Remove Programs"), W, H, 1);
 	if (!win)
 		return;
 	ui_window_icon_named(win, "deskpad-programs");
@@ -728,9 +774,6 @@ void run_start(int what, const char *const *names, int n, const char *title, int
 	now_l->clip = 1;
 	bar = ui_add(win, UI_PROGRESS, 24, 94, W - 48, 18, "");
 	bar->max = 0;
-	ops_seen = 0;
-	ui_timer_cancel(spin, NULL);
-	ui_timer(90, spin, NULL);
 	ui_add(win, UI_LABEL, 12, 134, W - 24, 16, _("Details:"));
 	log_w = ui_add(win, UI_LIST, 12, 152, W - 24, H - 152 - 45, "");
 	log_w->view = UI_VIEW_PLAIN;
@@ -742,16 +785,7 @@ void run_start(int what, const char *const *names, int n, const char *title, int
 	close_b->is_default = 1;
 	close_b->on_change = close_clicked;
 	ui_show(win);
-	char **argv;
-	switch (what) {
-	case RUN_REMOVE: argv = helper_argv("remove", names, n); break;
-	case RUN_UPGRADE: argv = helper_argv("upgrade", NULL, 0); break;
-	case RUN_AUR_INSTALL: argv = aur_argv(0, names, n); break;
-	case RUN_AUR_UPGRADE: argv = aur_argv(1, NULL, 0); break;
-	case RUN_CLEAN_CACHE: argv = helper_argv("clean-cache", NULL, 0); break;
-	default: argv = helper_argv("install", names, n); break;
-	}
-	start_pty(argv);
+	run_what(what, names, n);
 }
 
 /* ---------- the AUR: its build script, read before it's built ---------- */

@@ -198,10 +198,10 @@ Mój komputer wyświetla listę dysków. Dysk USB lub płyta CD pojawia się tam
 @ install-programs | Instalowanie i usuwanie programów | instaluj; usuń; odinstaluj; aktualizacje; pakiety; Dodaj/Usuń programy
 Dodaj/Usuń programy w Panelu sterowania wyświetla listę zainstalowanych programów oraz tych, które można zainstalować.
 1. Otwórz Panel sterowania i kliknij dwukrotnie ikonę Dodaj/Usuń programy.
-2. Aby usunąć program, zaznacz go i kliknij przycisk Usuń.
-3. Aby zainstalować program, wybierz Dodaj nowe programy i wpisz jego nazwę albo to, co robi: lista zawęża się do programów, które mają wszystkie wpisane słowa. Następnie wybierz Zainstaluj.
+2. Lista pokazuje wszystkie istniejące pakiety: zaznaczone są na komputerze. Wpisz nazwę programu albo to, co robi, a lista zawęzi się do tych, które mają wszystkie wpisane słowa; Pokaż zawęża ją do zainstalowanych, niezainstalowanych lub oznaczonych do zmiany.
+3. Zaznacz to, co chcesz zainstalować, i odznacz to, co chcesz usunąć, ile tylko chcesz, i wybierz Zastosuj: wszystko wykona się razem. Do tego czasu Cofnij wszystko przywraca poprzedni stan.
+- Karty pod listą mówią, czym jest i czego potrzebuje wybrany pakiet, jakie ma pliki, co jest oznaczone i jak idą zmiany.
 - Grupa pakietów pokazuje tylko to, co zawiera. Wszystkie pakiety, nad grupami, przywraca całą listę.
-- Pole obok każdego programu zaznacza go: zaznacz kilka, nawet z różnych wyszukiwań, a przycisk pod listą zainstaluje lub usunie wszystkie razem.
 Są tam też oferowane aktualizacje wszystkiego, co zainstalowano. Przed wprowadzeniem jakichkolwiek zmian pojawi się żądanie hasła.
 ! deskpad-programs | Otwórz Dodaj/Usuń programy
 

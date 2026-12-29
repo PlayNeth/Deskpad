@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""pkgtest.py PROGRAMS FOLDER XSERVER: Add/Remove Programs' Add New Programs, on an X server of its own, with a pacman and a
-yay that only say what they're told to (neither the machine's packages nor the network are touched): every package listed, a
-group's, all of them again; the list narrowed down at each letter, by every word, in names and in what they do; the AUR asked
-once what's typed is done, not at each letter, and an answer to something no longer typed left out; several ticked, in more than
-one search, and put in together, the AUR's build scripts read first; several taken out together, and a set of programs going by
-its package's name. Prints problems only."""
+"""pkgtest.py PROGRAMS FOLDER XSERVER: Add/Remove Programs' list, on an X server of its own, with a pacman and a yay that only say
+what they're told to (neither the machine's packages nor the network are touched): every package listed, those installed from
+elsewhere too, a group's, all of them again; the list narrowed down at each letter, by every word, in names, titles and in what
+they do; the AUR asked once what's typed is done, not at each letter, and an answer to something no longer typed left out; a set
+of programs going by its package's name; several ticked and unticked, in more than one search, and all done together: the AUR's
+build scripts read first, then what's to go, what's to come, and the AUR's; and all of it undone. Prints problems only."""
 import os, subprocess, sys, time
 from PIL import ImageGrab
 
@@ -50,9 +50,9 @@ def run(*a):
     return subprocess.run([str(x) for x in a], capture_output=True, text=True, errors='replace').stdout
 
 
-def rows():   # (how many the list shows: each with its icon at the left, 24 pixels a row, the first chosen by nobody)
-    im = ImageGrab.grab(bbox=(AT[0] + 128, AT[1] + 38, AT[0] + 144, AT[1] + 38 + 24 * 15), xdisplay=os.environ['DISPLAY']).convert('RGB')
-    return sum(any(im.getpixel((x, y)) != (255, 255, 255) for x in range(16) for y in range(k * 24 + 4, k * 24 + 20)) for k in range(15))
+def rows():   # (how many the list shows: each with its icon, 20 pixels a row)
+    im = ImageGrab.grab(bbox=(AT[0] + 150, AT[1] + 55, AT[0] + 166, AT[1] + 55 + 20 * 12), xdisplay=os.environ['DISPLAY']).convert('RGB')
+    return sum(any(im.getpixel((x, y)) != (255, 255, 255) for x in range(16) for y in range(k * 20 + 3, k * 20 + 17)) for k in range(12))
 
 
 def shows(n, what, secs=3):
@@ -114,18 +114,22 @@ try:
         time.sleep(0.1)
     if not AT:
         sys.exit(say('the window did not open') or 1)
-    n = len(PACKAGES)
+    n = len(PACKAGES) + 3   # (and the three installed from elsewhere)
+    first = 64 + 19   # (the first group, under All packages)
     shows(n, 'opened')
-    click(650, 57 + 10 + 20 + 10)   # (the first group, under All packages)
+    click(780, first)
     shows(2, "a group's")
-    click(650, 57 + 10)
+    click(780, 64)
     shows(n, 'All packages after it')
-    click(650, 57 + 10 + 20 + 10)
+    click(780, first)
     shows(2, 'the group again')
     click(300, 18)
-    type_('p')   # (vlc and mpv in what they do; gimp, krita...: every one with a p in it)
-    shows(sum('p' in (a + b).lower() for _, a, b in PACKAGES), 'a letter typed in a group')
-    type_('layer')
+    type_('p')   # (vlc and mpv in what they do; gimp, krita...: every one with a p in it, and the two called "A program")
+    shows(sum('p' in (a + b).lower() for _, a, b in PACKAGES) + 2, 'a letter typed in a group')
+    type_('rogram')
+    shows(2, 'what the Start menu calls them (and not the set, for one of its own)')
+    run('xdotool', 'key', 'ctrl+a', 'BackSpace')
+    type_('player')
     shows(3, '"player"')
     type_(' AUD')
     shows(1, '"player AUD"')
@@ -135,11 +139,12 @@ try:
     shows(1, '"++"')
     type_('zz')
     shows(0, 'something there is none of')
-    click(650, 57 + 10)
+    click(780, 64)
     shows(n, 'All packages after a search')
     if asked():
         say('the AUR was asked, and not to be:', asked())
-    click(640, 18)   # (Search the AUR)
+    click(300, 18)
+    run('xdotool', 'key', 'Tab', 'space')   # (Search the AUR)
     click(300, 18)
     type_('gimp')
     shows(3, 'gimp and the AUR\'s two', 5)
@@ -153,65 +158,64 @@ try:
     shows(2, 'what the AUR has of the last one', 5)
     if not asked() or not asked()[-1].endswith(' gimpxy'):
         say('the AUR was asked', asked())
-    # several ticked, found in two searches, one of them the AUR's
-    def look(t):
+
+    # several, found in different searches, one of them the AUR's
+    def look(t, n):
         click(300, 18)
         run('xdotool', 'key', 'ctrl+a', 'BackSpace')
         type_(t)
-        shows(3, t, 6)
+        shows(n, t, 6)
 
     def tick(i):
-        click(134, 38 + 24 * i + 12)
+        click(136, 65 + 20 * i)
         time.sleep(0.2)
 
-    def window(name):
-        end = time.time() + 6
+    def window(name, secs=6):
+        end = time.time() + secs
         while time.time() < end:
             for i in run('xdotool', 'search', '--onlyvisible', '--name', name).split():
                 g = dict(l.split('=') for l in run('xdotool', 'getwindowgeometry', '--shell', i).splitlines() if '=' in l)
-                if (g.get('WIDTH'), g.get('HEIGHT')) != ('760', '520'):
+                if 'WIDTH' in g and int(g['WIDTH']) < 700:   # (not the window itself)
                     return [int(g[k]) for k in ('X', 'Y', 'WIDTH', 'HEIGHT')]
             time.sleep(0.1)
-        say(f'"{name}" does not come')
 
-    def did(*want):
-        end = time.time() + 6
-        while time.time() < end:
-            got = [l for l in open(LOG).read().splitlines() if l.startswith('helper') or l.startswith('yay -S ')]
-            if len(got) >= len(want):
-                break
-            time.sleep(0.1)
-        if len(got) != len(want) or any(not g.startswith(a) or not g.endswith(b) for g, (a, b) in zip(got, want)):
-            say('done:', got)
-
-    look('gimp')
+    look('gimp', 3)
     tick(0), tick(1), tick(2), tick(2)   # (gimp, gimp-bin; gimp-git and not)
-    look('krita')
+    look('krita', 3)
     tick(0)
-    click(500, 484)
-    if (g := window('^Add/Remove Programs$')):   # (its question; the keys go where the pointer is: there's no window manager)
+    look('viewer', 3)
+    tick(0)
+    look('suite', 3)
+    tick(0)
+    click(804, 543)
+    if not (g := window('^Add/Remove Programs$')):
+        say('Apply asks nothing')
+    else:   # (the keys go where the pointer is: there's no window manager)
         run('xdotool', 'mousemove', g[0] + 20, g[1] + 20, 'sleep', '0.4', 'key', 'Return')
         g = window('from the AUR')
         time.sleep(0.8)
         if any('helper' in l for l in open(LOG)):
             say('it began before the build script was read')
-        if g:
+        if not g:
+            say("the AUR's build script isn't shown")
+        else:
             run('xdotool', 'mousemove', g[0] + g[2] - 130, g[1] + g[3] - 23, 'click', 1)
-        did(('helper install ', 'gimp krita'), ('yay -S --aur ', ' -- gimp-bin'))
-    time.sleep(0.5)
-    if (g := window('Installing Programs')):   # (what showed it, closed)
-        run('xdotool', 'mousemove', g[0] + g[2] - 50, g[1] + g[3] - 23, 'click', 1)
-
-    # two taken out, one of them the set, which comes after "A program, v"
-    open(LOG, 'w').close()
-    time.sleep(0.5)
-    click(60, 50)
-    time.sleep(0.8)
-    tick(0), tick(2)
-    click(710, 484)
-    if (g := window('^Add/Remove Programs$')):   # (its question; the keys go where the pointer is: there's no window manager)
-        run('xdotool', 'mousemove', g[0] + 20, g[1] + 20, 'sleep', '0.4', 'key', 'Return')
-        did(('helper remove ', 'viewer suite'))
+        want = ('helper remove ', 'viewer suite'), ('helper install ', 'gimp krita'), ('yay -S --aur ', ' -- gimp-bin')
+        end = time.time() + 8
+        while time.time() < end:
+            got = [l for l in open(LOG).read().splitlines() if l.startswith('helper') or l.startswith('yay -S ')]
+            if len(got) >= 3:
+                break
+            time.sleep(0.1)
+        time.sleep(0.5)
+        if len(got) != 3 or any(not g.startswith(a) or not g.endswith(b) for g, (a, b) in zip(got, want)):
+            say('done:', got)
+    # (nothing was really changed: they're marked still)
+    click(700, 543)
+    time.sleep(0.3)
+    click(804, 543)
+    if window('^Add/Remove Programs$', 1.5):
+        say('Undo All leaves something to apply')
     if p.poll() is not None:
         say('the program ended')
 finally:

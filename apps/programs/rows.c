@@ -231,16 +231,12 @@ static int event(Widget *wd, XEvent *e)
 	int cy = e->xbutton.y - iy + r->bar.first, i = row_at(r, cy);
 	if (i < 0)
 		return 1;
-	int across = e->xbutton.x - ix + (g.hbar ? r->hbar.first : 0);   /* (in the row's own coordinates: scrolled sideways too) */
-	if (across < 4 + ROWS_CHECK && r->k->check && r->k->check(i)) {
-		ui_damage(wd);
-		return 1;
-	}
 	if (i == r->sel) {   /* (on the chosen one: its button, its link; or a double click) */
 		int n = r->k->count(), *tops = malloc((size_t)n * sizeof *tops);
 		if (tops) {
 			layout(r, tops, n);
-			int handled = r->k->click && r->k->click(i, across, cy - tops[i],
+			int sx = g.hbar ? r->hbar.first : 0;   /* (in the row's own coordinates: scrolled sideways too) */
+			int handled = r->k->click && r->k->click(i, e->xbutton.x - ix + sx, cy - tops[i],
 			                                         g.hbar ? g.content_w : g.iw, r->k->height(i, 1));
 			free(tops);
 			if (handled)
@@ -278,11 +274,6 @@ static int on_text(Widget *wd, KeySym sym, const char *chars, int n, unsigned st
 	case XK_KP_Enter:
 		if (r->sel >= 0 && r->k->activate)
 			r->k->activate(r->sel);
-		return 1;
-	case XK_space:
-		if (r->sel < 0 || !r->k->check || !r->k->check(r->sel))
-			return 0;
-		ui_damage(wd);
 		return 1;
 	default: return 0;
 	}
@@ -351,14 +342,6 @@ void rows_button(Surface *s, int x, int y, int w, int h, const char *label, int 
 	if (disabled)
 		font_draw(f, s, tx + 1, ty + 1, C_HILIGHT, label, -1);
 	font_draw(f, s, tx, ty, disabled ? C_GRAYTEXT : C_TEXT, label, -1);
-}
-
-void rows_check(Surface *s, int x, int y, int on)
-{
-	fill(s->pm, x, y, 13, 13, C_WINDOW);
-	bevel(s->pm, x, y, 13, 13, BEVEL_SUNKEN);
-	if (on)
-		ui_check_mark(s->pm, x + 3, y + 3, C_TEXT);
 }
 
 void rows_icon(Surface *s, const char *name, int x, int y, int size)

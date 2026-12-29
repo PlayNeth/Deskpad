@@ -20,12 +20,14 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
-static const PkgList *idx_of;   /* (pkgs_find's index: which list it was made for) */
+/* pkgs_find's indexes, of the last few lists it was asked of: which, and as it was when it was made */
+static struct { const PkgList *of; const Pkg *v; int n, *at; } idx[4];
 
 void pkgs_free(PkgList *l)
 {
-	if (idx_of == l)   /* (a new list may come to the same place, as long: the index is made again for it) */
-		idx_of = NULL;
+	for (int i = 0; i < 4; i++)   /* (a new list may come to the same place, as long: the index is made again for it) */
+		if (idx[i].of == l)
+			idx[i].of = NULL;
 	for (int i = 0; i < l->n; i++) {
 		free(l->v[i].desc);
 		free(l->v[i].app);
@@ -382,48 +384,6 @@ int pkgdb_group_members(const char *group, PkgList *out)
 	return out->n;
 }
 
-/* "Field : value" blocks, a blank line between packages */
-void pkgdb_fill_info(PkgList *l)
-{
-	if (!l->n)
-		return;
-	char **argv = calloc((size_t)l->n + 4, sizeof *argv);
-	if (!argv)
-		return;
-	int k = 0;
-	argv[k++] = "pacman", argv[k++] = "-Si", argv[k++] = "--";
-	for (int i = 0; i < l->n; i++)
-		argv[k++] = l->v[i].name;
-	char *o = pkgdb_run(argv, NULL);
-	free(argv);
-	char repo[32] = "";
-	Pkg *cur = NULL;
-	for (char *rest = o, *ln; (ln = pkgdb_line(&rest));) {
-		char *colon = strstr(ln, " : ");
-		if (!colon)
-			continue;
-		char key[40];
-		snprintf(key, sizeof key, "%.*s", (int)(colon - ln), ln);
-		for (char *e = key + strlen(key); e > key && e[-1] == ' ';)
-			*--e = 0;
-		const char *v = colon + 3;
-		if (!strcmp(key, "Repository"))
-			snprintf(repo, sizeof repo, "%s", v), cur = NULL;
-		else if (!strcmp(key, "Name")) {
-			cur = NULL;
-			for (int i = 0; i < l->n && !cur; i++)
-				if (!strcmp(l->v[i].name, v) && !l->v[i].desc)
-					cur = &l->v[i];
-			if (cur)
-				snprintf(cur->repo, sizeof cur->repo, "%s", repo);
-		} else if (cur && !strcmp(key, "Version"))
-			snprintf(cur->version, sizeof cur->version, "%s", v);
-		else if (cur && !strcmp(key, "Description") && !cur->desc)
-			cur->desc = strdup(v);
-	}
-	free(o);
-}
-
 /* ---------- searching ---------- */
 
 char **pkgdb_argv(const char *const *words)
@@ -468,7 +428,7 @@ void words_of(Words *w, const char *typed)
 int pkgdb_matches(const Pkg *p, const Words *w)
 {
 	for (int i = 0; i < w->n; i++)
-		if (!strcasestr(p->name, w->v[i]) && !(p->desc && strcasestr(p->desc, w->v[i])))
+		if (!strcasestr(p->name, w->v[i]) && !(p->desc && strcasestr(p->desc, w->v[i])) && !(p->app && strcasestr(p->app, w->v[i])))
 			return 0;
 	return 1;
 }
@@ -496,7 +456,6 @@ long long pkgdb_synced(void)
 
 /* a package by its name: a sorted index of the list (made again when the list isn't the one it was made for) */
 static const Pkg *idx_v;
-static int idx_n, *idx;
 
 static int by_name_at(const void *a, const void *b)
 {
@@ -505,23 +464,29 @@ static int by_name_at(const void *a, const void *b)
 
 const Pkg *pkgs_find(const PkgList *l, const char *name)
 {
+	static int next;
 	if (!l || !l->n)
 		return NULL;
-	if (idx_of != l || idx_v != l->v || idx_n != l->n) {
-		int *t = realloc(idx, (size_t)l->n * sizeof *t);
+	int k = 0;
+	while (k < 4 && !(idx[k].of == l && idx[k].v == l->v && idx[k].n == l->n))
+		k++;
+	if (k == 4) {
+		k = next, next = (next + 1) % 4;
+		int *t = realloc(idx[k].at, (size_t)l->n * sizeof *t);
 		if (!t)
 			return NULL;
-		idx = t;
+		idx[k].at = t;
 		for (int i = 0; i < l->n; i++)
-			idx[i] = i;
-		idx_of = l, idx_v = l->v, idx_n = l->n;
-		qsort(idx, (size_t)l->n, sizeof *idx, by_name_at);
+			t[i] = i;
+		idx[k].of = l, idx[k].v = idx_v = l->v, idx[k].n = l->n;
+		qsort(t, (size_t)l->n, sizeof *t, by_name_at);
 	}
+	const int *at = idx[k].at;
 	int lo = 0, hi = l->n - 1;
 	while (lo <= hi) {
-		int mid = (lo + hi) / 2, c = strcmp(name, l->v[idx[mid]].name);
+		int mid = (lo + hi) / 2, c = strcmp(name, l->v[at[mid]].name);
 		if (!c)
-			return &l->v[idx[mid]];
+			return &l->v[at[mid]];
 		if (c < 0)
 			hi = mid - 1;
 		else

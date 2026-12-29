@@ -198,10 +198,10 @@ Risorse del computer elenca i dischi. Un'unità USB o un CD vi compare quando vi
 @ install-programs | Installazione e rimozione di programmi | installa; rimuovi; disinstalla; aggiornamenti; pacchetti; Installazione applicazioni
 Installazione applicazioni, nel Pannello di controllo, elenca i programmi installati e quelli che è possibile installare.
 1. Aprire il Pannello di controllo e fare doppio clic su Installazione applicazioni.
-2. Per rimuovere un programma, selezionarlo e scegliere Rimuovi.
-3. Per installarne uno, scegliere Aggiungi nuovi programmi e digitarne il nome, o che cosa fa: l'elenco si riduce ai programmi che hanno tutte le parole digitate. Poi scegliere Installa.
+2. L'elenco mostra tutti i pacchetti che esistono: quelli selezionati sono nel computer. Digitare il nome di un programma, o che cosa fa, e l'elenco si riduce a quelli che hanno tutte le parole digitate; Mostra lo riduce agli installati, ai non installati o a quelli contrassegnati.
+3. Selezionare ciò che si vuole installare e deselezionare ciò che si vuole rimuovere, quanti se ne vuole, e scegliere Applica: tutto viene fatto insieme. Fino ad allora, Annulla tutto riporta tutto com'era.
+- Le schede sotto l'elenco dicono che cos'è e che cosa richiede il pacchetto scelto, i suoi file, che cosa è contrassegnato e come procedono le modifiche.
 - Un gruppo di pacchetti mostra solo ciò che contiene. Tutti i pacchetti, sopra i gruppi, fa ricomparire tutto.
-- La casella accanto a ciascuno lo seleziona: selezionarne diversi, anche da ricerche diverse, e il pulsante sotto l'elenco li installa, o li rimuove, tutti insieme.
 Qui vengono proposti anche gli aggiornamenti per tutto ciò che è installato. Prima di qualsiasi modifica viene richiesta la password.
 ! deskpad-programs | Apri Installazione applicazioni
 

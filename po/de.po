@@ -15797,14 +15797,6 @@ msgstr "Vergrößerungsfaktor:"
 msgid "Invert colors"
 msgstr "Farben umkehren"
 
-#: apps/programs/main.c:139
-msgid "Change or Remove Programs"
-msgstr "Programme ändern oder entfernen"
-
-#: apps/programs/main.c:140
-msgid "Add New Programs"
-msgstr "Neue Programme hinzufügen"
-
 #: apps/programs/main.c:143
 msgid "Updates (%d)"
 msgstr "Updates (%d)"
@@ -15814,24 +15806,12 @@ msgid "Maintenance"
 msgstr "Wartung"
 
 #: apps/programs/main.c:238
-msgid "%d programs, %s"
-msgstr "%d Programme, %s"
-
-#: apps/programs/main.c:238
 msgid "%d packages, %s"
 msgstr "%d Pakete, %s"
-
-#: apps/programs/main.c:276 apps/programs/main.c:387
-msgid "dependency"
-msgstr "Abhängigkeit"
 
 #: apps/programs/main.c:298
 msgid "the AUR"
 msgstr "das AUR"
-
-#: apps/programs/main.c:299
-msgid "Installed on"
-msgstr "Installiert am"
 
 #: apps/programs/main.c:299 apps/programs/main.c:455 apps/programs/main.c:495 apps/programs/main.c:544
 msgid "Installed"
@@ -15845,25 +15825,9 @@ msgstr "von Ihnen"
 msgid "as a dependency"
 msgstr "als Abhängigkeit"
 
-#: apps/programs/main.c:311
-msgid "To remove this program from your computer, click Remove."
-msgstr "Klicken Sie auf \"Entfernen\", um dieses Programm vom Computer zu entfernen."
-
-#: apps/programs/main.c:330
-msgid "Removing a Program"
-msgstr "Programm wird entfernt"
-
 #: apps/programs/main.c:357
 msgid " and %d more"
 msgstr " und %d weitere"
-
-#: apps/programs/main.c:361
-msgid "Remove %s from your computer?\n\nWhat was installed only for it goes too: %s."
-msgstr "%s vom Computer entfernen?\n\nWas nur dafür installiert wurde, wird ebenfalls entfernt: %s."
-
-#: apps/programs/main.c:363
-msgid "Remove %s from your computer?"
-msgstr "%s vom Computer entfernen?"
 
 #: apps/programs/main.c:364 apps/programs/main.c:1223 apps/programs/main.c:1249 apps/programs/main.c:1272 apps/programs/main.c:1281 apps/programs/main.c:1290 apps/programs/main.c:1522 apps/programs/main.c:1548 apps/programs/main.c:1554 common/applets.h:11
 msgid "Add/Remove Programs"
@@ -15877,10 +15841,6 @@ msgstr "Die Liste der installierten Pakete von pacman konnte nicht gelesen werde
 msgid "%d packages installed"
 msgstr "%d Pakete installiert"
 
-#: apps/programs/main.c:475
-msgid "Version %s, from the AUR: %d votes, popularity %.2f"
-msgstr "Version %s, aus dem AUR: %d Stimmen, Beliebtheit %.2f"
-
 #: apps/programs/main.c:477
 msgid "Flagged out of date by its users."
 msgstr "Von seinen Benutzern als veraltet markiert."
@@ -15889,22 +15849,6 @@ msgstr "Von seinen Benutzern als veraltet markiert."
 msgid "Built on your computer from its source."
 msgstr "Auf Ihrem Computer aus dem Quellcode erstellt."
 
-#: apps/programs/main.c:480
-msgid "Version %s, from %s"
-msgstr "Version %s, aus %s"
-
-#: apps/programs/main.c:484
-msgid "It's already installed."
-msgstr "Bereits installiert."
-
-#: apps/programs/main.c:486
-msgid "The download size couldn't be worked out."
-msgstr "Die Downloadgröße konnte nicht ermittelt werden."
-
-#: apps/programs/main.c:488
-msgid "Download: %s, with the %d packages it needs"
-msgstr "Download: %s, mit den %d benötigten Paketen"
-
 #: apps/programs/main.c:490
 msgid "Download: %s"
 msgstr "Download: %s"
@@ -15912,10 +15856,6 @@ msgstr "Download: %s"
 #: apps/programs/main.c:495 apps/programs/run.c:861 apps/fonts/main.c:417
 msgid "Install"
 msgstr "Installieren"
-
-#: apps/programs/main.c:508 apps/programs/main.c:522
-msgid "Installing a Program"
-msgstr "Programm wird installiert"
 
 #: apps/programs/main.c:634
 msgid "Nothing was found. Try other words, or a group on the right."
@@ -15929,46 +15869,14 @@ msgstr "Die Repositorys von pacman konnten nicht gelesen werden."
 msgid "%d found for \"%s\""
 msgstr "%d gefunden für \"%s\""
 
-#: apps/programs/main.c:640
-msgid "%d packages in pacman's repositories"
-msgstr "%d Pakete in den Repositorys von pacman"
-
 #: apps/programs/main.c:662 apps/programs/main.c:669
 #: apps/programs/main.c:662
 msgid "Reading the list of packages..."
 msgstr "Paketliste wird gelesen..."
 
-#: apps/programs/main.c:720 apps/programs/main.c:1606
-msgid "Choose a group to see its packages."
-msgstr "Wählen Sie eine Gruppe, um ihre Pakete anzuzeigen."
-
-#: apps/programs/main.c:732
-msgid "%s: all %d installed."
-msgstr "%s: alle %d installiert."
-
-#: apps/programs/main.c:737
-msgid "%s: %d of %d installed. The other %d: %s to download."
-msgstr "%s: %d von %d installiert. Die anderen %d: %s herunterzuladen."
-
 #: apps/programs/main.c:761
 msgid "The %s group: %d packages"
 msgstr "Die Gruppe %s: %d Pakete"
-
-#: apps/programs/main.c:792
-msgid "Installing Programs"
-msgstr "Programme werden installiert"
-
-msgid "Removing Programs"
-msgstr "Programme werden entfernt"
-
-msgid "Remove these programs from your computer?\n\n%s."
-msgstr "Diese Programme vom Computer entfernen?\n\n%s."
-
-msgid "What was installed only for them goes too: %s."
-msgstr "Was nur dafür installiert wurde, wird ebenfalls entfernt: %s."
-
-msgid "Install these programs?\n\n%s."
-msgstr "Diese Programme installieren?\n\n%s."
 
 #: apps/programs/main.c:827
 msgid "a restart finishes these"
@@ -16119,12 +16027,6 @@ msgstr "Verwaiste Pakete und Caches: %s freigebbar"
 msgid "Orphans and caches: nothing to free"
 msgstr "Verwaiste Pakete und Caches: nichts freizugeben"
 
-#: apps/programs/main.c:1383
-#: apps/programs/main.c:1384
-#: apps/programs/main.c:1414 apps/programs/main.c:1414 apps/programs/main.c:1430 apps/programs/main.c:1574 apps/programs/main.c:1610
-msgid "Sort by:"
-msgstr "Sortieren nach:"
-
 #: apps/programs/main.c:1522
 msgid "Wait until the changes being made are done."
 msgstr "Warten Sie, bis die laufenden Änderungen abgeschlossen sind."
@@ -16132,22 +16034,6 @@ msgstr "Warten Sie, bis die laufenden Änderungen abgeschlossen sind."
 #: apps/programs/main.c:1548
 msgid "pacman isn't installed: Add/Remove Programs works with pacman's packages (Arch Linux and the systems made from it)."
 msgstr "pacman ist nicht installiert: \"Software\" arbeitet mit pacman-Paketen (Arch Linux und davon abgeleitete Systeme)."
-
-#: apps/programs/main.c:1572
-msgid "Currently installed programs:"
-msgstr "Zurzeit installierte Programme:"
-
-#: apps/programs/main.c:1576 apps/programs/main.c:1612
-msgid "Date installed"
-msgstr "Installationsdatum"
-
-#: apps/programs/main.c:1576 apps/programs/main.c:1612
-msgid "Installed by you first"
-msgstr "Von Ihnen installierte zuerst"
-
-#: apps/programs/main.c:1582
-msgid "Show only programs in the Start menu"
-msgstr "Nur Programme im Startmenü anzeigen"
 
 #: apps/programs/main.c:1592
 msgid "A program's name, or what it does"
@@ -16172,13 +16058,77 @@ msgstr "AUR durchsuchen (erfordert yay)"
 msgid "Package groups:"
 msgstr "Paketgruppen:"
 
-#: apps/programs/main.c:1607
-msgid "Install All"
-msgstr "Alle installieren"
+msgid ": %d votes, popularity %.2f"
+msgstr ": %d Stimmen, Beliebtheit %.2f"
 
-#: apps/programs/main.c:1612
-msgid "Repository"
-msgstr "Repository"
+msgid "Can use"
+msgstr "Kann nutzen"
+
+msgid "Can't be with"
+msgstr "Verträgt sich nicht mit"
+
+msgid "Choose a package to see what it is."
+msgstr "Wählen Sie ein Paket, um zu sehen, was es ist."
+
+msgid "Download"
+msgstr "Download"
+
+msgid "Download: %s, with the %d packages they need"
+msgstr "Download: %s, mit den %d Paketen, die sie brauchen"
+
+msgid "Groups"
+msgstr "Gruppen"
+
+msgid "In the Start menu"
+msgstr "Im Startmenü"
+
+msgid "Installed ones"
+msgstr "Installierte"
+
+msgid "It has no files of its own."
+msgstr "Es hat keine eigenen Dateien."
+
+msgid "License"
+msgstr "Lizenz"
+
+msgid "Make these changes?"
+msgstr "Diese Änderungen vornehmen?"
+
+msgid "Mark the Whole Group"
+msgstr "Ganze Gruppe markieren"
+
+msgid "Marked"
+msgstr "Markierte"
+
+msgid "Needed by"
+msgstr "Benötigt von"
+
+msgid "Needs"
+msgstr "Benötigt"
+
+msgid "Nothing has been changed yet."
+msgstr "Es wurde noch nichts geändert."
+
+msgid "Nothing is marked. Tick what you want to install; untick what you want to remove."
+msgstr "Nichts ist markiert. Kreuzen Sie an, was installiert werden soll; entfernen Sie das Häkchen bei dem, was entfernt werden soll."
+
+msgid "Removed with them: nothing else needs it"
+msgstr "Wird mit entfernt: nichts anderes braucht es"
+
+msgid "Tick what you want to install; untick what you want to remove."
+msgstr "Ankreuzen, was installiert werden soll; Häkchen weg bei dem, was entfernt werden soll."
+
+msgid "Transaction"
+msgstr "Transaktion"
+
+msgid "Undo All"
+msgstr "Alles rückgängig"
+
+msgid "Website"
+msgstr "Website"
+
+msgid "What's in a package that isn't installed is only known once pacman has its lists of files (pacman -Fy)."
+msgstr "Was in einem nicht installierten Paket steckt, ist erst bekannt, wenn pacman seine Dateilisten hat (pacman -Fy)."
 
 #: apps/programs/main.c:1624 apps/programs/tray.c:587
 msgid "Check Now"

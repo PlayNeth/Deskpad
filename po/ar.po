@@ -16021,14 +16021,6 @@ msgstr "مستوى التكبير:"
 msgid "Invert colors"
 msgstr "عكس الألوان"
 
-#: apps/programs/main.c:139
-msgid "Change or Remove Programs"
-msgstr "تغيير البرامج أو إزالتها"
-
-#: apps/programs/main.c:140
-msgid "Add New Programs"
-msgstr "إضافة برامج جديدة"
-
 #: apps/programs/main.c:143
 msgid "Updates (%d)"
 msgstr "التحديثات (%d)"
@@ -16038,24 +16030,12 @@ msgid "Maintenance"
 msgstr "الصيانة"
 
 #: apps/programs/main.c:238
-msgid "%d programs, %s"
-msgstr "%d برنامج، %s"
-
-#: apps/programs/main.c:238
 msgid "%d packages, %s"
 msgstr "%d حزمة، %s"
-
-#: apps/programs/main.c:276 apps/programs/main.c:387
-msgid "dependency"
-msgstr "تبعية"
 
 #: apps/programs/main.c:298
 msgid "the AUR"
 msgstr "AUR"
-
-#: apps/programs/main.c:299
-msgid "Installed on"
-msgstr "تاريخ التثبيت"
 
 #: apps/programs/main.c:299 apps/programs/main.c:455 apps/programs/main.c:495 apps/programs/main.c:544
 msgid "Installed"
@@ -16069,25 +16049,9 @@ msgstr "بواسطتك"
 msgid "as a dependency"
 msgstr "كتبعية"
 
-#: apps/programs/main.c:311
-msgid "To remove this program from your computer, click Remove."
-msgstr "لإزالة هذا البرنامج من الكمبيوتر، انقر فوق إزالة."
-
-#: apps/programs/main.c:330
-msgid "Removing a Program"
-msgstr "إزالة برنامج"
-
 #: apps/programs/main.c:357
 msgid " and %d more"
 msgstr " و%d غيرها"
-
-#: apps/programs/main.c:361
-msgid "Remove %s from your computer?\n\nWhat was installed only for it goes too: %s."
-msgstr "هل تريد إزالة %s من الكمبيوتر؟\n\nما تم تثبيته من أجله فقط سيُزال أيضاً: %s."
-
-#: apps/programs/main.c:363
-msgid "Remove %s from your computer?"
-msgstr "هل تريد إزالة %s من الكمبيوتر؟"
 
 #: apps/programs/main.c:364 apps/programs/main.c:1223 apps/programs/main.c:1249 apps/programs/main.c:1272 apps/programs/main.c:1281 apps/programs/main.c:1290 apps/programs/main.c:1522 apps/programs/main.c:1548 apps/programs/main.c:1554 common/applets.h:11
 msgid "Add/Remove Programs"
@@ -16101,10 +16065,6 @@ msgstr "تعذرت قراءة قائمة pacman للحزم المثبتة."
 msgid "%d packages installed"
 msgstr "%d حزمة مثبتة"
 
-#: apps/programs/main.c:475
-msgid "Version %s, from the AUR: %d votes, popularity %.2f"
-msgstr "الإصدار %s، من AUR: %d صوت، الشعبية %.2f"
-
 #: apps/programs/main.c:477
 msgid "Flagged out of date by its users."
 msgstr "وضع المستخدمون علامة عليه بأنه قديم."
@@ -16113,22 +16073,6 @@ msgstr "وضع المستخدمون علامة عليه بأنه قديم."
 msgid "Built on your computer from its source."
 msgstr "تم بناؤه على الكمبيوتر من مصدره."
 
-#: apps/programs/main.c:480
-msgid "Version %s, from %s"
-msgstr "الإصدار %s، من %s"
-
-#: apps/programs/main.c:484
-msgid "It's already installed."
-msgstr "إنه مثبت بالفعل."
-
-#: apps/programs/main.c:486
-msgid "The download size couldn't be worked out."
-msgstr "تعذر حساب حجم التنزيل."
-
-#: apps/programs/main.c:488
-msgid "Download: %s, with the %d packages it needs"
-msgstr "التنزيل: %s، مع %d حزمة يحتاجها"
-
 #: apps/programs/main.c:490
 msgid "Download: %s"
 msgstr "التنزيل: %s"
@@ -16136,10 +16080,6 @@ msgstr "التنزيل: %s"
 #: apps/programs/main.c:495 apps/programs/run.c:861 apps/fonts/main.c:417
 msgid "Install"
 msgstr "تثبيت"
-
-#: apps/programs/main.c:508 apps/programs/main.c:522
-msgid "Installing a Program"
-msgstr "تثبيت برنامج"
 
 #: apps/programs/main.c:634
 msgid "Nothing was found. Try other words, or a group on the right."
@@ -16153,46 +16093,14 @@ msgstr "تعذرت قراءة مستودعات pacman."
 msgid "%d found for \"%s\""
 msgstr "تم العثور على %d لـ \"%s\""
 
-#: apps/programs/main.c:640
-msgid "%d packages in pacman's repositories"
-msgstr "%d حزمة في مستودعات pacman"
-
 #: apps/programs/main.c:662 apps/programs/main.c:669
 #: apps/programs/main.c:662
 msgid "Reading the list of packages..."
 msgstr "جارٍ قراءة قائمة الحزم..."
 
-#: apps/programs/main.c:720 apps/programs/main.c:1606
-msgid "Choose a group to see its packages."
-msgstr "اختر مجموعة لرؤية حزمها."
-
-#: apps/programs/main.c:732
-msgid "%s: all %d installed."
-msgstr "%s: كلها مثبتة (%d)."
-
-#: apps/programs/main.c:737
-msgid "%s: %d of %d installed. The other %d: %s to download."
-msgstr "%s: %d من %d مثبتة. الـ %d الأخرى: %s للتنزيل."
-
 #: apps/programs/main.c:761
 msgid "The %s group: %d packages"
 msgstr "المجموعة %s: %d حزمة"
-
-#: apps/programs/main.c:792
-msgid "Installing Programs"
-msgstr "تثبيت البرامج"
-
-msgid "Removing Programs"
-msgstr "إزالة البرامج"
-
-msgid "Remove these programs from your computer?\n\n%s."
-msgstr "هل تريد إزالة هذه البرامج من الكمبيوتر؟\n\n%s."
-
-msgid "What was installed only for them goes too: %s."
-msgstr "ما تم تثبيته من أجلها فقط سيُزال أيضاً: %s."
-
-msgid "Install these programs?\n\n%s."
-msgstr "هل تريد تثبيت هذه البرامج؟\n\n%s."
 
 #: apps/programs/main.c:827
 msgid "a restart finishes these"
@@ -16351,12 +16259,6 @@ msgstr "الحزم اليتيمة وذاكرات التخزين المؤقت: ي
 msgid "Orphans and caches: nothing to free"
 msgstr "الحزم اليتيمة وذاكرات التخزين المؤقت: لا شيء لتحريره"
 
-#: apps/programs/main.c:1383
-#: apps/programs/main.c:1384
-#: apps/programs/main.c:1414 apps/programs/main.c:1414 apps/programs/main.c:1430 apps/programs/main.c:1574 apps/programs/main.c:1610
-msgid "Sort by:"
-msgstr "فرز حسب:"
-
 #: apps/programs/main.c:1522
 msgid "Wait until the changes being made are done."
 msgstr "انتظر حتى تنتهي التغييرات الجارية."
@@ -16364,22 +16266,6 @@ msgstr "انتظر حتى تنتهي التغييرات الجارية."
 #: apps/programs/main.c:1548
 msgid "pacman isn't installed: Add/Remove Programs works with pacman's packages (Arch Linux and the systems made from it)."
 msgstr "pacman غير مثبت: تعمل إضافة/إزالة البرامج مع حزم pacman (Arch Linux والأنظمة المبنية عليه)."
-
-#: apps/programs/main.c:1572
-msgid "Currently installed programs:"
-msgstr "البرامج المثبتة حالياً:"
-
-#: apps/programs/main.c:1576 apps/programs/main.c:1612
-msgid "Date installed"
-msgstr "تاريخ التثبيت"
-
-#: apps/programs/main.c:1576 apps/programs/main.c:1612
-msgid "Installed by you first"
-msgstr "ما ثبّته أنت أولاً"
-
-#: apps/programs/main.c:1582
-msgid "Show only programs in the Start menu"
-msgstr "إظهار البرامج الموجودة في قائمة ابدأ فقط"
 
 #: apps/programs/main.c:1592
 msgid "A program's name, or what it does"
@@ -16404,13 +16290,77 @@ msgstr "البحث في AUR (يحتاج إلى yay)"
 msgid "Package groups:"
 msgstr "مجموعات الحزم:"
 
-#: apps/programs/main.c:1607
-msgid "Install All"
-msgstr "تثبيت الكل"
+msgid ": %d votes, popularity %.2f"
+msgstr ": %d صوت، الشعبية %.2f"
 
-#: apps/programs/main.c:1612
-msgid "Repository"
-msgstr "المستودع"
+msgid "Can use"
+msgstr "يمكنه استخدام"
+
+msgid "Can't be with"
+msgstr "لا يجتمع مع"
+
+msgid "Choose a package to see what it is."
+msgstr "اختر حزمة لترى ما هي."
+
+msgid "Download"
+msgstr "التنزيل"
+
+msgid "Download: %s, with the %d packages they need"
+msgstr "التنزيل: %s، مع %d حزمة تحتاج إليها"
+
+msgid "Groups"
+msgstr "المجموعات"
+
+msgid "In the Start menu"
+msgstr "في قائمة ابدأ"
+
+msgid "Installed ones"
+msgstr "المثبتة"
+
+msgid "It has no files of its own."
+msgstr "ليس لها ملفات خاصة بها."
+
+msgid "License"
+msgstr "الترخيص"
+
+msgid "Make these changes?"
+msgstr "هل تريد إجراء هذه التغييرات؟"
+
+msgid "Mark the Whole Group"
+msgstr "تحديد المجموعة كلها"
+
+msgid "Marked"
+msgstr "المحددة"
+
+msgid "Needed by"
+msgstr "تحتاج إليها"
+
+msgid "Needs"
+msgstr "تحتاج إلى"
+
+msgid "Nothing has been changed yet."
+msgstr "لم يتغير شيء بعد."
+
+msgid "Nothing is marked. Tick what you want to install; untick what you want to remove."
+msgstr "لا شيء محدد. حدد ما تريد تثبيته، وألغِ تحديد ما تريد إزالته."
+
+msgid "Removed with them: nothing else needs it"
+msgstr "يُزال معها: لا شيء آخر يحتاج إليه"
+
+msgid "Tick what you want to install; untick what you want to remove."
+msgstr "حدد ما تريد تثبيته، وألغِ تحديد ما تريد إزالته."
+
+msgid "Transaction"
+msgstr "العملية"
+
+msgid "Undo All"
+msgstr "تراجع عن الكل"
+
+msgid "Website"
+msgstr "موقع الويب"
+
+msgid "What's in a package that isn't installed is only known once pacman has its lists of files (pacman -Fy)."
+msgstr "لا يُعرف محتوى حزمة غير مثبتة إلا بعد أن يحصل pacman على قوائم الملفات (pacman -Fy)."
 
 #: apps/programs/main.c:1624 apps/programs/tray.c:587
 msgid "Check Now"

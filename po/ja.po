@@ -15741,14 +15741,6 @@ msgstr "拡大率:"
 msgid "Invert colors"
 msgstr "色を反転する"
 
-#: apps/programs/main.c:139
-msgid "Change or Remove Programs"
-msgstr "プログラムの変更と削除"
-
-#: apps/programs/main.c:140
-msgid "Add New Programs"
-msgstr "新しいプログラムの追加"
-
 #: apps/programs/main.c:143
 msgid "Updates (%d)"
 msgstr "更新 (%d)"
@@ -15758,24 +15750,12 @@ msgid "Maintenance"
 msgstr "メンテナンス"
 
 #: apps/programs/main.c:238
-msgid "%d programs, %s"
-msgstr "%d 個のプログラム、%s"
-
-#: apps/programs/main.c:238
 msgid "%d packages, %s"
 msgstr "%d 個のパッケージ、%s"
-
-#: apps/programs/main.c:276 apps/programs/main.c:387
-msgid "dependency"
-msgstr "依存関係"
 
 #: apps/programs/main.c:298
 msgid "the AUR"
 msgstr "AUR"
-
-#: apps/programs/main.c:299
-msgid "Installed on"
-msgstr "インストール日"
 
 #: apps/programs/main.c:299 apps/programs/main.c:455 apps/programs/main.c:495 apps/programs/main.c:544
 msgid "Installed"
@@ -15789,25 +15769,9 @@ msgstr "ユーザーが追加"
 msgid "as a dependency"
 msgstr "依存関係として"
 
-#: apps/programs/main.c:311
-msgid "To remove this program from your computer, click Remove."
-msgstr "このプログラムをコンピュータから削除するには、[削除] をクリックしてください。"
-
-#: apps/programs/main.c:330
-msgid "Removing a Program"
-msgstr "プログラムの削除"
-
 #: apps/programs/main.c:357
 msgid " and %d more"
 msgstr " ほか %d 個"
-
-#: apps/programs/main.c:361
-msgid "Remove %s from your computer?\n\nWhat was installed only for it goes too: %s."
-msgstr "%s をコンピュータから削除しますか?\n\nこのプログラムのためだけにインストールされたものも削除されます: %s。"
-
-#: apps/programs/main.c:363
-msgid "Remove %s from your computer?"
-msgstr "%s をコンピュータから削除しますか?"
 
 #: apps/programs/main.c:364 apps/programs/main.c:1223 apps/programs/main.c:1249 apps/programs/main.c:1272 apps/programs/main.c:1281 apps/programs/main.c:1290 apps/programs/main.c:1522 apps/programs/main.c:1548 apps/programs/main.c:1554 common/applets.h:11
 msgid "Add/Remove Programs"
@@ -15821,10 +15785,6 @@ msgstr "pacman のインストール済みパッケージの一覧を読み取�
 msgid "%d packages installed"
 msgstr "%d 個のパッケージがインストールされています"
 
-#: apps/programs/main.c:475
-msgid "Version %s, from the AUR: %d votes, popularity %.2f"
-msgstr "バージョン %s、AUR から: %d 票、人気度 %.2f"
-
 #: apps/programs/main.c:477
 msgid "Flagged out of date by its users."
 msgstr "ユーザーにより古いとマークされています。"
@@ -15833,22 +15793,6 @@ msgstr "ユーザーにより古いとマークされています。"
 msgid "Built on your computer from its source."
 msgstr "ソースからこのコンピュータでビルドされます。"
 
-#: apps/programs/main.c:480
-msgid "Version %s, from %s"
-msgstr "バージョン %s、%s から"
-
-#: apps/programs/main.c:484
-msgid "It's already installed."
-msgstr "既にインストールされています。"
-
-#: apps/programs/main.c:486
-msgid "The download size couldn't be worked out."
-msgstr "ダウンロード サイズを計算できませんでした。"
-
-#: apps/programs/main.c:488
-msgid "Download: %s, with the %d packages it needs"
-msgstr "ダウンロード: %s (必要な %d 個のパッケージを含む)"
-
 #: apps/programs/main.c:490
 msgid "Download: %s"
 msgstr "ダウンロード: %s"
@@ -15856,10 +15800,6 @@ msgstr "ダウンロード: %s"
 #: apps/programs/main.c:495 apps/programs/run.c:861 apps/fonts/main.c:417
 msgid "Install"
 msgstr "インストール"
-
-#: apps/programs/main.c:508 apps/programs/main.c:522
-msgid "Installing a Program"
-msgstr "プログラムのインストール"
 
 #: apps/programs/main.c:634
 msgid "Nothing was found. Try other words, or a group on the right."
@@ -15873,46 +15813,14 @@ msgstr "pacman のリポジトリを読み取れませんでした。"
 msgid "%d found for \"%s\""
 msgstr "\"%2$s\" の検索結果: %1$d 件"
 
-#: apps/programs/main.c:640
-msgid "%d packages in pacman's repositories"
-msgstr "pacman のリポジトリにある %d 個のパッケージ"
-
 #: apps/programs/main.c:662 apps/programs/main.c:669
 #: apps/programs/main.c:662
 msgid "Reading the list of packages..."
 msgstr "パッケージの一覧を読み込んでいます..."
 
-#: apps/programs/main.c:720 apps/programs/main.c:1606
-msgid "Choose a group to see its packages."
-msgstr "グループを選択すると、そのパッケージが表示されます。"
-
-#: apps/programs/main.c:732
-msgid "%s: all %d installed."
-msgstr "%s: %d 個すべてインストール済み。"
-
-#: apps/programs/main.c:737
-msgid "%s: %d of %d installed. The other %d: %s to download."
-msgstr "%s: %d / %d 個がインストール済み。残りの %d 個: ダウンロード サイズ %s。"
-
 #: apps/programs/main.c:761
 msgid "The %s group: %d packages"
 msgstr "%s グループ: %d 個のパッケージ"
-
-#: apps/programs/main.c:792
-msgid "Installing Programs"
-msgstr "プログラムのインストール"
-
-msgid "Removing Programs"
-msgstr "プログラムの削除"
-
-msgid "Remove these programs from your computer?\n\n%s."
-msgstr "これらのプログラムをコンピュータから削除しますか?\n\n%s。"
-
-msgid "What was installed only for them goes too: %s."
-msgstr "これらのためだけにインストールされたものも削除されます: %s。"
-
-msgid "Install these programs?\n\n%s."
-msgstr "これらのプログラムをインストールしますか?\n\n%s。"
 
 #: apps/programs/main.c:827
 msgid "a restart finishes these"
@@ -16061,12 +15969,6 @@ msgstr "孤立パッケージとキャッシュ: %s を解放可能"
 msgid "Orphans and caches: nothing to free"
 msgstr "孤立パッケージとキャッシュ: 解放できるものはありません"
 
-#: apps/programs/main.c:1383
-#: apps/programs/main.c:1384
-#: apps/programs/main.c:1414 apps/programs/main.c:1414 apps/programs/main.c:1430 apps/programs/main.c:1574 apps/programs/main.c:1610
-msgid "Sort by:"
-msgstr "並べ替え:"
-
 #: apps/programs/main.c:1522
 msgid "Wait until the changes being made are done."
 msgstr "実行中の変更が完了するまでお待ちください。"
@@ -16074,22 +15976,6 @@ msgstr "実行中の変更が完了するまでお待ちください。"
 #: apps/programs/main.c:1548
 msgid "pacman isn't installed: Add/Remove Programs works with pacman's packages (Arch Linux and the systems made from it)."
 msgstr "pacman がインストールされていません: [プログラムの追加と削除] は pacman のパッケージ (Arch Linux とその派生システム) で動作します。"
-
-#: apps/programs/main.c:1572
-msgid "Currently installed programs:"
-msgstr "現在インストールされているプログラム:"
-
-#: apps/programs/main.c:1576 apps/programs/main.c:1612
-msgid "Date installed"
-msgstr "インストール日"
-
-#: apps/programs/main.c:1576 apps/programs/main.c:1612
-msgid "Installed by you first"
-msgstr "ユーザーがインストールしたものを先頭に"
-
-#: apps/programs/main.c:1582
-msgid "Show only programs in the Start menu"
-msgstr "[スタート] メニューにあるプログラムのみ表示する"
 
 #: apps/programs/main.c:1592
 msgid "A program's name, or what it does"
@@ -16114,13 +16000,77 @@ msgstr "AUR を検索する (yay が必要)"
 msgid "Package groups:"
 msgstr "パッケージ グループ:"
 
-#: apps/programs/main.c:1607
-msgid "Install All"
-msgstr "すべてインストール"
+msgid ": %d votes, popularity %.2f"
+msgstr ": %d 票、人気度 %.2f"
 
-#: apps/programs/main.c:1612
-msgid "Repository"
-msgstr "リポジトリ"
+msgid "Can use"
+msgstr "利用できるもの"
+
+msgid "Can't be with"
+msgstr "共存できないもの"
+
+msgid "Choose a package to see what it is."
+msgstr "パッケージを選ぶと、その内容が表示されます。"
+
+msgid "Download"
+msgstr "ダウンロード"
+
+msgid "Download: %s, with the %d packages they need"
+msgstr "ダウンロード: %s (必要な %d 個のパッケージを含む)"
+
+msgid "Groups"
+msgstr "グループ"
+
+msgid "In the Start menu"
+msgstr "スタート メニューにあるもの"
+
+msgid "Installed ones"
+msgstr "インストール済み"
+
+msgid "It has no files of its own."
+msgstr "このパッケージ自体にファイルはありません。"
+
+msgid "License"
+msgstr "ライセンス"
+
+msgid "Make these changes?"
+msgstr "これらの変更を行いますか?"
+
+msgid "Mark the Whole Group"
+msgstr "グループ全体を選択"
+
+msgid "Marked"
+msgstr "変更の印が付いたもの"
+
+msgid "Needed by"
+msgstr "必要としているもの"
+
+msgid "Needs"
+msgstr "必要なもの"
+
+msgid "Nothing has been changed yet."
+msgstr "まだ何も変更されていません。"
+
+msgid "Nothing is marked. Tick what you want to install; untick what you want to remove."
+msgstr "何も選択されていません。インストールするものにチェックを付け、削除するもののチェックを外してください。"
+
+msgid "Removed with them: nothing else needs it"
+msgstr "一緒に削除されるもの: ほかに必要とするものがありません"
+
+msgid "Tick what you want to install; untick what you want to remove."
+msgstr "インストールするものにチェックを付け、削除するもののチェックを外します。"
+
+msgid "Transaction"
+msgstr "変更内容"
+
+msgid "Undo All"
+msgstr "すべて元に戻す"
+
+msgid "Website"
+msgstr "Web サイト"
+
+msgid "What's in a package that isn't installed is only known once pacman has its lists of files (pacman -Fy)."
+msgstr "インストールされていないパッケージの内容は、pacman がファイル一覧を取得した後 (pacman -Fy) に表示できます。"
 
 #: apps/programs/main.c:1624 apps/programs/tray.c:587
 msgid "Check Now"

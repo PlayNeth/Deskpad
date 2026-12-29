@@ -198,10 +198,10 @@ Der Arbeitsplatz listet die Datenträger auf. Ein USB-Laufwerk oder eine CD ersc
 @ install-programs | Programme installieren und entfernen | installieren; entfernen; deinstallieren; Updates; Pakete; Software
 "Software" in der Systemsteuerung listet die installierten und die installierbaren Programme auf.
 1. Öffnen Sie die Systemsteuerung, und doppelklicken Sie auf "Software".
-2. Um ein Programm zu entfernen, markieren Sie es und wählen "Entfernen".
-3. Um ein Programm zu installieren, wählen Sie Neue Programme hinzufügen und geben Sie seinen Namen ein, oder was es tut: Die Liste zeigt nur noch Programme mit allen eingegebenen Wörtern. Wählen Sie dann Installieren.
+2. Die Liste zeigt alle Pakete, die es gibt: Die angekreuzten sind auf Ihrem Computer. Geben Sie den Namen eines Programms ein, oder was es tut, und die Liste zeigt nur noch die mit allen eingegebenen Wörtern; "Anzeigen" beschränkt sie auf installierte, nicht installierte oder markierte.
+3. Kreuzen Sie an, was installiert werden soll, und entfernen Sie das Häkchen bei dem, was entfernt werden soll, so viele Sie möchten, und wählen Sie Übernehmen: Alles geschieht zusammen. Bis dahin nimmt Alles rückgängig es zurück.
+- Die Registerkarten unter der Liste zeigen, was das gewählte Paket ist und braucht, seine Dateien, was markiert ist und wie die Änderungen vorankommen.
 - Eine Paketgruppe zeigt nur, was zu ihr gehört. Alle Pakete, über den Gruppen, bringt alles zurück.
-- Das Kästchen neben jedem Programm kreuzt es an: Kreuzen Sie mehrere an, auch aus verschiedenen Suchen, und die Schaltfläche unter der Liste installiert oder entfernt alle zusammen.
 Dort werden auch Updates für alles Installierte angeboten. Bevor etwas geändert wird, wird Ihr Kennwort abgefragt.
 ! deskpad-programs | Software öffnen
 
