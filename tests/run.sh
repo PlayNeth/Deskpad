@@ -15,7 +15,7 @@
 #   BUS=1                   the sweeps with the private D-Bus buses and the fake services on them (harness/bus)
 T=$(dirname "$(readlink -f "$0")")
 R=$(dirname "$T")
-STEPS="compilers asan plain sweep100 sweep150 wallcheck wallpreview pocheck helpcheck iconcheck installcheck filetest sheettest writetest roundtrip syntest proof comptest oratest psdtest fxtest mmfxtest overtest mtptest traytest fadetest blinktest shadowtest opentest idletest awaketest slidetest desktest montest fulltest flashtest voltest systest qttest polkittest greettest exptest calctest imtest pastetest emojitest cleantest pkgtest accesstest cliptest texttest warptest pivottest mmkeys paintkeys projtest mmtest playtest fwtest firewalltest drvtest gametest padstest badfiles libtest barcheck"
+STEPS="compilers asan plain sweep100 sweep150 wallcheck wallpreview pocheck helpcheck iconcheck installcheck filetest sheettest writetest roundtrip syntest proof comptest oratest psdtest fxtest mmfxtest overtest mtptest traytest fadetest blinktest shadowtest opentest idletest awaketest slidetest desktest montest fulltest flashtest voltest systest nettest fonttest qttest polkittest greettest exptest calctest imtest pastetest emojitest cleantest pkgtest accesstest cliptest texttest warptest pivottest mmkeys paintkeys projtest mmtest playtest fwtest firewalltest drvtest gametest padstest badfiles libtest barcheck"
 case ${1:-all} in
 -l) echo $STEPS | tr ' ' '\n'; exit 0;;
 -*) sed -n '2,/^T=/p' "$0" | grep '^#' | sed 's/^# \{0,1\}//'; exit 0;;
@@ -399,12 +399,26 @@ step() {
 		need_fix || { skip voltest "the plain build and what's made from it (see $LOG/install.log)"; return; }
 		rm -rf "$WORK/voltest"; mkdir -p "$WORK/voltest"
 		simple voltest problems sess env LD_LIBRARY_PATH="$WORK/plain" python3 "$T/voltest/voltest.py" "$R" "$WORK/plain" "$WORK/voltest" "$XSERVER";;
-	# (System Properties, and a network that's made up)
+	# (System Properties, and a network that's made up; the Taskbar's Hot Keys button)
 	systest)
-		m=$(missing $XSERVER xdotool xclip) && { skip systest "$m"; return; }
+		m=$(missing $XSERVER xdotool xclip) || m=$(pymissing PIL) && { skip systest "$m"; return; }
 		need_fix || { skip systest "the plain build and what's made from it (see $LOG/install.log)"; return; }
 		rm -rf "$WORK/systest"; mkdir -p "$WORK/systest"
 		simple systest problems sess env LD_LIBRARY_PATH="$WORK/plain" python3 "$T/systest/systest.py" "$WORK/plain" "$WORK/systest" "$XSERVER";;
+	# (the network's icon and Bluetooth's, with a NetworkManager and a BlueZ that are pretended)
+	nettest)
+		m=$(missing $XSERVER xdotool xprop xwininfo dbus-daemon) || m=$(pcmissing libsystemd) && { skip nettest "$m"; return; }
+		need_fix || { skip nettest "the plain build and what's made from it (see $LOG/install.log)"; return; }
+		rm -rf "$WORK/nettest"; mkdir -p "$WORK/nettest"
+		cc -O1 -o "$WORK/nettest/netd" "$T/nettest/netd.c" $(pkg-config --cflags --libs libsystemd) > "$LOG/nettest.txt" 2>&1 ||
+			{ say nettest "the pretend NetworkManager doesn't build (see $LOG/nettest.txt)"; return; }
+		simple nettest problems sess env LD_LIBRARY_PATH="$WORK/plain" python3 "$T/nettest/nettest.py" "$WORK/plain" "$WORK/nettest" "$XSERVER";;
+	# (the Fonts folder, with fonts made for it)
+	fonttest)
+		m=$(missing $XSERVER xdotool fc-match) || m=$(pymissing PIL) && { skip fonttest "$m"; return; }
+		need_fix || { skip fonttest "the plain build and what's made from it (see $LOG/install.log)"; return; }
+		rm -rf "$WORK/fonttest"; mkdir -p "$WORK/fonttest"
+		simple fonttest problems sess env LD_LIBRARY_PATH="$WORK/plain" python3 "$T/fonttest/fonttest.py" "$WORK/plain" "$WORK/fonttest" "$XSERVER";;
 	# (what Qt programs are told of their look)
 	qttest)
 		m=$(missing $XSERVER xdotool xprop xwininfo) && { skip qttest "$m"; return; }

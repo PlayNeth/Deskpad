@@ -5495,6 +5495,80 @@ msgstr "Propriétés de la Barre des tâches et du menu Démarrer"
 msgid "Taskbar buttons:"
 msgstr "Boutons de la barre des tâches :"
 
+msgid "Taskbar buttons"
+msgstr "Boutons de la barre des tâches"
+
+msgid "Windows+R, Windows+D and the other shortcuts are listed in Keyboard, where they can be changed."
+msgstr "Windows+R, Windows+D et les autres raccourcis figurent dans Clavier, où ils peuvent être modifiés."
+
+msgid "Hot Keys..."
+msgstr "Touches d'accès rapide..."
+
+msgid "Choose a network"
+msgstr "Choisissez un réseau"
+
+msgid "VPN: %s"
+msgstr "VPN : %s"
+
+msgid "Network Connections..."
+msgstr "Connexions réseau..."
+
+msgid "No device connected"
+msgstr "Aucun périphérique connecté"
+
+msgid "Battery %d%%"
+msgstr "Batterie %d%%"
+
+msgid "Wireless networks:"
+msgstr "Réseaux sans fil :"
+
+msgid "Your devices:"
+msgstr "Vos périphériques :"
+
+msgid "Looking for networks..."
+msgstr "Recherche de réseaux..."
+
+msgid "No paired devices."
+msgstr "Aucun périphérique jumelé."
+
+msgid "Connect automatically"
+msgstr "Se connecter automatiquement"
+
+msgid "All fonts"
+msgstr "Toutes les polices"
+
+msgid "Installed by you"
+msgstr "Installées par vous"
+
+msgid "Fixed width"
+msgstr "Chasse fixe"
+
+msgid "No fonts match."
+msgstr "Aucune police ne correspond."
+
+msgid "The quick brown fox"
+msgstr "Portez ce vieux whisky"
+
+msgid "%d device connected"
+msgid_plural "%d devices connected"
+msgstr[0] "%d périphérique connecté"
+msgstr[1] "%d périphériques connectés"
+
+msgid "%d style"
+msgid_plural "%d styles"
+msgstr[0] "%d style"
+msgstr[1] "%d styles"
+
+msgid "%d family"
+msgid_plural "%d families"
+msgstr[0] "%d famille"
+msgstr[1] "%d familles"
+
+msgid "Are you sure you want to delete the font %s? Its %d file is removed for good."
+msgid_plural "Are you sure you want to delete the font %s? Its %d files are removed for good."
+msgstr[0] "Voulez-vous vraiment supprimer la police %s ? Son %d fichier sera supprimé définitivement."
+msgstr[1] "Voulez-vous vraiment supprimer la police %s ? Ses %d fichiers seront supprimés définitivement."
+
 #: apps/cpl/taskbar.c:559 apps/welcome/main.c:52 apps/welcome/main.c:268 apps/sheet/format.c:510 apps/sheet/main.c:189 apps/sheet/main.c:194 apps/sheet/main.c:833 apps/write/main.c:837 apps/show/main.c:1168
 msgid "Bottom"
 msgstr "En bas"
@@ -5558,10 +5632,6 @@ msgstr "Afficher Fermer la session"
 #: apps/cpl/taskbar.c:622
 msgid "Keyboard shortcuts"
 msgstr "Raccourcis clavier"
-
-#: apps/cpl/taskbar.c:625
-msgid "Windows key: open the Start menu\nWindows+R: Run...\nWindows+D: show the desktop\nAlt+Tab: switch windows    Alt+F4: close a window"
-msgstr "Touche Windows : ouvrir le menu Démarrer\nWindows+R : Exécuter...\nWindows+D : afficher le Bureau\nAlt+Tab : changer de fenêtre    Alt+F4 : fermer une fenêtre"
 
 #: apps/cpl/taskbar.c:628
 msgid "Moving windows"
@@ -17214,14 +17284,6 @@ msgstr "Invite de commandes"
 msgid "The command interpreter couldn't be started."
 msgstr "L'interpréteur de commandes n'a pas pu être démarré."
 
-#: apps/fonts/main.c:117
-msgid "Yours"
-msgstr "Vôtre"
-
-#: apps/fonts/main.c:117
-msgid "The system's"
-msgstr "Du système"
-
 #: apps/fonts/main.c:127
 msgid "%d font"
 msgid_plural "%d fonts"
@@ -17279,18 +17341,6 @@ msgstr "Voulez-vous vraiment supprimer la police %s ? Son fichier, %s, sera supp
 #: apps/fonts/main.c:577 apps/fonts/main.c:604
 msgid "Install New Font..."
 msgstr "Installer une nouvelle police..."
-
-#: apps/fonts/main.c:668
-msgid "Font Name"
-msgstr "Nom de la police"
-
-#: apps/fonts/main.c:668
-msgid "Filename"
-msgstr "Nom du fichier"
-
-#: apps/fonts/main.c:668
-msgid "Whose"
-msgstr "Propriétaire"
 
 #: apps/help/main.c:622
 msgid "The Help topics weren't found. They are installed with Deskpad, in share/deskpad/help."

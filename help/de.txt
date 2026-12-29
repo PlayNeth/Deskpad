@@ -616,8 +616,10 @@ Das Lautsprechersymbol im Infobereich regelt die Lautstärke: Klicken Sie darauf
 
 @ network | Netzwerke und Bluetooth | Netzwerk; WLAN; drahtlos; Ethernet; Internet; VPN; Bluetooth; koppeln; verbinden
 Das Netzwerksymbol im Infobereich zeigt die Verbindung an. Klicken Sie darauf, um die Drahtlosnetzwerke in Reichweite zu sehen und eine Verbindung herzustellen.
+- Dort finden Sie auch die VPNs und ein Kontrollkästchen, mit dem WLAN ausgeschaltet wird. Das Bluetooth-Symbol zeigt Ihre Geräte: Doppelklicken Sie auf eines, um es zu verbinden. Sein Akkustand wird angezeigt, wenn es ihn meldet.
 - "Netzwerkverbindungen" listet die Verbindungen und ihre Einstellungen auf: Adressen, DNS, VPNs.
 - "Bluetooth-Geräte" koppelt und verbindet Tastaturen, Mäuse, Kopfhörer und Gamecontroller.
+- Die Adressen, das Gateway, die DNS-Server und die VPNs des Computers stehen in den Systemeigenschaften auf der Registerkarte "Netzwerkidentifikation". "Kopieren" legt sie in die Zwischenablage.
 - "Firewall" legt fest, welche Verbindungen von außen durchgelassen werden. Sie arbeitet mit ufw und weist darauf hin, wenn eine andere Firewall aktiv ist.
 ! deskpad-connections network | Netzwerkverbindungen öffnen
 ! deskpad-connections bluetooth | Bluetooth-Geräte öffnen
@@ -632,6 +634,7 @@ Das Netzwerksymbol im Infobereich zeigt die Verbindung an. Klicken Sie darauf, u
 
 @ fonts | Schriftarten | Schriftarten; Schrift; Schriftart installieren; TrueType
 Der Ordner "Schriftarten" in der Systemsteuerung zeigt alle installierten Schriftarten an.
+- Jeder Name ist in seiner eigenen Schrift geschrieben. Klicken Sie auf einen, um daneben seine Schnitte zu sehen, und geben Sie darunter eigene Wörter ein, um sie darin zu sehen. "Suchen" findet eine Schriftart nach ihrem Namen, und "Anzeigen" lässt nur die von Ihnen installierten oder die mit fester Breite übrig.
 - Doppelklicken Sie auf eine Schriftart, um ihre Zeichen und einen Satz in mehreren Größen zu sehen.
 - Um eine hinzuzufügen, wählen Sie im Menü "Datei" den Befehl "Neue Schriftart installieren" und wählen die Schriftartdatei.
 - Von Ihnen installierte Schriftarten können gelöscht werden. Die Schriftarten des Systems stammen aus seinen Paketen und bleiben.

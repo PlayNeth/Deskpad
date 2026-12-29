@@ -5495,6 +5495,80 @@ msgstr "Propiedades de la barra de tareas y del menú Inicio"
 msgid "Taskbar buttons:"
 msgstr "Botones de la barra de tareas:"
 
+msgid "Taskbar buttons"
+msgstr "Botones de la barra de tareas"
+
+msgid "Windows+R, Windows+D and the other shortcuts are listed in Keyboard, where they can be changed."
+msgstr "Windows+R, Windows+D y los demás métodos abreviados aparecen en Teclado, donde se pueden cambiar."
+
+msgid "Hot Keys..."
+msgstr "Teclas de acceso..."
+
+msgid "Choose a network"
+msgstr "Elija una red"
+
+msgid "VPN: %s"
+msgstr "VPN: %s"
+
+msgid "Network Connections..."
+msgstr "Conexiones de red..."
+
+msgid "No device connected"
+msgstr "Ningún dispositivo conectado"
+
+msgid "Battery %d%%"
+msgstr "Batería %d%%"
+
+msgid "Wireless networks:"
+msgstr "Redes inalámbricas:"
+
+msgid "Your devices:"
+msgstr "Sus dispositivos:"
+
+msgid "Looking for networks..."
+msgstr "Buscando redes..."
+
+msgid "No paired devices."
+msgstr "No hay dispositivos emparejados."
+
+msgid "Connect automatically"
+msgstr "Conectar automáticamente"
+
+msgid "All fonts"
+msgstr "Todas las fuentes"
+
+msgid "Installed by you"
+msgstr "Instaladas por usted"
+
+msgid "Fixed width"
+msgstr "Ancho fijo"
+
+msgid "No fonts match."
+msgstr "Ninguna fuente coincide."
+
+msgid "The quick brown fox"
+msgstr "El veloz murciélago"
+
+msgid "%d device connected"
+msgid_plural "%d devices connected"
+msgstr[0] "%d dispositivo conectado"
+msgstr[1] "%d dispositivos conectados"
+
+msgid "%d style"
+msgid_plural "%d styles"
+msgstr[0] "%d estilo"
+msgstr[1] "%d estilos"
+
+msgid "%d family"
+msgid_plural "%d families"
+msgstr[0] "%d familia"
+msgstr[1] "%d familias"
+
+msgid "Are you sure you want to delete the font %s? Its %d file is removed for good."
+msgid_plural "Are you sure you want to delete the font %s? Its %d files are removed for good."
+msgstr[0] "¿Está seguro de que desea eliminar la fuente %s? Su %d archivo se quitará definitivamente."
+msgstr[1] "¿Está seguro de que desea eliminar la fuente %s? Sus %d archivos se quitarán definitivamente."
+
 #: apps/cpl/taskbar.c:559 apps/welcome/main.c:52 apps/welcome/main.c:268 apps/sheet/format.c:510 apps/sheet/main.c:189 apps/sheet/main.c:194 apps/sheet/main.c:833 apps/write/main.c:837 apps/show/main.c:1168
 msgid "Bottom"
 msgstr "Abajo"
@@ -5558,10 +5632,6 @@ msgstr "Mostrar Cerrar sesión"
 #: apps/cpl/taskbar.c:622
 msgid "Keyboard shortcuts"
 msgstr "Métodos abreviados de teclado"
-
-#: apps/cpl/taskbar.c:625
-msgid "Windows key: open the Start menu\nWindows+R: Run...\nWindows+D: show the desktop\nAlt+Tab: switch windows    Alt+F4: close a window"
-msgstr "Tecla Windows: abrir el menú Inicio\nWindows+R: Ejecutar...\nWindows+D: mostrar el escritorio\nAlt+Tab: cambiar de ventana    Alt+F4: cerrar una ventana"
 
 #: apps/cpl/taskbar.c:628
 msgid "Moving windows"
@@ -17214,14 +17284,6 @@ msgstr "Símbolo del sistema"
 msgid "The command interpreter couldn't be started."
 msgstr "No se pudo iniciar el intérprete de comandos."
 
-#: apps/fonts/main.c:117
-msgid "Yours"
-msgstr "Suya"
-
-#: apps/fonts/main.c:117
-msgid "The system's"
-msgstr "Del sistema"
-
 #: apps/fonts/main.c:127
 msgid "%d font"
 msgid_plural "%d fonts"
@@ -17279,18 +17341,6 @@ msgstr "¿Está seguro de que desea eliminar la fuente %s? Su archivo, %s, se qu
 #: apps/fonts/main.c:577 apps/fonts/main.c:604
 msgid "Install New Font..."
 msgstr "Instalar nueva fuente..."
-
-#: apps/fonts/main.c:668
-msgid "Font Name"
-msgstr "Nombre de fuente"
-
-#: apps/fonts/main.c:668
-msgid "Filename"
-msgstr "Nombre de archivo"
-
-#: apps/fonts/main.c:668
-msgid "Whose"
-msgstr "Propietario"
 
 #: apps/help/main.c:622
 msgid "The Help topics weren't found. They are installed with Deskpad, in share/deskpad/help."

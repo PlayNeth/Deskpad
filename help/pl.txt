@@ -616,8 +616,10 @@ Opcje regionalne ustawiają język oraz sposób zapisu liczb, kwot pieniężnych
 
 @ network | Sieci i Bluetooth | sieć; Wi-Fi; bezprzewodowa; Ethernet; Internet; VPN; Bluetooth; parowanie; połącz
 Ikona sieci w obszarze powiadomień pokazuje połączenie. Kliknij ją, aby zobaczyć sieci bezprzewodowe w zasięgu i połączyć się z jedną z nich.
+- Są tam też sieci VPN i pole wyboru wyłączające Wi-Fi. Ikona Bluetooth otwiera Twoje urządzenia: kliknij dwukrotnie jedno z nich, aby je połączyć. Stan baterii jest widoczny, jeśli urządzenie go podaje.
 - Połączenia sieciowe wyświetlają listę połączeń i ich ustawienia: adresy, DNS, sieci VPN.
 - Urządzenia Bluetooth parują i łączą klawiatury, myszy, słuchawki i kontrolery gier.
+- Adresy, brama, serwery DNS i sieci VPN komputera są w oknie Właściwości systemu, na karcie Identyfikacja sieciowa. Polecenie Kopiuj umieszcza je w Schowku.
 - Zapora wybiera, które połączenia z zewnątrz są przepuszczane. Działa z ufw i informuje, gdy włączona jest inna zapora.
 ! deskpad-connections network | Otwórz Połączenia sieciowe
 ! deskpad-connections bluetooth | Otwórz Urządzenia Bluetooth
@@ -632,6 +634,7 @@ Użytkownicy i hasła w Panelu sterowania dodają i usuwają osoby korzystające
 
 @ fonts | Czcionki | czcionki; krój pisma; zainstaluj czcionkę; TrueType
 Folder Czcionki w Panelu sterowania pokazuje wszystkie zainstalowane czcionki.
+- Każda nazwa jest napisana własnymi literami. Kliknij ją, aby zobaczyć obok jej style, a pod nimi wpisz własne słowa, aby zobaczyć, jak wyglądają. Pole Znajdź szuka czcionki według nazwy, a Pokaż pozostawia tylko zainstalowane przez Ciebie albo te o stałej szerokości.
 - Kliknij dwukrotnie czcionkę, aby zobaczyć jej litery i zdanie w kilku rozmiarach.
 - Aby dodać czcionkę, wybierz z menu Plik polecenie Zainstaluj nową czcionkę i wskaż plik czcionki.
 - Zainstalowane przez Ciebie czcionki można usuwać. Czcionki systemowe pochodzą z pakietów systemu i pozostają.

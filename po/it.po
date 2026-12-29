@@ -5495,6 +5495,80 @@ msgstr "Proprietà - Barra delle applicazioni e menu Start"
 msgid "Taskbar buttons:"
 msgstr "Pulsanti della barra delle applicazioni:"
 
+msgid "Taskbar buttons"
+msgstr "Pulsanti della barra delle applicazioni"
+
+msgid "Windows+R, Windows+D and the other shortcuts are listed in Keyboard, where they can be changed."
+msgstr "Windows+R, Windows+D e gli altri tasti di scelta rapida sono elencati in Tastiera, dove è possibile modificarli."
+
+msgid "Hot Keys..."
+msgstr "Tasti di scelta rapida..."
+
+msgid "Choose a network"
+msgstr "Scegliere una rete"
+
+msgid "VPN: %s"
+msgstr "VPN: %s"
+
+msgid "Network Connections..."
+msgstr "Connessioni di rete..."
+
+msgid "No device connected"
+msgstr "Nessuna periferica connessa"
+
+msgid "Battery %d%%"
+msgstr "Batteria %d%%"
+
+msgid "Wireless networks:"
+msgstr "Reti senza fili:"
+
+msgid "Your devices:"
+msgstr "Periferiche dell'utente:"
+
+msgid "Looking for networks..."
+msgstr "Ricerca reti in corso..."
+
+msgid "No paired devices."
+msgstr "Nessuna periferica associata."
+
+msgid "Connect automatically"
+msgstr "Connetti automaticamente"
+
+msgid "All fonts"
+msgstr "Tutti i caratteri"
+
+msgid "Installed by you"
+msgstr "Installati dall'utente"
+
+msgid "Fixed width"
+msgstr "Larghezza fissa"
+
+msgid "No fonts match."
+msgstr "Nessun carattere corrispondente."
+
+msgid "The quick brown fox"
+msgstr "Quel fez sghembo copre"
+
+msgid "%d device connected"
+msgid_plural "%d devices connected"
+msgstr[0] "%d periferica connessa"
+msgstr[1] "%d periferiche connesse"
+
+msgid "%d style"
+msgid_plural "%d styles"
+msgstr[0] "%d stile"
+msgstr[1] "%d stili"
+
+msgid "%d family"
+msgid_plural "%d families"
+msgstr[0] "%d famiglia"
+msgstr[1] "%d famiglie"
+
+msgid "Are you sure you want to delete the font %s? Its %d file is removed for good."
+msgid_plural "Are you sure you want to delete the font %s? Its %d files are removed for good."
+msgstr[0] "Eliminare il carattere %s? Il relativo file (%d) verrà rimosso definitivamente."
+msgstr[1] "Eliminare il carattere %s? I relativi %d file verranno rimossi definitivamente."
+
 #: apps/cpl/taskbar.c:559 apps/welcome/main.c:52 apps/welcome/main.c:268 apps/sheet/format.c:510 apps/sheet/main.c:189 apps/sheet/main.c:194 apps/sheet/main.c:833 apps/write/main.c:837 apps/show/main.c:1168
 msgid "Bottom"
 msgstr "In basso"
@@ -5558,10 +5632,6 @@ msgstr "Mostra Disconnetti"
 #: apps/cpl/taskbar.c:622
 msgid "Keyboard shortcuts"
 msgstr "Tasti di scelta rapida"
-
-#: apps/cpl/taskbar.c:625
-msgid "Windows key: open the Start menu\nWindows+R: Run...\nWindows+D: show the desktop\nAlt+Tab: switch windows    Alt+F4: close a window"
-msgstr "Tasto Windows: apre il menu Start\nWindows+R: Esegui...\nWindows+D: mostra il desktop\nAlt+Tab: passa da una finestra all'altra    Alt+F4: chiude una finestra"
 
 #: apps/cpl/taskbar.c:628
 msgid "Moving windows"
@@ -17214,14 +17284,6 @@ msgstr "Prompt dei comandi"
 msgid "The command interpreter couldn't be started."
 msgstr "Impossibile avviare l'interprete dei comandi."
 
-#: apps/fonts/main.c:117
-msgid "Yours"
-msgstr "Personale"
-
-#: apps/fonts/main.c:117
-msgid "The system's"
-msgstr "Di sistema"
-
 #: apps/fonts/main.c:127
 msgid "%d font"
 msgid_plural "%d fonts"
@@ -17279,18 +17341,6 @@ msgstr "Eliminare il carattere %s? Il relativo file, %s, verrà rimosso definiti
 #: apps/fonts/main.c:577 apps/fonts/main.c:604
 msgid "Install New Font..."
 msgstr "Installa nuovo carattere..."
-
-#: apps/fonts/main.c:668
-msgid "Font Name"
-msgstr "Nome carattere"
-
-#: apps/fonts/main.c:668
-msgid "Filename"
-msgstr "Nome file"
-
-#: apps/fonts/main.c:668
-msgid "Whose"
-msgstr "Proprietario"
 
 #: apps/help/main.c:622
 msgid "The Help topics weren't found. They are installed with Deskpad, in share/deskpad/help."

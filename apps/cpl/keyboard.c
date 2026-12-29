@@ -754,3 +754,12 @@ void keyboard_applet_open(void)
 	uw->focus = sheet->tabs;
 	ui_show(uw);
 }
+
+void keyboard_hotkeys_open(void)
+{
+	keyboard_applet_open();
+	if (sheet) {
+		sheet->tabs->value = P_HOTKEYS;
+		ui_redraw(sheet->win);
+	}
+}

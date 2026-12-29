@@ -546,11 +546,11 @@ static void general_options(UiWindow *uw, const Config *c, PageRect p, const Gen
 	ui_on_page(hint, sheet->tabs, 0);
 }
 
-/* Advanced: what the Start menu has, and the keys there are */
-static void advanced_start(UiWindow *uw, const Config *c, PageRect p)
+/* Advanced: what the Start menu has; the y after it */
+static int advanced_start(UiWindow *uw, const Config *c, PageRect p)
 {
 	int px = p.x, py = p.y, pw = p.w;
-	Widget *g = ui_add(uw, UI_GROUP, px, py, pw, 82, _("Start menu"));
+	Widget *g = ui_add(uw, UI_GROUP, px, py, pw, 76, _("Start menu"));
 	ui_on_page(g, sheet->tabs, 1);
 	show_run = ui_add(uw, UI_CHECK, px + 12, py + 22, pw - 24, 18, _("Show Run..."));
 	show_logoff = ui_add(uw, UI_CHECK, px + 12, py + 46, pw - 24, 18, _("Show Log Off"));
@@ -561,23 +561,19 @@ static void advanced_start(UiWindow *uw, const Config *c, PageRect p)
 		ui_on_page(adv[i], sheet->tabs, 1);
 		adv[i]->on_change = changed;
 	}
-	Widget *keys = ui_add(uw, UI_GROUP, px, py + 96, pw, 104, _("Keyboard shortcuts"));
-	ui_on_page(keys, sheet->tabs, 1);
-	Widget *kl = ui_add(uw, UI_LABEL, px + 12, py + 118, pw - 24, 80,
-	                    _("Windows key: open the Start menu\nWindows+R: Run...\nWindows+D: show the desktop\n"
-	                    "Alt+Tab: switch windows    Alt+F4: close a window"));
-	ui_on_page(kl, sheet->tabs, 1);
+	return g->y + g->h + 14;
 }
 
-static void advanced_windows(UiWindow *uw, const Config *c, PageRect p)
+/* how windows move, and their buttons on the taskbar */
+static int advanced_windows(UiWindow *uw, const Config *c, PageRect p, int y)
 {
-	int px = p.x, py = p.y, pw = p.w;
-	Widget *gw = ui_add(uw, UI_GROUP, px, py + 214, pw, 96, _("Moving windows"));
+	int px = p.x, pw = p.w;
+	Widget *gw = ui_add(uw, UI_GROUP, px, y, pw, 96, _("Moving windows"));
 	ui_on_page(gw, sheet->tabs, 1);
 	const char *mt[3] = {_("Snap windows dragged to the edge of the screen"),
 	                     _("Alt+drag moves a window, Alt+right-drag sizes it"), _("Open programs where they were last time")};
 	Widget *mw[3];
-	int y = py + 236;
+	y += 22;
 	for (int i = 0; i < 3; i++) {   /* (each a line, or two where its words need them) */
 		int h = ui_check_h(mt[i], pw - 24);
 		mw[i] = ui_add(uw, UI_CHECK, px + 12, y, pw - 24, h, mt[i]);
@@ -589,13 +585,39 @@ static void advanced_windows(UiWindow *uw, const Config *c, PageRect p)
 	alt_drag->value = config_bool(c, "windows", "alt_drag", 1);
 	remember->value = config_bool(c, "windows", "remember_places", 1);
 	const char *mc = _("A middle-click on a taskbar button closes the window");
-	mid_close = ui_add(uw, UI_CHECK, px, gw->y + gw->h + 12, pw, ui_check_h(mc, pw), mc);
+	int mh = ui_check_h(mc, pw - 24);
+	Widget *gb = ui_add(uw, UI_GROUP, px, gw->y + gw->h + 14, pw, 22 + mh + 12, _("Taskbar buttons"));
+	ui_on_page(gb, sheet->tabs, 1);
+	mid_close = ui_add(uw, UI_CHECK, px + 12, gb->y + 22, pw - 24, mh, mc);
 	mid_close->value = config_bool(c, "taskbar", "middle_click_closes", 0);
 	Widget *mv[] = {snap, alt_drag, remember, mid_close};
 	for (int i = 0; i < 4; i++) {
 		ui_on_page(mv[i], sheet->tabs, 1);
 		mv[i]->on_change = changed;
 	}
+	return gb->y + gb->h + 14;
+}
+
+static void hotkeys_clicked(Widget *w)
+{
+	(void)w;
+	keyboard_hotkeys_open();
+}
+
+/* the keys there are: listed, and changed, in Keyboard */
+static void advanced_keys(UiWindow *uw, PageRect p, int y)
+{
+	const char *t = _("Windows+R, Windows+D and the other shortcuts are listed in Keyboard, where they can be changed.");
+	int bw = ui_text_w(_("Hot Keys..."), 0) + 20;
+	bw = bw < 86 ? 86 : bw;
+	int lw = p.w - 24 - bw - 12, lh = ui_label_h(t, lw);
+	int h = lh > 23 ? lh : 23;
+	Widget *all[] = {ui_add(uw, UI_GROUP, p.x, y, p.w, 22 + h + 12, _("Keyboard shortcuts")),
+	                 ui_add(uw, UI_LABEL, p.x + 12, y + 22 + (h - lh) / 2, lw, lh, t),
+	                 ui_add(uw, UI_BUTTON, p.x + p.w - 12 - bw, y + 22 + (h - 23) / 2, bw, 23, _("Hot Keys..."))};
+	for (int i = 0; i < 3; i++)
+		ui_on_page(all[i], sheet->tabs, 1);
+	all[2]->on_change = hotkeys_clicked;
 }
 
 /* Windows: title bars */
@@ -694,8 +716,9 @@ void taskbar_applet_open(void)
 	int y = general_style(uw, c, p, &fit);
 	y = general_place(uw, c, p, &fit, y);
 	general_options(uw, c, p, &fit, y);
-	advanced_start(uw, c, p);
-	advanced_windows(uw, c, p);
+	y = advanced_start(uw, c, p);
+	y = advanced_windows(uw, c, p, y);
+	advanced_keys(uw, p, y);
 	windows_page(uw, c, p);
 	rules_page(uw, p);
 	config_free(c);

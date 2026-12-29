@@ -5484,6 +5484,76 @@ msgstr "タスク バーと [スタート] メニューのプロパティ"
 msgid "Taskbar buttons:"
 msgstr "タスク バー ボタン:"
 
+msgid "Taskbar buttons"
+msgstr "タスク バー ボタン"
+
+msgid "Windows+R, Windows+D and the other shortcuts are listed in Keyboard, where they can be changed."
+msgstr "Windows+R、Windows+D などのショートカットは [キーボード] に一覧表示され、そこで変更できます。"
+
+msgid "Hot Keys..."
+msgstr "ショートカット キー..."
+
+msgid "Choose a network"
+msgstr "ネットワークの選択"
+
+msgid "VPN: %s"
+msgstr "VPN: %s"
+
+msgid "Network Connections..."
+msgstr "ネットワーク接続..."
+
+msgid "No device connected"
+msgstr "接続されているデバイスはありません"
+
+msgid "Battery %d%%"
+msgstr "バッテリ %d%%"
+
+msgid "Wireless networks:"
+msgstr "ワイヤレス ネットワーク:"
+
+msgid "Your devices:"
+msgstr "使用中のデバイス:"
+
+msgid "Looking for networks..."
+msgstr "ネットワークを検索しています..."
+
+msgid "No paired devices."
+msgstr "ペアリング済みのデバイスはありません。"
+
+msgid "Connect automatically"
+msgstr "自動的に接続する"
+
+msgid "All fonts"
+msgstr "すべてのフォント"
+
+msgid "Installed by you"
+msgstr "自分でインストールしたもの"
+
+msgid "Fixed width"
+msgstr "等幅"
+
+msgid "No fonts match."
+msgstr "一致するフォントはありません。"
+
+msgid "The quick brown fox"
+msgstr "The quick brown fox"
+
+msgid "%d device connected"
+msgid_plural "%d devices connected"
+msgstr[0] "%d 台のデバイスが接続されています"
+
+msgid "%d style"
+msgid_plural "%d styles"
+msgstr[0] "%d スタイル"
+
+msgid "%d family"
+msgid_plural "%d families"
+msgstr[0] "%d ファミリ"
+
+msgid "Are you sure you want to delete the font %s? Its %d file is removed for good."
+msgid_plural "Are you sure you want to delete the font %s? Its %d files are removed for good."
+msgstr[0] "フォント %s を削除しますか? %d 個のファイルが完全に削除されます。"
+
 #: apps/cpl/taskbar.c:559 apps/welcome/main.c:52 apps/welcome/main.c:268 apps/sheet/format.c:510 apps/sheet/main.c:189 apps/sheet/main.c:194 apps/sheet/main.c:833 apps/write/main.c:837 apps/show/main.c:1168
 msgid "Bottom"
 msgstr "下"
@@ -5547,10 +5617,6 @@ msgstr "[ログオフ] を表示する"
 #: apps/cpl/taskbar.c:622
 msgid "Keyboard shortcuts"
 msgstr "キーボード ショートカット"
-
-#: apps/cpl/taskbar.c:625
-msgid "Windows key: open the Start menu\nWindows+R: Run...\nWindows+D: show the desktop\nAlt+Tab: switch windows    Alt+F4: close a window"
-msgstr "Windows ロゴ キー: [スタート] メニューを開く\nWindows+R: ファイル名を指定して実行\nWindows+D: デスクトップを表示\nAlt+Tab: ウィンドウの切り替え    Alt+F4: ウィンドウを閉じる"
 
 #: apps/cpl/taskbar.c:628
 msgid "Moving windows"
@@ -17153,14 +17219,6 @@ msgstr "コマンド プロンプト"
 msgid "The command interpreter couldn't be started."
 msgstr "コマンド インタープリタを開始できませんでした。"
 
-#: apps/fonts/main.c:117
-msgid "Yours"
-msgstr "自分"
-
-#: apps/fonts/main.c:117
-msgid "The system's"
-msgstr "システム"
-
 #: apps/fonts/main.c:127
 msgid "%d font"
 msgid_plural "%d fonts"
@@ -17217,18 +17275,6 @@ msgstr "フォント %s を削除しますか? ファイル %s は完全に削�
 #: apps/fonts/main.c:577 apps/fonts/main.c:604
 msgid "Install New Font..."
 msgstr "新しいフォントのインストール..."
-
-#: apps/fonts/main.c:668
-msgid "Font Name"
-msgstr "フォント名"
-
-#: apps/fonts/main.c:668
-msgid "Filename"
-msgstr "ファイル名"
-
-#: apps/fonts/main.c:668
-msgid "Whose"
-msgstr "所有者"
 
 #: apps/help/main.c:622
 msgid "The Help topics weren't found. They are installed with Deskpad, in share/deskpad/help."

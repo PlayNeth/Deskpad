@@ -616,8 +616,10 @@ Opciones regionales establece el idioma y cómo se escriben los números, la mon
 
 @ network | Redes y Bluetooth | red; Wi-Fi; inalámbrica; Ethernet; Internet; VPN; Bluetooth; emparejar; conectar
 El icono de red del área de notificación muestra la conexión. Haga clic en él para ver las redes inalámbricas al alcance y conectarse a una.
+- Allí están también las VPN y una casilla que desactiva la Wi-Fi. El icono de Bluetooth abre sus dispositivos: haga doble clic en uno para conectarlo. Su batería se muestra si el dispositivo la indica.
 - Conexiones de red muestra las conexiones y su configuración: direcciones, DNS, VPN.
 - Dispositivos Bluetooth empareja y conecta teclados, mouse, auriculares y mandos de juego.
+- Las direcciones, la puerta de enlace, los servidores DNS y las VPN del equipo están en Propiedades del sistema, en la ficha Identificación de red. Copiar los pone en el Portapapeles.
 - Firewall elige qué conexiones desde fuera pueden pasar. Trabaja con ufw, y avisa si hay otro firewall activado.
 ! deskpad-connections network | Abrir Conexiones de red
 ! deskpad-connections bluetooth | Abrir Dispositivos Bluetooth
@@ -632,6 +634,7 @@ Usuarios y contraseñas, en el Panel de control, agrega y quita las personas que
 
 @ fonts | Fuentes | fuentes; tipo de letra; instalar fuente; TrueType
 La carpeta Fuentes, en el Panel de control, muestra todas las fuentes instaladas.
+- Cada nombre está escrito con sus propias letras. Haga clic en uno para ver sus estilos al lado, y escriba debajo sus propias palabras para ver cómo quedan. Buscar encuentra una fuente por su nombre, y Mostrar deja solo las que instaló usted o las de ancho fijo.
 - Haga doble clic en una fuente para ver sus letras y una frase en varios tamaños.
 - Para agregar una, elija Instalar nueva fuente en el menú Archivo y seleccione el archivo de la fuente.
 - Las fuentes que haya instalado usted se pueden eliminar. Las fuentes del sistema vienen con sus paquetes y se quedan.

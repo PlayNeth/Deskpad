@@ -77,11 +77,11 @@ msgstr ""
 msgid "Open:"
 msgstr ""
 
-#: src/run.c:200 apps/cpl/advdisplay.c:279 apps/cpl/controllers.c:40 apps/cpl/desktop_pages.c:596 apps/cpl/desktop_pages.c:888 apps/cpl/edidoverride.c:280 apps/cpl/hotkeys_page.c:265 apps/cpl/keyboard.c:318 apps/cpl/looks.c:520 apps/cpl/mousedev.c:499 apps/cpl/netid.c:313 apps/cpl/padservice.c:299 apps/cpl/slideshow.c:324 apps/cpl/sounds.c:698 apps/cpl/taskbar.c:419 apps/cpl/users.c:346 apps/cpl/winfonts.c:295 daemons/polkit/main.c:499 daemons/lock/main.c:536 daemons/connections/bluetooth.c:404 daemons/connections/form.c:127 apps/taskmgr/main.c:237 apps/taskmgr/procs.c:555 apps/media/viewer.c:892 apps/moviemaker/export.c:626 apps/moviemaker/fxdlg.c:313 apps/moviemaker/titles.c:349 apps/notepad/colordlg.c:244 apps/notepad/devdlg.c:208 apps/notepad/devdlg.c:612 apps/notepad/devdlg.c:675 apps/notepad/dialogs.c:456 apps/paint/advdlg.c:111 apps/paint/advdlg.c:199 apps/paint/advtools.c:367 apps/paint/main.c:705 apps/paint/main.c:1028 apps/archive/extract.c:374 apps/archive/main.c:373 apps/archive/newarc.c:340 apps/disks/main.c:816 apps/disks/main.c:874 apps/disks/main.c:939 apps/disks/main.c:1049 apps/disks/main.c:1099 apps/firewall/main.c:315 apps/firewall/main.c:356 apps/cleanup/main.c:572 apps/cleanup/main.c:694 apps/clock/main.c:434 apps/programs/run.c:266 apps/folio/boxes.c:83 apps/folio/boxes.c:321 apps/sheet/chartui.c:442 apps/sheet/cmds.c:1378 apps/sheet/condui.c:616 apps/sheet/filter.c:303 apps/works/box.c:49 apps/works/print.c:296 apps/works/tools.c:658 common/browse.c:375 common/openwith.c:157 common/openwith.c:203 common/ui_dialog.c:60 common/ui_dialog.c:205 common/ui_dialog.c:213 common/ui_keys.c:264
+#: src/run.c:200 apps/cpl/advdisplay.c:279 apps/cpl/controllers.c:40 apps/cpl/desktop_pages.c:596 apps/cpl/desktop_pages.c:888 apps/cpl/edidoverride.c:280 apps/cpl/hotkeys_page.c:265 apps/cpl/keyboard.c:318 apps/cpl/looks.c:520 apps/cpl/mousedev.c:499 apps/cpl/netid.c:313 apps/cpl/padservice.c:299 apps/cpl/slideshow.c:324 apps/cpl/sounds.c:698 apps/cpl/taskbar.c:419 apps/cpl/users.c:346 apps/cpl/winfonts.c:295 daemons/polkit/main.c:499 daemons/lock/main.c:536 daemons/connections/bluetooth.c:462 daemons/connections/form.c:127 apps/taskmgr/main.c:237 apps/taskmgr/procs.c:555 apps/media/viewer.c:892 apps/moviemaker/export.c:626 apps/moviemaker/fxdlg.c:313 apps/moviemaker/titles.c:349 apps/notepad/colordlg.c:244 apps/notepad/devdlg.c:208 apps/notepad/devdlg.c:612 apps/notepad/devdlg.c:675 apps/notepad/dialogs.c:456 apps/paint/advdlg.c:111 apps/paint/advdlg.c:199 apps/paint/advtools.c:367 apps/paint/main.c:705 apps/paint/main.c:1028 apps/archive/extract.c:374 apps/archive/main.c:373 apps/archive/newarc.c:340 apps/disks/main.c:816 apps/disks/main.c:874 apps/disks/main.c:939 apps/disks/main.c:1049 apps/disks/main.c:1099 apps/firewall/main.c:315 apps/firewall/main.c:356 apps/cleanup/main.c:572 apps/cleanup/main.c:694 apps/clock/main.c:434 apps/programs/run.c:266 apps/folio/boxes.c:83 apps/folio/boxes.c:321 apps/sheet/chartui.c:442 apps/sheet/cmds.c:1378 apps/sheet/condui.c:616 apps/sheet/filter.c:303 apps/works/box.c:49 apps/works/print.c:296 apps/works/tools.c:658 common/browse.c:375 common/openwith.c:157 common/openwith.c:203 common/ui_dialog.c:60 common/ui_dialog.c:205 common/ui_dialog.c:213 common/ui_keys.c:264
 msgid "OK"
 msgstr ""
 
-#: src/run.c:201 apps/cpl/advdisplay.c:282 apps/cpl/desktop_pages.c:599 apps/cpl/desktop_pages.c:891 apps/cpl/graphics.c:332 apps/cpl/graphics.c:409 apps/cpl/hotkeys_page.c:269 apps/cpl/keyboard.c:321 apps/cpl/looks.c:523 apps/cpl/mousedev.c:500 apps/cpl/netid.c:316 apps/cpl/padservice.c:302 apps/cpl/printers.c:306 apps/cpl/printers.c:444 apps/cpl/regional.c:533 apps/cpl/shutdown.c:224 apps/cpl/slideshow.c:326 apps/cpl/sounds.c:699 apps/cpl/taskbar.c:420 apps/cpl/tasks.c:277 apps/cpl/tasks.c:470 apps/cpl/users.c:349 apps/cpl/winfonts.c:298 apps/explorer/desktop_ops.c:637 apps/explorer/open.c:231 apps/explorer/open.c:353 apps/explorer/progress.c:97 apps/explorer/progress.c:328 daemons/polkit/main.c:502 daemons/lock/main.c:539 daemons/connections/bluetooth.c:407 daemons/connections/form.c:130 daemons/connections/newconn.c:486 daemons/connections/wireless.c:153 daemons/connections/wireless.c:330 apps/taskmgr/apps.c:923 apps/taskmgr/main.c:147 apps/taskmgr/main.c:238 apps/taskmgr/main.c:597 apps/taskmgr/procs.c:484 apps/taskmgr/procs.c:556 apps/moviemaker/export.c:222 apps/moviemaker/export.c:539 apps/moviemaker/export.c:628 apps/moviemaker/fxdlg.c:315 apps/moviemaker/titles.c:351 apps/notepad/colordlg.c:246 apps/notepad/devdlg.c:211 apps/notepad/devdlg.c:615 apps/notepad/devdlg.c:678 apps/notepad/dialogs.c:185 apps/notepad/dialogs.c:307 apps/notepad/dialogs.c:459 apps/paint/adv.c:193 apps/paint/advdlg.c:113 apps/paint/advdlg.c:201 apps/paint/advtools.c:367 apps/paint/main.c:633 apps/paint/main.c:656 apps/paint/main.c:708 apps/paint/main.c:1031 apps/archive/edit.c:214 apps/archive/extract.c:376 apps/archive/main.c:375 apps/archive/newarc.c:342 apps/archive/progress.c:80 apps/disks/main.c:744 apps/security/main.c:750 apps/security/main.c:1052 apps/firewall/main.c:317 apps/firewall/main.c:358 apps/cleanup/main.c:393 apps/cleanup/main.c:521 apps/cleanup/main.c:575 apps/clock/main.c:437 apps/programs/catalog.c:1187 apps/programs/main.c:613 apps/programs/main.c:639 apps/programs/main.c:672 apps/programs/main.c:691 apps/programs/run.c:892 apps/folio/boxes.c:85 apps/folio/boxes.c:323 apps/welcome/main.c:364 apps/screenrec/main.c:437 apps/screenrec/overlay.c:43 apps/screenrec/overlay.c:80 apps/scanner/main.c:745 apps/sheet/chartui.c:444 apps/sheet/cmds.c:1378 apps/sheet/condui.c:616 apps/sheet/filter.c:305 apps/works/box.c:51 apps/works/print.c:298 apps/works/tools.c:660 common/browse.c:398 common/openwith.c:160 common/openwith.c:206 common/ui_dialog.c:59 common/ui_dialog.c:326 common/ui_keys.c:264
+#: src/run.c:201 apps/cpl/advdisplay.c:282 apps/cpl/desktop_pages.c:599 apps/cpl/desktop_pages.c:891 apps/cpl/graphics.c:332 apps/cpl/graphics.c:409 apps/cpl/hotkeys_page.c:269 apps/cpl/keyboard.c:321 apps/cpl/looks.c:523 apps/cpl/mousedev.c:500 apps/cpl/netid.c:316 apps/cpl/padservice.c:302 apps/cpl/printers.c:306 apps/cpl/printers.c:444 apps/cpl/regional.c:533 apps/cpl/shutdown.c:224 apps/cpl/slideshow.c:326 apps/cpl/sounds.c:699 apps/cpl/taskbar.c:420 apps/cpl/tasks.c:277 apps/cpl/tasks.c:470 apps/cpl/users.c:349 apps/cpl/winfonts.c:298 apps/explorer/desktop_ops.c:637 apps/explorer/open.c:231 apps/explorer/open.c:353 apps/explorer/progress.c:97 apps/explorer/progress.c:328 daemons/polkit/main.c:502 daemons/lock/main.c:539 daemons/connections/bluetooth.c:465 daemons/connections/form.c:130 daemons/connections/newconn.c:486 daemons/connections/wireless.c:153 daemons/connections/wireless.c:351 apps/taskmgr/apps.c:923 apps/taskmgr/main.c:147 apps/taskmgr/main.c:238 apps/taskmgr/main.c:597 apps/taskmgr/procs.c:484 apps/taskmgr/procs.c:556 apps/moviemaker/export.c:222 apps/moviemaker/export.c:539 apps/moviemaker/export.c:628 apps/moviemaker/fxdlg.c:315 apps/moviemaker/titles.c:351 apps/notepad/colordlg.c:246 apps/notepad/devdlg.c:211 apps/notepad/devdlg.c:615 apps/notepad/devdlg.c:678 apps/notepad/dialogs.c:185 apps/notepad/dialogs.c:307 apps/notepad/dialogs.c:459 apps/paint/adv.c:193 apps/paint/advdlg.c:113 apps/paint/advdlg.c:201 apps/paint/advtools.c:367 apps/paint/main.c:633 apps/paint/main.c:656 apps/paint/main.c:708 apps/paint/main.c:1031 apps/archive/edit.c:214 apps/archive/extract.c:376 apps/archive/main.c:375 apps/archive/newarc.c:342 apps/archive/progress.c:80 apps/disks/main.c:744 apps/security/main.c:750 apps/security/main.c:1052 apps/firewall/main.c:317 apps/firewall/main.c:358 apps/cleanup/main.c:393 apps/cleanup/main.c:521 apps/cleanup/main.c:575 apps/clock/main.c:437 apps/programs/catalog.c:1187 apps/programs/main.c:613 apps/programs/main.c:639 apps/programs/main.c:672 apps/programs/main.c:691 apps/programs/run.c:892 apps/folio/boxes.c:85 apps/folio/boxes.c:323 apps/welcome/main.c:364 apps/screenrec/main.c:437 apps/screenrec/overlay.c:43 apps/screenrec/overlay.c:80 apps/scanner/main.c:745 apps/sheet/chartui.c:444 apps/sheet/cmds.c:1378 apps/sheet/condui.c:616 apps/sheet/filter.c:305 apps/works/box.c:51 apps/works/print.c:298 apps/works/tools.c:660 common/browse.c:398 common/openwith.c:160 common/openwith.c:206 common/ui_dialog.c:59 common/ui_dialog.c:326 common/ui_keys.c:264
 msgid "Cancel"
 msgstr ""
 
@@ -128,7 +128,7 @@ msgstr ""
 msgid "Desktop (create shortcut)"
 msgstr ""
 
-#: src/taskbar_menus.c:67 src/taskbar_menus.c:373 apps/cpl/main.c:1217 apps/explorer/desktop_input.c:225 apps/explorer/menus.c:400 apps/explorer/menus.c:413 apps/explorer/menus.c:467 apps/explorer/menus.c:503 apps/explorer/menus.c:572 apps/explorer/menus.c:577 apps/explorer/menus.c:585 daemons/connections/wireless.c:246 apps/moviemaker/main.c:677 apps/notepad/dev_files.c:683 apps/archive/main.c:702 apps/archive/main.c:769 apps/disks/main.c:1279 apps/folio/main.c:1015 apps/fonts/main.c:564 apps/fonts/main.c:588 apps/sheet/main.c:47 apps/write/main.c:48 apps/show/main.c:48 common/browse.c:375 common/browse.c:538 common/browse_list.c:636 common/browse_ops.c:377 common/browse_ops.c:414 common/browse_ops.c:517
+#: src/taskbar_menus.c:67 src/taskbar_menus.c:373 apps/cpl/main.c:1217 apps/explorer/desktop_input.c:222 apps/explorer/menus.c:400 apps/explorer/menus.c:413 apps/explorer/menus.c:467 apps/explorer/menus.c:503 apps/explorer/menus.c:572 apps/explorer/menus.c:577 apps/explorer/menus.c:585 daemons/connections/wireless.c:261 apps/moviemaker/main.c:677 apps/notepad/dev_files.c:683 apps/archive/main.c:702 apps/archive/main.c:769 apps/disks/main.c:1279 apps/folio/main.c:1015 apps/fonts/main.c:531 apps/fonts/main.c:551 apps/fonts/main.c:664 apps/sheet/main.c:47 apps/write/main.c:48 apps/show/main.c:48 common/browse.c:375 common/browse.c:538 common/browse_list.c:636 common/browse_ops.c:377 common/browse_ops.c:414 common/browse_ops.c:517
 msgid "Open"
 msgstr ""
 
@@ -156,7 +156,7 @@ msgstr ""
 msgid "Close window"
 msgstr ""
 
-#: src/taskbar_menus.c:376 src/taskbar_menus.c:394 src/taskbar_menus.c:424 apps/cpl/controllers.c:387 apps/cpl/controllers.c:391 apps/cpl/sounds.c:839 apps/cpl/users.c:888 apps/explorer/desktop_input.c:207 apps/explorer/desktop_input.c:257 apps/explorer/menus.c:408 apps/explorer/menus.c:414 apps/explorer/menus.c:470 apps/explorer/menus.c:480 apps/explorer/menus.c:534 apps/explorer/menus.c:543 apps/explorer/menus.c:604 apps/explorer/props.c:295 apps/explorer/props.c:311 apps/explorer/props.c:313 apps/explorer/props.c:315 apps/explorer/props.c:324 apps/explorer/props.c:333 daemons/connections/bluetooth.c:713 daemons/connections/network.c:1119 daemons/connections/network.c:1174 daemons/connections/wireless.c:412 daemons/connections/wireless.c:604 apps/media/player.c:969 apps/media/player.c:1081 apps/media/player.c:1138 apps/media/viewer.c:872 apps/disks/main.c:1300 apps/devices/main.c:1224 apps/devices/main.c:1254 apps/services/main.c:641 apps/events/main.c:612 apps/events/main.c:625 apps/cmd/main.c:758
+#: src/taskbar_menus.c:376 src/taskbar_menus.c:394 src/taskbar_menus.c:424 apps/cpl/controllers.c:387 apps/cpl/controllers.c:391 apps/cpl/sounds.c:839 apps/cpl/users.c:888 apps/explorer/desktop_input.c:204 apps/explorer/desktop_input.c:254 apps/explorer/menus.c:408 apps/explorer/menus.c:414 apps/explorer/menus.c:470 apps/explorer/menus.c:480 apps/explorer/menus.c:534 apps/explorer/menus.c:543 apps/explorer/menus.c:604 apps/explorer/props.c:295 apps/explorer/props.c:311 apps/explorer/props.c:313 apps/explorer/props.c:315 apps/explorer/props.c:324 apps/explorer/props.c:333 daemons/connections/bluetooth.c:772 daemons/connections/network.c:1150 daemons/connections/network.c:1205 daemons/connections/wireless.c:438 daemons/connections/wireless.c:630 apps/media/player.c:969 apps/media/player.c:1081 apps/media/player.c:1138 apps/media/viewer.c:872 apps/disks/main.c:1300 apps/devices/main.c:1224 apps/devices/main.c:1254 apps/services/main.c:641 apps/events/main.c:612 apps/events/main.c:625 apps/cmd/main.c:758
 msgid "Properties"
 msgstr ""
 
@@ -233,7 +233,7 @@ msgstr ""
 msgid "Printers"
 msgstr ""
 
-#: src/taskbar_menus.c:709 apps/cpl/main.c:1380 apps/explorer/main.c:1022 apps/taskmgr/main.c:638 apps/media/player.c:1486 apps/media/viewer.c:1147 apps/moviemaker/main.c:1215 apps/calc/main.c:833 apps/notepad/main.c:400 apps/paint/adv.c:304 apps/paint/main.c:1349 apps/archive/main.c:766 apps/disks/main.c:1393 apps/defrag/main.c:934 apps/devices/main.c:1351 apps/services/main.c:762 apps/events/main.c:733 apps/sysinfo/main.c:1355 apps/folio/main.c:1345 apps/help/main.c:639 apps/help/main.c:646 apps/sheet/main.c:894 apps/write/main.c:870 apps/show/main.c:1097 common/ui_menu.c:515
+#: src/taskbar_menus.c:709 apps/cpl/main.c:1380 apps/explorer/main.c:1022 apps/taskmgr/main.c:638 apps/media/player.c:1486 apps/media/viewer.c:1147 apps/moviemaker/main.c:1215 apps/calc/main.c:833 apps/notepad/main.c:400 apps/paint/adv.c:304 apps/paint/main.c:1349 apps/archive/main.c:766 apps/disks/main.c:1393 apps/defrag/main.c:934 apps/devices/main.c:1351 apps/services/main.c:762 apps/events/main.c:733 apps/sysinfo/main.c:1355 apps/folio/main.c:1345 apps/help/main.c:639 apps/help/main.c:646 apps/sheet/main.c:894 apps/write/main.c:870 apps/show/main.c:1097 common/ui_menu.c:517
 msgid "Help"
 msgstr ""
 
@@ -253,7 +253,7 @@ msgstr ""
 msgid "Customize..."
 msgstr ""
 
-#: src/userdirs.c:19 apps/cpl/taskbar.c:646 apps/explorer/desktop.c:97 apps/explorer/desktop.c:509 apps/explorer/desktop_input.c:353 apps/explorer/desktop_ops.c:98 apps/explorer/desktop_ops.c:198 apps/explorer/desktop_ops.c:212 apps/explorer/desktop_ops.c:223 apps/explorer/desktop_ops.c:240 apps/explorer/desktop_ops.c:389 apps/explorer/desktop_ops.c:497 apps/explorer/desktop_ops.c:514 apps/sysinfo/main.c:200 apps/sysinfo/main.c:224
+#: src/userdirs.c:19 apps/cpl/taskbar.c:668 apps/explorer/desktop.c:97 apps/explorer/desktop.c:509 apps/explorer/desktop_input.c:350 apps/explorer/desktop_ops.c:98 apps/explorer/desktop_ops.c:198 apps/explorer/desktop_ops.c:212 apps/explorer/desktop_ops.c:223 apps/explorer/desktop_ops.c:240 apps/explorer/desktop_ops.c:389 apps/explorer/desktop_ops.c:497 apps/explorer/desktop_ops.c:514 apps/sysinfo/main.c:200 apps/sysinfo/main.c:224
 msgid "Desktop"
 msgstr ""
 
@@ -323,7 +323,7 @@ msgstr ""
 msgid "Move to the Previous Monitor"
 msgstr ""
 
-#: src/winmenu.c:182 apps/cpl/appcheck.c:385 apps/cpl/edidoverride.c:468 apps/cpl/main.c:1219 apps/explorer/menus.c:404 apps/explorer/menus.c:409 apps/explorer/menus.c:415 apps/explorer/network.c:430 daemons/connections/bluetooth.c:718 daemons/connections/bluetooth.c:814 daemons/connections/network.c:757 daemons/connections/network.c:1185 daemons/connections/wireless.c:424 daemons/connections/wireless.c:606 apps/media/player.c:1268 apps/shot/editor.c:37 apps/shot/main.c:481 apps/paint/adv.c:193 apps/paint/main.c:656 apps/disks/smart.c:569 apps/defrag/main.c:722 apps/firewall/main.c:524 apps/events/main.c:566 apps/magnifier/pick.c:177 apps/programs/news.c:401 apps/programs/run.c:785 apps/folio/boxes.c:143 apps/folio/main.c:1359 apps/screenrec/main.c:881 apps/fonts/main.c:569 apps/write/boxes.c:815 apps/write/boxes.c:895 apps/show/boxes.c:527 common/proof.c:587
+#: src/winmenu.c:182 apps/cpl/appcheck.c:385 apps/cpl/edidoverride.c:468 apps/cpl/main.c:1219 apps/explorer/menus.c:404 apps/explorer/menus.c:409 apps/explorer/menus.c:415 apps/explorer/network.c:430 daemons/connections/bluetooth.c:777 daemons/connections/bluetooth.c:873 daemons/connections/network.c:770 daemons/connections/network.c:1216 daemons/connections/wireless.c:450 daemons/connections/wireless.c:632 apps/media/player.c:1268 apps/shot/editor.c:37 apps/shot/main.c:481 apps/paint/adv.c:193 apps/paint/main.c:656 apps/disks/smart.c:569 apps/defrag/main.c:722 apps/firewall/main.c:524 apps/events/main.c:566 apps/magnifier/pick.c:177 apps/programs/news.c:401 apps/programs/run.c:785 apps/folio/boxes.c:143 apps/folio/main.c:1359 apps/screenrec/main.c:881 apps/fonts/main.c:556 apps/write/boxes.c:815 apps/write/boxes.c:895 apps/show/boxes.c:527 common/proof.c:587
 msgid "Close"
 msgstr ""
 
@@ -349,15 +349,15 @@ msgid ""
 "This shortcut can be turned off in Accessibility Options."
 msgstr ""
 
-#: apps/cpl/access.c:125 apps/cpl/keyboard.c:719 daemons/connections/bluetooth.c:171 common/applets.h:20
+#: apps/cpl/access.c:125 apps/cpl/keyboard.c:719 daemons/connections/bluetooth.c:197 common/applets.h:20
 msgid "Keyboard"
 msgstr ""
 
-#: apps/cpl/access.c:125 daemons/connections/bluetooth.c:173 apps/sysinfo/main.c:45 common/applets.h:15
+#: apps/cpl/access.c:125 daemons/connections/bluetooth.c:199 apps/sysinfo/main.c:45 common/applets.h:15
 msgid "Display"
 msgstr ""
 
-#: apps/cpl/access.c:125 apps/cpl/mouse.c:529 daemons/connections/bluetooth.c:171 common/applets.h:21
+#: apps/cpl/access.c:125 apps/cpl/mouse.c:529 daemons/connections/bluetooth.c:197 common/applets.h:21
 msgid "Mouse"
 msgstr ""
 
@@ -713,7 +713,7 @@ msgstr ""
 msgid "No more resolutions can be added. Remove one first."
 msgstr ""
 
-#: apps/cpl/advdisplay.c:664 apps/cpl/advdisplay.c:689 apps/cpl/advdisplay.c:818 apps/cpl/controllers.c:218 apps/cpl/datetime.c:439 apps/cpl/desktop_pages.c:549 apps/cpl/desktop_pages.c:702 apps/cpl/desktop_pages.c:1067 apps/cpl/desktop_pages.c:1166 apps/cpl/display.c:578 apps/cpl/eventsounds.c:244 apps/cpl/graphics.c:221 apps/cpl/graphics.c:442 apps/cpl/hotkeys_page.c:402 apps/cpl/keyboard.c:561 apps/cpl/looks.c:402 apps/cpl/mouse.c:591 apps/cpl/padservice.c:847 apps/cpl/power.c:358 apps/cpl/sounds.c:738 apps/cpl/taskbar.c:275 apps/cpl/winfonts.c:220 apps/explorer/desktop.c:97 apps/explorer/open.c:64 daemons/connections/main.c:199
+#: apps/cpl/advdisplay.c:664 apps/cpl/advdisplay.c:689 apps/cpl/advdisplay.c:818 apps/cpl/controllers.c:218 apps/cpl/datetime.c:439 apps/cpl/desktop_pages.c:549 apps/cpl/desktop_pages.c:702 apps/cpl/desktop_pages.c:1067 apps/cpl/desktop_pages.c:1166 apps/cpl/display.c:578 apps/cpl/eventsounds.c:244 apps/cpl/graphics.c:221 apps/cpl/graphics.c:442 apps/cpl/hotkeys_page.c:402 apps/cpl/keyboard.c:561 apps/cpl/looks.c:402 apps/cpl/mouse.c:591 apps/cpl/padservice.c:847 apps/cpl/power.c:358 apps/cpl/sounds.c:738 apps/cpl/taskbar.c:275 apps/cpl/winfonts.c:220 apps/explorer/desktop.c:97 apps/explorer/open.c:64 daemons/connections/main.c:204
 msgid ""
 "The settings couldn't be saved.\n"
 "Check that ~/.config/deskpad can be written to."
@@ -731,11 +731,11 @@ msgstr ""
 msgid "Custom resolutions"
 msgstr ""
 
-#: apps/cpl/advdisplay.c:723 apps/cpl/keyboard.c:712 apps/cpl/mouse.c:520 apps/cpl/sounds.c:826 apps/explorer/main.c:491 apps/explorer/main.c:492 apps/explorer/main.c:493 apps/explorer/main.c:494 apps/explorer/network.c:422 daemons/connections/bluetooth.c:701 daemons/connections/bluetooth.c:807 daemons/connections/netprops_vpn.c:150 daemons/connections/netprops_vpn.c:160 daemons/connections/network.c:1163 apps/taskmgr/apps.c:1124 apps/media/viewer.c:984 apps/archive/main.c:785 apps/cleanup/main.c:546 apps/services/main.c:775 apps/sysinfo/main.c:330 apps/sysinfo/main.c:395 apps/sysinfo/main.c:483 apps/sysinfo/main.c:524 apps/sysinfo/main.c:549 apps/sysinfo/main.c:567 apps/clock/main.c:808 apps/programs/catalog.c:549 apps/scanner/devices.c:282 common/browse_list.c:695 common/browse_ops.c:509
+#: apps/cpl/advdisplay.c:723 apps/cpl/keyboard.c:712 apps/cpl/mouse.c:520 apps/cpl/sounds.c:826 apps/explorer/main.c:491 apps/explorer/main.c:492 apps/explorer/main.c:493 apps/explorer/main.c:494 apps/explorer/network.c:422 daemons/connections/bluetooth.c:760 daemons/connections/bluetooth.c:866 daemons/connections/netprops_vpn.c:150 daemons/connections/netprops_vpn.c:160 daemons/connections/network.c:1194 apps/taskmgr/apps.c:1124 apps/media/viewer.c:984 apps/archive/main.c:785 apps/cleanup/main.c:546 apps/services/main.c:775 apps/sysinfo/main.c:330 apps/sysinfo/main.c:395 apps/sysinfo/main.c:483 apps/sysinfo/main.c:524 apps/sysinfo/main.c:549 apps/sysinfo/main.c:567 apps/clock/main.c:808 apps/programs/catalog.c:549 apps/scanner/devices.c:282 common/browse_list.c:695 common/browse_ops.c:509
 msgid "Name"
 msgstr ""
 
-#: apps/cpl/advdisplay.c:723 apps/cpl/printers.c:520 apps/explorer/main.c:491 apps/explorer/main.c:492 apps/explorer/main.c:494 apps/media/viewer.c:984 apps/archive/main.c:785 apps/cleanup/main.c:546 apps/sysinfo/main.c:446 apps/sysinfo/main.c:853 apps/sysinfo/main.c:890 apps/programs/catalog.c:514 apps/programs/catalog.c:549 apps/programs/catalog.c:845 apps/fonts/main.c:657 apps/write/drawn.c:133 common/browse_list.c:695 common/browse_ops.c:510
+#: apps/cpl/advdisplay.c:723 apps/cpl/printers.c:520 apps/explorer/main.c:491 apps/explorer/main.c:492 apps/explorer/main.c:494 apps/media/viewer.c:984 apps/archive/main.c:785 apps/cleanup/main.c:546 apps/sysinfo/main.c:446 apps/sysinfo/main.c:853 apps/sysinfo/main.c:890 apps/programs/catalog.c:514 apps/programs/catalog.c:549 apps/programs/catalog.c:845 apps/write/drawn.c:133 common/browse_list.c:695 common/browse_ops.c:510
 msgid "Size"
 msgstr ""
 
@@ -743,7 +743,7 @@ msgstr ""
 msgid "Refresh rate"
 msgstr ""
 
-#: apps/cpl/advdisplay.c:726 apps/cpl/hotkeys_page.c:359 apps/cpl/keyboard.c:661 apps/cpl/printers.c:306 apps/cpl/printers.c:534 apps/cpl/slideshow.c:299 apps/cpl/spelling.c:168 apps/cpl/spelling.c:199 apps/cpl/taskbar.c:626 apps/cpl/taskbar.c:664 apps/cpl/users.c:887 apps/explorer/network.c:427 daemons/connections/bluetooth.c:709 daemons/connections/form.c:330 daemons/connections/wireless.c:602 apps/media/player.c:1257 apps/media/player.c:1261 apps/archive/newarc.c:338 apps/security/main.c:628 apps/security/main.c:1158 apps/programs/catalog.c:520 apps/programs/catalog.c:602 apps/programs/catalog.c:1029 apps/programs/catalog.c:1041 apps/programs/catalog.c:1179 apps/programs/main.c:586 apps/programs/main.c:613 apps/programs/main.c:639 apps/write/boxes.c:334
+#: apps/cpl/advdisplay.c:726 apps/cpl/hotkeys_page.c:359 apps/cpl/keyboard.c:661 apps/cpl/printers.c:306 apps/cpl/printers.c:534 apps/cpl/slideshow.c:299 apps/cpl/spelling.c:168 apps/cpl/spelling.c:199 apps/cpl/taskbar.c:648 apps/cpl/taskbar.c:686 apps/cpl/users.c:887 apps/explorer/network.c:427 daemons/connections/bluetooth.c:768 daemons/connections/form.c:330 daemons/connections/wireless.c:628 apps/media/player.c:1257 apps/media/player.c:1261 apps/archive/newarc.c:338 apps/security/main.c:628 apps/security/main.c:1158 apps/programs/catalog.c:520 apps/programs/catalog.c:602 apps/programs/catalog.c:1029 apps/programs/catalog.c:1041 apps/programs/catalog.c:1179 apps/programs/main.c:586 apps/programs/main.c:613 apps/programs/main.c:639 apps/write/boxes.c:334
 msgid "Remove"
 msgstr ""
 
@@ -791,7 +791,7 @@ msgstr ""
 msgid "Modeline:"
 msgstr ""
 
-#: apps/cpl/advdisplay.c:753 apps/cpl/graphics.c:329 apps/cpl/graphics.c:406 apps/cpl/printers.c:447 apps/cpl/regional.c:530 apps/cpl/spelling.c:169 apps/cpl/spelling.c:170 apps/cpl/spelling.c:194 apps/cpl/taskbar.c:625 apps/cpl/taskbar.c:663 apps/archive/edit.c:163 apps/archive/edit.c:173 apps/archive/edit.c:175 apps/archive/edit.c:178 apps/archive/edit.c:214 apps/archive/main.c:769 apps/sheet/condui.c:554 apps/write/boxes.c:334
+#: apps/cpl/advdisplay.c:753 apps/cpl/graphics.c:329 apps/cpl/graphics.c:406 apps/cpl/printers.c:447 apps/cpl/regional.c:530 apps/cpl/spelling.c:169 apps/cpl/spelling.c:170 apps/cpl/spelling.c:194 apps/cpl/taskbar.c:647 apps/cpl/taskbar.c:685 apps/archive/edit.c:163 apps/archive/edit.c:173 apps/archive/edit.c:175 apps/archive/edit.c:178 apps/archive/edit.c:214 apps/archive/main.c:769 apps/sheet/condui.c:554 apps/write/boxes.c:334
 msgid "Add"
 msgstr ""
 
@@ -1222,7 +1222,7 @@ msgstr ""
 msgid "These are used for every DualShock 4 and DualSense, and put back whenever one connects."
 msgstr ""
 
-#: apps/cpl/controllers.c:367 apps/cpl/mousedev.c:769 apps/cpl/regional.c:568 apps/cpl/system.c:358 apps/cpl/taskbar.c:681 apps/cpl/users.c:824 apps/explorer/driveprops.c:166 apps/explorer/props.c:704 daemons/connections/netprops.c:421 apps/firewall/main.c:522 apps/devices/main.c:1069 apps/services/main.c:505 apps/sheet/format.c:481 apps/sheet/format.c:505 apps/sheet/main.c:702 apps/sheet/main.c:907
+#: apps/cpl/controllers.c:367 apps/cpl/mousedev.c:769 apps/cpl/regional.c:568 apps/cpl/system.c:358 apps/cpl/taskbar.c:703 apps/cpl/users.c:824 apps/explorer/driveprops.c:166 apps/explorer/props.c:704 daemons/connections/netprops.c:421 apps/firewall/main.c:522 apps/devices/main.c:1069 apps/services/main.c:505 apps/sheet/format.c:481 apps/sheet/format.c:505 apps/sheet/main.c:702 apps/sheet/main.c:907
 msgid "General"
 msgstr ""
 
@@ -1234,7 +1234,7 @@ msgstr ""
 msgid "Triggers"
 msgstr ""
 
-#: apps/cpl/controllers.c:367 apps/cpl/graphics.c:655 apps/cpl/power.c:487 apps/cpl/taskbar.c:681 daemons/connections/netprops.c:438 apps/firewall/main.c:522
+#: apps/cpl/controllers.c:367 apps/cpl/graphics.c:655 apps/cpl/power.c:487 apps/cpl/taskbar.c:703 daemons/connections/netprops.c:438 apps/firewall/main.c:522
 msgid "Advanced"
 msgstr ""
 
@@ -1250,15 +1250,15 @@ msgstr ""
 msgid "Controller"
 msgstr ""
 
-#: apps/cpl/controllers.c:383 apps/cpl/netid.c:197 apps/cpl/netid.c:204 daemons/connections/network.c:750
+#: apps/cpl/controllers.c:383 apps/cpl/netid.c:197 apps/cpl/netid.c:204 daemons/connections/network.c:763
 msgid "Connection"
 msgstr ""
 
-#: apps/cpl/controllers.c:383 apps/cpl/printers.c:508 apps/cpl/system.c:404 apps/cpl/tasks.c:524 daemons/connections/bluetooth.c:701 daemons/connections/network.c:1115 daemons/connections/network.c:1163 daemons/connections/network.c:1170 daemons/connections/wireless.c:404 apps/taskmgr/apps.c:1124 apps/disks/main.c:1399 apps/security/main.c:1131 apps/services/main.c:775 apps/programs/catalog.c:514 apps/programs/catalog.c:549 apps/programs/catalog.c:830
+#: apps/cpl/controllers.c:383 apps/cpl/printers.c:508 apps/cpl/system.c:404 apps/cpl/tasks.c:524 daemons/connections/bluetooth.c:760 daemons/connections/network.c:1146 daemons/connections/network.c:1194 daemons/connections/network.c:1201 daemons/connections/wireless.c:430 apps/taskmgr/apps.c:1124 apps/disks/main.c:1399 apps/security/main.c:1131 apps/services/main.c:775 apps/programs/catalog.c:514 apps/programs/catalog.c:549 apps/programs/catalog.c:830
 msgid "Status"
 msgstr ""
 
-#: apps/cpl/controllers.c:387 apps/cpl/controllers.c:389 apps/cpl/printers.c:538 apps/cpl/tasks.c:538 apps/explorer/desktop_input.c:196 apps/explorer/menus.c:433 apps/explorer/menus.c:473 apps/explorer/menus.c:537 apps/explorer/menus.c:540 daemons/connections/wireless.c:416 apps/notepad/dev_files.c:692 apps/disks/smart.c:567 apps/firewall/main.c:526 apps/firewall/main.c:527 apps/fonts/main.c:576 apps/fonts/main.c:594 apps/scanner/devices.c:287 apps/scanner/devices.c:290 apps/sheet/main.c:737 common/browse_ops.c:533
+#: apps/cpl/controllers.c:387 apps/cpl/controllers.c:389 apps/cpl/printers.c:538 apps/cpl/tasks.c:538 apps/explorer/desktop_input.c:195 apps/explorer/menus.c:433 apps/explorer/menus.c:473 apps/explorer/menus.c:537 apps/explorer/menus.c:540 daemons/connections/wireless.c:442 apps/notepad/dev_files.c:692 apps/disks/smart.c:567 apps/firewall/main.c:526 apps/firewall/main.c:527 apps/fonts/main.c:537 apps/fonts/main.c:558 apps/scanner/devices.c:287 apps/scanner/devices.c:290 apps/sheet/main.c:737 common/browse_ops.c:533
 msgid "Refresh"
 msgstr ""
 
@@ -1523,15 +1523,15 @@ msgstr ""
 msgid "Arrangement"
 msgstr ""
 
-#: apps/cpl/desktop_pages.c:586 apps/explorer/desktop_input.c:184
+#: apps/cpl/desktop_pages.c:586 apps/explorer/desktop_input.c:183
 msgid "Show Desktop Icons"
 msgstr ""
 
-#: apps/cpl/desktop_pages.c:587 apps/explorer/desktop_input.c:182
+#: apps/cpl/desktop_pages.c:587 apps/explorer/desktop_input.c:181
 msgid "Auto Arrange"
 msgstr ""
 
-#: apps/cpl/desktop_pages.c:588 apps/explorer/desktop_input.c:183
+#: apps/cpl/desktop_pages.c:588 apps/explorer/desktop_input.c:182
 msgid "Align to Grid"
 msgstr ""
 
@@ -1607,7 +1607,7 @@ msgstr ""
 msgid "Marquee Setup"
 msgstr ""
 
-#: apps/cpl/desktop_pages.c:886 apps/moviemaker/titles.c:301 apps/write/boxes.c:435
+#: apps/cpl/desktop_pages.c:886 apps/moviemaker/titles.c:301 apps/fonts/main.c:661 apps/write/boxes.c:435
 msgid "Text:"
 msgstr ""
 
@@ -1627,7 +1627,7 @@ msgstr ""
 msgid "Screen Saver"
 msgstr ""
 
-#: apps/cpl/desktop_pages.c:973 apps/cpl/desktop_pages.c:985 apps/cpl/keyboard.c:692 apps/cpl/keyboard.c:692 apps/cpl/keyboard.c:694 apps/cpl/mouse.c:544 apps/cpl/mouse.c:546 apps/screenrec/overlay.c:46 apps/screenrec/overlay.c:80
+#: apps/cpl/desktop_pages.c:973 apps/cpl/desktop_pages.c:985 apps/cpl/keyboard.c:692 apps/cpl/keyboard.c:692 apps/cpl/keyboard.c:694 apps/cpl/mouse.c:544 apps/cpl/mouse.c:546 daemons/connections/popup.c:583 apps/screenrec/overlay.c:46 apps/screenrec/overlay.c:80
 msgid "Settings..."
 msgstr ""
 
@@ -1733,11 +1733,11 @@ msgstr ""
 msgid "Monitor Settings"
 msgstr ""
 
-#: apps/cpl/display.c:486 apps/cpl/driveropts.c:70 apps/cpl/driveropts.c:212 apps/cpl/graphics.c:433 apps/cpl/padservice.c:345 apps/cpl/printers.c:200 apps/cpl/taskbar.c:112 apps/cpl/taskbar.c:112 apps/explorer/desktop_ops.c:126 apps/explorer/desktop_ops.c:144 apps/explorer/main.c:723 apps/explorer/ops.c:193 apps/explorer/ops.c:225 daemons/connections/bluetooth.c:404 daemons/connections/bluetooth.c:645 daemons/connections/bluetooth.c:656 daemons/connections/netprops_general.c:268 daemons/connections/network.c:1030 apps/taskmgr/main.c:182 apps/moviemaker/export.c:428 apps/notepad/dev_files.c:650 apps/paint/advmenu.c:206 apps/paint/canvas.c:919 apps/paint/main.c:628 apps/archive/edit.c:139 apps/archive/newarc.c:243 apps/disks/main.c:804 apps/disks/main.c:918 apps/disks/main.c:1084 apps/disks/main.c:1148 apps/security/main.c:779 apps/security/main.c:992 apps/security/main.c:1001 apps/firewall/main.c:196 apps/firewall/main.c:385 apps/firewall/main.c:415 apps/notes/main.c:240 apps/clock/main.c:473 apps/programs/run.c:214 apps/folio/main.c:382 apps/fonts/main.c:516 apps/sheet/cmds.c:843 apps/sheet/cmds.c:867 apps/sheet/cmds.c:1031 apps/sheet/cmds.c:1449 apps/works/filing.c:32 apps/works/filing.c:191 common/browse_ops.c:160 common/browse_ops.c:315 common/ui_dialog.c:265
+#: apps/cpl/display.c:486 apps/cpl/driveropts.c:70 apps/cpl/driveropts.c:212 apps/cpl/graphics.c:433 apps/cpl/padservice.c:345 apps/cpl/printers.c:200 apps/cpl/taskbar.c:112 apps/cpl/taskbar.c:112 apps/explorer/desktop_ops.c:126 apps/explorer/desktop_ops.c:144 apps/explorer/main.c:723 apps/explorer/ops.c:193 apps/explorer/ops.c:225 daemons/connections/bluetooth.c:462 daemons/connections/bluetooth.c:704 daemons/connections/bluetooth.c:715 daemons/connections/netprops_general.c:268 daemons/connections/network.c:1061 apps/taskmgr/main.c:182 apps/moviemaker/export.c:428 apps/notepad/dev_files.c:650 apps/paint/advmenu.c:206 apps/paint/canvas.c:919 apps/paint/main.c:628 apps/archive/edit.c:139 apps/archive/newarc.c:243 apps/disks/main.c:804 apps/disks/main.c:918 apps/disks/main.c:1084 apps/disks/main.c:1148 apps/security/main.c:779 apps/security/main.c:992 apps/security/main.c:1001 apps/firewall/main.c:196 apps/firewall/main.c:385 apps/firewall/main.c:415 apps/notes/main.c:240 apps/clock/main.c:473 apps/programs/run.c:214 apps/folio/main.c:382 apps/fonts/main.c:501 apps/sheet/cmds.c:843 apps/sheet/cmds.c:867 apps/sheet/cmds.c:1031 apps/sheet/cmds.c:1449 apps/works/filing.c:32 apps/works/filing.c:191 common/browse_ops.c:160 common/browse_ops.c:315 common/ui_dialog.c:265
 msgid "Yes"
 msgstr ""
 
-#: apps/cpl/display.c:487 apps/cpl/driveropts.c:70 apps/cpl/driveropts.c:212 apps/cpl/graphics.c:433 apps/cpl/padservice.c:345 apps/cpl/padservice.c:440 apps/explorer/desktop_ops.c:126 apps/explorer/desktop_ops.c:144 apps/explorer/main.c:723 apps/explorer/ops.c:193 apps/explorer/ops.c:225 daemons/connections/bluetooth.c:407 daemons/connections/bluetooth.c:645 daemons/connections/bluetooth.c:656 daemons/connections/netprops_general.c:268 daemons/connections/network.c:1030 apps/taskmgr/main.c:182 apps/moviemaker/export.c:428 apps/notepad/dev_files.c:650 apps/paint/advmenu.c:206 apps/paint/canvas.c:919 apps/paint/main.c:631 apps/archive/edit.c:139 apps/archive/newarc.c:243 apps/disks/main.c:804 apps/disks/main.c:918 apps/disks/main.c:1084 apps/disks/main.c:1148 apps/security/main.c:779 apps/security/main.c:992 apps/security/main.c:1001 apps/firewall/main.c:196 apps/firewall/main.c:385 apps/firewall/main.c:415 apps/notes/main.c:241 apps/clock/main.c:473 apps/programs/run.c:217 apps/folio/main.c:382 apps/fonts/main.c:516 apps/sheet/cmds.c:843 apps/sheet/cmds.c:867 apps/sheet/cmds.c:1031 apps/sheet/cmds.c:1449 apps/works/filing.c:32 apps/works/filing.c:191 common/browse_ops.c:160 common/browse_ops.c:315 common/ui_dialog.c:265
+#: apps/cpl/display.c:487 apps/cpl/driveropts.c:70 apps/cpl/driveropts.c:212 apps/cpl/graphics.c:433 apps/cpl/padservice.c:345 apps/cpl/padservice.c:440 apps/explorer/desktop_ops.c:126 apps/explorer/desktop_ops.c:144 apps/explorer/main.c:723 apps/explorer/ops.c:193 apps/explorer/ops.c:225 daemons/connections/bluetooth.c:465 daemons/connections/bluetooth.c:704 daemons/connections/bluetooth.c:715 daemons/connections/netprops_general.c:268 daemons/connections/network.c:1061 apps/taskmgr/main.c:182 apps/moviemaker/export.c:428 apps/notepad/dev_files.c:650 apps/paint/advmenu.c:206 apps/paint/canvas.c:919 apps/paint/main.c:631 apps/archive/edit.c:139 apps/archive/newarc.c:243 apps/disks/main.c:804 apps/disks/main.c:918 apps/disks/main.c:1084 apps/disks/main.c:1148 apps/security/main.c:779 apps/security/main.c:992 apps/security/main.c:1001 apps/firewall/main.c:196 apps/firewall/main.c:385 apps/firewall/main.c:415 apps/notes/main.c:241 apps/clock/main.c:473 apps/programs/run.c:217 apps/folio/main.c:382 apps/fonts/main.c:501 apps/sheet/cmds.c:843 apps/sheet/cmds.c:867 apps/sheet/cmds.c:1031 apps/sheet/cmds.c:1449 apps/works/filing.c:32 apps/works/filing.c:191 common/browse_ops.c:160 common/browse_ops.c:315 common/ui_dialog.c:265
 msgid "No"
 msgstr ""
 
@@ -1993,7 +1993,7 @@ msgstr ""
 msgid "Restore All Defaults"
 msgstr ""
 
-#: apps/cpl/driveropts.c:480 apps/cpl/driveropts.c:481 apps/events/main.c:751 apps/programs/catalog.c:1304 apps/folio/main.c:1354 apps/show/boxes.c:527
+#: apps/cpl/driveropts.c:480 apps/cpl/driveropts.c:481 apps/events/main.c:751 apps/programs/catalog.c:1304 apps/folio/main.c:1354 apps/fonts/main.c:647 apps/show/boxes.c:527
 msgid "Find:"
 msgstr ""
 
@@ -2126,7 +2126,7 @@ msgstr ""
 msgid "Nothing was changed."
 msgstr ""
 
-#: apps/cpl/edidoverride.c:303 daemons/connections/bluetooth.c:307 daemons/connections/iwd.c:268 daemons/connections/netprops_vpn.c:62 daemons/connections/network.c:889 daemons/connections/wireless.c:33
+#: apps/cpl/edidoverride.c:303 daemons/connections/bluetooth.c:334 daemons/connections/iwd.c:268 daemons/connections/netprops_vpn.c:62 daemons/connections/network.c:911 daemons/connections/wireless.c:33
 #, c-format
 msgid ""
 "It couldn't be done:\n"
@@ -2293,7 +2293,7 @@ msgstr ""
 msgid "3D Graphics Properties"
 msgstr ""
 
-#: apps/cpl/graphics.c:225 apps/cpl/graphics.c:231 apps/cpl/graphics.c:505 apps/explorer/desktop_input.c:252 apps/explorer/desktop_ops.c:562 apps/explorer/desktop_ops.c:572 apps/explorer/desktop_ops.c:581 apps/explorer/desktop_ops.c:592 apps/explorer/desktop_ops.c:599 apps/explorer/desktop_ops.c:621
+#: apps/cpl/graphics.c:225 apps/cpl/graphics.c:231 apps/cpl/graphics.c:505 apps/explorer/desktop_input.c:249 apps/explorer/desktop_ops.c:562 apps/explorer/desktop_ops.c:572 apps/explorer/desktop_ops.c:581 apps/explorer/desktop_ops.c:592 apps/explorer/desktop_ops.c:599 apps/explorer/desktop_ops.c:621
 msgid "Create Shortcut"
 msgstr ""
 
@@ -2362,7 +2362,7 @@ msgstr ""
 msgid "Add Program..."
 msgstr ""
 
-#: apps/cpl/graphics.c:505 apps/cpl/padservice.c:353 apps/cpl/tasks.c:277 apps/cpl/tasks.c:536 apps/explorer/desktop_input.c:253 apps/explorer/menus.c:407 apps/explorer/menus.c:414 apps/explorer/menus.c:479 apps/explorer/menus.c:531 daemons/connections/network.c:1117 daemons/connections/network.c:1176 apps/moviemaker/timeline.c:638 apps/moviemaker/timeline.c:643 apps/notepad/dev_files.c:618 apps/notepad/menus.c:260 apps/archive/edit.c:115 apps/archive/edit.c:117 apps/archive/edit.c:120 apps/archive/edit.c:130 apps/archive/edit.c:139 apps/archive/main.c:705 apps/archive/main.c:769 apps/firewall/main.c:570 apps/clipboard/main.c:534 apps/notes/main.c:296 apps/clock/main.c:820 apps/folio/edit.c:670 apps/fonts/main.c:567 apps/fonts/main.c:590 apps/sheet/condui.c:554 apps/sheet/main.c:729 apps/write/edit.c:300 apps/write/edit.c:329 apps/write/edit.c:347 apps/write/main.c:594 apps/write/main.c:714 apps/show/acts.c:280 apps/show/acts.c:285 apps/show/main.c:930 apps/show/main.c:983 apps/show/words.c:372 apps/show/words.c:389 common/browse_ops.c:147 common/browse_ops.c:522
+#: apps/cpl/graphics.c:505 apps/cpl/padservice.c:353 apps/cpl/tasks.c:277 apps/cpl/tasks.c:536 apps/explorer/desktop_input.c:250 apps/explorer/menus.c:407 apps/explorer/menus.c:414 apps/explorer/menus.c:479 apps/explorer/menus.c:531 daemons/connections/network.c:1148 daemons/connections/network.c:1207 apps/moviemaker/timeline.c:638 apps/moviemaker/timeline.c:643 apps/notepad/dev_files.c:618 apps/notepad/menus.c:260 apps/archive/edit.c:115 apps/archive/edit.c:117 apps/archive/edit.c:120 apps/archive/edit.c:130 apps/archive/edit.c:139 apps/archive/main.c:705 apps/archive/main.c:769 apps/firewall/main.c:570 apps/clipboard/main.c:534 apps/notes/main.c:296 apps/clock/main.c:820 apps/folio/edit.c:670 apps/fonts/main.c:533 apps/fonts/main.c:554 apps/fonts/main.c:668 apps/sheet/condui.c:554 apps/sheet/main.c:729 apps/write/edit.c:300 apps/write/edit.c:329 apps/write/edit.c:347 apps/write/main.c:594 apps/write/main.c:714 apps/show/acts.c:280 apps/show/acts.c:285 apps/show/main.c:930 apps/show/main.c:983 apps/show/words.c:372 apps/show/words.c:389 common/browse_ops.c:147 common/browse_ops.c:522
 msgid "Delete"
 msgstr ""
 
@@ -2574,7 +2574,7 @@ msgstr ""
 msgid "Volume down"
 msgstr ""
 
-#: apps/cpl/hotkeys_page.c:22 daemons/volume/popup.c:290 daemons/volume/popup.c:303 daemons/volume/popup.c:510 daemons/notify/center.c:471 apps/moviemaker/timeline.c:1204 apps/moviemaker/timeline.c:1209
+#: apps/cpl/hotkeys_page.c:22 daemons/volume/popup.c:282 daemons/volume/popup.c:295 daemons/volume/popup.c:472 daemons/notify/center.c:471 apps/moviemaker/timeline.c:1204 apps/moviemaker/timeline.c:1209
 msgid "Mute"
 msgstr ""
 
@@ -2614,7 +2614,7 @@ msgstr ""
 msgid "Window menu"
 msgstr ""
 
-#: apps/cpl/hotkeys_page.c:26 apps/cpl/taskbar.c:657 apps/magnifier/main.c:273
+#: apps/cpl/hotkeys_page.c:26 apps/cpl/taskbar.c:679 apps/magnifier/main.c:273
 msgid "Always on top"
 msgstr ""
 
@@ -2793,7 +2793,7 @@ msgstr ""
 msgid "None"
 msgstr ""
 
-#: apps/cpl/hotkeys_page.c:358 apps/cpl/keyboard.c:660 apps/cpl/slideshow.c:295 apps/cpl/users.c:886 daemons/connections/bluetooth.c:707 daemons/connections/form.c:328 daemons/connections/wireless.c:600 apps/media/player.c:1257 apps/media/player.c:1259
+#: apps/cpl/hotkeys_page.c:358 apps/cpl/keyboard.c:660 apps/cpl/slideshow.c:295 apps/cpl/users.c:886 daemons/connections/bluetooth.c:766 daemons/connections/form.c:328 daemons/connections/wireless.c:626 apps/media/player.c:1257 apps/media/player.c:1259
 msgid "Add..."
 msgstr ""
 
@@ -2833,7 +2833,7 @@ msgstr ""
 msgid "Automatic: %s"
 msgstr ""
 
-#: apps/cpl/keyboard.c:451 daemons/connections/netprops_adapter.c:46 daemons/connections/netprops_general.c:268 daemons/connections/wireless.c:461 apps/archive/main.c:630 apps/services/main.c:190 apps/services/main.c:540 apps/folio/main.c:1080 apps/folio/view.c:1132 apps/sheet/chartui.c:356 apps/sheet/condui.c:425 apps/sheet/format.c:256 apps/sheet/format.c:258 apps/sheet/main.c:227 apps/write/boxes.c:78 apps/write/main.c:148 apps/write/main.c:682 apps/show/boxes.c:221 apps/show/chartbox.c:381 apps/show/main.c:280 common/exif.c:242
+#: apps/cpl/keyboard.c:451 daemons/connections/netprops_adapter.c:46 daemons/connections/netprops_general.c:268 daemons/connections/wireless.c:487 apps/archive/main.c:630 apps/services/main.c:190 apps/services/main.c:540 apps/folio/main.c:1080 apps/folio/view.c:1132 apps/sheet/chartui.c:356 apps/sheet/condui.c:425 apps/sheet/format.c:256 apps/sheet/format.c:258 apps/sheet/main.c:227 apps/write/boxes.c:78 apps/write/main.c:148 apps/write/main.c:682 apps/show/boxes.c:221 apps/show/chartbox.c:381 apps/show/main.c:280 common/exif.c:242
 msgid "Automatic"
 msgstr ""
 
@@ -2931,7 +2931,7 @@ msgstr ""
 msgid "Devices:"
 msgstr ""
 
-#: apps/cpl/keyboard.c:712 apps/cpl/mouse.c:520 apps/cpl/sounds.c:826 apps/explorer/main.c:491 apps/explorer/main.c:493 daemons/connections/bluetooth.c:701 daemons/connections/bluetooth.c:807 daemons/connections/network.c:1163 apps/taskmgr/perf.c:468 apps/media/viewer.c:984 apps/notepad/devdlg.c:551 apps/archive/main.c:785 apps/disks/main.c:1399 apps/events/main.c:758 apps/sysinfo/main.c:855 apps/sysinfo/main.c:892 apps/scanner/devices.c:282 common/browse_list.c:695 common/browse_ops.c:511
+#: apps/cpl/keyboard.c:712 apps/cpl/mouse.c:520 apps/cpl/sounds.c:826 apps/explorer/main.c:491 apps/explorer/main.c:493 daemons/connections/bluetooth.c:760 daemons/connections/bluetooth.c:866 daemons/connections/network.c:1194 apps/taskmgr/perf.c:468 apps/media/viewer.c:984 apps/notepad/devdlg.c:551 apps/archive/main.c:785 apps/disks/main.c:1399 apps/events/main.c:758 apps/sysinfo/main.c:855 apps/sysinfo/main.c:892 apps/scanner/devices.c:282 common/browse_list.c:695 common/browse_ops.c:511
 msgid "Type"
 msgstr ""
 
@@ -2999,7 +2999,7 @@ msgstr ""
 msgid "Subpixel order:"
 msgstr ""
 
-#: apps/cpl/looks.c:442 apps/fonts/main.c:360 apps/fonts/main.c:388 apps/fonts/main.c:466 apps/fonts/main.c:494 apps/fonts/main.c:510 apps/fonts/main.c:516 apps/fonts/main.c:639 common/applets.h:18
+#: apps/cpl/looks.c:442 apps/fonts/main.c:425 apps/fonts/main.c:464 apps/fonts/main.c:480 apps/fonts/main.c:501 apps/fonts/main.c:635 apps/fonts/viewer.c:240 apps/fonts/viewer.c:262 common/applets.h:18
 msgid "Fonts"
 msgstr ""
 
@@ -3293,15 +3293,15 @@ msgstr ""
 msgid "Up One Level"
 msgstr ""
 
-#: apps/cpl/main.c:1239 common/ui_menu.c:517
+#: apps/cpl/main.c:1239 common/ui_menu.c:519
 msgid "Help Topics"
 msgstr ""
 
-#: apps/cpl/main.c:1380 apps/explorer/fs.c:230 apps/explorer/fs.c:236 apps/explorer/fs.c:267 apps/explorer/main.c:1022 apps/taskmgr/main.c:638 apps/media/player.c:1486 apps/media/viewer.c:1147 apps/moviemaker/main.c:1215 apps/notepad/dev.c:406 apps/notepad/main.c:400 apps/paint/adv.c:304 apps/paint/main.c:1349 apps/archive/main.c:766 apps/security/main.c:622 apps/security/main.c:1151 apps/devices/main.c:1351 apps/services/main.c:762 apps/events/main.c:733 apps/sysinfo/main.c:1355 apps/folio/main.c:1345 apps/screenrec/main.c:962 apps/fonts/main.c:647 apps/sheet/main.c:894 apps/write/main.c:870 apps/show/main.c:1097 common/browse_bars.c:115
+#: apps/cpl/main.c:1380 apps/explorer/fs.c:230 apps/explorer/fs.c:236 apps/explorer/fs.c:267 apps/explorer/main.c:1022 apps/taskmgr/main.c:638 apps/media/player.c:1486 apps/media/viewer.c:1147 apps/moviemaker/main.c:1215 apps/notepad/dev.c:406 apps/notepad/main.c:400 apps/paint/adv.c:304 apps/paint/main.c:1349 apps/archive/main.c:766 apps/security/main.c:622 apps/security/main.c:1151 apps/devices/main.c:1351 apps/services/main.c:762 apps/events/main.c:733 apps/sysinfo/main.c:1355 apps/folio/main.c:1345 apps/screenrec/main.c:962 apps/fonts/main.c:644 apps/sheet/main.c:894 apps/write/main.c:870 apps/show/main.c:1097 common/browse_bars.c:115
 msgid "File"
 msgstr ""
 
-#: apps/cpl/main.c:1380 apps/explorer/main.c:1022 apps/taskmgr/main.c:638 apps/media/player.c:1486 apps/media/viewer.c:1147 apps/moviemaker/main.c:1215 apps/calc/main.c:833 apps/notepad/main.c:400 apps/paint/adv.c:304 apps/paint/main.c:1349 apps/archive/main.c:766 apps/devices/main.c:1351 apps/services/main.c:762 apps/sysinfo/main.c:1355 apps/folio/main.c:1345 apps/fonts/main.c:647 apps/sheet/main.c:894 apps/write/main.c:870 apps/show/main.c:1097 common/browse_ops.c:526 common/folderopts.c:349
+#: apps/cpl/main.c:1380 apps/explorer/main.c:1022 apps/taskmgr/main.c:638 apps/media/player.c:1486 apps/media/viewer.c:1147 apps/moviemaker/main.c:1215 apps/calc/main.c:833 apps/notepad/main.c:400 apps/paint/adv.c:304 apps/paint/main.c:1349 apps/archive/main.c:766 apps/devices/main.c:1351 apps/services/main.c:762 apps/sysinfo/main.c:1355 apps/folio/main.c:1345 apps/fonts/main.c:644 apps/sheet/main.c:894 apps/write/main.c:870 apps/show/main.c:1097 common/browse_ops.c:526 common/folderopts.c:349
 msgid "View"
 msgstr ""
 
@@ -3823,11 +3823,11 @@ msgstr ""
 msgid "Mouse Settings"
 msgstr ""
 
-#: apps/cpl/netid.c:183 apps/cpl/taskbar.c:302 apps/explorer/tree.c:505 daemons/notify/center.c:472 daemons/connections/main.c:168 daemons/connections/wireless.c:404 daemons/connections/wireless.c:590 apps/taskmgr/apps.c:1124 apps/sysinfo/main.c:48
+#: apps/cpl/netid.c:183 apps/cpl/taskbar.c:302 apps/explorer/tree.c:505 daemons/notify/center.c:472 daemons/connections/main.c:173 daemons/connections/popup.c:552 daemons/connections/wireless.c:430 daemons/connections/wireless.c:616 apps/taskmgr/apps.c:1124 apps/sysinfo/main.c:48
 msgid "Network"
 msgstr ""
 
-#: apps/cpl/netid.c:196 daemons/connections/network.c:526 apps/sysinfo/main.c:484
+#: apps/cpl/netid.c:196 daemons/connections/network.c:539 apps/sysinfo/main.c:484
 msgid "Wireless"
 msgstr ""
 
@@ -3847,7 +3847,7 @@ msgstr ""
 msgid "MAC Address"
 msgstr ""
 
-#: apps/cpl/netid.c:204 daemons/connections/network.c:311 apps/taskmgr/perf.c:140 apps/taskmgr/perf.c:510
+#: apps/cpl/netid.c:204 daemons/connections/network.c:324 daemons/connections/popup.c:171 apps/taskmgr/perf.c:140 apps/taskmgr/perf.c:510
 msgid "Not connected"
 msgstr ""
 
@@ -3859,11 +3859,11 @@ msgstr ""
 msgid "DNS servers"
 msgstr ""
 
-#: apps/cpl/netid.c:213 daemons/connections/network.c:373 apps/taskmgr/perf.c:80
+#: apps/cpl/netid.c:213 daemons/connections/network.c:386 apps/taskmgr/perf.c:80
 msgid "VPN"
 msgstr ""
 
-#: apps/cpl/netid.c:246 apps/cpl/system.c:234 daemons/connections/bluetooth.c:172 apps/devices/main.c:37 apps/devices/main.c:1342 apps/screenrec/encoders.c:420
+#: apps/cpl/netid.c:246 apps/cpl/system.c:234 daemons/connections/bluetooth.c:198 apps/devices/main.c:37 apps/devices/main.c:1342 apps/screenrec/encoders.c:420
 msgid "Computer"
 msgstr ""
 
@@ -3910,11 +3910,11 @@ msgstr ""
 msgid "Change..."
 msgstr ""
 
-#: apps/cpl/netid.c:395 apps/cpl/system.c:287 apps/cpl/system.c:289 apps/explorer/desktop_input.c:248 apps/explorer/menus.c:422 apps/explorer/menus.c:528 apps/moviemaker/main.c:678 apps/calc/convert.c:209 apps/notepad/dev_out.c:255 apps/notepad/menus.c:258 apps/devices/main.c:961 apps/devices/main.c:1154 apps/events/main.c:557 apps/events/main.c:610 apps/events/main.c:624 apps/charmap/main.c:554 apps/emoji/main.c:464 apps/notes/main.c:294 apps/magnifier/pick.c:162 apps/magnifier/pick.c:168 apps/cmd/main.c:752 apps/sheet/main.c:48 apps/sheet/main.c:729 apps/sheet/main.c:734 apps/write/main.c:49 apps/show/main.c:49
+#: apps/cpl/netid.c:395 apps/cpl/system.c:287 apps/cpl/system.c:289 apps/explorer/desktop_input.c:245 apps/explorer/menus.c:422 apps/explorer/menus.c:528 apps/moviemaker/main.c:678 apps/calc/convert.c:209 apps/notepad/dev_out.c:255 apps/notepad/menus.c:258 apps/devices/main.c:961 apps/devices/main.c:1154 apps/events/main.c:557 apps/events/main.c:610 apps/events/main.c:624 apps/charmap/main.c:554 apps/emoji/main.c:464 apps/notes/main.c:294 apps/magnifier/pick.c:162 apps/magnifier/pick.c:168 apps/cmd/main.c:752 apps/sheet/main.c:48 apps/sheet/main.c:729 apps/sheet/main.c:734 apps/write/main.c:49 apps/show/main.c:49
 msgid "Copy"
 msgstr ""
 
-#: apps/cpl/netid.c:395 daemons/connections/main.c:246
+#: apps/cpl/netid.c:395 daemons/connections/main.c:248
 msgid "Open Network Connections"
 msgstr ""
 
@@ -4880,7 +4880,7 @@ msgstr ""
 msgid "Most modern network and USB printers work with the \"everywhere\" IPP driver."
 msgstr ""
 
-#: apps/cpl/printers.c:508 daemons/connections/bluetooth.c:173 apps/works/print.c:277
+#: apps/cpl/printers.c:508 daemons/connections/bluetooth.c:199 apps/works/print.c:277
 msgid "Printer"
 msgstr ""
 
@@ -5446,7 +5446,7 @@ msgstr ""
 msgid "Untitled - Notepad"
 msgstr ""
 
-#: apps/cpl/taskbar.c:106 apps/cpl/taskbar.c:660 apps/charmap/main.c:563 apps/programs/catalog.c:1316 apps/sheet/main.c:192 apps/works/print.c:282
+#: apps/cpl/taskbar.c:106 apps/cpl/taskbar.c:682 apps/charmap/main.c:563 apps/programs/catalog.c:1316 apps/sheet/main.c:192 apps/works/print.c:282
 msgid "All"
 msgstr ""
 
@@ -5454,7 +5454,7 @@ msgstr ""
 msgid "Taskbar and Start Menu"
 msgstr ""
 
-#: apps/cpl/taskbar.c:302 daemons/volume/main.c:190 daemons/volume/popup.c:290 daemons/volume/popup.c:426 daemons/volume/popup.c:490 apps/media/player.c:1064
+#: apps/cpl/taskbar.c:302 daemons/volume/main.c:185 daemons/volume/popup.c:282 daemons/volume/popup.c:407 daemons/volume/popup.c:457 apps/media/player.c:1064
 msgid "Volume"
 msgstr ""
 
@@ -5462,7 +5462,7 @@ msgstr ""
 msgid "Battery"
 msgstr ""
 
-#: apps/cpl/taskbar.c:303 daemons/notify/center.c:471 daemons/connections/main.c:168 apps/devices/main.c:35
+#: apps/cpl/taskbar.c:303 daemons/notify/center.c:471 daemons/connections/main.c:173 daemons/connections/popup.c:349 daemons/connections/popup.c:552 apps/devices/main.c:35
 msgid "Bluetooth"
 msgstr ""
 
@@ -5578,104 +5578,108 @@ msgstr ""
 msgid "Show Log Off"
 msgstr ""
 
-#: apps/cpl/taskbar.c:564
-msgid "Keyboard shortcuts"
-msgstr ""
-
-#: apps/cpl/taskbar.c:567
-msgid ""
-"Windows key: open the Start menu\n"
-"Windows+R: Run...\n"
-"Windows+D: show the desktop\n"
-"Alt+Tab: switch windows    Alt+F4: close a window"
-msgstr ""
-
-#: apps/cpl/taskbar.c:575
+#: apps/cpl/taskbar.c:571
 msgid "Moving windows"
 msgstr ""
 
-#: apps/cpl/taskbar.c:577
+#: apps/cpl/taskbar.c:573
 msgid "Snap windows dragged to the edge of the screen"
 msgstr ""
 
-#: apps/cpl/taskbar.c:578
+#: apps/cpl/taskbar.c:574
 msgid "Alt+drag moves a window, Alt+right-drag sizes it"
 msgstr ""
 
-#: apps/cpl/taskbar.c:578
+#: apps/cpl/taskbar.c:574
 msgid "Open programs where they were last time"
 msgstr ""
 
-#: apps/cpl/taskbar.c:591
+#: apps/cpl/taskbar.c:587
 msgid "A middle-click on a taskbar button closes the window"
 msgstr ""
 
-#: apps/cpl/taskbar.c:605
+#: apps/cpl/taskbar.c:589
+msgid "Taskbar buttons"
+msgstr ""
+
+#: apps/cpl/taskbar.c:610
+msgid "Windows+R, Windows+D and the other shortcuts are listed in Keyboard, where they can be changed."
+msgstr ""
+
+#: apps/cpl/taskbar.c:611 apps/cpl/taskbar.c:617
+msgid "Hot Keys..."
+msgstr ""
+
+#: apps/cpl/taskbar.c:615
+msgid "Keyboard shortcuts"
+msgstr ""
+
+#: apps/cpl/taskbar.c:627
 msgid ""
 "GTK programs leave out their own minimize, maximize\n"
 "and close buttons, and get Deskpad's title bar instead.\n"
 "Takes effect for programs started afterwards."
 msgstr ""
 
-#: apps/cpl/taskbar.c:608 apps/cpl/winfonts.c:269
+#: apps/cpl/taskbar.c:630 apps/cpl/winfonts.c:269
 msgid "Title bars"
 msgstr ""
 
-#: apps/cpl/taskbar.c:610
+#: apps/cpl/taskbar.c:632
 msgid "Give GTK programs a Windows title bar"
 msgstr ""
 
-#: apps/cpl/taskbar.c:616
+#: apps/cpl/taskbar.c:638
 msgid "Programs that keep their own title bar"
 msgstr ""
 
-#: apps/cpl/taskbar.c:619
+#: apps/cpl/taskbar.c:641
 msgid ""
 "For programs that draw their own buttons (some Electron\n"
 "apps). Their window class, e.g. discord."
 msgstr ""
 
-#: apps/cpl/taskbar.c:641
+#: apps/cpl/taskbar.c:663
 msgid "Match programs by window class (e.g. firefox, mpv) to apply rules when they open."
 msgstr ""
 
-#: apps/cpl/taskbar.c:646 apps/devices/main.c:1144
+#: apps/cpl/taskbar.c:668 apps/devices/main.c:1144
 msgid "Class"
 msgstr ""
 
-#: apps/cpl/taskbar.c:646
+#: apps/cpl/taskbar.c:668
 msgid "No Frame"
 msgstr ""
 
-#: apps/cpl/taskbar.c:646
+#: apps/cpl/taskbar.c:668
 msgid "On Top"
 msgstr ""
 
-#: apps/cpl/taskbar.c:651 apps/cpl/taskbar.c:654
+#: apps/cpl/taskbar.c:673 apps/cpl/taskbar.c:676
 msgid "Window class:"
 msgstr ""
 
-#: apps/cpl/taskbar.c:651 apps/cpl/taskbar.c:658
+#: apps/cpl/taskbar.c:673 apps/cpl/taskbar.c:680
 msgid "Desktop:"
 msgstr ""
 
-#: apps/cpl/taskbar.c:656
+#: apps/cpl/taskbar.c:678
 msgid "No title bar"
 msgstr ""
 
-#: apps/cpl/taskbar.c:660 apps/taskmgr/sensors.c:190 apps/disks/smart.c:310
+#: apps/cpl/taskbar.c:682 apps/taskmgr/sensors.c:190 apps/disks/smart.c:310
 msgid "Current"
 msgstr ""
 
-#: apps/cpl/taskbar.c:681
+#: apps/cpl/taskbar.c:703
 msgid "Windows"
 msgstr ""
 
-#: apps/cpl/taskbar.c:681
+#: apps/cpl/taskbar.c:703
 msgid "Window Rules"
 msgstr ""
 
-#: apps/cpl/taskbar.c:683
+#: apps/cpl/taskbar.c:705
 msgid "Taskbar and Start Menu Properties"
 msgstr ""
 
@@ -5695,7 +5699,7 @@ msgstr ""
 msgid "Enabled"
 msgstr ""
 
-#: apps/cpl/tasks.c:179 apps/cpl/winfonts.c:83 daemons/connections/network.c:409 apps/services/main.c:190 apps/services/main.c:535 apps/services/main.c:540
+#: apps/cpl/tasks.c:179 apps/cpl/winfonts.c:83 daemons/connections/network.c:422 apps/services/main.c:190 apps/services/main.c:535 apps/services/main.c:540
 msgid "Disabled"
 msgstr ""
 
@@ -6099,7 +6103,7 @@ msgstr ""
 msgid "Icons"
 msgstr ""
 
-#: apps/cpl/winfonts.c:283 apps/notepad/dialogs.c:436 apps/paint/main.c:1085 apps/sheet/condui.c:591 apps/sheet/format.c:534 apps/sheet/main.c:50 apps/sheet/main.c:632 apps/write/boxes.c:122 apps/write/main.c:51 apps/write/main.c:645 apps/show/main.c:51 apps/show/main.c:865
+#: apps/cpl/winfonts.c:283 apps/notepad/dialogs.c:436 apps/paint/main.c:1085 apps/fonts/main.c:315 apps/sheet/condui.c:591 apps/sheet/format.c:534 apps/sheet/main.c:50 apps/sheet/main.c:632 apps/write/boxes.c:122 apps/write/main.c:51 apps/write/main.c:645 apps/show/main.c:51 apps/show/main.c:865
 msgid "Bold"
 msgstr ""
 
@@ -6606,107 +6610,107 @@ msgstr ""
 msgid "Checksum it should have (paste it here):"
 msgstr ""
 
-#: apps/explorer/desktop_input.c:177
+#: apps/explorer/desktop_input.c:176
 msgid "by Name"
 msgstr ""
 
-#: apps/explorer/desktop_input.c:178
+#: apps/explorer/desktop_input.c:177
 msgid "by Type"
 msgstr ""
 
-#: apps/explorer/desktop_input.c:179
+#: apps/explorer/desktop_input.c:178
 msgid "by Size"
 msgstr ""
 
-#: apps/explorer/desktop_input.c:180
+#: apps/explorer/desktop_input.c:179
 msgid "by Date"
 msgstr ""
 
-#: apps/explorer/desktop_input.c:186 apps/explorer/ops.c:332 apps/security/main.c:622 apps/security/main.c:1151 common/browse_list.c:695
+#: apps/explorer/desktop_input.c:185 apps/explorer/ops.c:332 apps/security/main.c:622 apps/security/main.c:1151 common/browse_list.c:695
 msgid "Folder"
 msgstr ""
 
-#: apps/explorer/desktop_input.c:187
+#: apps/explorer/desktop_input.c:186
 msgid "Shortcut"
 msgstr ""
 
-#: apps/explorer/desktop_input.c:189 apps/explorer/ops.c:334
+#: apps/explorer/desktop_input.c:188 apps/explorer/ops.c:334
 msgid "Text Document"
 msgstr ""
 
-#: apps/explorer/desktop_input.c:194
+#: apps/explorer/desktop_input.c:193
 msgid "Arrange Icons"
 msgstr ""
 
-#: apps/explorer/desktop_input.c:195
+#: apps/explorer/desktop_input.c:194
 msgid "Line Up Icons"
 msgstr ""
 
-#: apps/explorer/desktop_input.c:200 apps/explorer/menus.c:422 apps/explorer/menus.c:540 apps/moviemaker/main.c:678 apps/moviemaker/timeline.c:752 apps/moviemaker/timeline.c:777 apps/notepad/menus.c:259 apps/paint/advmenu.c:172 apps/clipboard/main.c:531 apps/notes/main.c:295 apps/cmd/main.c:753 apps/sheet/cmds.c:439 apps/sheet/cmds.c:465 apps/sheet/main.c:48 apps/sheet/main.c:196 apps/sheet/main.c:734 apps/sheet/pics.c:197 apps/sheet/pics.c:206 apps/write/edit.c:641 apps/write/edit.c:744 apps/write/main.c:49 apps/write/main.c:118 apps/show/acts.c:664 apps/show/acts.c:742 apps/show/acts.c:860 apps/show/main.c:49 apps/show/main.c:236 apps/show/words.c:583
+#: apps/explorer/desktop_input.c:197 apps/explorer/menus.c:422 apps/explorer/menus.c:540 apps/moviemaker/main.c:678 apps/moviemaker/timeline.c:752 apps/moviemaker/timeline.c:777 apps/notepad/menus.c:259 apps/paint/advmenu.c:172 apps/clipboard/main.c:531 apps/notes/main.c:295 apps/cmd/main.c:753 apps/sheet/cmds.c:439 apps/sheet/cmds.c:465 apps/sheet/main.c:48 apps/sheet/main.c:196 apps/sheet/main.c:734 apps/sheet/pics.c:197 apps/sheet/pics.c:206 apps/write/edit.c:641 apps/write/edit.c:744 apps/write/main.c:49 apps/write/main.c:118 apps/show/acts.c:664 apps/show/acts.c:742 apps/show/acts.c:860 apps/show/main.c:49 apps/show/main.c:236 apps/show/words.c:583
 msgid "Paste"
 msgstr ""
 
-#: apps/explorer/desktop_input.c:201
+#: apps/explorer/desktop_input.c:198
 msgid "Paste Shortcut"
 msgstr ""
 
-#: apps/explorer/desktop_input.c:203 apps/explorer/menus.c:412 apps/explorer/menus.c:541 apps/moviemaker/main.c:677 apps/shot/main.c:478 apps/sheet/main.c:47 apps/write/boxes.c:815 apps/write/main.c:48 apps/show/main.c:48
+#: apps/explorer/desktop_input.c:200 apps/explorer/menus.c:412 apps/explorer/menus.c:541 apps/moviemaker/main.c:677 apps/shot/main.c:478 apps/sheet/main.c:47 apps/write/boxes.c:815 apps/write/main.c:48 apps/show/main.c:48
 msgid "New"
 msgstr ""
 
-#: apps/explorer/desktop_input.c:206
+#: apps/explorer/desktop_input.c:203
 msgid "Next Desktop Picture"
 msgstr ""
 
-#: apps/explorer/desktop_input.c:227
+#: apps/explorer/desktop_input.c:224
 msgid "Explore"
 msgstr ""
 
-#: apps/explorer/desktop_input.c:229
+#: apps/explorer/desktop_input.c:226
 msgid "Open With..."
 msgstr ""
 
-#: apps/explorer/desktop_input.c:231 apps/explorer/menus.c:514
+#: apps/explorer/desktop_input.c:228 apps/explorer/menus.c:514
 msgid "Set as Desktop Background"
 msgstr ""
 
-#: apps/explorer/desktop_input.c:233 apps/explorer/menus.c:516
+#: apps/explorer/desktop_input.c:230 apps/explorer/menus.c:516
 msgid "Add to Slide Show"
 msgstr ""
 
-#: apps/explorer/desktop_input.c:235
+#: apps/explorer/desktop_input.c:232
 msgid "Empty Recycle Bin"
 msgstr ""
 
-#: apps/explorer/desktop_input.c:239 apps/explorer/menus.c:519
+#: apps/explorer/desktop_input.c:236 apps/explorer/menus.c:519
 msgid "Extract Here"
 msgstr ""
 
-#: apps/explorer/desktop_input.c:240 apps/explorer/menus.c:520 apps/archive/main.c:703
+#: apps/explorer/desktop_input.c:237 apps/explorer/menus.c:520 apps/archive/main.c:703
 msgid "Extract To..."
 msgstr ""
 
-#: apps/explorer/desktop_input.c:242 apps/explorer/menus.c:522
+#: apps/explorer/desktop_input.c:239 apps/explorer/menus.c:522
 msgid "Add to Archive..."
 msgstr ""
 
-#: apps/explorer/desktop_input.c:243 apps/explorer/menus.c:523
+#: apps/explorer/desktop_input.c:240 apps/explorer/menus.c:523
 msgid "Scan for Viruses"
 msgstr ""
 
-#: apps/explorer/desktop_input.c:247 apps/explorer/menus.c:422 apps/explorer/menus.c:527 apps/moviemaker/main.c:677 apps/notepad/menus.c:257 apps/paint/advmenu.c:331 apps/notes/main.c:293 apps/sheet/main.c:47 apps/sheet/main.c:729 apps/sheet/main.c:734 apps/sheet/pics.c:186 apps/write/edit.c:623 apps/write/main.c:49 apps/show/acts.c:599 apps/show/acts.c:622 apps/show/main.c:49
+#: apps/explorer/desktop_input.c:244 apps/explorer/menus.c:422 apps/explorer/menus.c:527 apps/moviemaker/main.c:677 apps/notepad/menus.c:257 apps/paint/advmenu.c:331 apps/notes/main.c:293 apps/sheet/main.c:47 apps/sheet/main.c:729 apps/sheet/main.c:734 apps/sheet/pics.c:186 apps/write/edit.c:623 apps/write/main.c:49 apps/show/acts.c:599 apps/show/acts.c:622 apps/show/main.c:49
 msgid "Cut"
 msgstr ""
 
-#: apps/explorer/desktop_input.c:250 apps/explorer/menus.c:529
+#: apps/explorer/desktop_input.c:247 apps/explorer/menus.c:529
 msgid "Copy as path"
 msgstr ""
 
-#: apps/explorer/desktop_input.c:255 apps/explorer/desktop_ops.c:391 apps/explorer/desktop_ops.c:393 apps/explorer/desktop_ops.c:398 apps/explorer/menus.c:414 apps/explorer/menus.c:532 apps/explorer/ops.c:425 apps/explorer/ops.c:427 apps/explorer/ops.c:434 apps/explorer/progress.c:328 apps/explorer/rename.c:229 apps/notepad/dev_files.c:643 common/browse_ops.c:57 common/browse_ops.c:521
+#: apps/explorer/desktop_input.c:252 apps/explorer/desktop_ops.c:391 apps/explorer/desktop_ops.c:393 apps/explorer/desktop_ops.c:398 apps/explorer/menus.c:414 apps/explorer/menus.c:532 apps/explorer/ops.c:425 apps/explorer/ops.c:427 apps/explorer/ops.c:434 apps/explorer/progress.c:328 apps/explorer/rename.c:229 apps/notepad/dev_files.c:643 common/browse_ops.c:57 common/browse_ops.c:521
 msgid "Rename"
 msgstr ""
 
-#: apps/explorer/desktop_input.c:353 apps/explorer/desktop_ops.c:99
+#: apps/explorer/desktop_input.c:350 apps/explorer/desktop_ops.c:99
 msgid "Some of the files couldn't be moved to the Recycle Bin."
 msgstr ""
 
@@ -7050,7 +7054,7 @@ msgstr ""
 msgid "Edit"
 msgstr ""
 
-#: apps/explorer/menus.c:22 apps/fonts/main.c:572 common/browse_bars.c:260 common/browse_ops.c:503
+#: apps/explorer/menus.c:22 common/browse_bars.c:260 common/browse_ops.c:503
 msgid "Large Icons"
 msgstr ""
 
@@ -7058,11 +7062,11 @@ msgstr ""
 msgid "Small Icons"
 msgstr ""
 
-#: apps/explorer/menus.c:23 apps/fonts/main.c:573 apps/write/cmds.c:210 apps/write/cmds.c:223 apps/write/cmds.c:230 apps/write/main.c:758 apps/show/acts.c:235 apps/show/main.c:981 common/browse_bars.c:262 common/browse_ops.c:505
+#: apps/explorer/menus.c:23 apps/write/cmds.c:210 apps/write/cmds.c:223 apps/write/cmds.c:230 apps/write/main.c:758 apps/show/acts.c:235 apps/show/main.c:981 common/browse_bars.c:262 common/browse_ops.c:505
 msgid "List"
 msgstr ""
 
-#: apps/explorer/menus.c:23 daemons/polkit/main.c:422 apps/devices/main.c:1069 apps/fonts/main.c:574 common/browse_bars.c:263 common/browse_ops.c:506 common/folderopts.c:394
+#: apps/explorer/menus.c:23 daemons/polkit/main.c:422 apps/devices/main.c:1069 common/browse_bars.c:263 common/browse_ops.c:506 common/folderopts.c:394
 msgid "Details"
 msgstr ""
 
@@ -7278,11 +7282,11 @@ msgstr ""
 msgid "Saved network locations:"
 msgstr ""
 
-#: apps/explorer/network.c:428 daemons/connections/bluetooth.c:226 daemons/connections/network.c:486 daemons/connections/network.c:1114 daemons/connections/wireless.c:222
+#: apps/explorer/network.c:428 daemons/connections/bluetooth.c:252 daemons/connections/network.c:499 daemons/connections/network.c:1145 daemons/connections/popup.c:144 daemons/connections/popup.c:340 daemons/connections/popup.c:459 daemons/connections/popup.c:498 daemons/connections/popup.c:558 daemons/connections/wireless.c:237
 msgid "Disconnect"
 msgstr ""
 
-#: apps/explorer/network.c:429 daemons/connections/agent.c:155 daemons/connections/agent.c:593 daemons/connections/bluetooth.c:226 daemons/connections/bluetooth.c:711 daemons/connections/iwd.c:338 daemons/connections/iwd.c:437 daemons/connections/network.c:486 daemons/connections/network.c:1114 daemons/connections/network.c:1172 daemons/connections/wireless.c:150 daemons/connections/wireless.c:222 daemons/connections/wireless.c:410 daemons/connections/wireless.c:590
+#: apps/explorer/network.c:429 daemons/connections/agent.c:155 daemons/connections/agent.c:593 daemons/connections/bluetooth.c:252 daemons/connections/bluetooth.c:770 daemons/connections/iwd.c:338 daemons/connections/iwd.c:437 daemons/connections/network.c:499 daemons/connections/network.c:1145 daemons/connections/network.c:1203 daemons/connections/popup.c:144 daemons/connections/popup.c:340 daemons/connections/popup.c:459 daemons/connections/popup.c:498 daemons/connections/popup.c:570 daemons/connections/wireless.c:150 daemons/connections/wireless.c:237 daemons/connections/wireless.c:436 daemons/connections/wireless.c:616
 msgid "Connect"
 msgstr ""
 
@@ -7746,28 +7750,28 @@ msgstr ""
 msgid "There's no disk in the drive. Insert a disk and try again."
 msgstr ""
 
-#: daemons/volume/main.c:74 daemons/volume/main.c:80
+#: daemons/volume/main.c:73 daemons/volume/main.c:79
 #, c-format
 msgid "Volume: %d%%"
 msgstr ""
 
-#: daemons/volume/main.c:76
+#: daemons/volume/main.c:75
 msgid "Volume: no sound device"
 msgstr ""
 
-#: daemons/volume/main.c:78
+#: daemons/volume/main.c:77
 msgid "Volume: muted"
 msgstr ""
 
-#: daemons/volume/main.c:142
+#: daemons/volume/main.c:136
 msgid "Adjust Audio Properties"
 msgstr ""
 
-#: daemons/volume/popup.c:290 daemons/volume/popup.c:308 daemons/volume/popup.c:512
+#: daemons/volume/popup.c:282 daemons/volume/popup.c:300 daemons/volume/popup.c:474
 msgid "Balance:"
 msgstr ""
 
-#: daemons/volume/popup.c:318 daemons/volume/popup.c:371
+#: daemons/volume/popup.c:310 daemons/volume/popup.c:352
 msgid "No sound devices were found."
 msgstr ""
 
@@ -7963,7 +7967,7 @@ msgstr ""
 msgid "A program wants to do something that needs permission. Type the password of one of these users to allow it."
 msgstr ""
 
-#: daemons/polkit/main.c:497 daemons/connections/network.c:721 daemons/connections/network.c:753
+#: daemons/polkit/main.c:497 daemons/connections/network.c:734 daemons/connections/network.c:766
 msgid "Details..."
 msgstr ""
 
@@ -8018,7 +8022,7 @@ msgstr ""
 msgid "VPN Connection"
 msgstr ""
 
-#: daemons/connections/agent.c:567 daemons/connections/iwd.c:444 daemons/connections/netprops_general.c:413 daemons/connections/wireless.c:142
+#: daemons/connections/agent.c:567 daemons/connections/iwd.c:444 daemons/connections/netprops_general.c:413 daemons/connections/popup.c:563 daemons/connections/wireless.c:142
 msgid "Network key:"
 msgstr ""
 
@@ -8032,7 +8036,7 @@ msgstr ""
 msgid "The network %s needs a network key (a password)."
 msgstr ""
 
-#: daemons/connections/agent.c:571 daemons/connections/iwd.c:436 daemons/connections/network.c:398 daemons/connections/wireless.c:134
+#: daemons/connections/agent.c:571 daemons/connections/iwd.c:436 daemons/connections/network.c:411 daemons/connections/popup.c:177 daemons/connections/wireless.c:134
 msgid "Wireless Network Connection"
 msgstr ""
 
@@ -8058,7 +8062,7 @@ msgstr ""
 msgid "The SIM card for %s is locked. Type its PIN to unlock it."
 msgstr ""
 
-#: daemons/connections/agent.c:587 daemons/connections/network.c:374 daemons/connections/network.c:374 daemons/connections/newconn.c:335
+#: daemons/connections/agent.c:587 daemons/connections/network.c:387 daemons/connections/network.c:387 daemons/connections/newconn.c:335
 msgid "Mobile Broadband"
 msgstr ""
 
@@ -8076,130 +8080,130 @@ msgstr ""
 msgid "The WireGuard connection %s needs its private key."
 msgstr ""
 
-#: daemons/connections/agent.c:599 daemons/connections/network.c:373 daemons/connections/newconn.c:259 daemons/connections/newconn.c:455
+#: daemons/connections/agent.c:599 daemons/connections/network.c:386 daemons/connections/newconn.c:259 daemons/connections/newconn.c:455
 msgid "WireGuard VPN"
 msgstr ""
 
-#: daemons/connections/bluetooth.c:151
+#: daemons/connections/bluetooth.c:177 daemons/connections/popup.c:351
 msgid "Bluetooth is off"
 msgstr ""
 
-#: daemons/connections/bluetooth.c:153
+#: daemons/connections/bluetooth.c:179
 #, c-format
 msgid "Bluetooth: %d device connected%s"
 msgid_plural "Bluetooth: %d devices connected%s"
 msgstr[0] ""
 msgstr[1] ""
 
-#: daemons/connections/bluetooth.c:156
+#: daemons/connections/bluetooth.c:182
 msgid "Bluetooth: no device connected"
 msgstr ""
 
-#: daemons/connections/bluetooth.c:170
+#: daemons/connections/bluetooth.c:196
 msgid "Headset"
 msgstr ""
 
-#: daemons/connections/bluetooth.c:170
+#: daemons/connections/bluetooth.c:196
 msgid "Headphones"
 msgstr ""
 
-#: daemons/connections/bluetooth.c:170
+#: daemons/connections/bluetooth.c:196
 msgid "Speakers"
 msgstr ""
 
-#: daemons/connections/bluetooth.c:171
+#: daemons/connections/bluetooth.c:197
 msgid "Game controller"
 msgstr ""
 
-#: daemons/connections/bluetooth.c:172 apps/sysinfo/main.c:224
+#: daemons/connections/bluetooth.c:198 apps/sysinfo/main.c:224
 msgid "Tablet"
 msgstr ""
 
-#: daemons/connections/bluetooth.c:172
+#: daemons/connections/bluetooth.c:198
 msgid "Phone"
 msgstr ""
 
-#: daemons/connections/bluetooth.c:173 apps/camera/main.c:569 apps/camera/main.c:833
+#: daemons/connections/bluetooth.c:199 apps/camera/main.c:569 apps/camera/main.c:833
 msgid "Camera"
 msgstr ""
 
-#: daemons/connections/bluetooth.c:177 daemons/connections/network.c:1163 apps/sysinfo/main.c:442
+#: daemons/connections/bluetooth.c:203 daemons/connections/network.c:1194 apps/sysinfo/main.c:442
 msgid "Device"
 msgstr ""
 
-#: daemons/connections/bluetooth.c:215 daemons/connections/bluetooth.c:656 daemons/connections/network.c:411 daemons/connections/network.c:427 daemons/connections/wireless.c:242
+#: daemons/connections/bluetooth.c:241 daemons/connections/bluetooth.c:715 daemons/connections/network.c:424 daemons/connections/network.c:440 daemons/connections/popup.c:183 daemons/connections/popup.c:198 daemons/connections/popup.c:366 daemons/connections/wireless.c:257
 msgid "Connected"
 msgstr ""
 
-#: daemons/connections/bluetooth.c:215 daemons/connections/bluetooth.c:656
+#: daemons/connections/bluetooth.c:241 daemons/connections/bluetooth.c:715
 msgid "Paired"
 msgstr ""
 
-#: daemons/connections/bluetooth.c:265
+#: daemons/connections/bluetooth.c:291
 msgid "Pairing..."
 msgstr ""
 
-#: daemons/connections/bluetooth.c:265
+#: daemons/connections/bluetooth.c:291
 msgid "Looking for devices..."
 msgstr ""
 
-#: daemons/connections/bluetooth.c:308 daemons/connections/bluetooth.c:645 daemons/connections/bluetooth.c:657 daemons/connections/bluetooth.c:689 common/applets.h:13
+#: daemons/connections/bluetooth.c:335 daemons/connections/bluetooth.c:704 daemons/connections/bluetooth.c:716 daemons/connections/bluetooth.c:748 common/applets.h:13
 msgid "Bluetooth Devices"
 msgstr ""
 
-#: daemons/connections/bluetooth.c:331
+#: daemons/connections/bluetooth.c:389
 msgid "the device"
 msgstr ""
 
-#: daemons/connections/bluetooth.c:367 daemons/connections/bluetooth.c:391 daemons/connections/bluetooth.c:461 daemons/connections/bluetooth.c:477
+#: daemons/connections/bluetooth.c:425 daemons/connections/bluetooth.c:449 daemons/connections/bluetooth.c:519 daemons/connections/bluetooth.c:535
 msgid "Bluetooth Pairing"
 msgstr ""
 
-#: daemons/connections/bluetooth.c:367
+#: daemons/connections/bluetooth.c:425
 msgid "The passkey is a number of up to six digits."
 msgstr ""
 
-#: daemons/connections/bluetooth.c:436
+#: daemons/connections/bluetooth.c:494
 #, c-format
 msgid "Type the PIN for %s (often 0000 or 1234, or the one in its manual):"
 msgstr ""
 
-#: daemons/connections/bluetooth.c:448
+#: daemons/connections/bluetooth.c:506
 #, c-format
 msgid "Type the passkey shown on %s:"
 msgstr ""
 
-#: daemons/connections/bluetooth.c:460
+#: daemons/connections/bluetooth.c:518
 #, c-format
 msgid "Type %s on %s, then press Enter on it."
 msgstr ""
 
-#: daemons/connections/bluetooth.c:476
+#: daemons/connections/bluetooth.c:534
 #, c-format
 msgid "Type %06u on %s, then press Enter on it."
 msgstr ""
 
-#: daemons/connections/bluetooth.c:491
+#: daemons/connections/bluetooth.c:549
 #, c-format
 msgid "Does %s show the number %06u?"
 msgstr ""
 
-#: daemons/connections/bluetooth.c:503
+#: daemons/connections/bluetooth.c:561
 #, c-format
 msgid "Pair with %s?"
 msgstr ""
 
-#: daemons/connections/bluetooth.c:518
+#: daemons/connections/bluetooth.c:576
 #, c-format
 msgid "%s wants to connect. Let it?"
 msgstr ""
 
-#: daemons/connections/bluetooth.c:642
+#: daemons/connections/bluetooth.c:701
 #, c-format
 msgid "Remove %s? To use it again, it has to be paired again."
 msgstr ""
 
-#: daemons/connections/bluetooth.c:655
+#: daemons/connections/bluetooth.c:714
 #, c-format
 msgid ""
 "%s\n"
@@ -8210,46 +8214,46 @@ msgid ""
 "Trusted: %s"
 msgstr ""
 
-#: daemons/connections/bluetooth.c:694
+#: daemons/connections/bluetooth.c:753 daemons/connections/popup.c:582
 msgid "Bluetooth on"
 msgstr ""
 
-#: daemons/connections/bluetooth.c:715
+#: daemons/connections/bluetooth.c:774
 msgid "Show the Bluetooth icon on the taskbar"
 msgstr ""
 
-#: daemons/connections/bluetooth.c:723
+#: daemons/connections/bluetooth.c:782
 msgid "The Bluetooth service (bluetoothd) isn't running."
 msgstr ""
 
-#: daemons/connections/bluetooth.c:724 daemons/connections/bluetooth.c:791
+#: daemons/connections/bluetooth.c:783 daemons/connections/bluetooth.c:850
 msgid "No Bluetooth adapter was found."
 msgstr ""
 
-#: daemons/connections/bluetooth.c:747
+#: daemons/connections/bluetooth.c:806
 #, c-format
 msgid ""
 "Pairing didn't work:\n"
 "%s"
 msgstr ""
 
-#: daemons/connections/bluetooth.c:748 daemons/connections/bluetooth.c:791 daemons/connections/bluetooth.c:795
+#: daemons/connections/bluetooth.c:807 daemons/connections/bluetooth.c:850 daemons/connections/bluetooth.c:854
 msgid "Add a Device"
 msgstr ""
 
-#: daemons/connections/bluetooth.c:791
+#: daemons/connections/bluetooth.c:850
 msgid "Turn Bluetooth on first."
 msgstr ""
 
-#: daemons/connections/bluetooth.c:800
+#: daemons/connections/bluetooth.c:859
 msgid "Put the device in pairing mode (see its manual), then choose it below and click Pair."
 msgstr ""
 
-#: daemons/connections/bluetooth.c:807 daemons/connections/wireless.c:404
+#: daemons/connections/bluetooth.c:866 daemons/connections/wireless.c:430
 msgid "Signal"
 msgstr ""
 
-#: daemons/connections/bluetooth.c:812
+#: daemons/connections/bluetooth.c:871
 msgid "Pair"
 msgstr ""
 
@@ -8270,7 +8274,7 @@ msgstr ""
 msgid "Couldn't connect to %s. If it asked for a network key, check the key and try again."
 msgstr ""
 
-#: daemons/connections/iwd.c:273 daemons/connections/iwd.c:283 daemons/connections/iwd.c:295 daemons/connections/iwd.c:300 daemons/connections/iwd.c:313 daemons/connections/iwd.c:383 daemons/connections/iwd.c:387 daemons/connections/network.c:797 daemons/connections/network.c:907 daemons/connections/wireless.c:34 daemons/connections/wireless.c:101 daemons/connections/wireless.c:105 daemons/connections/wireless.c:318 daemons/connections/wireless.c:330 daemons/connections/wireless.c:392 daemons/connections/wireless.c:486
+#: daemons/connections/iwd.c:273 daemons/connections/iwd.c:283 daemons/connections/iwd.c:295 daemons/connections/iwd.c:300 daemons/connections/iwd.c:313 daemons/connections/iwd.c:383 daemons/connections/iwd.c:387 daemons/connections/network.c:811 daemons/connections/network.c:929 daemons/connections/popup.c:284 daemons/connections/wireless.c:34 daemons/connections/wireless.c:101 daemons/connections/wireless.c:105 daemons/connections/wireless.c:339 daemons/connections/wireless.c:351 daemons/connections/wireless.c:418 daemons/connections/wireless.c:512
 msgid "Wireless Networks"
 msgstr ""
 
@@ -8318,39 +8322,39 @@ msgstr ""
 msgid "The network %s needs a network key (a password). Type it to connect."
 msgstr ""
 
-#: daemons/connections/main.c:199
+#: daemons/connections/main.c:204
 msgid "Network and Bluetooth"
 msgstr ""
 
-#: daemons/connections/main.c:240 daemons/connections/wireless.c:580
+#: daemons/connections/main.c:242 daemons/connections/wireless.c:606
 msgid "View Wireless Networks"
 msgstr ""
 
-#: daemons/connections/main.c:242
+#: daemons/connections/main.c:244
 msgid "Turn Wi-Fi Off"
 msgstr ""
 
-#: daemons/connections/main.c:242
+#: daemons/connections/main.c:244
 msgid "Turn Wi-Fi On"
 msgstr ""
 
-#: daemons/connections/main.c:250
+#: daemons/connections/main.c:252
 msgid "Show Bluetooth Devices"
 msgstr ""
 
-#: daemons/connections/main.c:251
+#: daemons/connections/main.c:253 daemons/connections/popup.c:569
 msgid "Add a Device..."
 msgstr ""
 
-#: daemons/connections/main.c:252
+#: daemons/connections/main.c:254
 msgid "Turn Bluetooth Off"
 msgstr ""
 
-#: daemons/connections/main.c:252
+#: daemons/connections/main.c:254
 msgid "Turn Bluetooth On"
 msgstr ""
 
-#: daemons/connections/main.c:257
+#: daemons/connections/main.c:259 daemons/connections/popup.c:580
 msgid "Airplane Mode"
 msgstr ""
 
@@ -8361,11 +8365,11 @@ msgid ""
 "%s"
 msgstr ""
 
-#: daemons/connections/netprops.c:149 daemons/connections/netprops.c:177 daemons/connections/netprops.c:190 daemons/connections/netprops.c:322 daemons/connections/netprops.c:349 daemons/connections/netprops.c:501 daemons/connections/netprops_vpn.c:63 daemons/connections/network.c:890 daemons/connections/network.c:1153 common/applets.h:22
+#: daemons/connections/netprops.c:149 daemons/connections/netprops.c:177 daemons/connections/netprops.c:190 daemons/connections/netprops.c:322 daemons/connections/netprops.c:349 daemons/connections/netprops.c:501 daemons/connections/netprops_vpn.c:63 daemons/connections/network.c:912 daemons/connections/network.c:1184 common/applets.h:22
 msgid "Network Connections"
 msgstr ""
 
-#: daemons/connections/netprops.c:177 daemons/connections/netprops.c:349 daemons/connections/wireless.c:428
+#: daemons/connections/netprops.c:177 daemons/connections/netprops.c:349 daemons/connections/wireless.c:454
 msgid "NetworkManager isn't running."
 msgstr ""
 
@@ -8380,7 +8384,7 @@ msgstr ""
 msgid "Type a name for the connection."
 msgstr ""
 
-#: daemons/connections/netprops.c:423 daemons/connections/wireless.c:404
+#: daemons/connections/netprops.c:423 daemons/connections/wireless.c:430
 msgid "Security"
 msgstr ""
 
@@ -8396,7 +8400,7 @@ msgstr ""
 msgid "Bridge"
 msgstr ""
 
-#: daemons/connections/netprops.c:433 daemons/connections/network.c:375 daemons/connections/newconn.c:359
+#: daemons/connections/netprops.c:433 daemons/connections/network.c:388 daemons/connections/newconn.c:359
 msgid "Bond"
 msgstr ""
 
@@ -9389,186 +9393,186 @@ msgstr ""
 msgid "A SIM card's PIN is 4 to 8 digits."
 msgstr ""
 
-#: daemons/connections/network.c:309
+#: daemons/connections/network.c:322 daemons/connections/popup.c:172 daemons/connections/popup.c:351
 msgid "Airplane mode is on"
 msgstr ""
 
-#: daemons/connections/network.c:310
+#: daemons/connections/network.c:323 daemons/connections/popup.c:171
 msgid "Wi-Fi is off"
 msgstr ""
 
-#: daemons/connections/network.c:317
+#: daemons/connections/network.c:330
 #, c-format
 msgid ""
 "Wireless Network Connection (%s)\n"
 "Signal strength: %d%%"
 msgstr ""
 
-#: daemons/connections/network.c:320
+#: daemons/connections/network.c:333
 #, c-format
 msgid "Wireless Network Connection (%s)"
 msgstr ""
 
-#: daemons/connections/network.c:322
+#: daemons/connections/network.c:335
 #, c-format
 msgid "Mobile Broadband (%s)"
 msgstr ""
 
-#: daemons/connections/network.c:324
+#: daemons/connections/network.c:337
 #, c-format
 msgid ""
 "Local Area Connection\n"
 "Speed: %u Mbps"
 msgstr ""
 
-#: daemons/connections/network.c:326 daemons/connections/network.c:398
+#: daemons/connections/network.c:339 daemons/connections/network.c:411
 msgid "Local Area Connection"
 msgstr ""
 
-#: daemons/connections/network.c:373
+#: daemons/connections/network.c:386
 msgid "Broadband (PPPoE)"
 msgstr ""
 
-#: daemons/connections/network.c:374 daemons/connections/newconn.c:346
+#: daemons/connections/network.c:387 daemons/connections/newconn.c:346
 msgid "Network Bridge"
 msgstr ""
 
-#: daemons/connections/network.c:375 daemons/connections/newconn.c:372
+#: daemons/connections/network.c:388 daemons/connections/newconn.c:372
 msgid "VLAN"
 msgstr ""
 
-#: daemons/connections/network.c:379
+#: daemons/connections/network.c:392
 msgid "Wi-Fi hotspot"
 msgstr ""
 
-#: daemons/connections/network.c:413 daemons/connections/network.c:427 daemons/connections/wireless.c:242 apps/security/main.c:905
+#: daemons/connections/network.c:426 daemons/connections/network.c:440 daemons/connections/popup.c:183 daemons/connections/popup.c:198 daemons/connections/popup.c:213 daemons/connections/popup.c:362 daemons/connections/wireless.c:257 apps/security/main.c:905
 msgid "Connecting..."
 msgstr ""
 
-#: daemons/connections/network.c:415
+#: daemons/connections/network.c:428
 msgid "Network cable unplugged"
 msgstr ""
 
-#: daemons/connections/network.c:416 daemons/connections/network.c:427
+#: daemons/connections/network.c:429 daemons/connections/network.c:440
 msgid "Disconnected"
 msgstr ""
 
-#: daemons/connections/network.c:427
+#: daemons/connections/network.c:440
 msgid "Disconnecting..."
 msgstr ""
 
-#: daemons/connections/network.c:526
+#: daemons/connections/network.c:539
 msgid "LAN"
 msgstr ""
 
-#: daemons/connections/network.c:577
+#: daemons/connections/network.c:590
 #, c-format
 msgid "IPv6 address: %s/%u\n"
 msgstr ""
 
-#: daemons/connections/network.c:581
+#: daemons/connections/network.c:594
 #, c-format
 msgid ""
 "IP address: %s\n"
 "Subnet mask: %s\n"
 msgstr ""
 
-#: daemons/connections/network.c:589
+#: daemons/connections/network.c:602
 #, c-format
 msgid "IPv6 gateway: %s\n"
 msgstr ""
 
-#: daemons/connections/network.c:589
+#: daemons/connections/network.c:602
 #, c-format
 msgid "Default gateway: %s\n"
 msgstr ""
 
-#: daemons/connections/network.c:606
+#: daemons/connections/network.c:619
 #, c-format
 msgid "DNS servers: %s\n"
 msgstr ""
 
-#: daemons/connections/network.c:653
+#: daemons/connections/network.c:666
 #, c-format
 msgid "Status: %s\n"
 msgstr ""
 
-#: daemons/connections/network.c:656
+#: daemons/connections/network.c:669
 #, c-format
 msgid "Network: %s\n"
 msgstr ""
 
-#: daemons/connections/network.c:657
+#: daemons/connections/network.c:670
 #, c-format
 msgid "Signal strength: %d%%\n"
 msgstr ""
 
-#: daemons/connections/network.c:660
+#: daemons/connections/network.c:673
 #, c-format
 msgid "Speed: %u Mbps\n"
 msgstr ""
 
-#: daemons/connections/network.c:682
+#: daemons/connections/network.c:695
 #, c-format
 msgid "DHCP server: %s\n"
 msgstr ""
 
-#: daemons/connections/network.c:687
+#: daemons/connections/network.c:700
 #, c-format
 msgid "Lease expires: %s\n"
 msgstr ""
 
-#: daemons/connections/network.c:697
+#: daemons/connections/network.c:710
 #, c-format
 msgid ""
 "\n"
 "Adapter: %s (%s)"
 msgstr ""
 
-#: daemons/connections/network.c:721
+#: daemons/connections/network.c:734
 msgid "Fewer Details"
 msgstr ""
 
-#: daemons/connections/network.c:735 daemons/connections/network.c:755
+#: daemons/connections/network.c:748 daemons/connections/network.c:768
 msgid "Repair"
 msgstr ""
 
-#: daemons/connections/network.c:735
+#: daemons/connections/network.c:748
 msgid "The connection is being made again. It may take a few seconds."
 msgstr ""
 
-#: daemons/connections/network.c:792
+#: daemons/connections/network.c:806
 #, c-format
 msgid "Couldn't connect to %s. If it asks for a password, check that it was typed correctly, then try again."
 msgstr ""
 
-#: daemons/connections/network.c:934 daemons/connections/network.c:937
+#: daemons/connections/network.c:956 daemons/connections/network.c:959
 #, c-format
 msgid "%s Status"
 msgstr ""
 
-#: daemons/connections/network.c:1027
+#: daemons/connections/network.c:1058
 #, c-format
 msgid "Are you sure you want to delete the connection %s?"
 msgstr ""
 
-#: daemons/connections/network.c:1030
+#: daemons/connections/network.c:1061
 msgid "Confirm Connection Delete"
 msgstr ""
 
-#: daemons/connections/network.c:1109 daemons/connections/network.c:1178
+#: daemons/connections/network.c:1140 daemons/connections/network.c:1209
 msgid "New Connection..."
 msgstr ""
 
-#: daemons/connections/network.c:1180
+#: daemons/connections/network.c:1211 daemons/connections/popup.c:217
 msgid "Wireless Networks..."
 msgstr ""
 
-#: daemons/connections/network.c:1182
+#: daemons/connections/network.c:1213
 msgid "Show the network icon on the taskbar"
 msgstr ""
 
-#: daemons/connections/network.c:1188
+#: daemons/connections/network.c:1219
 msgid "NetworkManager isn't running, so there's nothing to show."
 msgstr ""
 
@@ -9588,7 +9592,7 @@ msgstr ""
 msgid "Hotspot"
 msgstr ""
 
-#: daemons/connections/newconn.c:379
+#: daemons/connections/newconn.c:379 daemons/connections/popup.c:175
 msgid "Wired Connection"
 msgstr ""
 
@@ -9644,89 +9648,138 @@ msgstr ""
 msgid "Next >"
 msgstr ""
 
-#: daemons/connections/wireless.c:243
+#: daemons/connections/popup.c:172
+msgid "Choose a network"
+msgstr ""
+
+#: daemons/connections/popup.c:199 daemons/connections/wireless.c:258
 msgid "Saved"
 msgstr ""
 
-#: daemons/connections/wireless.c:245
+#: daemons/connections/popup.c:209
+#, c-format
+msgid "VPN: %s"
+msgstr ""
+
+#: daemons/connections/popup.c:217 daemons/connections/popup.c:583
+msgid "Network Connections..."
+msgstr ""
+
+#: daemons/connections/popup.c:353
+#, c-format
+msgid "%d device connected"
+msgid_plural "%d devices connected"
+msgstr[0] ""
+msgstr[1] ""
+
+#: daemons/connections/popup.c:355
+msgid "No device connected"
+msgstr ""
+
+#: daemons/connections/popup.c:364
+#, c-format
+msgid "Battery %d%%"
+msgstr ""
+
+#: daemons/connections/popup.c:559
+msgid "Wireless networks:"
+msgstr ""
+
+#: daemons/connections/popup.c:559
+msgid "Your devices:"
+msgstr ""
+
+#: daemons/connections/popup.c:561
+msgid "Looking for networks..."
+msgstr ""
+
+#: daemons/connections/popup.c:561
+msgid "No paired devices."
+msgstr ""
+
+#: daemons/connections/popup.c:567
+msgid "Connect automatically"
+msgstr ""
+
+#: daemons/connections/popup.c:579 daemons/connections/wireless.c:448
+msgid "Wi-Fi on"
+msgstr ""
+
+#: daemons/connections/wireless.c:260
 msgid "Secured (802.1X)"
 msgstr ""
 
-#: daemons/connections/wireless.c:245
+#: daemons/connections/wireless.c:260
 msgid "Secured (WEP)"
 msgstr ""
 
-#: daemons/connections/wireless.c:245
+#: daemons/connections/wireless.c:260
 msgid "Secured"
 msgstr ""
 
-#: daemons/connections/wireless.c:246
+#: daemons/connections/wireless.c:261
 msgid "Enhanced Open"
 msgstr ""
 
-#: daemons/connections/wireless.c:326
+#: daemons/connections/wireless.c:347
 #, c-format
 msgid "Forget the network %s? Its key and settings are deleted; it asks for the key again the next time."
 msgstr ""
 
-#: daemons/connections/wireless.c:330 daemons/connections/wireless.c:414
+#: daemons/connections/wireless.c:351 daemons/connections/wireless.c:440
 msgid "Forget"
 msgstr ""
 
-#: daemons/connections/wireless.c:397
+#: daemons/connections/wireless.c:423
 msgid "Networks in range. Click one, then Connect; a secured one asks for its network key the first time."
 msgstr ""
 
-#: daemons/connections/wireless.c:418
+#: daemons/connections/wireless.c:444
 msgid "Other Network..."
 msgstr ""
 
-#: daemons/connections/wireless.c:420
+#: daemons/connections/wireless.c:446
 msgid "Preferred Networks..."
 msgstr ""
 
-#: daemons/connections/wireless.c:422
-msgid "Wi-Fi on"
-msgstr ""
-
-#: daemons/connections/wireless.c:461 apps/services/main.c:190 apps/services/main.c:190 apps/services/main.c:535 apps/services/main.c:540 common/exif.c:234 common/exif.c:242
+#: daemons/connections/wireless.c:487 apps/services/main.c:190 apps/services/main.c:190 apps/services/main.c:535 apps/services/main.c:540 common/exif.c:234 common/exif.c:242
 msgid "Manual"
 msgstr ""
 
-#: daemons/connections/wireless.c:567
+#: daemons/connections/wireless.c:593
 msgid "Wireless Network Connection Properties"
 msgstr ""
 
-#: daemons/connections/wireless.c:574
+#: daemons/connections/wireless.c:600
 #, c-format
 msgid "Adapter: %s (%s)"
 msgstr ""
 
-#: daemons/connections/wireless.c:576
+#: daemons/connections/wireless.c:602
 msgid "Use this adapter for wireless networks (Wi-Fi on)"
 msgstr ""
 
-#: daemons/connections/wireless.c:578
+#: daemons/connections/wireless.c:604
 msgid "Available networks"
 msgstr ""
 
-#: daemons/connections/wireless.c:579
+#: daemons/connections/wireless.c:605
 msgid "To connect to an available network, click View Wireless Networks."
 msgstr ""
 
-#: daemons/connections/wireless.c:582
+#: daemons/connections/wireless.c:608
 msgid "Preferred networks"
 msgstr ""
 
-#: daemons/connections/wireless.c:583
+#: daemons/connections/wireless.c:609
 msgid "Automatically connect to available networks in the order listed below:"
 msgstr ""
 
-#: daemons/connections/wireless.c:595
+#: daemons/connections/wireless.c:621
 msgid "Move up"
 msgstr ""
 
-#: daemons/connections/wireless.c:597
+#: daemons/connections/wireless.c:623
 msgid "Move down"
 msgstr ""
 
@@ -12844,15 +12897,15 @@ msgstr ""
 msgid "Font style:"
 msgstr ""
 
-#: apps/notepad/dialogs.c:436
+#: apps/notepad/dialogs.c:436 apps/fonts/main.c:315 apps/fonts/main.c:315 apps/fonts/main.c:315 apps/fonts/main.c:315
 msgid "Regular"
 msgstr ""
 
-#: apps/notepad/dialogs.c:436 apps/paint/main.c:1086 apps/sheet/condui.c:591 apps/sheet/format.c:534 apps/sheet/main.c:50 apps/sheet/main.c:633 apps/write/boxes.c:122 apps/write/main.c:51 apps/write/main.c:646 apps/show/main.c:51 apps/show/main.c:866
+#: apps/notepad/dialogs.c:436 apps/paint/main.c:1086 apps/fonts/main.c:316 apps/sheet/condui.c:591 apps/sheet/format.c:534 apps/sheet/main.c:50 apps/sheet/main.c:633 apps/write/boxes.c:122 apps/write/main.c:51 apps/write/main.c:646 apps/show/main.c:51 apps/show/main.c:866
 msgid "Italic"
 msgstr ""
 
-#: apps/notepad/dialogs.c:436
+#: apps/notepad/dialogs.c:436 apps/fonts/main.c:316
 msgid "Bold Italic"
 msgstr ""
 
@@ -16619,7 +16672,7 @@ msgstr ""
 msgid "Boot:"
 msgstr ""
 
-#: apps/events/main.c:745 apps/programs/catalog.c:1314
+#: apps/events/main.c:745 apps/programs/catalog.c:1314 apps/fonts/main.c:650
 msgid "Show:"
 msgstr ""
 
@@ -17278,7 +17331,7 @@ msgstr ""
 msgid "Installed"
 msgstr ""
 
-#: apps/programs/catalog.c:520 apps/programs/catalog.c:602 apps/programs/catalog.c:1014 apps/programs/catalog.c:1040 apps/programs/catalog.c:1179 apps/programs/run.c:889 apps/fonts/main.c:406
+#: apps/programs/catalog.c:520 apps/programs/catalog.c:602 apps/programs/catalog.c:1014 apps/programs/catalog.c:1040 apps/programs/catalog.c:1179 apps/programs/run.c:889 apps/fonts/viewer.c:280
 msgid "Install"
 msgstr ""
 
@@ -18757,92 +18810,113 @@ msgstr ""
 msgid "The command interpreter couldn't be started."
 msgstr ""
 
-#: apps/fonts/main.c:114
-msgid "Yours"
-msgstr ""
+#: apps/fonts/main.c:267
+#, c-format
+msgid "%d style"
+msgid_plural "%d styles"
+msgstr[0] ""
+msgstr[1] ""
 
-#: apps/fonts/main.c:114
-msgid "The system's"
-msgstr ""
+#: apps/fonts/main.c:387
+#, c-format
+msgid "%d family"
+msgid_plural "%d families"
+msgstr[0] ""
+msgstr[1] ""
 
-#: apps/fonts/main.c:124
+#: apps/fonts/main.c:388
 #, c-format
 msgid "%d font"
 msgid_plural "%d fonts"
 msgstr[0] ""
 msgstr[1] ""
 
-#: apps/fonts/main.c:230
-#, c-format
-msgid "Typeface name: %s"
-msgstr ""
-
-#: apps/fonts/main.c:233
-#, c-format
-msgid "File size: %s"
-msgstr ""
-
-#: apps/fonts/main.c:242
-#, c-format
-msgid "File: %s"
-msgstr ""
-
-#: apps/fonts/main.c:266
-msgid "The quick brown fox jumps over the lazy dog. 1234567890"
-msgstr ""
-
-#: apps/fonts/main.c:386
-#, c-format
-msgid "%s isn't a font file that can be shown."
-msgstr ""
-
-#: apps/fonts/main.c:403
-msgid "Done"
-msgstr ""
-
-#: apps/fonts/main.c:435
-#, c-format
-msgid "%s is already installed."
-msgstr ""
-
-#: apps/fonts/main.c:454
-#, c-format
-msgid "%s couldn't be installed: %s"
-msgstr ""
-
-#: apps/fonts/main.c:484
+#: apps/fonts/main.c:444
 msgid "Install New Font"
 msgstr ""
 
-#: apps/fonts/main.c:493
+#: apps/fonts/main.c:463
 #, c-format
 msgid "The font couldn't be deleted: %s"
 msgstr ""
 
-#: apps/fonts/main.c:508
+#: apps/fonts/main.c:478
 #, c-format
 msgid "%s is one of the system's fonts: it came with a package, and goes when the package is removed (Add/Remove Programs)."
 msgstr ""
 
-#: apps/fonts/main.c:514
+#: apps/fonts/main.c:496
 #, c-format
 msgid "Are you sure you want to delete the font %s? Its file, %s, is removed for good."
 msgstr ""
 
-#: apps/fonts/main.c:566 apps/fonts/main.c:593
+#: apps/fonts/main.c:499
+#, c-format
+msgid "Are you sure you want to delete the font %s? Its %d file is removed for good."
+msgid_plural "Are you sure you want to delete the font %s? Its %d files are removed for good."
+msgstr[0] ""
+msgstr[1] ""
+
+#: apps/fonts/main.c:536 apps/fonts/main.c:553 apps/fonts/main.c:666
 msgid "Install New Font..."
 msgstr ""
 
-#: apps/fonts/main.c:657
-msgid "Font Name"
+#: apps/fonts/main.c:652
+msgid "All fonts"
 msgstr ""
 
-#: apps/fonts/main.c:657
-msgid "Filename"
+#: apps/fonts/main.c:652
+msgid "Installed by you"
 msgstr ""
 
-#: apps/fonts/main.c:657
-msgid "Whose"
+#: apps/fonts/main.c:652
+msgid "Fixed width"
+msgstr ""
+
+#: apps/fonts/main.c:659
+msgid "No fonts match."
+msgstr ""
+
+#: apps/fonts/main.c:662
+msgid "The quick brown fox"
+msgstr ""
+
+#: apps/fonts/viewer.c:112
+#, c-format
+msgid "Typeface name: %s"
+msgstr ""
+
+#: apps/fonts/viewer.c:115
+#, c-format
+msgid "File size: %s"
+msgstr ""
+
+#: apps/fonts/viewer.c:124
+#, c-format
+msgid "File: %s"
+msgstr ""
+
+#: apps/fonts/viewer.c:148
+msgid "The quick brown fox jumps over the lazy dog. 1234567890"
+msgstr ""
+
+#: apps/fonts/viewer.c:260
+#, c-format
+msgid "%s isn't a font file that can be shown."
+msgstr ""
+
+#: apps/fonts/viewer.c:277
+msgid "Done"
+msgstr ""
+
+#: apps/fonts/viewer.c:309
+#, c-format
+msgid "%s is already installed."
+msgstr ""
+
+#: apps/fonts/viewer.c:328
+#, c-format
+msgid "%s couldn't be installed: %s"
 msgstr ""
 
 #: apps/help/main.c:639
@@ -23731,7 +23805,7 @@ msgstr ""
 msgid "Don't Save"
 msgstr ""
 
-#: common/ui_menu.c:519
+#: common/ui_menu.c:521
 msgid "Keyboard Shortcuts"
 msgstr ""
 

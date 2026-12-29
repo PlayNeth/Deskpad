@@ -616,8 +616,10 @@ Opzioni internazionali imposta la lingua e il formato di numeri, valuta, date e 
 
 @ network | Reti e Bluetooth | rete; Wi-Fi; wireless; senza fili; Ethernet; Internet; VPN; Bluetooth; associa; connetti
 L'icona di rete nell'area di notifica mostra la connessione. Fare clic su di essa per visualizzare le reti senza fili disponibili e connettersi a una di esse.
+- Vi si trovano anche le VPN e una casella che disattiva il Wi-Fi. L'icona Bluetooth apre le periferiche dell'utente: fare doppio clic su una per connetterla. La batteria è visualizzata se la periferica la comunica.
 - Connessioni di rete elenca le connessioni e le relative impostazioni: indirizzi, DNS, VPN.
 - Periferiche Bluetooth associa e connette tastiere, mouse, cuffie e controller di gioco.
+- Gli indirizzi, il gateway, i server DNS e le VPN del computer sono in Proprietà del sistema, nella scheda Identificazione rete. Copia li mette negli Appunti.
 - Firewall sceglie quali connessioni dall'esterno sono consentite. Lavora con ufw, e avvisa se è attivo un altro firewall.
 ! deskpad-connections network | Apri Connessioni di rete
 ! deskpad-connections bluetooth | Apri Periferiche Bluetooth
@@ -632,6 +634,7 @@ Utenti e password, nel Pannello di controllo, aggiunge e rimuove le persone che 
 
 @ fonts | Caratteri | caratteri; tipo di carattere; font; installa carattere; TrueType
 La cartella Caratteri, nel Pannello di controllo, mostra tutti i caratteri installati.
+- Ogni nome è scritto con le proprie lettere. Fare clic su uno per vederne accanto gli stili, e digitare sotto parole proprie per vedere come appaiono. Trova cerca un carattere per nome, e Mostra lascia solo quelli installati dall'utente o quelli a larghezza fissa.
 - Fare doppio clic su un carattere per visualizzarne le lettere e una frase in diverse dimensioni.
 - Per aggiungerne uno, scegliere Installa nuovo carattere dal menu File e selezionare il file del carattere.
 - I caratteri installati dall'utente possono essere eliminati. I caratteri di sistema sono forniti con i pacchetti e restano.

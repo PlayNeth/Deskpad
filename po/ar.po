@@ -5539,6 +5539,96 @@ msgstr "خصائص شريط المهام وقائمة ابدأ"
 msgid "Taskbar buttons:"
 msgstr "أزرار شريط المهام:"
 
+msgid "Taskbar buttons"
+msgstr "أزرار شريط المهام"
+
+msgid "Windows+R, Windows+D and the other shortcuts are listed in Keyboard, where they can be changed."
+msgstr "ترد Windows+R وWindows+D والاختصارات الأخرى في \"لوحة المفاتيح\"، حيث يمكن تغييرها."
+
+msgid "Hot Keys..."
+msgstr "مفاتيح التشغيل السريع..."
+
+msgid "Choose a network"
+msgstr "اختر شبكة"
+
+msgid "VPN: %s"
+msgstr "VPN: %s"
+
+msgid "Network Connections..."
+msgstr "اتصالات الشبكة..."
+
+msgid "No device connected"
+msgstr "لا يوجد جهاز متصل"
+
+msgid "Battery %d%%"
+msgstr "البطارية %d%%"
+
+msgid "Wireless networks:"
+msgstr "الشبكات اللاسلكية:"
+
+msgid "Your devices:"
+msgstr "أجهزتك:"
+
+msgid "Looking for networks..."
+msgstr "جارٍ البحث عن شبكات..."
+
+msgid "No paired devices."
+msgstr "لا توجد أجهزة مقترنة."
+
+msgid "Connect automatically"
+msgstr "الاتصال تلقائياً"
+
+msgid "All fonts"
+msgstr "كل الخطوط"
+
+msgid "Installed by you"
+msgstr "المثبتة بواسطتك"
+
+msgid "Fixed width"
+msgstr "عرض ثابت"
+
+msgid "No fonts match."
+msgstr "لا توجد خطوط مطابقة."
+
+msgid "The quick brown fox"
+msgstr "The quick brown fox"
+
+msgid "%d device connected"
+msgid_plural "%d devices connected"
+msgstr[0] "لا أجهزة متصلة (%d)"
+msgstr[1] "%d جهاز متصل"
+msgstr[2] "%d جهازان متصلان"
+msgstr[3] "%d أجهزة متصلة"
+msgstr[4] "%d جهازاً متصلاً"
+msgstr[5] "%d جهاز متصل"
+
+msgid "%d style"
+msgid_plural "%d styles"
+msgstr[0] "%d نمط"
+msgstr[1] "%d نمط"
+msgstr[2] "%d نمطان"
+msgstr[3] "%d أنماط"
+msgstr[4] "%d نمطاً"
+msgstr[5] "%d نمط"
+
+msgid "%d family"
+msgid_plural "%d families"
+msgstr[0] "%d عائلة"
+msgstr[1] "%d عائلة"
+msgstr[2] "%d عائلتان"
+msgstr[3] "%d عائلات"
+msgstr[4] "%d عائلة"
+msgstr[5] "%d عائلة"
+
+msgid "Are you sure you want to delete the font %s? Its %d file is removed for good."
+msgid_plural "Are you sure you want to delete the font %s? Its %d files are removed for good."
+msgstr[0] "هل أنت متأكد من أنك تريد حذف الخط %s؟ تتم إزالة ملفاته (%d) نهائياً."
+msgstr[1] "هل أنت متأكد من أنك تريد حذف الخط %s؟ تتم إزالة ملفاته (%d) نهائياً."
+msgstr[2] "هل أنت متأكد من أنك تريد حذف الخط %s؟ تتم إزالة ملفاته (%d) نهائياً."
+msgstr[3] "هل أنت متأكد من أنك تريد حذف الخط %s؟ تتم إزالة ملفاته (%d) نهائياً."
+msgstr[4] "هل أنت متأكد من أنك تريد حذف الخط %s؟ تتم إزالة ملفاته (%d) نهائياً."
+msgstr[5] "هل أنت متأكد من أنك تريد حذف الخط %s؟ تتم إزالة ملفاته (%d) نهائياً."
+
 #: apps/cpl/taskbar.c:559 apps/welcome/main.c:52 apps/welcome/main.c:268 apps/sheet/format.c:510 apps/sheet/main.c:189 apps/sheet/main.c:194 apps/sheet/main.c:833 apps/write/main.c:837 apps/show/main.c:1168
 msgid "Bottom"
 msgstr "أسفل"
@@ -5602,10 +5692,6 @@ msgstr "إظهار تسجيل الخروج"
 #: apps/cpl/taskbar.c:622
 msgid "Keyboard shortcuts"
 msgstr "اختصارات لوحة المفاتيح"
-
-#: apps/cpl/taskbar.c:625
-msgid "Windows key: open the Start menu\nWindows+R: Run...\nWindows+D: show the desktop\nAlt+Tab: switch windows    Alt+F4: close a window"
-msgstr "مفتاح Windows: فتح قائمة ابدأ\nWindows+R: تشغيل...\nWindows+D: إظهار سطح المكتب\nAlt+Tab: تبديل النوافذ    Alt+F4: إغلاق نافذة"
 
 #: apps/cpl/taskbar.c:628
 msgid "Moving windows"
@@ -17458,14 +17544,6 @@ msgstr "موجه الأوامر"
 msgid "The command interpreter couldn't be started."
 msgstr "تعذر بدء تشغيل مترجم الأوامر."
 
-#: apps/fonts/main.c:117
-msgid "Yours"
-msgstr "خطوطك"
-
-#: apps/fonts/main.c:117
-msgid "The system's"
-msgstr "خطوط النظام"
-
 #: apps/fonts/main.c:127
 msgid "%d font"
 msgid_plural "%d fonts"
@@ -17527,18 +17605,6 @@ msgstr "هل أنت متأكد من أنك تريد حذف الخط %s؟ تتم 
 #: apps/fonts/main.c:577 apps/fonts/main.c:604
 msgid "Install New Font..."
 msgstr "تثبيت خط جديد..."
-
-#: apps/fonts/main.c:668
-msgid "Font Name"
-msgstr "اسم الخط"
-
-#: apps/fonts/main.c:668
-msgid "Filename"
-msgstr "اسم الملف"
-
-#: apps/fonts/main.c:668
-msgid "Whose"
-msgstr "لمن"
 
 #: apps/help/main.c:622
 msgid "The Help topics weren't found. They are installed with Deskpad, in share/deskpad/help."

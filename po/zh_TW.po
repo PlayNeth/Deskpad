@@ -5484,6 +5484,76 @@ msgstr "工作列和「開始」功能表內容"
 msgid "Taskbar buttons:"
 msgstr "工作列按鈕："
 
+msgid "Taskbar buttons"
+msgstr "工作列按鈕"
+
+msgid "Windows+R, Windows+D and the other shortcuts are listed in Keyboard, where they can be changed."
+msgstr "Windows+R、Windows+D 及其他快速鍵列在「鍵盤」中，可在該處變更。"
+
+msgid "Hot Keys..."
+msgstr "快速鍵..."
+
+msgid "Choose a network"
+msgstr "選擇網路"
+
+msgid "VPN: %s"
+msgstr "VPN：%s"
+
+msgid "Network Connections..."
+msgstr "網路連線..."
+
+msgid "No device connected"
+msgstr "未連接裝置"
+
+msgid "Battery %d%%"
+msgstr "電量 %d%%"
+
+msgid "Wireless networks:"
+msgstr "無線網路："
+
+msgid "Your devices:"
+msgstr "您的裝置："
+
+msgid "Looking for networks..."
+msgstr "正在尋找網路..."
+
+msgid "No paired devices."
+msgstr "沒有已配對的裝置。"
+
+msgid "Connect automatically"
+msgstr "自動連線"
+
+msgid "All fonts"
+msgstr "所有字型"
+
+msgid "Installed by you"
+msgstr "由您安裝"
+
+msgid "Fixed width"
+msgstr "等寬"
+
+msgid "No fonts match."
+msgstr "沒有符合的字型。"
+
+msgid "The quick brown fox"
+msgstr "The quick brown fox"
+
+msgid "%d device connected"
+msgid_plural "%d devices connected"
+msgstr[0] "已連接 %d 個裝置"
+
+msgid "%d style"
+msgid_plural "%d styles"
+msgstr[0] "%d 種樣式"
+
+msgid "%d family"
+msgid_plural "%d families"
+msgstr[0] "%d 個系列"
+
+msgid "Are you sure you want to delete the font %s? Its %d file is removed for good."
+msgid_plural "Are you sure you want to delete the font %s? Its %d files are removed for good."
+msgstr[0] "確實要刪除字型 %s 嗎？其 %d 個檔案將被永久刪除。"
+
 #: apps/cpl/taskbar.c:559 apps/welcome/main.c:52 apps/welcome/main.c:268 apps/sheet/format.c:510 apps/sheet/main.c:189 apps/sheet/main.c:194 apps/sheet/main.c:833 apps/write/main.c:837 apps/show/main.c:1168
 msgid "Bottom"
 msgstr "底部"
@@ -5547,10 +5617,6 @@ msgstr "顯示「登出」"
 #: apps/cpl/taskbar.c:622
 msgid "Keyboard shortcuts"
 msgstr "鍵盤快速鍵"
-
-#: apps/cpl/taskbar.c:625
-msgid "Windows key: open the Start menu\nWindows+R: Run...\nWindows+D: show the desktop\nAlt+Tab: switch windows    Alt+F4: close a window"
-msgstr "Windows 鍵：開啟「開始」功能表\nWindows+R：執行...\nWindows+D：顯示桌面\nAlt+Tab：切換視窗    Alt+F4：關閉視窗"
 
 #: apps/cpl/taskbar.c:628
 msgid "Moving windows"
@@ -17153,14 +17219,6 @@ msgstr "命令提示字元"
 msgid "The command interpreter couldn't be started."
 msgstr "無法啟動命令解釋程式。"
 
-#: apps/fonts/main.c:117
-msgid "Yours"
-msgstr "您的"
-
-#: apps/fonts/main.c:117
-msgid "The system's"
-msgstr "系統的"
-
 #: apps/fonts/main.c:127
 msgid "%d font"
 msgid_plural "%d fonts"
@@ -17217,18 +17275,6 @@ msgstr "確實要刪除字型 %s 嗎？其檔案 %s 將被永久刪除。"
 #: apps/fonts/main.c:577 apps/fonts/main.c:604
 msgid "Install New Font..."
 msgstr "安裝新字型..."
-
-#: apps/fonts/main.c:668
-msgid "Font Name"
-msgstr "字型名稱"
-
-#: apps/fonts/main.c:668
-msgid "Filename"
-msgstr "檔案名稱"
-
-#: apps/fonts/main.c:668
-msgid "Whose"
-msgstr "所有者"
 
 #: apps/help/main.c:622
 msgid "The Help topics weren't found. They are installed with Deskpad, in share/deskpad/help."

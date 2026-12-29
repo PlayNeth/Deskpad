@@ -616,8 +616,10 @@ Options régionales définit la langue et la façon d'écrire les nombres, la mo
 
 @ network | Réseaux et Bluetooth | réseau; Wi-Fi; sans fil; Ethernet; Internet; VPN; Bluetooth; associer; connecter
 L'icône réseau dans la zone de notification indique la connexion. Cliquez dessus pour voir les réseaux sans fil à portée et vous connecter à l'un d'eux.
+- Vous y trouvez aussi les VPN et une case qui désactive le Wi-Fi. L'icône Bluetooth ouvre vos périphériques : double-cliquez sur l'un d'eux pour le connecter. Sa batterie est affichée s'il l'indique.
 - Connexions réseau affiche les connexions et leurs paramètres : adresses, DNS, VPN.
 - Périphériques Bluetooth associe et connecte claviers, souris, casques et manettes de jeu.
+- Les adresses, la passerelle, les serveurs DNS et les VPN de l'ordinateur sont dans Propriétés système, sous l'onglet Identification réseau. Copier les place dans le Presse-papiers.
 - Pare-feu choisit les connexions venant de l'extérieur qui sont autorisées. Il s'appuie sur ufw, et signale si un autre pare-feu est activé.
 ! deskpad-connections network | Ouvrir les Connexions réseau
 ! deskpad-connections bluetooth | Ouvrir les Périphériques Bluetooth
@@ -632,6 +634,7 @@ Utilisateurs et mots de passe, dans le Panneau de configuration, ajoute et suppr
 
 @ fonts | Polices | polices; caractères; installer une police; TrueType
 Le dossier Polices, dans le Panneau de configuration, affiche toutes les polices installées.
+- Chaque nom est écrit avec ses propres lettres. Cliquez sur l'un d'eux pour voir ses styles à côté, et tapez vos propres mots en dessous pour voir ce qu'ils donnent. Rechercher trouve une police par son nom, et Afficher ne laisse que celles que vous avez installées ou celles à chasse fixe.
 - Double-cliquez sur une police pour voir ses lettres et une phrase en plusieurs tailles.
 - Pour en ajouter une, choisissez Installer une nouvelle police dans le menu Fichier et sélectionnez le fichier de la police.
 - Les polices que vous avez installées peuvent être supprimées. Les polices du système sont fournies par ses paquets et restent.

@@ -5506,6 +5506,84 @@ msgstr "Свойства панели задач и меню «Пуск»"
 msgid "Taskbar buttons:"
 msgstr "Кнопки панели задач:"
 
+msgid "Taskbar buttons"
+msgstr "Кнопки панели задач"
+
+msgid "Windows+R, Windows+D and the other shortcuts are listed in Keyboard, where they can be changed."
+msgstr "Windows+R, Windows+D и другие сочетания клавиш перечислены в окне «Клавиатура», где их можно изменить."
+
+msgid "Hot Keys..."
+msgstr "Сочетания клавиш..."
+
+msgid "Choose a network"
+msgstr "Выберите сеть"
+
+msgid "VPN: %s"
+msgstr "VPN: %s"
+
+msgid "Network Connections..."
+msgstr "Сетевые подключения..."
+
+msgid "No device connected"
+msgstr "Нет подключенных устройств"
+
+msgid "Battery %d%%"
+msgstr "Батарея %d%%"
+
+msgid "Wireless networks:"
+msgstr "Беспроводные сети:"
+
+msgid "Your devices:"
+msgstr "Ваши устройства:"
+
+msgid "Looking for networks..."
+msgstr "Поиск сетей..."
+
+msgid "No paired devices."
+msgstr "Нет сопряженных устройств."
+
+msgid "Connect automatically"
+msgstr "Подключаться автоматически"
+
+msgid "All fonts"
+msgstr "Все шрифты"
+
+msgid "Installed by you"
+msgstr "Установленные вами"
+
+msgid "Fixed width"
+msgstr "Моноширинные"
+
+msgid "No fonts match."
+msgstr "Нет подходящих шрифтов."
+
+msgid "The quick brown fox"
+msgstr "Съешь этих булок"
+
+msgid "%d device connected"
+msgid_plural "%d devices connected"
+msgstr[0] "Подключено %d устройство"
+msgstr[1] "Подключено %d устройства"
+msgstr[2] "Подключено %d устройств"
+
+msgid "%d style"
+msgid_plural "%d styles"
+msgstr[0] "%d начертание"
+msgstr[1] "%d начертания"
+msgstr[2] "%d начертаний"
+
+msgid "%d family"
+msgid_plural "%d families"
+msgstr[0] "%d семейство"
+msgstr[1] "%d семейства"
+msgstr[2] "%d семейств"
+
+msgid "Are you sure you want to delete the font %s? Its %d file is removed for good."
+msgid_plural "Are you sure you want to delete the font %s? Its %d files are removed for good."
+msgstr[0] "Вы действительно хотите удалить шрифт %s? Его %d файл будет удален безвозвратно."
+msgstr[1] "Вы действительно хотите удалить шрифт %s? Его %d файла будут удалены безвозвратно."
+msgstr[2] "Вы действительно хотите удалить шрифт %s? Его %d файлов будут удалены безвозвратно."
+
 #: apps/cpl/taskbar.c:559 apps/welcome/main.c:52 apps/welcome/main.c:268 apps/sheet/format.c:510 apps/sheet/main.c:189 apps/sheet/main.c:194 apps/sheet/main.c:833 apps/write/main.c:837 apps/show/main.c:1168
 msgid "Bottom"
 msgstr "Снизу"
@@ -5569,10 +5647,6 @@ msgstr "Отображать «Выход из системы»"
 #: apps/cpl/taskbar.c:622
 msgid "Keyboard shortcuts"
 msgstr "Сочетания клавиш"
-
-#: apps/cpl/taskbar.c:625
-msgid "Windows key: open the Start menu\nWindows+R: Run...\nWindows+D: show the desktop\nAlt+Tab: switch windows    Alt+F4: close a window"
-msgstr "Клавиша Windows: открыть меню «Пуск»\nWindows+R: Выполнить...\nWindows+D: показать рабочий стол\nAlt+Tab: переключение окон    Alt+F4: закрыть окно"
 
 #: apps/cpl/taskbar.c:628
 msgid "Moving windows"
@@ -17275,14 +17349,6 @@ msgstr "Командная строка"
 msgid "The command interpreter couldn't be started."
 msgstr "Не удалось запустить интерпретатор команд."
 
-#: apps/fonts/main.c:117
-msgid "Yours"
-msgstr "Ваш"
-
-#: apps/fonts/main.c:117
-msgid "The system's"
-msgstr "Системный"
-
 #: apps/fonts/main.c:127
 msgid "%d font"
 msgid_plural "%d fonts"
@@ -17341,18 +17407,6 @@ msgstr "Вы действительно хотите удалить шрифт %
 #: apps/fonts/main.c:577 apps/fonts/main.c:604
 msgid "Install New Font..."
 msgstr "Установить шрифт..."
-
-#: apps/fonts/main.c:668
-msgid "Font Name"
-msgstr "Имя шрифта"
-
-#: apps/fonts/main.c:668
-msgid "Filename"
-msgstr "Имя файла"
-
-#: apps/fonts/main.c:668
-msgid "Whose"
-msgstr "Чей"
 
 #: apps/help/main.c:622
 msgid "The Help topics weren't found. They are installed with Deskpad, in share/deskpad/help."

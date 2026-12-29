@@ -5506,6 +5506,84 @@ msgstr "Właściwości paska zadań i menu Start"
 msgid "Taskbar buttons:"
 msgstr "Przyciski paska zadań:"
 
+msgid "Taskbar buttons"
+msgstr "Przyciski paska zadań"
+
+msgid "Windows+R, Windows+D and the other shortcuts are listed in Keyboard, where they can be changed."
+msgstr "Windows+R, Windows+D i pozostałe skróty są wymienione w oknie Klawiatura, gdzie można je zmienić."
+
+msgid "Hot Keys..."
+msgstr "Klawisze skrótów..."
+
+msgid "Choose a network"
+msgstr "Wybierz sieć"
+
+msgid "VPN: %s"
+msgstr "VPN: %s"
+
+msgid "Network Connections..."
+msgstr "Połączenia sieciowe..."
+
+msgid "No device connected"
+msgstr "Brak połączonych urządzeń"
+
+msgid "Battery %d%%"
+msgstr "Bateria %d%%"
+
+msgid "Wireless networks:"
+msgstr "Sieci bezprzewodowe:"
+
+msgid "Your devices:"
+msgstr "Twoje urządzenia:"
+
+msgid "Looking for networks..."
+msgstr "Wyszukiwanie sieci..."
+
+msgid "No paired devices."
+msgstr "Brak sparowanych urządzeń."
+
+msgid "Connect automatically"
+msgstr "Łącz automatycznie"
+
+msgid "All fonts"
+msgstr "Wszystkie czcionki"
+
+msgid "Installed by you"
+msgstr "Zainstalowane przez Ciebie"
+
+msgid "Fixed width"
+msgstr "Stała szerokość"
+
+msgid "No fonts match."
+msgstr "Brak pasujących czcionek."
+
+msgid "The quick brown fox"
+msgstr "Zażółć gęślą jaźń"
+
+msgid "%d device connected"
+msgid_plural "%d devices connected"
+msgstr[0] "%d połączone urządzenie"
+msgstr[1] "%d połączone urządzenia"
+msgstr[2] "%d połączonych urządzeń"
+
+msgid "%d style"
+msgid_plural "%d styles"
+msgstr[0] "%d styl"
+msgstr[1] "%d style"
+msgstr[2] "%d stylów"
+
+msgid "%d family"
+msgid_plural "%d families"
+msgstr[0] "%d rodzina"
+msgstr[1] "%d rodziny"
+msgstr[2] "%d rodzin"
+
+msgid "Are you sure you want to delete the font %s? Its %d file is removed for good."
+msgid_plural "Are you sure you want to delete the font %s? Its %d files are removed for good."
+msgstr[0] "Czy na pewno chcesz usunąć czcionkę %s? Jej %d plik zostanie trwale usunięty."
+msgstr[1] "Czy na pewno chcesz usunąć czcionkę %s? Jej %d pliki zostaną trwale usunięte."
+msgstr[2] "Czy na pewno chcesz usunąć czcionkę %s? Jej %d plików zostanie trwale usuniętych."
+
 #: apps/cpl/taskbar.c:559 apps/welcome/main.c:52 apps/welcome/main.c:268 apps/sheet/format.c:510 apps/sheet/main.c:189 apps/sheet/main.c:194 apps/sheet/main.c:833 apps/write/main.c:837 apps/show/main.c:1168
 msgid "Bottom"
 msgstr "Dół"
@@ -5569,10 +5647,6 @@ msgstr "Pokaż Wyloguj"
 #: apps/cpl/taskbar.c:622
 msgid "Keyboard shortcuts"
 msgstr "Skróty klawiaturowe"
-
-#: apps/cpl/taskbar.c:625
-msgid "Windows key: open the Start menu\nWindows+R: Run...\nWindows+D: show the desktop\nAlt+Tab: switch windows    Alt+F4: close a window"
-msgstr "Klawisz Windows: otwórz menu Start\nWindows+R: Uruchom...\nWindows+D: pokaż pulpit\nAlt+Tab: przełącz okna    Alt+F4: zamknij okno"
 
 #: apps/cpl/taskbar.c:628
 msgid "Moving windows"
@@ -17275,14 +17349,6 @@ msgstr "Wiersz polecenia"
 msgid "The command interpreter couldn't be started."
 msgstr "Nie można uruchomić interpretera poleceń."
 
-#: apps/fonts/main.c:117
-msgid "Yours"
-msgstr "Twoje"
-
-#: apps/fonts/main.c:117
-msgid "The system's"
-msgstr "Systemowe"
-
 #: apps/fonts/main.c:127
 msgid "%d font"
 msgid_plural "%d fonts"
@@ -17341,18 +17407,6 @@ msgstr "Czy na pewno chcesz usunąć czcionkę %s? Jej plik, %s, zostanie trwale
 #: apps/fonts/main.c:577 apps/fonts/main.c:604
 msgid "Install New Font..."
 msgstr "Zainstaluj nową czcionkę..."
-
-#: apps/fonts/main.c:668
-msgid "Font Name"
-msgstr "Nazwa czcionki"
-
-#: apps/fonts/main.c:668
-msgid "Filename"
-msgstr "Nazwa pliku"
-
-#: apps/fonts/main.c:668
-msgid "Whose"
-msgstr "Czyja"
 
 #: apps/help/main.c:622
 msgid "The Help topics weren't found. They are installed with Deskpad, in share/deskpad/help."

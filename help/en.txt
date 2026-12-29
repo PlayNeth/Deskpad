@@ -616,8 +616,10 @@ Regional Options sets the language and how numbers, money, dates and times are w
 
 @ network | Networks and Bluetooth | network; Wi-Fi; wireless; Ethernet; Internet; VPN; Bluetooth; pair; connect
 The network icon in the notification area shows the connection. Click it to see the wireless networks in range and connect to one.
+- What opens has the VPNs too, and a box that turns Wi-Fi off. The Bluetooth icon opens your devices: double-click one to connect it. Its battery is shown when it says so.
 - Network Connections lists the connections and their settings: addresses, DNS, VPNs.
 - Bluetooth Devices pairs and connects keyboards, mice, headphones and game controllers.
+- The computer's addresses, gateway, DNS servers and VPNs are in System Properties, on the Network Identification tab. Copy puts them on the clipboard.
 - Firewall chooses which connections from outside get through. It works with ufw, and says so if another firewall is on.
 ! deskpad-connections network | Open Network Connections
 ! deskpad-connections bluetooth | Open Bluetooth Devices
@@ -632,6 +634,7 @@ Users and Passwords, in the Control Panel, adds and removes the people who use t
 
 @ fonts | Fonts | fonts; typeface; install font; TrueType
 The Fonts folder, in the Control Panel, shows every font installed.
+- Each name is written in its own letters. Click one to see its styles beside it, and type words of your own under them to see how they look. Find looks for a font by its name, and Show leaves only those you installed, or those of fixed width.
 - Double-click a font to see its letters and a sentence at several sizes.
 - To add one, choose Install New Font from the File menu and pick the font's file.
 - Fonts you have installed can be deleted. The system's fonts come with its packages and stay.

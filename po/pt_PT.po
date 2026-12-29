@@ -5495,6 +5495,80 @@ msgstr "Propriedades da Barra de tarefas e do menu Iniciar"
 msgid "Taskbar buttons:"
 msgstr "Botões da barra de tarefas:"
 
+msgid "Taskbar buttons"
+msgstr "Botões da barra de tarefas"
+
+msgid "Windows+R, Windows+D and the other shortcuts are listed in Keyboard, where they can be changed."
+msgstr "Windows+R, Windows+D e os restantes atalhos estão listados em Teclado, onde podem ser alterados."
+
+msgid "Hot Keys..."
+msgstr "Teclas de atalho..."
+
+msgid "Choose a network"
+msgstr "Escolha uma rede"
+
+msgid "VPN: %s"
+msgstr "VPN: %s"
+
+msgid "Network Connections..."
+msgstr "Ligações de rede..."
+
+msgid "No device connected"
+msgstr "Nenhum dispositivo ligado"
+
+msgid "Battery %d%%"
+msgstr "Bateria %d%%"
+
+msgid "Wireless networks:"
+msgstr "Redes sem fios:"
+
+msgid "Your devices:"
+msgstr "Os seus dispositivos:"
+
+msgid "Looking for networks..."
+msgstr "A procurar redes..."
+
+msgid "No paired devices."
+msgstr "Nenhum dispositivo emparelhado."
+
+msgid "Connect automatically"
+msgstr "Ligar automaticamente"
+
+msgid "All fonts"
+msgstr "Todos os tipos de letra"
+
+msgid "Installed by you"
+msgstr "Instalados por si"
+
+msgid "Fixed width"
+msgstr "Largura fixa"
+
+msgid "No fonts match."
+msgstr "Nenhum tipo de letra corresponde."
+
+msgid "The quick brown fox"
+msgstr "À noite, o avô vê o íman"
+
+msgid "%d device connected"
+msgid_plural "%d devices connected"
+msgstr[0] "%d dispositivo ligado"
+msgstr[1] "%d dispositivos ligados"
+
+msgid "%d style"
+msgid_plural "%d styles"
+msgstr[0] "%d estilo"
+msgstr[1] "%d estilos"
+
+msgid "%d family"
+msgid_plural "%d families"
+msgstr[0] "%d família"
+msgstr[1] "%d famílias"
+
+msgid "Are you sure you want to delete the font %s? Its %d file is removed for good."
+msgid_plural "Are you sure you want to delete the font %s? Its %d files are removed for good."
+msgstr[0] "Tem a certeza de que pretende eliminar o tipo de letra %s? O respetivo ficheiro (%d) é removido definitivamente."
+msgstr[1] "Tem a certeza de que pretende eliminar o tipo de letra %s? Os respetivos %d ficheiros são removidos definitivamente."
+
 #: apps/cpl/taskbar.c:559 apps/welcome/main.c:52 apps/welcome/main.c:268 apps/sheet/format.c:510 apps/sheet/main.c:189 apps/sheet/main.c:194 apps/sheet/main.c:833 apps/write/main.c:837 apps/show/main.c:1168
 msgid "Bottom"
 msgstr "Inferior"
@@ -5558,10 +5632,6 @@ msgstr "Mostrar Terminar sessão"
 #: apps/cpl/taskbar.c:622
 msgid "Keyboard shortcuts"
 msgstr "Atalhos de teclado"
-
-#: apps/cpl/taskbar.c:625
-msgid "Windows key: open the Start menu\nWindows+R: Run...\nWindows+D: show the desktop\nAlt+Tab: switch windows    Alt+F4: close a window"
-msgstr "Tecla Windows: abrir o menu Iniciar\nWindows+R: Executar...\nWindows+D: mostrar o ambiente de trabalho\nAlt+Tab: alternar janelas    Alt+F4: fechar uma janela"
 
 #: apps/cpl/taskbar.c:628
 msgid "Moving windows"
@@ -17214,14 +17284,6 @@ msgstr "Linha de comandos"
 msgid "The command interpreter couldn't be started."
 msgstr "Não foi possível iniciar o interpretador de comandos."
 
-#: apps/fonts/main.c:117
-msgid "Yours"
-msgstr "Seu"
-
-#: apps/fonts/main.c:117
-msgid "The system's"
-msgstr "Do sistema"
-
 #: apps/fonts/main.c:127
 msgid "%d font"
 msgid_plural "%d fonts"
@@ -17279,18 +17341,6 @@ msgstr "Tem a certeza de que pretende eliminar o tipo de letra %s? O respetivo f
 #: apps/fonts/main.c:577 apps/fonts/main.c:604
 msgid "Install New Font..."
 msgstr "Instalar novo tipo de letra..."
-
-#: apps/fonts/main.c:668
-msgid "Font Name"
-msgstr "Nome do tipo de letra"
-
-#: apps/fonts/main.c:668
-msgid "Filename"
-msgstr "Nome do ficheiro"
-
-#: apps/fonts/main.c:668
-msgid "Whose"
-msgstr "De quem"
 
 #: apps/help/main.c:622
 msgid "The Help topics weren't found. They are installed with Deskpad, in share/deskpad/help."

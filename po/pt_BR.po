@@ -784,6 +784,80 @@ msgstr "Propriedades da Barra de tarefas e do menu Iniciar"
 msgid "Taskbar buttons:"
 msgstr "Botões da barra de tarefas:"
 
+msgid "Taskbar buttons"
+msgstr "Botões da barra de tarefas"
+
+msgid "Windows+R, Windows+D and the other shortcuts are listed in Keyboard, where they can be changed."
+msgstr "Windows+R, Windows+D e os outros atalhos estão listados em Teclado, onde podem ser alterados."
+
+msgid "Hot Keys..."
+msgstr "Teclas de atalho..."
+
+msgid "Choose a network"
+msgstr "Escolha uma rede"
+
+msgid "VPN: %s"
+msgstr "VPN: %s"
+
+msgid "Network Connections..."
+msgstr "Conexões de rede..."
+
+msgid "No device connected"
+msgstr "Nenhum dispositivo conectado"
+
+msgid "Battery %d%%"
+msgstr "Bateria %d%%"
+
+msgid "Wireless networks:"
+msgstr "Redes sem fio:"
+
+msgid "Your devices:"
+msgstr "Seus dispositivos:"
+
+msgid "Looking for networks..."
+msgstr "Procurando redes..."
+
+msgid "No paired devices."
+msgstr "Nenhum dispositivo emparelhado."
+
+msgid "Connect automatically"
+msgstr "Conectar automaticamente"
+
+msgid "All fonts"
+msgstr "Todas as fontes"
+
+msgid "Installed by you"
+msgstr "Instaladas por você"
+
+msgid "Fixed width"
+msgstr "Largura fixa"
+
+msgid "No fonts match."
+msgstr "Nenhuma fonte corresponde."
+
+msgid "The quick brown fox"
+msgstr "À noite, vovô vê o ímã"
+
+msgid "%d device connected"
+msgid_plural "%d devices connected"
+msgstr[0] "%d dispositivo conectado"
+msgstr[1] "%d dispositivos conectados"
+
+msgid "%d style"
+msgid_plural "%d styles"
+msgstr[0] "%d estilo"
+msgstr[1] "%d estilos"
+
+msgid "%d family"
+msgid_plural "%d families"
+msgstr[0] "%d família"
+msgstr[1] "%d famílias"
+
+msgid "Are you sure you want to delete the font %s? Its %d file is removed for good."
+msgid_plural "Are you sure you want to delete the font %s? Its %d files are removed for good."
+msgstr[0] "Tem certeza de que deseja excluir a fonte %s? O %d arquivo dela é removido definitivamente."
+msgstr[1] "Tem certeza de que deseja excluir a fonte %s? Os %d arquivos dela são removidos definitivamente."
+
 #: cpl/taskbar.c:224
 msgid "A button per program, with pinned programs (modern)"
 msgstr "Um botão por programa, com programas fixados (moderno)"
@@ -827,18 +901,6 @@ msgstr "Mostrar Fazer logoff"
 #: cpl/taskbar.c:260
 msgid "Keyboard shortcuts"
 msgstr "Atalhos do teclado"
-
-#: cpl/taskbar.c:263
-msgid ""
-"Windows key: open the Start menu\n"
-"Windows+R: Run...\n"
-"Windows+D: show the desktop\n"
-"Alt+Tab: switch windows    Alt+F4: close a window"
-msgstr ""
-"Tecla Windows: abrir o menu Iniciar\n"
-"Windows+R: Executar...\n"
-"Windows+D: mostrar a área de trabalho\n"
-"Alt+Tab: alternar janelas    Alt+F4: fechar uma janela"
 
 #: cpl/taskbar.c:268
 msgid "Title bars"
@@ -12984,12 +13046,6 @@ msgstr "Tamanho do arquivo: %s"
 msgid "File: %s"
 msgstr "Arquivo: %s"
 
-msgid "Filename"
-msgstr "Nome do arquivo"
-
-msgid "Font Name"
-msgstr "Nome da fonte"
-
 msgid "Index"
 msgstr "Índice"
 
@@ -13014,9 +13070,6 @@ msgstr "Não foi possível excluir a fonte: %s"
 msgid "The quick brown fox jumps over the lazy dog. 1234567890"
 msgstr "À noite, vovô Kowalsky vê o ímã cair no pé do pinguim queixoso. 1234567890"
 
-msgid "The system's"
-msgstr "Do sistema"
-
 msgid "Topics"
 msgstr "Tópicos"
 
@@ -13025,12 +13078,6 @@ msgstr "Digite a palavra a procurar"
 
 msgid "Typeface name: %s"
 msgstr "Nome da fonte: %s"
-
-msgid "Whose"
-msgstr "De quem"
-
-msgid "Yours"
-msgstr "Sua"
 
 msgid "A middle-click on a taskbar button closes the window"
 msgstr "Clicar com o botão do meio na barra de tarefas fecha a janela"

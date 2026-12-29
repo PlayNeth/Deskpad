@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """systest.py PROGRAMS FOLDER XSERVER: System Properties, on an X server of its own: what General and Network Identification
 say, as their Copy buttons copy it, the network being one that's made up (shim.c): by cable, by Wi-Fi, through a bridge, with
-VPNs, with none, and another one while it's looked at. Prints problems only."""
+VPNs, with none, and another one while it's looked at; and the Taskbar's button that opens Keyboard at its Hot Keys. Prints problems
+only."""
 import os, shutil, subprocess, sys, time
+from PIL import ImageGrab
 
 PROGS, DIR, XSERVER = sys.argv[1:4]
 HERE = os.path.dirname(os.path.realpath(__file__))
@@ -82,6 +84,17 @@ def click(x, y):
     run('xdotool', 'mousemove', AT[0] + x, AT[1] + y, 'sleep', '0.1', 'click', 1, 'sleep', '0.3')
 
 
+def opened(p):   # (its newest window's place, once there's one it hadn't)
+    for _ in range(100):
+        ids = [i for i in run('xdotool', 'search', '--onlyvisible', '--pid', p.pid).split() if i not in seen]
+        if ids:
+            seen.append(ids[-1])
+            time.sleep(0.5)
+            g = dict(l.split('=') for l in run('xdotool', 'getwindowgeometry', '--shell', ids[-1]).splitlines() if '=' in l)
+            return [int(g[k]) for k in ('X', 'Y', 'WIDTH', 'HEIGHT')]
+        time.sleep(0.1)
+
+
 def copied():
     subprocess.run(['xclip', '-selection', 'clipboard', '-i'], input=b'nothing')
     click(AT[2] - 50, AT[3] - 68)   # (Copy, over Cancel and the sheet's edge)
@@ -101,20 +114,13 @@ H = DIR + '/home'
 os.environ.update(DISPLAY=':' + os.read(r, 16).decode().strip(), HOME=H, XDG_CONFIG_HOME=H + '/c', XDG_CACHE_HOME=H + '/k', XDG_DATA_HOME=H + '/d',
                   LANG='en_US.UTF-8', PATH=PROGS + ':' + os.environ['PATH'], SYSTEST_ROOT=ROOT, DBUS_SYSTEM_BUS_ADDRESS='unix:path=/nonexistent')
 network(**NETWORKS[0][1])
+seen = []
 p = subprocess.Popen([PROGS + '/deskpad-control', 'system'], stdout=subprocess.DEVNULL, stderr=open(DIR + '/err', 'w'),
                      env={**os.environ, 'LD_PRELOAD': os.environ.get('LD_PRELOAD', '') + ' ' + DIR + '/shim.so'})
 try:
-    AT = None
-    for _ in range(100):
-        ids = run('xdotool', 'search', '--onlyvisible', '--pid', p.pid).split()
-        if ids:
-            g = dict(l.split('=') for l in run('xdotool', 'getwindowgeometry', '--shell', ids[-1]).splitlines() if '=' in l)
-            AT = [int(g[k]) for k in ('X', 'Y', 'WIDTH', 'HEIGHT')]
-            break
-        time.sleep(0.1)
+    AT = opened(p)
     if not AT:
         sys.exit(say('the window did not open') or 1)
-    time.sleep(0.5)
     got = copied()
     if len(got) < 9 or not got[1].startswith('Deskpad ') or f'Computer name: {HOST}' not in got or f'Kernel: Linux {os.uname().release}' not in got \
             or [l for l in got[2:] if not l.partition(': ')[2]] or not any(l.startswith('Disk: ') for l in got):
@@ -134,6 +140,29 @@ try:
         say('gone back to:', got)
     if p.poll() is not None:
         say('the program ended')
+    p.terminate()
+    p.wait()
+    seen.clear()   # (another program's windows may have the same numbers)
+
+    # Taskbar and Start Menu > Advanced > Hot Keys...
+    p = subprocess.Popen([PROGS + '/deskpad-control', 'taskbar'], stdout=subprocess.DEVNULL, stderr=open(DIR + '/err', 'a'))
+    if not (AT := opened(p)):
+        sys.exit(say('the Taskbar\'s window did not open') or 1)
+    click(75, 18)
+    click(AT[2] - 60, 336)
+    if not (AT := opened(p)) or 'Keyboard Properties' not in run('xdotool', 'getwindowname', seen[-1]):
+        say('Hot Keys... opens nothing')
+    else:
+        page = lambda: ImageGrab.grab((AT[0] + 8, AT[1] + 32, AT[0] + AT[2] - 8, AT[1] + AT[3] - 40), xdisplay=os.environ['DISPLAY']).tobytes()
+        run('xdotool', 'mousemove', 5, 760, 'sleep', '0.2')
+        first = page()
+        click(25, 18)
+        if page() == first:
+            say('Keyboard opens at Speed, not at Hot Keys')
+        click(165, 18)
+        run('xdotool', 'mousemove', 5, 760, 'sleep', '0.2')
+        if page() != first:
+            say('Keyboard does not open at Hot Keys')
 finally:
     p.terminate()
     p.wait()

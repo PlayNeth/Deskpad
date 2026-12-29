@@ -616,8 +616,10 @@ Opções regionais define o idioma e a forma como são escritos os números, os 
 
 @ network | Redes e Bluetooth | rede; Wi-Fi; sem fios; Ethernet; Internet; VPN; Bluetooth; emparelhar; ligar
 O ícone de rede na área de notificação mostra a ligação. Clique nele para ver as redes sem fios ao alcance e ligar-se a uma.
+- Aí estão também as VPN e uma caixa que desliga o Wi-Fi. O ícone do Bluetooth abre os seus dispositivos: faça duplo clique num para o ligar. A bateria é mostrada quando o dispositivo a indica.
 - Ligações de rede lista as ligações e as respetivas definições: endereços, DNS, VPN.
 - Dispositivos Bluetooth emparelha e liga teclados, ratos, auscultadores e comandos de jogo.
+- Os endereços, o gateway, os servidores DNS e as VPN do computador estão em Propriedades do sistema, no separador Identificação de rede. Copiar coloca-os na área de transferência.
 - Firewall escolhe que ligações vindas de fora são permitidas. Trabalha com a ufw, e avisa se outra firewall estiver ativada.
 ! deskpad-connections network | Abrir Ligações de rede
 ! deskpad-connections bluetooth | Abrir Dispositivos Bluetooth
@@ -632,6 +634,7 @@ Utilizadores e palavras-passe, no Painel de controlo, adiciona e remove as pesso
 
 @ fonts | Tipos de letra | tipos de letra; fonte; instalar tipo de letra; TrueType
 A pasta Tipos de letra, no Painel de controlo, mostra todos os tipos de letra instalados.
+- Cada nome é escrito com as suas próprias letras. Clique num para ver os respetivos estilos ao lado, e escreva palavras suas por baixo para ver como ficam. Localizar procura um tipo de letra pelo nome, e Mostrar deixa apenas os que instalou ou os de largura fixa.
 - Faça duplo clique num tipo de letra para ver as respetivas letras e uma frase em vários tamanhos.
 - Para adicionar um, escolha Instalar novo tipo de letra no menu Ficheiro e escolha o ficheiro do tipo de letra.
 - Os tipos de letra que instalou podem ser eliminados. Os tipos de letra do sistema vêm com os respetivos pacotes e permanecem.
