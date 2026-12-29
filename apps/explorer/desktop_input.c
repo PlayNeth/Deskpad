@@ -22,7 +22,7 @@
 
 enum {
 	M_OPEN = 1, M_EXPLORE, M_OPENWITH, M_CUT, M_COPY, M_COPY_PATH, M_LINK, M_DELETE, M_RENAME, M_PROPS, M_EMPTY,
-	M_BY_NAME, M_BY_TYPE, M_BY_SIZE, M_BY_DATE, M_AUTO, M_GRID, M_LINEUP, M_SHOW, M_REFRESH, M_PASTE, M_PASTE_LINK, M_UNDO_LAST,
+	M_BY_NAME, M_BY_TYPE, M_BY_SIZE, M_BY_DATE, M_AUTO, M_GRID, M_LINEUP, M_SHOW, M_REFRESH, M_PASTE, M_PASTE_LINK,
 	M_NEW_FOLDER, M_NEW_SHORTCUT, M_NEW_TEXT, M_NEXT_PICTURE, M_DESK_PROPS, M_EXTRACT_HERE, M_EXTRACT_TO, M_ARCHIVE, M_SCAN,
 	M_WALLPAPER, M_SLIDESHOW, M_TEMPLATE = 100
 };
@@ -136,7 +136,6 @@ static void chosen(UiWindow *uw, int id)
 		desk_reload();
 		break;
 	case M_REFRESH: desk_reload(); break;
-	case M_UNDO_LAST: undo_do(); break;
 	case M_PASTE: desk_paste(0, desk_new_x, desk_new_y); break;
 	case M_PASTE_LINK: desk_paste(1, desk_new_x, desk_new_y); break;
 	case M_NEW_FOLDER: desk_new_folder(); break;
@@ -189,14 +188,12 @@ static void desktop_menu(int x_root, int y_root)
 	nw[nn++] = (UiMenuItem){.label = _("Text Document"), .id = M_NEW_TEXT};
 	for (int i = 0; i < ntmpl; i++)
 		nw[nn++] = (UiMenuItem){.label = tmpl_label[i], .id = M_TEMPLATE + i};
-	UiMenuItem m[13];
+	UiMenuItem m[12];
 	int paste_ok = can_paste();
 	m[n++] = (UiMenuItem){.label = _("Arrange Icons"), .sub = arr, .nsub = na};
 	m[n++] = (UiMenuItem){.label = _("Line Up Icons"), .id = M_LINEUP, .disabled = desk_cfg.auto_arrange || !desk_cfg.icons};
 	m[n++] = (UiMenuItem){.label = _("Refresh"), .id = M_REFRESH};
 	m[n++] = (UiMenuItem){.separator = 1};
-	if (undo_label())
-		m[n++] = (UiMenuItem){.label = undo_label(), .id = M_UNDO_LAST};
 	m[n++] = (UiMenuItem){.label = _("Paste"), .id = M_PASTE, .disabled = !paste_ok};
 	m[n++] = (UiMenuItem){.label = _("Paste Shortcut"), .id = M_PASTE_LINK, .disabled = !paste_ok};
 	m[n++] = (UiMenuItem){.separator = 1};

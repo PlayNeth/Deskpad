@@ -124,6 +124,14 @@ def icon(name):   # (where to click on it)
     return x + 38, y + 18
 
 
+def desk_menu():   # (the desktop's own menu: how tall it is)
+    click(900, 640, button=3)
+    time.sleep(0.4)
+    m = re.search(r'\n +0x\w+ .*?(\d+)x(\d+)\+', run('xwininfo', '-root', '-children'))   # (over all else)
+    key('Escape')
+    return int(m[2])
+
+
 def shown():   # (which picture Deskpad says is there)
     m = re.search(r'= "(.*)"', run('xprop', '-root', '-notype', '_DESKPAD_WALLPAPER'))
     return os.path.basename(m[1]) if m else None
@@ -283,6 +291,7 @@ def rename():
     for n in ['p.txt', 'q.jpg', 'r.txt', 's.desktop']:
         write(f'{DESK}/{n}', n if n[0] != 's' else '[Desktop Entry]\nType=Application\nName=Shortcut\nExec=true\n')
     time.sleep(1.2)
+    menu = desk_menu()
     click(*icon('p.txt')), click(*icon('r.txt'), hold='ctrl'), click(*icon('q.jpg'), hold='ctrl')   # (q.jpg the focused)
     was = spots()
     a, b = sorted(['p.txt', 'r.txt'], key=was.get)
@@ -293,7 +302,10 @@ def rename():
     now = spots()
     if [now.get(n) for n in ['Trip (1).txt', 'Trip.jpg', 'Trip (2).txt']] != [was[n] for n in [a, 'q.jpg', b]]:
         say('on the desktop: their places were', was, 'and are', now)
+    if desk_menu() != menu:
+        say('the desktop\'s menu is', desk_menu(), 'high once there is something to undo, and was', menu)
     # (a shortcut among them: not renamed so)
+    click(*icon('Trip.jpg')), click(*icon('Trip (1).txt'), hold='ctrl'), click(*icon('Trip (2).txt'), hold='ctrl')
     click(*icon('s.desktop'), hold='ctrl')
     key('F2'), typed('x'), key('Escape')   # (no box: a letter goes to the icons)
     there('a shortcut among them', {'Trip.jpg': 'q.jpg', 'Trip (1).txt': a, 'Trip (2).txt': b, 's.desktop': link}, DESK)
