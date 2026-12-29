@@ -5312,10 +5312,6 @@ msgstr[0] "プロセッサ %d 個"
 msgid "%s GB of RAM"
 msgstr "%s GB RAM"
 
-#: apps/cpl/system.c:189
-msgid "Full computer name:  %s"
-msgstr "フル コンピュータ名:  %s"
-
 #: apps/cpl/system.c:199
 msgid "The computer couldn't be renamed:\n%s"
 msgstr "コンピュータ名を変更できませんでした:\n%s"
@@ -5383,10 +5379,6 @@ msgstr "Deskpad は次の情報を使って、ネットワーク上でこのコ�
 #: apps/cpl/system.c:347 common/folderopts.c:378
 msgid "Change..."
 msgstr "変更..."
-
-#: apps/cpl/system.c:350
-msgid "To rename this computer, click Change."
-msgstr "このコンピュータの名前を変更するには、[変更] をクリックしてください。"
 
 #: apps/cpl/system.c:356
 msgid "The Device Manager lists all the hardware devices installed on your computer. Use it to see the properties of any device, and the driver it uses."
@@ -8713,6 +8705,12 @@ msgstr "DNS サーバー:"
 
 #: daemons/connections/netprops_ip.c:150
 msgid "DNS server"
+msgstr "DNS サーバー"
+
+msgid "Wired"
+msgstr "有線"
+
+msgid "DNS servers"
 msgstr "DNS サーバー"
 
 #: daemons/connections/netprops_ip.c:151

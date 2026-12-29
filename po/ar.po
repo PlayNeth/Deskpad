@@ -5367,10 +5367,6 @@ msgstr[5] "%d معالج"
 msgid "%s GB of RAM"
 msgstr "%s GB من ذاكرة RAM"
 
-#: apps/cpl/system.c:189
-msgid "Full computer name:  %s"
-msgstr "اسم الكمبيوتر الكامل:  %s"
-
 #: apps/cpl/system.c:199
 msgid "The computer couldn't be renamed:\n%s"
 msgstr "تعذرت إعادة تسمية الكمبيوتر:\n%s"
@@ -5438,10 +5434,6 @@ msgstr "يستخدم Deskpad المعلومات التالية لتعريف ال
 #: apps/cpl/system.c:347 common/folderopts.c:378
 msgid "Change..."
 msgstr "تغيير..."
-
-#: apps/cpl/system.c:350
-msgid "To rename this computer, click Change."
-msgstr "لإعادة تسمية هذا الكمبيوتر، انقر فوق تغيير."
 
 #: apps/cpl/system.c:356
 msgid "The Device Manager lists all the hardware devices installed on your computer. Use it to see the properties of any device, and the driver it uses."
@@ -8844,6 +8836,12 @@ msgstr "خادم DNS:"
 #: daemons/connections/netprops_ip.c:150
 msgid "DNS server"
 msgstr "خادم DNS"
+
+msgid "Wired"
+msgstr "سلكي"
+
+msgid "DNS servers"
+msgstr "خوادم DNS"
 
 #: daemons/connections/netprops_ip.c:151
 msgid "TCP/IP Domain Suffix"

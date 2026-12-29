@@ -5334,10 +5334,6 @@ msgstr[2] "%d процессоров"
 msgid "%s GB of RAM"
 msgstr "%s ГБ ОЗУ"
 
-#: apps/cpl/system.c:189
-msgid "Full computer name:  %s"
-msgstr "Полное имя компьютера:  %s"
-
 #: apps/cpl/system.c:199
 msgid "The computer couldn't be renamed:\n%s"
 msgstr "Не удалось переименовать компьютер:\n%s"
@@ -5405,10 +5401,6 @@ msgstr "Deskpad использует следующие сведения для 
 #: apps/cpl/system.c:347 common/folderopts.c:378
 msgid "Change..."
 msgstr "Изменить..."
-
-#: apps/cpl/system.c:350
-msgid "To rename this computer, click Change."
-msgstr "Чтобы переименовать компьютер, нажмите кнопку «Изменить»."
 
 #: apps/cpl/system.c:356
 msgid "The Device Manager lists all the hardware devices installed on your computer. Use it to see the properties of any device, and the driver it uses."
@@ -8766,6 +8758,12 @@ msgstr "DNS-сервер:"
 #: daemons/connections/netprops_ip.c:150
 msgid "DNS server"
 msgstr "DNS-сервер"
+
+msgid "Wired"
+msgstr "Проводная"
+
+msgid "DNS servers"
+msgstr "DNS-серверы"
 
 #: daemons/connections/netprops_ip.c:151
 msgid "TCP/IP Domain Suffix"

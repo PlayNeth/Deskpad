@@ -77,11 +77,11 @@ msgstr ""
 msgid "Open:"
 msgstr ""
 
-#: src/run.c:200 apps/cpl/advdisplay.c:279 apps/cpl/controllers.c:40 apps/cpl/desktop_pages.c:596 apps/cpl/desktop_pages.c:888 apps/cpl/edidoverride.c:280 apps/cpl/hotkeys_page.c:265 apps/cpl/keyboard.c:318 apps/cpl/looks.c:520 apps/cpl/mousedev.c:499 apps/cpl/padservice.c:299 apps/cpl/slideshow.c:324 apps/cpl/sounds.c:698 apps/cpl/system.c:358 apps/cpl/taskbar.c:419 apps/cpl/users.c:346 apps/cpl/winfonts.c:295 daemons/polkit/main.c:499 daemons/lock/main.c:536 daemons/connections/bluetooth.c:404 daemons/connections/form.c:127 apps/taskmgr/main.c:237 apps/taskmgr/procs.c:555 apps/media/viewer.c:892 apps/moviemaker/export.c:626 apps/moviemaker/fxdlg.c:313 apps/moviemaker/titles.c:349 apps/notepad/colordlg.c:244 apps/notepad/devdlg.c:208 apps/notepad/devdlg.c:612 apps/notepad/devdlg.c:675 apps/notepad/dialogs.c:456 apps/paint/advdlg.c:111 apps/paint/advdlg.c:199 apps/paint/advtools.c:367 apps/paint/main.c:705 apps/paint/main.c:1028 apps/archive/extract.c:374 apps/archive/main.c:373 apps/archive/newarc.c:340 apps/disks/main.c:816 apps/disks/main.c:874 apps/disks/main.c:939 apps/disks/main.c:1049 apps/disks/main.c:1099 apps/firewall/main.c:315 apps/firewall/main.c:356 apps/cleanup/main.c:572 apps/cleanup/main.c:694 apps/clock/main.c:434 apps/programs/run.c:266 apps/folio/boxes.c:83 apps/folio/boxes.c:321 apps/sheet/chartui.c:442 apps/sheet/cmds.c:1378 apps/sheet/condui.c:616 apps/sheet/filter.c:303 apps/works/box.c:49 apps/works/print.c:296 apps/works/tools.c:658 common/browse.c:375 common/openwith.c:157 common/openwith.c:203 common/ui_dialog.c:60 common/ui_dialog.c:205 common/ui_dialog.c:213 common/ui_keys.c:264
+#: src/run.c:200 apps/cpl/advdisplay.c:279 apps/cpl/controllers.c:40 apps/cpl/desktop_pages.c:596 apps/cpl/desktop_pages.c:888 apps/cpl/edidoverride.c:280 apps/cpl/hotkeys_page.c:265 apps/cpl/keyboard.c:318 apps/cpl/looks.c:520 apps/cpl/mousedev.c:499 apps/cpl/netid.c:313 apps/cpl/padservice.c:299 apps/cpl/slideshow.c:324 apps/cpl/sounds.c:698 apps/cpl/taskbar.c:419 apps/cpl/users.c:346 apps/cpl/winfonts.c:295 daemons/polkit/main.c:499 daemons/lock/main.c:536 daemons/connections/bluetooth.c:404 daemons/connections/form.c:127 apps/taskmgr/main.c:237 apps/taskmgr/procs.c:555 apps/media/viewer.c:892 apps/moviemaker/export.c:626 apps/moviemaker/fxdlg.c:313 apps/moviemaker/titles.c:349 apps/notepad/colordlg.c:244 apps/notepad/devdlg.c:208 apps/notepad/devdlg.c:612 apps/notepad/devdlg.c:675 apps/notepad/dialogs.c:456 apps/paint/advdlg.c:111 apps/paint/advdlg.c:199 apps/paint/advtools.c:367 apps/paint/main.c:705 apps/paint/main.c:1028 apps/archive/extract.c:374 apps/archive/main.c:373 apps/archive/newarc.c:340 apps/disks/main.c:816 apps/disks/main.c:874 apps/disks/main.c:939 apps/disks/main.c:1049 apps/disks/main.c:1099 apps/firewall/main.c:315 apps/firewall/main.c:356 apps/cleanup/main.c:572 apps/cleanup/main.c:694 apps/clock/main.c:434 apps/programs/run.c:266 apps/folio/boxes.c:83 apps/folio/boxes.c:321 apps/sheet/chartui.c:442 apps/sheet/cmds.c:1378 apps/sheet/condui.c:616 apps/sheet/filter.c:303 apps/works/box.c:49 apps/works/print.c:296 apps/works/tools.c:658 common/browse.c:375 common/openwith.c:157 common/openwith.c:203 common/ui_dialog.c:60 common/ui_dialog.c:205 common/ui_dialog.c:213 common/ui_keys.c:264
 msgid "OK"
 msgstr ""
 
-#: src/run.c:201 apps/cpl/advdisplay.c:282 apps/cpl/desktop_pages.c:599 apps/cpl/desktop_pages.c:891 apps/cpl/graphics.c:332 apps/cpl/graphics.c:409 apps/cpl/hotkeys_page.c:269 apps/cpl/keyboard.c:321 apps/cpl/looks.c:523 apps/cpl/mousedev.c:500 apps/cpl/padservice.c:302 apps/cpl/printers.c:306 apps/cpl/printers.c:444 apps/cpl/regional.c:533 apps/cpl/shutdown.c:224 apps/cpl/slideshow.c:326 apps/cpl/sounds.c:699 apps/cpl/system.c:361 apps/cpl/taskbar.c:420 apps/cpl/tasks.c:277 apps/cpl/tasks.c:470 apps/cpl/users.c:349 apps/cpl/winfonts.c:298 apps/explorer/desktop_ops.c:637 apps/explorer/open.c:231 apps/explorer/open.c:353 apps/explorer/progress.c:97 apps/explorer/progress.c:328 daemons/polkit/main.c:502 daemons/lock/main.c:539 daemons/connections/bluetooth.c:407 daemons/connections/form.c:130 daemons/connections/newconn.c:486 daemons/connections/wireless.c:153 daemons/connections/wireless.c:330 apps/taskmgr/apps.c:923 apps/taskmgr/main.c:147 apps/taskmgr/main.c:238 apps/taskmgr/main.c:597 apps/taskmgr/procs.c:484 apps/taskmgr/procs.c:556 apps/moviemaker/export.c:222 apps/moviemaker/export.c:539 apps/moviemaker/export.c:628 apps/moviemaker/fxdlg.c:315 apps/moviemaker/titles.c:351 apps/notepad/colordlg.c:246 apps/notepad/devdlg.c:211 apps/notepad/devdlg.c:615 apps/notepad/devdlg.c:678 apps/notepad/dialogs.c:185 apps/notepad/dialogs.c:307 apps/notepad/dialogs.c:459 apps/paint/adv.c:193 apps/paint/advdlg.c:113 apps/paint/advdlg.c:201 apps/paint/advtools.c:367 apps/paint/main.c:633 apps/paint/main.c:656 apps/paint/main.c:708 apps/paint/main.c:1031 apps/archive/edit.c:214 apps/archive/extract.c:376 apps/archive/main.c:375 apps/archive/newarc.c:342 apps/archive/progress.c:80 apps/disks/main.c:744 apps/security/main.c:750 apps/security/main.c:1052 apps/firewall/main.c:317 apps/firewall/main.c:358 apps/cleanup/main.c:393 apps/cleanup/main.c:521 apps/cleanup/main.c:575 apps/clock/main.c:437 apps/programs/catalog.c:1187 apps/programs/main.c:613 apps/programs/main.c:639 apps/programs/main.c:672 apps/programs/main.c:691 apps/programs/run.c:892 apps/folio/boxes.c:85 apps/folio/boxes.c:323 apps/welcome/main.c:364 apps/screenrec/main.c:437 apps/screenrec/overlay.c:43 apps/screenrec/overlay.c:80 apps/scanner/main.c:745 apps/sheet/chartui.c:444 apps/sheet/cmds.c:1378 apps/sheet/condui.c:616 apps/sheet/filter.c:305 apps/works/box.c:51 apps/works/print.c:298 apps/works/tools.c:660 common/browse.c:398 common/openwith.c:160 common/openwith.c:206 common/ui_dialog.c:59 common/ui_dialog.c:326 common/ui_keys.c:264
+#: src/run.c:201 apps/cpl/advdisplay.c:282 apps/cpl/desktop_pages.c:599 apps/cpl/desktop_pages.c:891 apps/cpl/graphics.c:332 apps/cpl/graphics.c:409 apps/cpl/hotkeys_page.c:269 apps/cpl/keyboard.c:321 apps/cpl/looks.c:523 apps/cpl/mousedev.c:500 apps/cpl/netid.c:316 apps/cpl/padservice.c:302 apps/cpl/printers.c:306 apps/cpl/printers.c:444 apps/cpl/regional.c:533 apps/cpl/shutdown.c:224 apps/cpl/slideshow.c:326 apps/cpl/sounds.c:699 apps/cpl/taskbar.c:420 apps/cpl/tasks.c:277 apps/cpl/tasks.c:470 apps/cpl/users.c:349 apps/cpl/winfonts.c:298 apps/explorer/desktop_ops.c:637 apps/explorer/open.c:231 apps/explorer/open.c:353 apps/explorer/progress.c:97 apps/explorer/progress.c:328 daemons/polkit/main.c:502 daemons/lock/main.c:539 daemons/connections/bluetooth.c:407 daemons/connections/form.c:130 daemons/connections/newconn.c:486 daemons/connections/wireless.c:153 daemons/connections/wireless.c:330 apps/taskmgr/apps.c:923 apps/taskmgr/main.c:147 apps/taskmgr/main.c:238 apps/taskmgr/main.c:597 apps/taskmgr/procs.c:484 apps/taskmgr/procs.c:556 apps/moviemaker/export.c:222 apps/moviemaker/export.c:539 apps/moviemaker/export.c:628 apps/moviemaker/fxdlg.c:315 apps/moviemaker/titles.c:351 apps/notepad/colordlg.c:246 apps/notepad/devdlg.c:211 apps/notepad/devdlg.c:615 apps/notepad/devdlg.c:678 apps/notepad/dialogs.c:185 apps/notepad/dialogs.c:307 apps/notepad/dialogs.c:459 apps/paint/adv.c:193 apps/paint/advdlg.c:113 apps/paint/advdlg.c:201 apps/paint/advtools.c:367 apps/paint/main.c:633 apps/paint/main.c:656 apps/paint/main.c:708 apps/paint/main.c:1031 apps/archive/edit.c:214 apps/archive/extract.c:376 apps/archive/main.c:375 apps/archive/newarc.c:342 apps/archive/progress.c:80 apps/disks/main.c:744 apps/security/main.c:750 apps/security/main.c:1052 apps/firewall/main.c:317 apps/firewall/main.c:358 apps/cleanup/main.c:393 apps/cleanup/main.c:521 apps/cleanup/main.c:575 apps/clock/main.c:437 apps/programs/catalog.c:1187 apps/programs/main.c:613 apps/programs/main.c:639 apps/programs/main.c:672 apps/programs/main.c:691 apps/programs/run.c:892 apps/folio/boxes.c:85 apps/folio/boxes.c:323 apps/welcome/main.c:364 apps/screenrec/main.c:437 apps/screenrec/overlay.c:43 apps/screenrec/overlay.c:80 apps/scanner/main.c:745 apps/sheet/chartui.c:444 apps/sheet/cmds.c:1378 apps/sheet/condui.c:616 apps/sheet/filter.c:305 apps/works/box.c:51 apps/works/print.c:298 apps/works/tools.c:660 common/browse.c:398 common/openwith.c:160 common/openwith.c:206 common/ui_dialog.c:59 common/ui_dialog.c:326 common/ui_keys.c:264
 msgid "Cancel"
 msgstr ""
 
@@ -485,7 +485,7 @@ msgstr ""
 msgid "Fast"
 msgstr ""
 
-#: apps/cpl/admin.c:12 apps/cpl/main.c:287 apps/cpl/system.c:458 apps/cpl/system.c:459 apps/devices/main.c:1343
+#: apps/cpl/admin.c:12 apps/cpl/main.c:287 apps/cpl/system.c:374 apps/cpl/system.c:375 apps/devices/main.c:1343
 msgid "Device Manager"
 msgstr ""
 
@@ -533,7 +533,7 @@ msgstr ""
 msgid "Starts, stops and sets up the system's services."
 msgstr ""
 
-#: apps/cpl/admin.c:18 apps/cpl/system.c:461 apps/cpl/system.c:462 apps/sysinfo/main.c:1133 apps/sysinfo/main.c:1200 apps/sysinfo/main.c:1347
+#: apps/cpl/admin.c:18 apps/cpl/system.c:377 apps/cpl/system.c:378 apps/sysinfo/main.c:1133 apps/sysinfo/main.c:1200 apps/sysinfo/main.c:1347
 msgid "System Information"
 msgstr ""
 
@@ -612,11 +612,11 @@ msgstr ""
 msgid "Default"
 msgstr ""
 
-#: apps/cpl/advdisplay.c:308 apps/cpl/mousedev.c:286 apps/cpl/system.c:383 daemons/connections/netprops_adapter.c:49 apps/sysinfo/main.c:252 apps/welcome/main.c:73 apps/welcome/main.c:74
+#: apps/cpl/advdisplay.c:308 apps/cpl/mousedev.c:286 apps/cpl/system.c:309 daemons/connections/netprops_adapter.c:49 apps/sysinfo/main.c:252 apps/welcome/main.c:73 apps/welcome/main.c:74
 msgid "On"
 msgstr ""
 
-#: apps/cpl/advdisplay.c:308 apps/cpl/controllers.c:177 apps/cpl/controllers.c:311 apps/cpl/graphics.c:552 apps/cpl/graphics.c:552 apps/cpl/graphics.c:570 apps/cpl/graphics.c:627 apps/cpl/graphics.c:630 apps/cpl/mouse.c:111 apps/cpl/mousedev.c:545 apps/cpl/padservice.c:530 apps/cpl/system.c:383 daemons/connections/netprops_adapter.c:43 daemons/connections/netprops_adapter.c:49 daemons/connections/netprops_ip.c:484 apps/media/player.c:1040 apps/firewall/main.c:580 apps/sysinfo/main.c:252 apps/welcome/main.c:73 apps/welcome/main.c:74
+#: apps/cpl/advdisplay.c:308 apps/cpl/controllers.c:177 apps/cpl/controllers.c:311 apps/cpl/graphics.c:552 apps/cpl/graphics.c:552 apps/cpl/graphics.c:570 apps/cpl/graphics.c:627 apps/cpl/graphics.c:630 apps/cpl/mouse.c:111 apps/cpl/mousedev.c:545 apps/cpl/padservice.c:530 apps/cpl/system.c:309 daemons/connections/netprops_adapter.c:43 daemons/connections/netprops_adapter.c:49 daemons/connections/netprops_ip.c:484 apps/media/player.c:1040 apps/firewall/main.c:580 apps/sysinfo/main.c:252 apps/welcome/main.c:73 apps/welcome/main.c:74
 msgid "Off"
 msgstr ""
 
@@ -1222,7 +1222,7 @@ msgstr ""
 msgid "These are used for every DualShock 4 and DualSense, and put back whenever one connects."
 msgstr ""
 
-#: apps/cpl/controllers.c:367 apps/cpl/mousedev.c:769 apps/cpl/regional.c:568 apps/cpl/system.c:433 apps/cpl/taskbar.c:681 apps/cpl/users.c:824 apps/explorer/driveprops.c:166 apps/explorer/props.c:704 daemons/connections/netprops.c:421 apps/firewall/main.c:522 apps/devices/main.c:1069 apps/services/main.c:505 apps/sheet/format.c:481 apps/sheet/format.c:505 apps/sheet/main.c:702 apps/sheet/main.c:907
+#: apps/cpl/controllers.c:367 apps/cpl/mousedev.c:769 apps/cpl/regional.c:568 apps/cpl/system.c:358 apps/cpl/taskbar.c:681 apps/cpl/users.c:824 apps/explorer/driveprops.c:166 apps/explorer/props.c:704 daemons/connections/netprops.c:421 apps/firewall/main.c:522 apps/devices/main.c:1069 apps/services/main.c:505 apps/sheet/format.c:481 apps/sheet/format.c:505 apps/sheet/main.c:702 apps/sheet/main.c:907
 msgid "General"
 msgstr ""
 
@@ -1250,11 +1250,11 @@ msgstr ""
 msgid "Controller"
 msgstr ""
 
-#: apps/cpl/controllers.c:383 daemons/connections/network.c:750
+#: apps/cpl/controllers.c:383 apps/cpl/netid.c:197 apps/cpl/netid.c:204 daemons/connections/network.c:750
 msgid "Connection"
 msgstr ""
 
-#: apps/cpl/controllers.c:383 apps/cpl/printers.c:508 apps/cpl/system.c:488 apps/cpl/tasks.c:524 daemons/connections/bluetooth.c:701 daemons/connections/network.c:1115 daemons/connections/network.c:1163 daemons/connections/network.c:1170 daemons/connections/wireless.c:404 apps/taskmgr/apps.c:1124 apps/disks/main.c:1399 apps/security/main.c:1131 apps/services/main.c:775 apps/programs/catalog.c:514 apps/programs/catalog.c:549 apps/programs/catalog.c:830
+#: apps/cpl/controllers.c:383 apps/cpl/printers.c:508 apps/cpl/system.c:404 apps/cpl/tasks.c:524 daemons/connections/bluetooth.c:701 daemons/connections/network.c:1115 daemons/connections/network.c:1163 daemons/connections/network.c:1170 daemons/connections/wireless.c:404 apps/taskmgr/apps.c:1124 apps/disks/main.c:1399 apps/security/main.c:1131 apps/services/main.c:775 apps/programs/catalog.c:514 apps/programs/catalog.c:549 apps/programs/catalog.c:830
 msgid "Status"
 msgstr ""
 
@@ -2951,7 +2951,7 @@ msgstr ""
 msgid "Hot Keys"
 msgstr ""
 
-#: apps/cpl/keyboard.c:737 apps/cpl/mouse.c:630 apps/cpl/sounds.c:773 apps/cpl/system.c:433
+#: apps/cpl/keyboard.c:737 apps/cpl/mouse.c:630 apps/cpl/sounds.c:773 apps/cpl/system.c:358
 msgid "Hardware"
 msgstr ""
 
@@ -3821,6 +3821,101 @@ msgstr ""
 
 #: apps/cpl/mousedev.c:771
 msgid "Mouse Settings"
+msgstr ""
+
+#: apps/cpl/netid.c:183 apps/cpl/taskbar.c:302 apps/explorer/tree.c:505 daemons/notify/center.c:472 daemons/connections/main.c:168 daemons/connections/wireless.c:404 daemons/connections/wireless.c:590 apps/taskmgr/apps.c:1124 apps/sysinfo/main.c:48
+msgid "Network"
+msgstr ""
+
+#: apps/cpl/netid.c:196 daemons/connections/network.c:526 apps/sysinfo/main.c:484
+msgid "Wireless"
+msgstr ""
+
+#: apps/cpl/netid.c:196
+msgid "Wired"
+msgstr ""
+
+#: apps/cpl/netid.c:198 daemons/connections/newconn.c:321
+msgid "Wireless Network"
+msgstr ""
+
+#: apps/cpl/netid.c:199 daemons/connections/netprops_ip.c:145
+msgid "IP address"
+msgstr ""
+
+#: apps/cpl/netid.c:201 apps/sysinfo/main.c:486
+msgid "MAC Address"
+msgstr ""
+
+#: apps/cpl/netid.c:204 daemons/connections/network.c:311 apps/taskmgr/perf.c:140 apps/taskmgr/perf.c:510
+msgid "Not connected"
+msgstr ""
+
+#: apps/cpl/netid.c:205 daemons/connections/netprops_ip.c:161
+msgid "Gateway"
+msgstr ""
+
+#: apps/cpl/netid.c:208
+msgid "DNS servers"
+msgstr ""
+
+#: apps/cpl/netid.c:213 daemons/connections/network.c:373 apps/taskmgr/perf.c:80
+msgid "VPN"
+msgstr ""
+
+#: apps/cpl/netid.c:246 apps/cpl/system.c:234 daemons/connections/bluetooth.c:172 apps/devices/main.c:37 apps/devices/main.c:1342 apps/screenrec/encoders.c:420
+msgid "Computer"
+msgstr ""
+
+#: apps/cpl/netid.c:247 apps/cpl/system.c:237
+msgid "Computer name"
+msgstr ""
+
+#: apps/cpl/netid.c:256
+#, c-format
+msgid ""
+"The computer couldn't be renamed:\n"
+"%s"
+msgstr ""
+
+#: apps/cpl/netid.c:257 apps/cpl/netid.c:271 apps/cpl/netid.c:280 apps/cpl/system.c:339 apps/cpl/system.c:359
+msgid "System Properties"
+msgstr ""
+
+#: apps/cpl/netid.c:271
+msgid "A computer name is letters, digits and hyphens (-), 63 at most, not starting with a hyphen."
+msgstr ""
+
+#: apps/cpl/netid.c:280
+msgid "The computer can't be renamed here: hostnamed (systemd) isn't answering."
+msgstr ""
+
+#: apps/cpl/netid.c:303
+msgid "Identification Changes"
+msgstr ""
+
+#: apps/cpl/netid.c:307
+msgid "You can change the name of this computer. It's how other computers on the network see it."
+msgstr ""
+
+#: apps/cpl/netid.c:309
+msgid "Computer name:"
+msgstr ""
+
+#: apps/cpl/netid.c:381
+msgid "Deskpad uses the following information to identify your computer on the network."
+msgstr ""
+
+#: apps/cpl/netid.c:388 common/folderopts.c:396
+msgid "Change..."
+msgstr ""
+
+#: apps/cpl/netid.c:395 apps/cpl/system.c:287 apps/cpl/system.c:289 apps/explorer/desktop_input.c:248 apps/explorer/menus.c:422 apps/explorer/menus.c:528 apps/moviemaker/main.c:678 apps/calc/convert.c:209 apps/notepad/dev_out.c:255 apps/notepad/menus.c:258 apps/devices/main.c:961 apps/devices/main.c:1154 apps/events/main.c:557 apps/events/main.c:610 apps/events/main.c:624 apps/charmap/main.c:554 apps/emoji/main.c:464 apps/notes/main.c:294 apps/magnifier/pick.c:162 apps/magnifier/pick.c:168 apps/cmd/main.c:752 apps/sheet/main.c:48 apps/sheet/main.c:729 apps/sheet/main.c:734 apps/write/main.c:49 apps/show/main.c:49
+msgid "Copy"
+msgstr ""
+
+#: apps/cpl/netid.c:395 daemons/connections/main.c:246
+msgid "Open Network Connections"
 msgstr ""
 
 #: apps/cpl/padservice.c:29
@@ -5250,160 +5345,100 @@ msgstr ""
 msgid "Your dictionary"
 msgstr ""
 
-#: apps/cpl/system.c:175 apps/taskmgr/perf.c:601 apps/taskmgr/sensors.c:80
+#: apps/cpl/system.c:214 apps/taskmgr/perf.c:601 apps/taskmgr/sensors.c:80
 msgid "Graphics card"
 msgstr ""
 
-#: apps/cpl/system.c:188 apps/taskmgr/sensors.c:118 apps/disks/main.c:113 apps/services/main.c:255 apps/events/main.c:738 apps/programs/main.c:244 apps/programs/main.c:294 common/applets.h:29
+#: apps/cpl/system.c:227 apps/taskmgr/sensors.c:118 apps/disks/main.c:113 apps/services/main.c:255 apps/events/main.c:738 apps/programs/main.c:244 apps/programs/main.c:294 common/applets.h:29
 msgid "System"
 msgstr ""
 
-#: apps/cpl/system.c:190 apps/events/main.c:738
+#: apps/cpl/system.c:229 apps/events/main.c:738
 msgid "Kernel"
 msgstr ""
 
-#: apps/cpl/system.c:192
+#: apps/cpl/system.c:231
 msgid "X server"
 msgstr ""
 
-#: apps/cpl/system.c:194
+#: apps/cpl/system.c:233
 msgid "On since"
 msgstr ""
 
-#: apps/cpl/system.c:195 daemons/connections/bluetooth.c:172 apps/devices/main.c:37 apps/devices/main.c:1342 apps/screenrec/encoders.c:420
-msgid "Computer"
-msgstr ""
-
-#: apps/cpl/system.c:198
-msgid "Computer name"
-msgstr ""
-
-#: apps/cpl/system.c:202
+#: apps/cpl/system.c:241
 #, c-format
 msgid "%d processor"
 msgid_plural "%d processors"
 msgstr[0] ""
 msgstr[1] ""
 
-#: apps/cpl/system.c:203 apps/taskmgr/perf.c:376 apps/taskmgr/sensors.c:72 apps/devices/main.c:409 apps/sysinfo/main.c:51 apps/sysinfo/main.c:231
+#: apps/cpl/system.c:242 apps/taskmgr/perf.c:376 apps/taskmgr/sensors.c:72 apps/devices/main.c:409 apps/sysinfo/main.c:51 apps/sysinfo/main.c:231
 msgid "Processor"
 msgstr ""
 
-#: apps/cpl/system.c:205
+#: apps/cpl/system.c:244
 #, c-format
 msgid "%s GB of RAM"
 msgstr ""
 
-#: apps/cpl/system.c:206 apps/taskmgr/apps.c:1124 apps/taskmgr/perf.c:87 apps/sysinfo/main.c:52
+#: apps/cpl/system.c:245 apps/taskmgr/apps.c:1124 apps/taskmgr/perf.c:87 apps/sysinfo/main.c:52
 msgid "Memory"
 msgstr ""
 
-#: apps/cpl/system.c:210
+#: apps/cpl/system.c:249
 #, c-format
 msgid "%s free of %s"
 msgstr ""
 
-#: apps/cpl/system.c:212 apps/taskmgr/apps.c:1124 apps/taskmgr/perf.c:475 apps/taskmgr/sensors.c:94
+#: apps/cpl/system.c:251 apps/taskmgr/apps.c:1124 apps/taskmgr/perf.c:475 apps/taskmgr/sensors.c:94
 msgid "Disk"
 msgstr ""
 
-#: apps/cpl/system.c:274 apps/cpl/system.c:276 apps/explorer/desktop_input.c:248 apps/explorer/menus.c:422 apps/explorer/menus.c:528 apps/moviemaker/main.c:678 apps/calc/convert.c:209 apps/notepad/dev_out.c:255 apps/notepad/menus.c:258 apps/devices/main.c:961 apps/devices/main.c:1154 apps/events/main.c:557 apps/events/main.c:610 apps/events/main.c:624 apps/charmap/main.c:554 apps/emoji/main.c:464 apps/notes/main.c:294 apps/magnifier/pick.c:162 apps/magnifier/pick.c:168 apps/cmd/main.c:752 apps/sheet/main.c:48 apps/sheet/main.c:729 apps/sheet/main.c:734 apps/write/main.c:49 apps/show/main.c:49
-msgid "Copy"
-msgstr ""
-
-#: apps/cpl/system.c:291
-#, c-format
-msgid "Full computer name:  %s"
-msgstr ""
-
-#: apps/cpl/system.c:301
-#, c-format
-msgid ""
-"The computer couldn't be renamed:\n"
-"%s"
-msgstr ""
-
-#: apps/cpl/system.c:302 apps/cpl/system.c:316 apps/cpl/system.c:325 apps/cpl/system.c:413 apps/cpl/system.c:434
-msgid "System Properties"
-msgstr ""
-
-#: apps/cpl/system.c:316
-msgid "A computer name is letters, digits and hyphens (-), 63 at most, not starting with a hyphen."
-msgstr ""
-
-#: apps/cpl/system.c:325
-msgid "The computer can't be renamed here: hostnamed (systemd) isn't answering."
-msgstr ""
-
-#: apps/cpl/system.c:348
-msgid "Identification Changes"
-msgstr ""
-
-#: apps/cpl/system.c:352
-msgid "You can change the name of this computer. It's how other computers on the network see it."
-msgstr ""
-
-#: apps/cpl/system.c:354
-msgid "Computer name:"
-msgstr ""
-
-#: apps/cpl/system.c:382
+#: apps/cpl/system.c:308
 msgid "For another desktop"
 msgstr ""
 
-#: apps/cpl/system.c:382 apps/programs/catalog.c:841 apps/programs/catalog.c:1316
+#: apps/cpl/system.c:308 apps/programs/catalog.c:841 apps/programs/catalog.c:1316
 msgid "Not installed"
 msgstr ""
 
-#: apps/cpl/system.c:413
+#: apps/cpl/system.c:339
 msgid "The change couldn't be saved in ~/.config/autostart."
 msgstr ""
 
-#: apps/cpl/system.c:433
+#: apps/cpl/system.c:358
 msgid "Network Identification"
 msgstr ""
 
-#: apps/cpl/system.c:433
+#: apps/cpl/system.c:358
 msgid "Startup"
 msgstr ""
 
-#: apps/cpl/system.c:445
-msgid "Deskpad uses the following information to identify your computer on the network."
-msgstr ""
-
-#: apps/cpl/system.c:449 common/folderopts.c:396
-msgid "Change..."
-msgstr ""
-
-#: apps/cpl/system.c:452
-msgid "To rename this computer, click Change."
-msgstr ""
-
-#: apps/cpl/system.c:458
+#: apps/cpl/system.c:374
 msgid "The Device Manager lists all the hardware devices installed on your computer. Use it to see the properties of any device, and the driver it uses."
 msgstr ""
 
-#: apps/cpl/system.c:461
+#: apps/cpl/system.c:377
 msgid "System Information describes the computer in full: its hardware, its drivers and its software, and saves it all as a report."
 msgstr ""
 
-#: apps/cpl/system.c:482
+#: apps/cpl/system.c:398
 msgid "The programs started when you log in. Select one and click Turn On / Off, or double-click it."
 msgstr ""
 
-#: apps/cpl/system.c:488 apps/taskmgr/main.c:595 apps/notepad/devdlg.c:178
+#: apps/cpl/system.c:404 apps/taskmgr/main.c:595 apps/notepad/devdlg.c:178
 msgid "Program"
 msgstr ""
 
-#: apps/cpl/system.c:488 apps/cleanup/main.c:567
+#: apps/cpl/system.c:404 apps/cleanup/main.c:567
 msgid "Description"
 msgstr ""
 
-#: apps/cpl/system.c:493
+#: apps/cpl/system.c:409
 msgid "Turn On / Off"
 msgstr ""
 
-#: apps/cpl/system.c:496
+#: apps/cpl/system.c:412
 msgid "Turned off here, they stay off for you only (~/.config/autostart)."
 msgstr ""
 
@@ -5421,10 +5456,6 @@ msgstr ""
 
 #: apps/cpl/taskbar.c:302 daemons/volume/main.c:190 daemons/volume/popup.c:290 daemons/volume/popup.c:426 daemons/volume/popup.c:490 apps/media/player.c:1064
 msgid "Volume"
-msgstr ""
-
-#: apps/cpl/taskbar.c:302 apps/explorer/tree.c:505 daemons/notify/center.c:472 daemons/connections/main.c:168 daemons/connections/wireless.c:404 daemons/connections/wireless.c:590 apps/taskmgr/apps.c:1124 apps/sysinfo/main.c:48
-msgid "Network"
 msgstr ""
 
 #: apps/cpl/taskbar.c:303 apps/taskmgr/sensors.c:103 apps/devices/main.c:540
@@ -8303,10 +8334,6 @@ msgstr ""
 msgid "Turn Wi-Fi On"
 msgstr ""
 
-#: daemons/connections/main.c:246
-msgid "Open Network Connections"
-msgstr ""
-
 #: daemons/connections/main.c:250
 msgid "Show Bluetooth Devices"
 msgstr ""
@@ -8978,10 +9005,6 @@ msgstr ""
 msgid "Prefix length:"
 msgstr ""
 
-#: daemons/connections/netprops_ip.c:145
-msgid "IP address"
-msgstr ""
-
 #: daemons/connections/netprops_ip.c:145 daemons/connections/netprops_ip.c:160
 msgid "Subnet mask"
 msgstr ""
@@ -9032,10 +9055,6 @@ msgstr ""
 
 #: daemons/connections/netprops_ip.c:160
 msgid "Destination"
-msgstr ""
-
-#: daemons/connections/netprops_ip.c:161
-msgid "Gateway"
 msgstr ""
 
 #: daemons/connections/netprops_ip.c:161
@@ -9378,10 +9397,6 @@ msgstr ""
 msgid "Wi-Fi is off"
 msgstr ""
 
-#: daemons/connections/network.c:311 apps/taskmgr/perf.c:140 apps/taskmgr/perf.c:510
-msgid "Not connected"
-msgstr ""
-
 #: daemons/connections/network.c:317
 #, c-format
 msgid ""
@@ -9408,10 +9423,6 @@ msgstr ""
 
 #: daemons/connections/network.c:326 daemons/connections/network.c:398
 msgid "Local Area Connection"
-msgstr ""
-
-#: daemons/connections/network.c:373 apps/taskmgr/perf.c:80
-msgid "VPN"
 msgstr ""
 
 #: daemons/connections/network.c:373
@@ -9444,10 +9455,6 @@ msgstr ""
 
 #: daemons/connections/network.c:427
 msgid "Disconnecting..."
-msgstr ""
-
-#: daemons/connections/network.c:526 apps/sysinfo/main.c:484
-msgid "Wireless"
 msgstr ""
 
 #: daemons/connections/network.c:526
@@ -9579,10 +9586,6 @@ msgstr ""
 
 #: daemons/connections/newconn.c:301
 msgid "Hotspot"
-msgstr ""
-
-#: daemons/connections/newconn.c:321
-msgid "Wireless Network"
 msgstr ""
 
 #: daemons/connections/newconn.c:379
@@ -16849,10 +16852,6 @@ msgstr ""
 
 #: apps/sysinfo/main.c:484
 msgid "Virtual"
-msgstr ""
-
-#: apps/sysinfo/main.c:486
-msgid "MAC Address"
 msgstr ""
 
 #: apps/sysinfo/main.c:487

@@ -5323,10 +5323,6 @@ msgstr[1] "%d procesadores"
 msgid "%s GB of RAM"
 msgstr "%s GB de RAM"
 
-#: apps/cpl/system.c:189
-msgid "Full computer name:  %s"
-msgstr "Nombre completo del equipo:  %s"
-
 #: apps/cpl/system.c:199
 msgid "The computer couldn't be renamed:\n%s"
 msgstr "No se pudo cambiar el nombre del equipo:\n%s"
@@ -5394,10 +5390,6 @@ msgstr "Deskpad usa la siguiente información para identificar el equipo en la r
 #: apps/cpl/system.c:347 common/folderopts.c:378
 msgid "Change..."
 msgstr "Cambiar..."
-
-#: apps/cpl/system.c:350
-msgid "To rename this computer, click Change."
-msgstr "Para cambiar el nombre de este equipo, haga clic en Cambiar."
 
 #: apps/cpl/system.c:356
 msgid "The Device Manager lists all the hardware devices installed on your computer. Use it to see the properties of any device, and the driver it uses."
@@ -8740,6 +8732,12 @@ msgstr "Servidor DNS:"
 #: daemons/connections/netprops_ip.c:150
 msgid "DNS server"
 msgstr "Servidor DNS"
+
+msgid "Wired"
+msgstr "Con cable"
+
+msgid "DNS servers"
+msgstr "Servidores DNS"
 
 #: daemons/connections/netprops_ip.c:151
 msgid "TCP/IP Domain Suffix"

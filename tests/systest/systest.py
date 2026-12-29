@@ -1,0 +1,144 @@
+#!/usr/bin/env python3
+"""systest.py PROGRAMS FOLDER XSERVER: System Properties, on an X server of its own: what General and Network Identification
+say, as their Copy buttons copy it, the network being one that's made up (shim.c): by cable, by Wi-Fi, through a bridge, with
+VPNs, with none, and another one while it's looked at. Prints problems only."""
+import os, shutil, subprocess, sys, time
+
+PROGS, DIR, XSERVER = sys.argv[1:4]
+HERE = os.path.dirname(os.path.realpath(__file__))
+ROOT = DIR + '/root'
+
+
+def say(*a):
+    print(*a, flush=True)
+
+
+def run(*a):
+    try:
+        return subprocess.run([str(x) for x in a], capture_output=True, text=True, errors='replace', timeout=20).stdout
+    except subprocess.TimeoutExpired:
+        return ''
+
+
+def put(path, text):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    open(path, 'w').write(text)
+
+
+def network(addresses, routes=(), dns='', resolved=None, ssid=None, **ifs):   # (ifs: name='wifi device', what it is)
+    new = ROOT + '.new'
+    os.makedirs(new)
+    put(new + '/addresses', '\n'.join(addresses) + '\n')
+    hexed = lambda ip: ''.join(f'{int(x):02X}' for x in reversed(ip.split('.')))
+    put(new + '/proc/net/route', 'Iface\tDestination\tGateway\tFlags\tRefCnt\tUse\tMetric\tMask\tMTU\tWindow\tIRTT\n' + ''.join(
+        f'{i}\t00000000\t{hexed(gw)}\t0003\t0\t0\t{m}\t00000000\t0\t0\t0\n' for i, gw, m in routes))
+    put(new + '/etc/resolv.conf', dns)
+    if resolved:
+        put(new + '/run/systemd/resolve/resolv.conf', resolved)
+    if ssid:
+        put(new + '/ssid', ssid)
+    for k, (name, what) in enumerate(ifs.items()):
+        d = f'{new}/sys/class/net/{name}/'
+        put(d + 'address', f'02:00:00:00:00:0{k + 1}\n')
+        put(d + 'uevent', f'INTERFACE={name}\n' + ('DEVTYPE=wireguard\n' if 'wireguard' in what else ''))
+        for has, f in ('wifi', 'phy80211'), ('device', 'device'), ('tun', 'tun_flags'):
+            if has in what:
+                put(d + f, '')
+        for s in what.split():
+            if s.isdigit():
+                put(d + 'speed', s + '\n')
+    old = ROOT + '.old'   # (whole at once: it's read at any time)
+    if os.path.exists(ROOT):
+        os.rename(ROOT, old)
+    os.rename(new, ROOT)
+    if os.path.exists(old):
+        shutil.rmtree(old)
+
+
+HOST = os.uname().nodename
+WIFI = dict(addresses=['lo 127.0.0.1', 'wlan0 192.168.0.23', 'wlan0 fe80::1', 'docker0 172.17.0.1', 'wg0 10.8.0.2'],
+            routes=[('wlan0', '192.168.0.1', 600)], dns='# made\nnameserver 127.0.0.53\noptions edns0\n',
+            resolved='nameserver 192.168.0.1\nnameserver 1.1.1.1\n', ssid='Casa da Ana', wlan0='wifi device', docker0='', wg0='wireguard')
+NETWORKS = [
+    ('Wi-Fi, WireGuard and systemd-resolved', WIFI,
+     ['Connection: Wireless (wlan0)', 'Wireless Network: Casa da Ana', 'IP address: 192.168.0.23', 'MAC Address: 02:00:00:00:00:01',
+      'Gateway: 192.168.0.1', 'DNS servers: 192.168.0.1, 1.1.1.1', 'VPN: wg0, 10.8.0.2']),
+    ('two ways out, the cable first, and a VPN with another way', dict(
+        addresses=['wlan0 192.168.0.23', 'enp3s0 10.0.0.7', 'tun0 10.9.0.4'], ssid='Casa', dns='nameserver 9.9.9.9\n',
+        routes=[('wlan0', '192.168.0.1', 600), ('enp3s0', '10.0.0.1', 100), ('tun0', '10.9.0.1', 50)],
+        wlan0='wifi device', enp3s0='device 1000', tun0='tun'),
+     ['Connection: Wired (enp3s0), 1000 Mbps', 'IP address: 10.0.0.7', 'MAC Address: 02:00:00:00:00:02',
+      'Connection: Wireless (wlan0)', 'Wireless Network: Casa', 'IP address: 192.168.0.23', 'MAC Address: 02:00:00:00:00:01',
+      'Gateway: 10.0.0.1', 'DNS servers: 9.9.9.9', 'VPN: tun0, 10.9.0.4']),
+    ('a bridge, and IPv6 alone', dict(addresses=['br0 fe80::2', 'br0 2001:db8::7'], routes=[('br0', '10.0.0.1', 0)],
+                                      dns='nameserver 2001:db8::1\n', br0='', enp3s0='device 1000'),
+     ['Connection: Wired (br0)', 'IP address: 2001:db8::7', 'MAC Address: 02:00:00:00:00:01', 'Gateway: 10.0.0.1',
+      'DNS servers: 2001:db8::1']),
+    ('none', dict(addresses=['lo 127.0.0.1', 'enp3s0 fe80::3'], dns='nameserver 192.168.0.1\n', enp3s0='device'), ['Connection: Not connected']),
+]
+
+
+def click(x, y):
+    run('xdotool', 'mousemove', AT[0] + x, AT[1] + y, 'sleep', '0.1', 'click', 1, 'sleep', '0.3')
+
+
+def copied():
+    subprocess.run(['xclip', '-selection', 'clipboard', '-i'], input=b'nothing')
+    click(AT[2] - 50, AT[3] - 68)   # (Copy, over Cancel and the sheet's edge)
+    return run('xclip', '-selection', 'clipboard', '-o').splitlines()
+
+
+p = subprocess.run(['cc', '-shared', '-fPIC', '-O1', '-Wall', '-Wextra', '-o', DIR + '/shim.so', HERE + '/shim.c', '-ldl'], capture_output=True, text=True)
+if p.returncode or p.stderr:
+    say('the shim:', p.stderr[-1000:])
+    sys.exit(1)
+os.makedirs(DIR + '/home/c/deskpad')
+r, w = os.pipe()
+x = subprocess.Popen([XSERVER, '-displayfd', str(w), '-screen', '0', '1024x768x24', '-nolisten', 'tcp', '-noreset'], pass_fds=(w,),
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+os.close(w)
+H = DIR + '/home'
+os.environ.update(DISPLAY=':' + os.read(r, 16).decode().strip(), HOME=H, XDG_CONFIG_HOME=H + '/c', XDG_CACHE_HOME=H + '/k', XDG_DATA_HOME=H + '/d',
+                  LANG='en_US.UTF-8', PATH=PROGS + ':' + os.environ['PATH'], SYSTEST_ROOT=ROOT, DBUS_SYSTEM_BUS_ADDRESS='unix:path=/nonexistent')
+network(**NETWORKS[0][1])
+p = subprocess.Popen([PROGS + '/deskpad-control', 'system'], stdout=subprocess.DEVNULL, stderr=open(DIR + '/err', 'w'),
+                     env={**os.environ, 'LD_PRELOAD': os.environ.get('LD_PRELOAD', '') + ' ' + DIR + '/shim.so'})
+try:
+    AT = None
+    for _ in range(100):
+        ids = run('xdotool', 'search', '--onlyvisible', '--pid', p.pid).split()
+        if ids:
+            g = dict(l.split('=') for l in run('xdotool', 'getwindowgeometry', '--shell', ids[-1]).splitlines() if '=' in l)
+            AT = [int(g[k]) for k in ('X', 'Y', 'WIDTH', 'HEIGHT')]
+            break
+        time.sleep(0.1)
+    if not AT:
+        sys.exit(say('the window did not open') or 1)
+    time.sleep(0.5)
+    got = copied()
+    if len(got) < 9 or not got[1].startswith('Deskpad ') or f'Computer name: {HOST}' not in got or f'Kernel: Linux {os.uname().release}' not in got \
+            or [l for l in got[2:] if not l.partition(': ')[2]] or not any(l.startswith('Disk: ') for l in got):
+        say('General copies', got)
+    click(90, 18)   # (Network Identification)
+    for i, (what, net, want) in enumerate(NETWORKS):
+        if i:
+            network(**net)
+            time.sleep(3.6)   # (it's seen by itself)
+        if (got := copied()) != [f'Computer name: {HOST}'] + want:
+            say(f'{what}:', got)
+    click(25, 18)   # (another tab, and back: read at once)
+    network(**WIFI)
+    time.sleep(3.6)
+    click(90, 18)
+    if (got := copied())[1:] != NETWORKS[0][2]:
+        say('gone back to:', got)
+    if p.poll() is not None:
+        say('the program ended')
+finally:
+    p.terminate()
+    p.wait()
+    x.terminate()
+    x.wait()
+err = open(DIR + '/err').read()
+if 'Sanitizer' in err or 'runtime error' in err:
+    say(err[-1500:])

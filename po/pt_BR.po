@@ -3481,11 +3481,6 @@ msgstr[1] "%d processadores"
 msgid "%s GB of RAM"
 msgstr "%s GB de RAM"
 
-#: cpl/system.c:333
-#, c-format
-msgid "Full computer name:  %s"
-msgstr "Nome completo do computador:  %s"
-
 #: cpl/system.c:343
 #, c-format
 msgid ""
@@ -3558,10 +3553,6 @@ msgstr "Inicialização"
 #: cpl/system.c:488
 msgid "Deskpad uses the following information to identify your computer on the network."
 msgstr "O Deskpad usa as seguintes informações para identificar o computador na rede."
-
-#: cpl/system.c:495
-msgid "To rename this computer, click Change."
-msgstr "Para renomear este computador, clique em Alterar."
 
 #: cpl/system.c:505
 msgid "Device"
@@ -5852,6 +5843,12 @@ msgstr "Servidor DNS:"
 #: connections/netprops.c:316
 msgid "DNS server"
 msgstr "Servidor DNS"
+
+msgid "Wired"
+msgstr "Com fio"
+
+msgid "DNS servers"
+msgstr "Servidores DNS"
 
 #: connections/netprops.c:317
 msgid "TCP/IP Domain Suffix"

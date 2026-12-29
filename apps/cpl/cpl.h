@@ -61,6 +61,15 @@ int userpic_stock(char (*out)[512], int max);   /* the pictures that come with t
 int userpic_set(const char *user, const char *home, int me, const char *path,
                 void (*done)(const char *error, void *arg), void *arg);
 void system_applet_open(void);
+/* system.c: a page of names and what each is, in parts (no name: a part begins, with that heading) */
+#define MAX_FACTS 24
+typedef struct { struct { char name[80], value[300]; } v[MAX_FACTS]; int n; } Facts;
+void facts_add(Facts *f, const char *name, const char *value);   /* (nothing, when it has no value) */
+int facts_names_w(const Facts *f);   /* (how wide the names' column is) */
+void facts_draw(const Facts *f, Surface *s, int x, int y, int w, int names_w);
+size_t facts_text(const Facts *f, char *out, size_t n);   /* a line each, to be copied */
+void netid_page_add(UiSheet *sheet, int tab);   /* netid.c: System > Network Identification */
+void netid_page_gone(void);
 void admin_applet_open(void);   /* admin.c: Administrative Tools */
 void graphics_applet_open(void);
 void controllers_applet_open(void);

@@ -5312,10 +5312,6 @@ msgstr[0] "%d 个处理器"
 msgid "%s GB of RAM"
 msgstr "%s GB 内存"
 
-#: apps/cpl/system.c:189
-msgid "Full computer name:  %s"
-msgstr "完整的计算机名称：  %s"
-
 #: apps/cpl/system.c:199
 msgid "The computer couldn't be renamed:\n%s"
 msgstr "无法重命名计算机：\n%s"
@@ -5383,10 +5379,6 @@ msgstr "Deskpad 使用以下信息在网络上标识这台计算机。"
 #: apps/cpl/system.c:347 common/folderopts.c:378
 msgid "Change..."
 msgstr "更改..."
-
-#: apps/cpl/system.c:350
-msgid "To rename this computer, click Change."
-msgstr "要重命名这台计算机，请单击“更改”。"
 
 #: apps/cpl/system.c:356
 msgid "The Device Manager lists all the hardware devices installed on your computer. Use it to see the properties of any device, and the driver it uses."
@@ -8713,6 +8705,12 @@ msgstr "DNS 服务器："
 
 #: daemons/connections/netprops_ip.c:150
 msgid "DNS server"
+msgstr "DNS 服务器"
+
+msgid "Wired"
+msgstr "有线"
+
+msgid "DNS servers"
 msgstr "DNS 服务器"
 
 #: daemons/connections/netprops_ip.c:151
