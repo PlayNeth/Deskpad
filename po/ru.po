@@ -3342,13 +3342,12 @@ msgstr "Оформление и темы"
 msgid "Network and Internet"
 msgstr "Сеть и подключения к Интернету"
 
+msgid "Sound and Games"
+msgstr "Звук и игры"
+
 #: apps/cpl/main.c:140
 msgid "Add or Remove Programs"
 msgstr "Установка и удаление программ"
-
-#: apps/cpl/main.c:141
-msgid "Sounds and Audio Devices"
-msgstr "Звук, речь и аудиоустройства"
 
 #: apps/cpl/main.c:142
 msgid "Printers and Other Hardware"

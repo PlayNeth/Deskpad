@@ -3332,13 +3332,12 @@ msgstr "外觀和佈景主題"
 msgid "Network and Internet"
 msgstr "網路和 Internet 連線"
 
+msgid "Sound and Games"
+msgstr "音效和遊戲"
+
 #: apps/cpl/main.c:140
 msgid "Add or Remove Programs"
 msgstr "新增/移除程式"
-
-#: apps/cpl/main.c:141
-msgid "Sounds and Audio Devices"
-msgstr "聲音和音訊裝置"
 
 #: apps/cpl/main.c:142
 msgid "Printers and Other Hardware"

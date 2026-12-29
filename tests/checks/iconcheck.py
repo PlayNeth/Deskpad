@@ -10,6 +10,7 @@ taken from the other set, and stands out beside its neighbours). And the program
 has Deskpad's own logo on the taskbar. And the small ones of one colour, that newer GTK programs
 ask for: those in the folder are those symbolic.py draws, in both sets, of what GTK can colour, and no picture
 has the name of one. And none of the modern ones is cut off at its edge (with python-cairocffi).
+And the Control Panel's items, each in one of its categories.
   iconcheck.py [REPO]"""
 import os, re, sys
 import xml.etree.ElementTree as ET
@@ -122,6 +123,12 @@ if smooth:
         cut = [s for s in (16, 20, 22, 24, 32, 48, 64, 96, 128) if smooth.cut_off(n, s)]
         if cut:
             wrong.append(f"{n}: cut off at the picture's edge, at {', '.join(map(str, cut))} pixels")
+# the Control Panel's categories: every item in one, and in no other
+cpl = open(os.path.join(repo, "apps/cpl/main.c")).read()
+cats = re.search(r"static Category cats\[\] = \{(.*?)\n\};", cpl, re.S)[1]
+placed = [i for ids in re.findall(r'^\t\{N_\("[^"]*"\), "[^"]*", "([^"]*)"', cats, re.M) for i in ids.split()]
+applets = re.findall(r'X\(N_\("[^"]*"\), "([^"]*)"', open(os.path.join(repo, "common/applets.h")).read())
+wrong += [f"Control Panel: {i} is in {placed.count(i)} categories, not one" for i in sorted({*applets, *placed}) if placed.count(i) != 1]
 for w in wrong:
     print(w)
 sys.exit(1 if missing or lacking or plain or wrong else 0)

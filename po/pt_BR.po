@@ -13509,6 +13509,9 @@ msgstr "Ajuda e suporte"
 msgid "Network and Internet"
 msgstr "Rede e Internet"
 
+msgid "Sound and Games"
+msgstr "Som e jogos"
+
 msgid "Other Control Panel Options"
 msgstr "Outras opções do Painel de controle"
 
@@ -13538,9 +13541,6 @@ msgstr "Consulte também"
 
 msgid "Show the part of the screen around the pointer bigger, in a window of its own."
 msgstr "Amplie a parte da tela ao redor do ponteiro, numa janela própria."
-
-msgid "Sounds and Audio Devices"
-msgstr "Sons e dispositivos de áudio"
 
 msgid "Start menu Quick Launch tray notification area clock"
 msgstr "menu Iniciar Inicialização Rápida bandeja área de notificação relógio"

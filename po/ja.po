@@ -3332,13 +3332,12 @@ msgstr "デザインとテーマ"
 msgid "Network and Internet"
 msgstr "ネットワークとインターネット接続"
 
+msgid "Sound and Games"
+msgstr "サウンドとゲーム"
+
 #: apps/cpl/main.c:140
 msgid "Add or Remove Programs"
 msgstr "プログラムの追加と削除"
-
-#: apps/cpl/main.c:141
-msgid "Sounds and Audio Devices"
-msgstr "サウンド、音声、およびオーディオ デバイス"
 
 #: apps/cpl/main.c:142
 msgid "Printers and Other Hardware"

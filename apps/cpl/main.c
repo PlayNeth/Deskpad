@@ -2,7 +2,7 @@
  * its Properties sheet. `deskpad-control <applet>` opens one straight away (display, taskbar...).
  *
  * The window opens on the categories (as Windows XP's did): ten of them, each with the items in it, a click on
- * one showing them. "Switch to Classic View" in the left pane gives the plain folder of every applet instead,
+ * one showing them (or opening the only one it has). "Switch to Classic View" in the left pane gives the plain folder of every applet instead,
  * remembered in deskpad.conf ([control] view = category or classic). The box beside the address looks through
  * the items' names, descriptions and a few more words as it's typed in. */
 #include "cpl.h"
@@ -127,9 +127,9 @@ static const struct {
 	{"osk", N_("typing touch screen virtual keyboard")},
 };
 
-/* the categories (Windows XP's, as far as Deskpad has them), each with its items by id: an item may be in more
-   than one (Mouse is hardware, and a help for the hands too). The last one gathers what none of the others has
-   (an applet added to applets.h, and not to a category yet), shown only then. */
+/* the categories (Windows XP's, as far as Deskpad has them), each with its items by id: every item in the one it's looked for
+   in, and in no other. The last one gathers what none of the others has (an applet added to applets.h, and not to a category
+   yet), shown only then. */
 typedef struct {
 	const char *name, *icon, *ids;
 	int item[MAX_IN_CAT], n;
@@ -137,15 +137,14 @@ typedef struct {
 
 static Category cats[] = {
 	{N_("Appearance and Themes"), "preferences-desktop-theme", "display taskbar folders fonts", {0}, 0},
-	{N_("Network and Internet"), "network-workgroup", "network bluetooth firewall", {0}, 0},
-	{N_("Add or Remove Programs"), "system-software-install", "programs tasks", {0}, 0},
-	{N_("Sounds and Audio Devices"), "multimedia-volume-control", "sounds", {0}, 0},
-	{N_("Printers and Other Hardware"), "printer", "printers mouse keyboard controllers graphics", {0}, 0},
+	{N_("Network and Internet"), "network-workgroup", "network", {0}, 0},
+	{N_("Add or Remove Programs"), "system-software-install", "programs", {0}, 0},
+	{N_("Sound and Games"), "multimedia-volume-control", "sounds graphics controllers", {0}, 0},
+	{N_("Printers and Other Hardware"), "printer", "printers mouse keyboard bluetooth", {0}, 0},
 	{N_("User Accounts"), "system-users", "users", {0}, 0},
 	{N_("Date, Time and Regional Options"), "preferences-system-date", "datetime regional", {0}, 0},
-	{N_("Accessibility Options"), "preferences-desktop-accessibility", "access magnifier osk display mouse keyboard",
-	 {0}, 0},
-	{N_("Performance and Maintenance"), "utilities-system-monitor", "system power admin", {0}, 0},
+	{N_("Accessibility Options"), "preferences-desktop-accessibility", "access magnifier osk", {0}, 0},
+	{N_("Performance and Maintenance"), "utilities-system-monitor", "system power tasks admin", {0}, 0},
 	{N_("Security Center"), "deskpad-security", "security firewall", {0}, 0},
 	{N_("Other Control Panel Options"), "preferences-other", "", {0}, 0},
 };
@@ -816,6 +815,14 @@ static void home_scroll_to(Widget *wd, int c)
 	ui_bar_clamp(&home_bar);
 }
 
+static void open_category(int c)
+{
+	if (cats[c].n == 1)   /* (nothing to choose from) */
+		open_item(&items[cats[c].item[0]]);
+	else
+		go_to((Place){V_CATEGORY, c}, 1);
+}
+
 static int home_event(Widget *wd, XEvent *e)
 {
 	int bar = home_total > wd->h, bx = wd->x + wd->w - UI_SCROLL_W;
@@ -880,7 +887,7 @@ static int home_event(Widget *wd, XEvent *e)
 		else if (tok < 0 && was_tok < 0) {
 			home_hover = home_hover_tok = -1;
 			set_hand(0);
-			go_to((Place){V_CATEGORY, c}, 1);
+			open_category(c);
 		}
 		return 1;
 	}
@@ -901,7 +908,7 @@ static int home_text(Widget *wd, KeySym sym, const char *chars, int n, unsigned 
 	case XK_Home: case XK_KP_Home: c = 0; break;
 	case XK_End: case XK_KP_End: c = ncats_shown - 1; break;
 	case XK_Return: case XK_KP_Enter: case XK_space:
-		go_to((Place){V_CATEGORY, home_focus}, 1);
+		open_category(home_focus);
 		return 1;
 	default:
 		return 0;
@@ -1017,7 +1024,7 @@ static void draw_frame(Widget *wd, Surface *s)
 
 /* ---------- searching ---------- */
 
-/* what's typed, as lowercase words (each must be found somewhere: "sound dev" finds Sounds and Audio Devices) */
+/* what's typed, as lowercase words (each must be found somewhere: "sound mul" finds Sounds and Multimedia) */
 static int search_words(char words[][64], int max)
 {
 	char q[512];

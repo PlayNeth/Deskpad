@@ -3357,13 +3357,12 @@ msgstr "المظهر والنسق"
 msgid "Network and Internet"
 msgstr "اتصالات الشبكة وإنترنت"
 
+msgid "Sound and Games"
+msgstr "الصوت والألعاب"
+
 #: apps/cpl/main.c:140
 msgid "Add or Remove Programs"
 msgstr "إضافة/إزالة البرامج"
-
-#: apps/cpl/main.c:141
-msgid "Sounds and Audio Devices"
-msgstr "الأصوات وأجهزة الصوت"
 
 #: apps/cpl/main.c:142
 msgid "Printers and Other Hardware"

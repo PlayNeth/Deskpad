@@ -3337,13 +3337,12 @@ msgstr "Aspetto e temi"
 msgid "Network and Internet"
 msgstr "Rete e connessioni Internet"
 
+msgid "Sound and Games"
+msgstr "Audio e giochi"
+
 #: apps/cpl/main.c:140
 msgid "Add or Remove Programs"
 msgstr "Installazione applicazioni"
-
-#: apps/cpl/main.c:141
-msgid "Sounds and Audio Devices"
-msgstr "Suoni e periferiche audio"
 
 #: apps/cpl/main.c:142
 msgid "Printers and Other Hardware"
