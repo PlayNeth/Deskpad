@@ -201,6 +201,7 @@ Add/Remove Programs, in the Control Panel, lists the programs installed and the 
 2. To remove a program, select it and choose Remove.
 3. To install one, choose Add New Programs and type its name, or what it does: the list narrows down to the programs that have every word typed. Then choose Install.
 - A package group shows only what is in it. All packages, above the groups, brings everything back.
+- The box beside each one ticks it: tick several, even from different searches, and the button below the list installs, or removes, all of them together.
 Updates for everything installed are offered there as well. Your password is asked for before anything is changed.
 ! deskpad-programs | Open Add/Remove Programs
 
@@ -593,7 +594,7 @@ Display Properties changes how the desktop looks. Right-click the desktop and ch
 ! deskpad-control display | Open Display Properties
 
 @ sounds | Sound and volume | sound; volume; mute; speakers; microphone; audio
-The speaker icon in the notification area sets the volume: click it for the slider, double-click it for the volume of each program. The keyboard's volume keys work too.
+The speaker icon in the notification area sets the volume: click it for the volume and the balance, those of each playing program too, and to choose the device that all of them, or one, play on. The mouse wheel over it and the keyboard's volume keys work too.
 Sounds and Multimedia, in the Control Panel, chooses the devices that play and record, and the sounds played for events such as starting up.
 ! deskpad-control sounds | Open Sounds and Multimedia
 

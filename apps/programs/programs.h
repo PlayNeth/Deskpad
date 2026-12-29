@@ -62,8 +62,9 @@ int pkgdb_has(const char *prog);                  /* (in $PATH) */
 int pkgdb_needs_restart(const char *name);        /* (the kernel, the graphics drivers, the C library...) */
 /* what installing these would download: how many packages, how many bytes (-1: not known) */
 long long pkgdb_download(const char *const *names, int n, int *count);
-/* what removing it would also take away (pacman -Rnsp): names, one per line; NULL when it can't be told */
-char *pkgdb_removes(const char *name);
+/* what removing them takes away, they and what came only for them (pacman -Rnsp): names, one per line; NULL when it can't
+   be told */
+char *pkgdb_removes(const char *const *names, int n);
 char *pkgdb_run(char *const argv[], int *status); /* (a quick query: its output, all of it) */
 char *pkgdb_line(char **rest);                    /* (the next line of such a text, cut off it; NULL: no more) */
 void pkgdb_strip_color(char *s);
@@ -98,6 +99,7 @@ typedef struct {
 	void (*changed)(int i);                       /* the selection moved */
 	void (*activate)(int i);                      /* Enter, a double-click */
 	const char *empty;                            /* (said when there's nothing) */
+	int (*check)(int i);                          /* its check box clicked, or Space: 1 when it has one (NULL: none do) */
 	int (*width)(int i);                          /* (how wide row i's content is: wider than the list, it scrolls
 	                                                 sideways; NULL: it never does) */
 } RowsKind;
@@ -111,6 +113,19 @@ void rows_set_empty(Rows *r, const char *text);
 /* drawing a row's parts */
 void rows_button(Surface *s, int x, int y, int w, int h, const char *label, int pressed, int disabled);
 void rows_icon(Surface *s, const char *name, int x, int y, int size);
+#define ROWS_CHECK 18                             /* (a check box's room, before the icon) */
+void rows_check(Surface *s, int x, int y, int on);
+
+/* ticks.c: the packages ticked in a list, to be put in or taken out together: kept by name, whatever the list shows now */
+typedef struct {
+	struct { char name[128]; int aur; } *v;
+	int n, cap;
+} Ticks;
+int ticks_at(const Ticks *t, const char *name);   /* (-1: it isn't) */
+void ticks_set(Ticks *t, const char *name, int aur, int on);
+void ticks_copy(Ticks *to, const Ticks *from);
+const char **ticks_names(const Ticks *t, int aur, int *n);   /* (the AUR's: 1, the others: 0, all: -1; the array malloc'd) */
+void ticks_say(const Ticks *t, char *out, size_t n);         /* ("vlc, mpv and 3 more") */
 
 /* run.c: the changes, in a window that shows them going (interactive PTY for pacman/yay prompts) */
 enum { RUN_INSTALL, RUN_REMOVE, RUN_UPGRADE, RUN_AUR_INSTALL, RUN_AUR_UPGRADE, RUN_CLEAN_CACHE };

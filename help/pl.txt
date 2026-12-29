@@ -201,6 +201,7 @@ Dodaj/Usuń programy w Panelu sterowania wyświetla listę zainstalowanych progr
 2. Aby usunąć program, zaznacz go i kliknij przycisk Usuń.
 3. Aby zainstalować program, wybierz Dodaj nowe programy i wpisz jego nazwę albo to, co robi: lista zawęża się do programów, które mają wszystkie wpisane słowa. Następnie wybierz Zainstaluj.
 - Grupa pakietów pokazuje tylko to, co zawiera. Wszystkie pakiety, nad grupami, przywraca całą listę.
+- Pole obok każdego programu zaznacza go: zaznacz kilka, nawet z różnych wyszukiwań, a przycisk pod listą zainstaluje lub usunie wszystkie razem.
 Są tam też oferowane aktualizacje wszystkiego, co zainstalowano. Przed wprowadzeniem jakichkolwiek zmian pojawi się żądanie hasła.
 ! deskpad-programs | Otwórz Dodaj/Usuń programy
 
@@ -593,7 +594,7 @@ Właściwości: Ekran zmieniają wygląd pulpitu. Kliknij prawym przyciskiem mys
 ! deskpad-control display | Otwórz Właściwości: Ekran
 
 @ sounds | Dźwięk i głośność | dźwięk; głośność; wycisz; głośniki; mikrofon; audio
-Ikona głośnika w obszarze powiadomień ustawia głośność: kliknij ją, aby wyświetlić suwak, a kliknij dwukrotnie, aby ustawić głośność poszczególnych programów. Działają też klawisze głośności na klawiaturze.
+Ikona głośnika w obszarze powiadomień ustawia głośność: kliknij ją, aby ustawić głośność i balans, także każdego odtwarzającego programu, oraz wybrać urządzenie, na którym odtwarzają wszystkie albo jeden z nich. Działają też kółko myszy nad ikoną i klawisze głośności na klawiaturze.
 Dźwięki i multimedia w Panelu sterowania wybierają urządzenia odtwarzające i nagrywające oraz dźwięki odtwarzane przy zdarzeniach, takich jak uruchomienie.
 ! deskpad-control sounds | Otwórz Dźwięki i multimedia
 

@@ -5281,8 +5281,8 @@ msgid "Show volume control on the taskbar"
 msgstr "在工作列上顯示音量控制"
 
 #: apps/cpl/sounds.c:841
-msgid "What the mixer can't do: give a device a name of your own, stop using it in every program, keep it from sleeping, or prefer it whenever it's connected."
-msgstr "混音器做不到的事：為裝置取您自己的名稱、在所有程式中停用它、防止它睡眠，或只要連線就優先使用它。"
+msgid "Here you can give a device a name of your own, stop using it in every program, keep it from sleeping, or prefer it whenever it's connected."
+msgstr "在這裡可以為裝置取您自己的名稱、在所有程式中停用它、防止它睡眠，或只要連線就優先使用它。"
 
 #: apps/cpl/spelling.c:164
 msgid "A word is right when any of these languages has it. Write, Notepad and Sticky Notes check spelling when it's turned on in their menus."
@@ -7519,41 +7519,13 @@ msgstr "音量：無聲音裝置"
 msgid "Volume: muted"
 msgstr "音量：靜音"
 
-#: daemons/volume/main.c:404
-msgid "Open Volume Controls"
-msgstr "開啟音量控制"
-
 #: daemons/volume/main.c:405
 msgid "Adjust Audio Properties"
 msgstr "調整音訊內容"
 
-#: daemons/volume/mixer.c:18 daemons/volume/mixer.c:210
-msgid "Mute all"
-msgstr "全部靜音"
-
-#: daemons/volume/mixer.c:209 daemons/volume/mixer.c:284
-msgid "Volume Control"
-msgstr "音量控制"
-
-#: daemons/volume/mixer.c:227
-msgid "Waiting for the sound server (PulseAudio or PipeWire)..."
-msgstr "正在等待聲音伺服器（PulseAudio 或 PipeWire）..."
-
 #: daemons/volume/mixer.c:231
 msgid "No sound devices were found."
 msgstr "未找到聲音裝置。"
-
-#: daemons/volume/mixer.c:249 daemons/volume/mixer.c:265
-msgid "About Volume Control"
-msgstr "關於音量控制"
-
-#: daemons/volume/mixer.c:249
-msgid "Volume Control\n\nPart of Deskpad, the Windows 2000-style desktop."
-msgstr "音量控制\n\nDeskpad 的一部分，Windows 2000 風格的桌面。"
-
-#: daemons/volume/mixer.c:261
-msgid "Play On"
-msgstr "播放裝置"
 
 #: daemons/volume/mixer.c:262 apps/media/player.c:1065 apps/media/viewer.c:978 apps/moviemaker/main.c:731 apps/notepad/main.c:1096 apps/archive/main.c:630 apps/disks/main.c:1270 apps/defrag/main.c:833 apps/cleanup/main.c:758 apps/devices/main.c:1176 apps/services/main.c:647 apps/events/main.c:585 apps/sysinfo/main.c:1229 apps/sheet/main.c:812 apps/write/main.c:869 apps/show/main.c:1158
 msgid "Exit"
@@ -15930,6 +15902,18 @@ msgstr "%s 組：%d 個套件"
 #: apps/programs/main.c:792
 msgid "Installing Programs"
 msgstr "正在安裝程式"
+
+msgid "Removing Programs"
+msgstr "正在刪除程式"
+
+msgid "Remove these programs from your computer?\n\n%s."
+msgstr "要從電腦中刪除這些程式嗎？\n\n%s。"
+
+msgid "What was installed only for them goes too: %s."
+msgstr "僅為它們安裝的內容也會被刪除：%s。"
+
+msgid "Install these programs?\n\n%s."
+msgstr "要安裝這些程式嗎？\n\n%s。"
 
 #: apps/programs/main.c:827
 msgid "a restart finishes these"

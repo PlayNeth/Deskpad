@@ -24,6 +24,8 @@ typedef struct TrayIcon {
 void trayicon_show(TrayIcon *t, int on);   /* put there, or taken away (there already: drawn again) */
 int trayicon_event(TrayIcon *t, XEvent *e);   /* every X event, from the program's hook: 1 when it was this icon's */
 void trayicon_say(TrayIcon *t, const char *text, int ms);   /* the tooltip now, for so long (text NULL: its own) */
+Window trayicon_tip_at(const char *text, int x, int y);   /* a tooltip like theirs somewhere else on the screen (None: no text);
+                                                              the caller takes it away */
 void trayicon_hush(TrayIcon *t);   /* no tooltip, nor one about to come */
 /* where something w x h that comes from the icon goes (its slider), gap away from it: over it, or under it where there's no
    room, centred, and whole on the icon's monitor */

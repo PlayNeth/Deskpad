@@ -94,6 +94,7 @@ One line per step is printed, and kept in `summary.txt` in the work folder:
 | `montest` | two monitors of different heights side by side: the taskbar on the main one alone, at each edge, hidden and with one on each; the Start menu, the calendar, the Action Center and Run opening on its monitor; windows maximized to what's free of each; what programs are told of it; and all of it following when another is made the main one, the screen's size as it was |
 | `fulltest` | full-screen windows, with a pretend game: where one is once it's a window again, whatever place, size and limits it asked for meanwhile; and the taskbar under it, always on top or not, with another of its windows in front, and only on its own monitor |
 | `flashtest` | a window that wants to be looked at: its taskbar button flashes three times and stays lit till it's gone to or no longer asks, whichever way it asks, with icons alone and with labels |
+| `voltest` | what a click on the speaker shows, with a pretend sound server (`fake.c`, in the place of `common/sound.c`): a slider, a Mute box and the balance of the device and of each program, each doing its own; the device it all plays on, and one program's, chosen there; programs that start and stop meanwhile, nothing moving while a slider's held or a list is open; more programs than fit, scrolled to; a name that's cut short; what closes it, and what doesn't; and shown without the speaker |
 | `qttest` | what Qt programs are told of their look: started from Run, and from an Explorer that was open before the setting changed; the user's own settings left as they are; what D-Bus and systemd are told, and told to forget as the session ends |
 | `polkittest` | the password prompt, with a pretend polkit and helper: a password right and wrong, two requests at once, one called off, one from a program that isn't polkit, PAM's own words shown, two questions one after another, what's typed for one that's called off not answering the next, and polkit restarted under it |
 | `greettest` | the login screen, with a pretend LightDM: logging on and who's chosen next time, what's typed before PAM asks, the automatic log on called off by somebody there, PAM turning everybody down at once or asking two things together, somebody who needs no password and the guest let in only when told to, users' pictures that are a pipe, made to crash or to take for ever, a helper that won't end, the keys back in the password box after Shut Down and Accessibility |
@@ -135,7 +136,7 @@ For the tests:
 | `git`, `python`, `pkgconf` | everything | doesn't run |
 | `gcc`, `clang` | `compilers`, and most tests are built with `gcc` or `cc` | `clang`: its line is skipped |
 | `gcc14` (optional) | `compilers`, `fxtest` | its line is skipped; `fxtest` uses `gcc` |
-| `xorg-server-xvfb` (with XLibre: `xlibre-xserver-xvfb`), `xdotool` | the sweeps, `writetest`, `wallpreview`, `proof`, `mtptest`, `traytest`, `fadetest`, `blinktest`, `shadowtest`, `opentest`, `idletest`, `awaketest`, `slidetest`, `desktest`, `fulltest`, `flashtest`, `qttest`, `polkittest`, `greettest`, `montest`, `pkgtest`, `exptest`, `calctest`, `imtest`, `pastetest`, `emojitest`, `accesstest`, `cliptest`, `mmkeys`, `paintkeys`, `badfiles`, `libtest`, `barcheck` | those are skipped |
+| `xorg-server-xvfb` (with XLibre: `xlibre-xserver-xvfb`), `xdotool` | the sweeps, `writetest`, `wallpreview`, `proof`, `mtptest`, `traytest`, `fadetest`, `blinktest`, `shadowtest`, `opentest`, `idletest`, `awaketest`, `slidetest`, `desktest`, `fulltest`, `flashtest`, `voltest`, `qttest`, `polkittest`, `greettest`, `montest`, `pkgtest`, `exptest`, `calctest`, `imtest`, `pastetest`, `emojitest`, `accesstest`, `cliptest`, `mmkeys`, `paintkeys`, `badfiles`, `libtest`, `barcheck` | those are skipped |
 | `xorg-xprop` | the same: keeps the machine's own autostart programs out of the test session | they'd be started in it |
 | `imagemagick` (`import`), `xorg-xdpyinfo` | `wallpreview`, `barcheck`, `flashtest` (`import`) | skipped |
 | `xorg-xwininfo` | `slidetest`, `desktest`, `montest`, `exptest`, `imtest`, `pastetest`, `emojitest`, `mmkeys` | skipped |
@@ -177,7 +178,7 @@ together). The builds scale with the cores; the sweeps and `barcheck` are mostly
     run.sh              the entry point: the builds, the session, the steps, the summary
     checks/             the sweep, and the checks that are one file each
     nptest/ syntest/ filetest/ sheettest/ writetest/ comptest/ oratest/ psdtest/ fxtest/ mmfxtest/ mmproj/ mmtest/ playtest/ mtptest/ traytest/
-    awaketest/ calctest/ fulltest/ flashtest/ qttest/ firewalltest/ drvtest/ gametest/ padstest/
+    awaketest/ calctest/ fulltest/ flashtest/ voltest/ qttest/ firewalltest/ drvtest/ gametest/ padstest/
                         one test each: its script, and the C program it builds
     barcheck/           the scroll bar check's documents (those that can't be made on the spot), and mkfiles.py
     harness/env.sh      the throwaway session's environment

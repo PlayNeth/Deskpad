@@ -58,7 +58,24 @@ void ui_drop_close(void)
 	UiWindow *uw = ui_drop.owner->win;
 	ui_drop.win = None;
 	ui_drop.owner = NULL;
+	if (uw->held)
+		ui_hold(uw, 1);
 	ui_redraw(uw);
+}
+
+int ui_dropped(void) { return ui_drop.win != None; }
+
+void ui_hold(UiWindow *uw, int on)
+{
+	uw->held = on;
+	if (on) {
+		XGrabPointer(ui_dpy, uw->xwin, True, ButtonPressMask | ButtonReleaseMask | PointerMotionMask, GrabModeAsync,
+		             GrabModeAsync, None, None, CurrentTime);
+		XGrabKeyboard(ui_dpy, uw->xwin, True, GrabModeAsync, GrabModeAsync, CurrentTime);
+	} else {
+		XUngrabPointer(ui_dpy, CurrentTime);
+		XUngrabKeyboard(ui_dpy, CurrentTime);
+	}
 }
 
 void ui_drop_open(Widget *wd)
@@ -70,11 +87,20 @@ void ui_drop_open(Widget *wd)
 	ui_drop.owner = wd;
 	ui_drop.rows = wd->nitems < 12 ? wd->nitems : 12;
 	ui_drop.w = wd->w;
+	for (int i = 0; i < wd->nitems; i++) {   /* (names longer than the box: the list's wide enough for them) */
+		int need = font_width(ui_plain, wd->items[i], -1) + 10 + (wd->nitems > ui_drop.rows ? SCROLL_W : 0);
+		ui_drop.w = need > ui_drop.w ? need : ui_drop.w;
+	}
 	ui_drop.h = ui_drop.rows * ROW_H + 2;
 	ui_drop.x = rx;
 	ui_drop.y = ry;
 	MonRect m = mon_at(ui_dpy, dpx(rx), dpx(ry) - 1);   /* (the combo box's monitor) */
-	int sw = dlw(m.x + m.w), sh = dlw(m.y + m.h);
+	int sw = dlw(m.x + m.w), sh = dlw(m.y + m.h), left = dlw(m.x);
+	ui_drop.w = ui_drop.w > sw - left ? sw - left : ui_drop.w;
+	if (ui_rtl)   /* (from its right edge) */
+		ui_drop.x -= ui_drop.w - wd->w;
+	if (ui_drop.x < left)
+		ui_drop.x = left;
 	if (ui_drop.x + ui_drop.w > sw)   /* (past the right edge: in from it) */
 		ui_drop.x = sw - ui_drop.w;
 	if (ui_drop.y + ui_drop.h > sh)   /* (no room below: above it) */

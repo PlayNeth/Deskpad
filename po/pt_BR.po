@@ -1621,47 +1621,13 @@ msgstr "Volume: %d%%"
 msgid "Mute"
 msgstr "Mudo"
 
-#: volume/main.c:381
-msgid "Open Volume Controls"
-msgstr "Abrir controles de volume"
-
 #: volume/main.c:382
 msgid "Adjust Audio Properties"
 msgstr "Ajustar propriedades de áudio"
 
-#: volume/mixer.c:197 volume/mixer.c:287
-msgid "Volume Control"
-msgstr "Controle de volume"
-
-#: volume/mixer.c:198
-msgid "Mute all"
-msgstr "Silenciar tudo"
-
-#: volume/mixer.c:215
-msgid "Waiting for the sound server (PulseAudio or PipeWire)..."
-msgstr "Aguardando o servidor de som (PulseAudio ou PipeWire)..."
-
 #: volume/mixer.c:219
 msgid "No sound devices were found."
 msgstr "Nenhum dispositivo de som foi encontrado."
-
-#: volume/mixer.c:237 volume/mixer.c:253
-msgid "About Volume Control"
-msgstr "Sobre o Controle de volume"
-
-#: volume/mixer.c:237
-msgid ""
-"Volume Control\n"
-"\n"
-"Part of Deskpad, the Windows 2000-style desktop."
-msgstr ""
-"Controle de volume\n"
-"\n"
-"Parte do Deskpad, a área de trabalho no estilo do Windows 2000."
-
-#: volume/mixer.c:249
-msgid "Play On"
-msgstr "Reproduzir em"
 
 #: volume/mixer.c:250
 msgid "Exit"
@@ -1862,8 +1828,8 @@ msgid "Profile:"
 msgstr "Perfil:"
 
 #: cpl/sounds.c:830
-msgid "What the mixer can't do: give a device a name of your own, stop using it in every program, keep it from sleeping, or prefer it whenever it's connected."
-msgstr "O que o mixer não faz: dar a um dispositivo um nome seu, deixar de usá-lo em todos os programas, impedir que ele suspenda, ou preferi-lo sempre que estiver conectado."
+msgid "Here you can give a device a name of your own, stop using it in every program, keep it from sleeping, or prefer it whenever it's connected."
+msgstr "Aqui você pode dar a um dispositivo um nome seu, deixar de usá-lo em todos os programas, impedir que ele suspenda, ou preferi-lo sempre que estiver conectado."
 
 #: common/folderopts.c:25
 msgid "Web browser"
@@ -11567,6 +11533,18 @@ msgstr "Instalando %s"
 
 msgid "Installing Programs"
 msgstr "Instalando Programas"
+
+msgid "Removing Programs"
+msgstr "Removendo Programas"
+
+msgid "Remove these programs from your computer?\n\n%s."
+msgstr "Remover estes programas do seu computador?\n\n%s."
+
+msgid "What was installed only for them goes too: %s."
+msgstr "O que foi instalado só para eles também sai: %s."
+
+msgid "Install these programs?\n\n%s."
+msgstr "Instalar estes programas?\n\n%s."
 
 msgid "Installing Updates"
 msgstr "Instalando Atualizações"

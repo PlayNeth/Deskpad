@@ -5291,8 +5291,8 @@ msgid "Show volume control on the taskbar"
 msgstr "Afficher le contrôle du volume dans la barre des tâches"
 
 #: apps/cpl/sounds.c:841
-msgid "What the mixer can't do: give a device a name of your own, stop using it in every program, keep it from sleeping, or prefer it whenever it's connected."
-msgstr "Ce que le mélangeur ne sait pas faire : donner à un périphérique un nom de votre choix, ne plus l'utiliser dans aucun programme, l'empêcher de se mettre en veille, ou le préférer chaque fois qu'il est connecté."
+msgid "Here you can give a device a name of your own, stop using it in every program, keep it from sleeping, or prefer it whenever it's connected."
+msgstr "Vous pouvez ici donner à un périphérique un nom de votre choix, ne plus l'utiliser dans aucun programme, l'empêcher de se mettre en veille, ou le préférer chaque fois qu'il est connecté."
 
 #: apps/cpl/spelling.c:164
 msgid "A word is right when any of these languages has it. Write, Notepad and Sticky Notes check spelling when it's turned on in their menus."
@@ -7544,41 +7544,13 @@ msgstr "Volume : aucun périphérique audio"
 msgid "Volume: muted"
 msgstr "Volume : muet"
 
-#: daemons/volume/main.c:404
-msgid "Open Volume Controls"
-msgstr "Ouvrir le contrôle du volume"
-
 #: daemons/volume/main.c:405
 msgid "Adjust Audio Properties"
 msgstr "Ajuster les propriétés audio"
 
-#: daemons/volume/mixer.c:18 daemons/volume/mixer.c:210
-msgid "Mute all"
-msgstr "Tout muet"
-
-#: daemons/volume/mixer.c:209 daemons/volume/mixer.c:284
-msgid "Volume Control"
-msgstr "Contrôle du volume"
-
-#: daemons/volume/mixer.c:227
-msgid "Waiting for the sound server (PulseAudio or PipeWire)..."
-msgstr "En attente du serveur de son (PulseAudio ou PipeWire)..."
-
 #: daemons/volume/mixer.c:231
 msgid "No sound devices were found."
 msgstr "Aucun périphérique audio n'a été trouvé."
-
-#: daemons/volume/mixer.c:249 daemons/volume/mixer.c:265
-msgid "About Volume Control"
-msgstr "À propos de Contrôle du volume"
-
-#: daemons/volume/mixer.c:249
-msgid "Volume Control\n\nPart of Deskpad, the Windows 2000-style desktop."
-msgstr "Contrôle du volume\n\nFait partie de Deskpad, le Bureau dans le style de Windows 2000."
-
-#: daemons/volume/mixer.c:261
-msgid "Play On"
-msgstr "Lire sur"
 
 #: daemons/volume/mixer.c:262 apps/media/player.c:1065 apps/media/viewer.c:978 apps/moviemaker/main.c:731 apps/notepad/main.c:1096 apps/archive/main.c:630 apps/disks/main.c:1270 apps/defrag/main.c:833 apps/cleanup/main.c:758 apps/devices/main.c:1176 apps/services/main.c:647 apps/events/main.c:585 apps/sysinfo/main.c:1229 apps/sheet/main.c:812 apps/write/main.c:869 apps/show/main.c:1158
 msgid "Exit"
@@ -15986,6 +15958,18 @@ msgstr "Le groupe %s : %d paquets"
 #: apps/programs/main.c:792
 msgid "Installing Programs"
 msgstr "Installation de programmes"
+
+msgid "Removing Programs"
+msgstr "Suppression de programmes"
+
+msgid "Remove these programs from your computer?\n\n%s."
+msgstr "Supprimer ces programmes de votre ordinateur ?\n\n%s."
+
+msgid "What was installed only for them goes too: %s."
+msgstr "Ce qui a été installé uniquement pour eux sera aussi supprimé : %s."
+
+msgid "Install these programs?\n\n%s."
+msgstr "Installer ces programmes ?\n\n%s."
 
 #: apps/programs/main.c:827
 msgid "a restart finishes these"

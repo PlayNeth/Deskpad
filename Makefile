@@ -58,7 +58,7 @@ CPL_OBJ = $(CPL:.c=.o)
 EXP = apps/explorer/main.c apps/explorer/bars.c apps/explorer/volumes.c apps/explorer/find.c apps/explorer/tabs.c apps/explorer/ops.c apps/explorer/rename.c apps/explorer/undo.c apps/explorer/views.c apps/explorer/dnd.c apps/explorer/props.c apps/explorer/checksums.c apps/explorer/menus.c apps/explorer/tags.c apps/explorer/restore.c apps/explorer/open.c apps/explorer/progress.c apps/explorer/desktop.c apps/explorer/desktop_draw.c apps/explorer/desktop_ops.c apps/explorer/desktop_input.c apps/explorer/fs.c apps/explorer/xsel.c apps/explorer/tree.c apps/explorer/options.c apps/explorer/exeicon.c apps/explorer/disks.c apps/explorer/mtp.c apps/explorer/fm1.c apps/explorer/driveprops.c apps/explorer/search.c apps/explorer/network.c apps/explorer/imaging.c apps/explorer/preview.c apps/explorer/peek.c
 EXP_OBJ = $(EXP:.c=.o)
 
-VOL = daemons/volume/main.c daemons/volume/mixer.c
+VOL = daemons/volume/main.c daemons/volume/popup.c
 VOL_OBJ = $(VOL:.c=.o)
 
 NOTIFY = daemons/notify/main.c daemons/notify/battery.c daemons/notify/batterytray.c daemons/notify/keepawake.c daemons/notify/holds.c daemons/notify/disks.c daemons/notify/lowdisk.c daemons/notify/session.c daemons/notify/devices.c daemons/notify/center.c
@@ -245,11 +245,11 @@ deskpad-explorer: $(EXP_OBJ) common/bus.o common/thumbs.o common/exif.o common/c
 	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -pthread -o $@ $(EXP_OBJ) $(DESKPAD_LIB) common/bus.o common/thumbs.o common/exif.o common/checksum.o common/job.o common/hwinfo.o common/textenc.o $(LDLIBS) $(BUS_LIBS) -ldl -lm
 
 
-# the volume icon and Volume Control: libpulse (PulseAudio's client library; PipeWire answers it too)
+# the volume icon: libpulse (PulseAudio's client library; PipeWire answers it too)
 PULSE_CFLAGS = $(shell pkg-config --cflags libpulse)
 PULSE_LIBS = $(shell pkg-config --libs libpulse)
 $(VOL_OBJ) common/sound.o: DP_CFLAGS += $(PULSE_CFLAGS) -pthread
-$(VOL_OBJ): daemons/volume/volume.h common/sound.h common/i18n.h common/ui.h common/draw.h common/font.h common/icons.h common/config.h
+$(VOL_OBJ): daemons/volume/volume.h common/sound.h common/i18n.h common/ui.h common/draw.h common/font.h common/icons.h common/config.h common/trayicon.h common/mime.h
 common/sound.o: common/sound.h common/ui.h
 
 deskpad-volume: $(VOL_OBJ) common/sound.o | libdeskpad.so
@@ -458,6 +458,7 @@ install: libdeskpad.so $(BIN) $(GREETER_BIN) deskpad-fragscan deskpad-mediakey x
 	set -e; for p in $(BIN); do install -Dm755 $$p "$(DESTDIR)$(PREFIX)/bin/$$p"; done
 	set -e; for r in $(RENAMED); do ln -sf $${r#*:} "$(DESTDIR)$(PREFIX)/bin/$${r%:*}"; done
 	set -e; for f in $(DESKTOP); do install -Dm644 $$f "$(DESTDIR)$(PREFIX)/share/applications/$${f##*/}"; done
+	rm -f "$(DESTDIR)$(PREFIX)/share/applications/deskpad-volume.desktop"   # (Volume Control's, till 4.3: it's the speaker's now)
 	install -Dm755 deskpad-fragscan "$(DESTDIR)$(LIBDIR)/deskpad-fragscan"
 	install -Dm755 deskpad-mediakey "$(DESTDIR)$(LIBDIR)/deskpad-mediakey"
 	install -Dm755 xdg-desktop-portal-deskpad "$(DESTDIR)$(LIBDIR)/xdg-desktop-portal-deskpad"

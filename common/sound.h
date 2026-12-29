@@ -1,6 +1,6 @@
 /* The sound server, through libpulse (PulseAudio itself, or PipeWire through pipewire-pulse): what it has
  * (devices, programs playing, recording devices, sound cards and their profiles), kept up to date in a thread
- * of libpulse's own and handed to the toolkit's loop. Used by the volume icon, Volume Control and the Control
+ * of libpulse's own and handed to the toolkit's loop. Used by the volume icon and the Control
  * Panel's Sounds and Multimedia. */
 #ifndef DESKPAD_SOUND_H
 #define DESKPAD_SOUND_H
@@ -18,7 +18,7 @@ typedef struct {
 	uint32_t index;
 	char name[128];      /* (a device's name: what the default is set by) */
 	char desc[128];      /* "Built-in Audio Analog Stereo"; a program's name */
-	char icon[64];
+	char icon[64], prog[64];   /* (a program's: the icon it says, and its command's name; either may be "") */
 	int volume;          /* percent of normal (100: full; more is amplified) */
 	int balance;         /* -100 (left) .. 100 (right); 0 for mono */
 	int mute, channels;

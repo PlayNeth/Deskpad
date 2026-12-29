@@ -147,8 +147,9 @@ void sound_event_value(const char *id, char *out, size_t n)
 static void player(const char *path)   /* (this process becomes it) */
 {
 	setsid();
-	execlp("paplay", "paplay", path, (char *)NULL);
-	execlp("pw-play", "pw-play", path, (char *)NULL);
+	/* (as an event's, so it's no program playing: not in the volume's list of them) */
+	execlp("paplay", "paplay", "--property=media.role=event", path, (char *)NULL);
+	execlp("pw-play", "pw-play", "--media-role=Notification", path, (char *)NULL);
 	execlp("aplay", "aplay", "-q", path, (char *)NULL);
 	_exit(127);
 }

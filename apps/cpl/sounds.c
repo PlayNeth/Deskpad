@@ -1,5 +1,5 @@
 /* Sounds and Multimedia Properties (ported from XControl's Sound page), as Windows 2000 laid them out:
- *   Audio:     the preferred device for playing and for recording, Volume Control, and the speaker in the tray
+ *   Audio:     the preferred device for playing and for recording, the volumes, and the speaker in the tray
  *              (Advanced...: PipeWire's own settings: sample rate, buffer size, keeping outputs awake)
  *   Hardware:  every output, input and sound card: a card's profile (stereo, surround, a headset's music or
  *              calls), and Properties: a name of one's own, not using it, never letting it sleep, preferring it
@@ -617,7 +617,7 @@ static void profile_chosen(Widget *wd)   /* (right away, as the sound server doe
 		sound_set_profile(k->index, k->profiles[wd->value].name);
 }
 
-/* Properties: what the mixer can't do */
+/* Properties: what isn't its volume */
 static UiWindow *dp;
 static Widget *dp_name, *dp_hidden, *dp_awake, *dp_prefer;
 static char dp_dev[160];
@@ -840,7 +840,7 @@ void sounds_applet_open(void)
 	props_btn->on_change = open_props;
 	ui_on_page(props_btn, sheet->tabs, P_HW);
 	ui_on_page(ui_add(uw, UI_LABEL, px, py + 284, pw, 46,
-	                  _("What the mixer can't do: give a device a name of your own, stop using it in every program, keep "
+	                  _("Here you can give a device a name of your own, stop using it in every program, keep "
 	                    "it from sleeping, or prefer it whenever it's connected.")), sheet->tabs, P_HW);
 
 	out_touched = in_touched = 0;

@@ -152,6 +152,7 @@ struct UiWindow {
 	XIC ic_plain, key_ic;   /* (a password's, without the input method's server; the one keys go through now) */
 	Surface buf;
 	int w, h;
+	int held;     /* (ui_hold's: the pointer and the keys are its own) */
 	int dialog;   /* (made as a dialog: Escape with no Cancel button closes it; a program's own window it doesn't) */
 	Widget *first, *last;
 	Widget *focus, *pressed;
@@ -234,6 +235,10 @@ void ui_to_front(UiWindow *uw);   /* over the others, and the active one (minimi
    pointer that was over it, where the keyboard had been following the pointer; nor for a shortcut's grab) */
 int ui_left(Window w, const XEvent *e);
 void ui_show_by_pointer(UiWindow *uw);   /* (a dialog, by the pointer and all of it on the monitor that's on, in front) */
+/* a window that pops up holds the pointer and the keys while it's there (its drop-down lists borrow the pointer, and give
+   it back); let go before it's closed */
+void ui_hold(UiWindow *uw, int on);
+int ui_dropped(void);   /* (a drop-down list's open: a click beside it closes that alone) */
 void ui_redraw(UiWindow *uw);
 /* drawing straight in a window goes between a call that begins it (1) and, when that says so, one that ends it (0): a menu of the
    program's own that's open keeps its shadow throughout */

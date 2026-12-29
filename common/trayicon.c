@@ -88,9 +88,51 @@ void trayicon_place(const TrayIcon *t, int w, int h, int gap, int *x, int *y)
 		*y = top;
 }
 
-void trayicon_say(TrayIcon *ti, const char *text, int ms)
+/* its size, w and h: 1 when there's something to say */
+static int tip_size(const char *t, int *w, int *h)
+{
+	BFont *f = ui_font(0);
+	int tw = 0, lines = 0;
+	for (const char *l = t; l; l = strchr(l, '\n') ? strchr(l, '\n') + 1 : NULL, lines++) {
+		int lw = font_width(f, l, (int)strcspn(l, "\n"));
+		tw = lw > tw ? lw : tw;
+	}
+	*w = tw + 8, *h = lines * font_height(f) + 6;
+	return *t != 0;
+}
+
+static Window tip_window(const char *t, int x, int y, int W, int H)
 {
 	Display *dpy = ui_display();
+	BFont *f = ui_font(0);
+	XSetWindowAttributes a = {.override_redirect = True, .background_pixel = pixel(C_INFO), .border_pixel = pixel(C_TEXT)};
+	Window win = XCreateWindow(dpy, DefaultRootWindow(dpy), dpx(x), dpx(y), (unsigned)dpx(W), (unsigned)dpx(H), 1, CopyFromParent,
+	                           InputOutput, CopyFromParent, CWOverrideRedirect | CWBackPixel | CWBorderPixel, &a);
+	XMapRaised(dpy, win);
+	Surface s = {0};
+	surface_ensure(&s, W, H);
+	fill(s.pm, 0, 0, W, H, C_INFO);
+	int k = 0;
+	for (const char *l = t; l; l = strchr(l, '\n') ? strchr(l, '\n') + 1 : NULL, k++)
+		font_draw(f, &s, 4, 3 + k * font_height(f) + font_ascent(f), C_TEXT, l, (int)strcspn(l, "\n"));
+	dcopy(s.pm, win, draw_gc(), 0, 0, W, H, 0, 0);
+	surface_free(&s);
+	return win;
+}
+
+Window trayicon_tip_at(const char *text, int x, int y)
+{
+	int w, h;
+	if (!tip_size(text, &w, &h))
+		return None;
+	MonRect m = mon_at(ui_display(), dpx(x), dpx(y));
+	int right = dlx(m.x + m.w) - 2, left = dlx(m.x);
+	x = x + w > right ? right - w : x;
+	return tip_window(text, x < left ? left : x, y, w, h);
+}
+
+void trayicon_say(TrayIcon *ti, const char *text, int ms)
+{
 	char t[256] = "";
 	if (!ti->win)
 		return;
@@ -98,29 +140,12 @@ void trayicon_say(TrayIcon *ti, const char *text, int ms)
 		snprintf(t, sizeof t, "%s", text);
 	else if (ti->tip)
 		ti->tip(t, sizeof t);
-	if (!*t)
+	int w, h, x, y;
+	if (!tip_size(t, &w, &h))
 		return;
 	trayicon_hush(ti);
-	BFont *f = ui_font(0);
-	int lh = font_height(f), tw = 0, lines = 0, x, y;
-	for (const char *l = t; l; l = strchr(l, '\n') ? strchr(l, '\n') + 1 : NULL, lines++) {
-		int w = font_width(f, l, (int)strcspn(l, "\n"));
-		tw = w > tw ? w : tw;
-	}
-	int W = tw + 8, H = lines * lh + 6;
-	trayicon_place(ti, W, H, 4, &x, &y);
-	XSetWindowAttributes a = {.override_redirect = True, .background_pixel = pixel(C_INFO), .border_pixel = pixel(C_TEXT)};
-	ti->tip_win = XCreateWindow(dpy, DefaultRootWindow(dpy), dpx(x), dpx(y), (unsigned)dpx(W), (unsigned)dpx(H), 1, CopyFromParent,
-	                            InputOutput, CopyFromParent, CWOverrideRedirect | CWBackPixel | CWBorderPixel, &a);
-	XMapRaised(dpy, ti->tip_win);
-	Surface s = {0};
-	surface_ensure(&s, W, H);
-	fill(s.pm, 0, 0, W, H, C_INFO);
-	int k = 0;
-	for (const char *l = t; l; l = strchr(l, '\n') ? strchr(l, '\n') + 1 : NULL, k++)
-		font_draw(f, &s, 4, 3 + k * lh + font_ascent(f), C_TEXT, l, (int)strcspn(l, "\n"));
-	dcopy(s.pm, ti->tip_win, draw_gc(), 0, 0, W, H, 0, 0);
-	surface_free(&s);
+	trayicon_place(ti, w, h, 4, &x, &y);
+	ti->tip_win = tip_window(t, x, y, w, h);
 	ui_timer(ms, tip_timeout, ti);
 }
 

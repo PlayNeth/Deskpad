@@ -5281,8 +5281,8 @@ msgid "Show volume control on the taskbar"
 msgstr "タスク バーに音量コントロールを表示する"
 
 #: apps/cpl/sounds.c:841
-msgid "What the mixer can't do: give a device a name of your own, stop using it in every program, keep it from sleeping, or prefer it whenever it's connected."
-msgstr "ミキサーでできないこと: デバイスに独自の名前を付ける、すべてのプログラムで使用を停止する、スリープさせない、接続されているときは常に優先する。"
+msgid "Here you can give a device a name of your own, stop using it in every program, keep it from sleeping, or prefer it whenever it's connected."
+msgstr "ここでは、デバイスに独自の名前を付ける、すべてのプログラムで使用を停止する、スリープさせない、接続されているときは常に優先する、といった設定ができます。"
 
 #: apps/cpl/spelling.c:164
 msgid "A word is right when any of these languages has it. Write, Notepad and Sticky Notes check spelling when it's turned on in their menus."
@@ -7519,41 +7519,13 @@ msgstr "音量: サウンド デバイスなし"
 msgid "Volume: muted"
 msgstr "音量: ミュート"
 
-#: daemons/volume/main.c:404
-msgid "Open Volume Controls"
-msgstr "ボリューム コントロールを開く"
-
 #: daemons/volume/main.c:405
 msgid "Adjust Audio Properties"
 msgstr "オーディオ プロパティの調整"
 
-#: daemons/volume/mixer.c:18 daemons/volume/mixer.c:210
-msgid "Mute all"
-msgstr "すべてミュート"
-
-#: daemons/volume/mixer.c:209 daemons/volume/mixer.c:284
-msgid "Volume Control"
-msgstr "ボリューム コントロール"
-
-#: daemons/volume/mixer.c:227
-msgid "Waiting for the sound server (PulseAudio or PipeWire)..."
-msgstr "サウンド サーバー (PulseAudio または PipeWire) を待っています..."
-
 #: daemons/volume/mixer.c:231
 msgid "No sound devices were found."
 msgstr "サウンド デバイスが見つかりませんでした。"
-
-#: daemons/volume/mixer.c:249 daemons/volume/mixer.c:265
-msgid "About Volume Control"
-msgstr "バージョン情報"
-
-#: daemons/volume/mixer.c:249
-msgid "Volume Control\n\nPart of Deskpad, the Windows 2000-style desktop."
-msgstr "ボリューム コントロール\n\nWindows 2000 スタイルのデスクトップ Deskpad の一部です。"
-
-#: daemons/volume/mixer.c:261
-msgid "Play On"
-msgstr "再生先"
 
 #: daemons/volume/mixer.c:262 apps/media/player.c:1065 apps/media/viewer.c:978 apps/moviemaker/main.c:731 apps/notepad/main.c:1096 apps/archive/main.c:630 apps/disks/main.c:1270 apps/defrag/main.c:833 apps/cleanup/main.c:758 apps/devices/main.c:1176 apps/services/main.c:647 apps/events/main.c:585 apps/sysinfo/main.c:1229 apps/sheet/main.c:812 apps/write/main.c:869 apps/show/main.c:1158
 msgid "Exit"
@@ -15930,6 +15902,18 @@ msgstr "%s グループ: %d 個のパッケージ"
 #: apps/programs/main.c:792
 msgid "Installing Programs"
 msgstr "プログラムのインストール"
+
+msgid "Removing Programs"
+msgstr "プログラムの削除"
+
+msgid "Remove these programs from your computer?\n\n%s."
+msgstr "これらのプログラムをコンピュータから削除しますか?\n\n%s。"
+
+msgid "What was installed only for them goes too: %s."
+msgstr "これらのためだけにインストールされたものも削除されます: %s。"
+
+msgid "Install these programs?\n\n%s."
+msgstr "これらのプログラムをインストールしますか?\n\n%s。"
 
 #: apps/programs/main.c:827
 msgid "a restart finishes these"

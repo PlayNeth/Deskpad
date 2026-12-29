@@ -201,6 +201,7 @@ Adicionar ou remover programas, no Painel de controlo, lista os programas instal
 2. Para remover um programa, selecione-o e escolha Remover.
 3. Para instalar um, escolha Adicionar novos programas e escreva o nome dele, ou o que faz: a lista reduz-se aos programas que têm todas as palavras escritas. Depois escolha Instalar.
 - Um grupo de pacotes mostra só o que contém. Todos os pacotes, acima dos grupos, volta a mostrar tudo.
+- A caixa ao lado de cada um marca-o: marque vários, mesmo de pesquisas diferentes, e o botão por baixo da lista instala, ou remove, todos juntos.
 As atualizações de tudo o que está instalado também são disponibilizadas aí. A sua palavra-passe é pedida antes de qualquer alteração.
 ! deskpad-programs | Abrir Adicionar ou remover programas
 
@@ -593,7 +594,7 @@ As Propriedades de visualização alteram o aspeto do ambiente de trabalho. Cliq
 ! deskpad-control display | Abrir Propriedades de visualização
 
 @ sounds | Som e volume | som; volume; sem som; altifalantes; microfone; áudio
-O ícone do altifalante na área de notificação define o volume: clique nele para ver o controlo de deslize e faça duplo clique para o volume de cada programa. As teclas de volume do teclado também funcionam.
+O ícone do altifalante na área de notificação define o volume: clique nele para ajustar o volume e o balanço, também os de cada programa em reprodução, e para escolher o dispositivo em que todos, ou um deles, são reproduzidos. A roda do rato sobre ele e as teclas de volume do teclado também funcionam.
 Sons e multimédia, no Painel de controlo, escolhe os dispositivos que reproduzem e gravam, e os sons reproduzidos em eventos como o arranque.
 ! deskpad-control sounds | Abrir Sons e multimédia
 

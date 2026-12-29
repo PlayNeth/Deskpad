@@ -150,7 +150,9 @@ static void input_info(pa_context *c, const pa_sink_input_info *i, int eol, void
 	(void)c, (void)u;
 	if (eol || !i)
 		return;
-	if (!i->has_volume || i->client == PA_INVALID_INDEX) {   /* (event sounds, monitors: not programs to show) */
+	const char *role = pa_proplist_gets(i->proplist, PA_PROP_MEDIA_ROLE);
+	int event = role && (!strcasecmp(role, "event") || !strcasecmp(role, "notification"));
+	if (!i->has_volume || i->client == PA_INVALID_INDEX || event) {   /* (event sounds, monitors: not programs to show) */
 		drop(live.inputs, &live.ninputs, i->index);
 		poke();
 		return;
@@ -163,6 +165,8 @@ static void input_info(pa_context *c, const pa_sink_input_info *i, int eol, void
 	if (!n)
 		return;
 	fill_node(n, i->index, i->name, app && *app ? app : i->name, icon, &i->volume, &i->channel_map, i->mute);
+	const char *prog = pa_proplist_gets(i->proplist, PA_PROP_APPLICATION_PROCESS_BINARY);
+	snprintf(n->prog, sizeof n->prog, "%s", prog ? prog : "");
 	n->sink = i->sink;
 	poke();
 }
@@ -274,10 +278,10 @@ static void state(pa_context *c, void *u)
 static void connect_now(void)   /* (libpulse's thread, or with the lock held) */
 {
 	pa_proplist *pl = pa_proplist_new();
-	pa_proplist_sets(pl, PA_PROP_APPLICATION_NAME, "Deskpad Volume Control");
+	pa_proplist_sets(pl, PA_PROP_APPLICATION_NAME, "Deskpad");
 	pa_proplist_sets(pl, PA_PROP_APPLICATION_ID, "org.deskpad.Volume");
 	pa_proplist_sets(pl, PA_PROP_APPLICATION_ICON_NAME, "multimedia-volume-control");
-	ctx = pa_context_new_with_proplist(pa_threaded_mainloop_get_api(loop), "Deskpad Volume Control", pl);
+	ctx = pa_context_new_with_proplist(pa_threaded_mainloop_get_api(loop), "Deskpad", pl);
 	pa_proplist_free(pl);
 	if (!ctx) {
 		retry_later(NULL);

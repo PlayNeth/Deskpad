@@ -202,7 +202,8 @@ static void read_desc(const char *path, Pkg *p)
 	fclose(f);
 }
 
-/* its Start menu entry: the first of its .desktop files that's a program shown in menus */
+/* its Start menu entry: the .desktop file named as it is, or the first that's a program shown in menus. One that brings a
+ * whole set of programs (LibreOffice, Deskpad itself) isn't any one of them: it goes by its own name */
 static void read_files(const char *path, Pkg *p)
 {
 	FILE *f = fopen(path, "r");
@@ -211,16 +212,26 @@ static void read_files(const char *path, Pkg *p)
 	char line[PATH_MAX];
 	const char *pre = "usr/share/applications/";
 	size_t pl = strlen(pre);
-	while (fgets(line, sizeof line, f) && !p->app) {
+	int n = 0, own = 0;
+	while (!own && fgets(line, sizeof line, f)) {
 		line[strcspn(line, "\n")] = 0;
 		size_t l = strlen(line);
 		if (strncmp(line, pre, pl) || l < 9 || strcmp(line + l - 8, ".desktop") || strchr(line + pl, '/'))
 			continue;
 		const MimeApp *a = mime_app(line + pl);
-		if (a && !a->hidden && a->name && *a->name) {
-			p->app = strdup(a->name);
-			p->icon = a->icon && *a->icon ? strdup(a->icon) : NULL;
-		}
+		if (!a || a->hidden || !a->name || !*a->name)
+			continue;
+		size_t nl = strlen(p->name);
+		own = l - pl - 8 == nl && !strncmp(line + pl, p->name, nl);
+		if (n++ && !own)
+			continue;
+		free(p->app), free(p->icon);
+		p->app = strdup(a->name);
+		p->icon = a->icon && *a->icon ? strdup(a->icon) : NULL;
+	}
+	if (n > 3 && !own) {
+		free(p->app), free(p->icon);
+		p->app = strdup(p->name), p->icon = strdup(p->name);
 	}
 	fclose(f);
 }
@@ -617,10 +628,19 @@ long long pkgdb_download(const char *const *names, int n, int *count)
 	return st == 0 && c ? total : -1;
 }
 
-char *pkgdb_removes(const char *name)
+char *pkgdb_removes(const char *const *names, int n)
 {
-	int st;
-	char *o = pkgdb_run((char *const[]){"pacman", "-Rnsp", "--print-format", "%n", "--", (char *)name, NULL}, &st);
+	static const char *const first[] = {"pacman", "-Rnsp", "--print-format", "%n", "--"};
+	char **argv = calloc((size_t)n + 6, sizeof *argv);
+	if (!argv)
+		return NULL;
+	int st, k = 0;
+	for (; k < 5; k++)
+		argv[k] = (char *)first[k];
+	for (int i = 0; i < n; i++)
+		argv[k++] = (char *)names[i];
+	char *o = pkgdb_run(argv, &st);
+	free(argv);
 	if (st) {
 		free(o);
 		return NULL;

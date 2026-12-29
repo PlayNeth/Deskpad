@@ -40,7 +40,7 @@ optdepends=('ttf-liberation: the UI font when Tahoma is not installed'
             'wine: running Windows programs (.exe, .msi, .bat) from Explorer'
             'yay: Add/Remove Programs: searching and installing from the AUR'
             'pacman-contrib: Add/Remove Programs: checking for updates without touching the package lists (checkupdates)'
-            'pipewire-pulse: the volume icon and Volume Control (or pulseaudio)'
+            'pipewire-pulse: the volume icon (or pulseaudio)'
             'wireplumber: Control Panel > Sounds and Multimedia: device names, unused devices, no sleeping, preferred devices'
             "gtk3: deskpad-gtk, and Qt programs taking their look from GTK (Qt's gtk3 platform theme)"
             'gtk4: deskpad-gtk for GTK 4 programs'

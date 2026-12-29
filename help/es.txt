@@ -201,6 +201,7 @@ Agregar o quitar programas, en el Panel de control, muestra los programas instal
 2. Para quitar un programa, selecciónelo y elija Quitar.
 3. Para instalar uno, elija Agregar nuevos programas y escriba su nombre, o lo que hace: la lista se reduce a los programas que tienen todas las palabras escritas. Después elija Instalar.
 - Un grupo de paquetes muestra solo lo que contiene. Todos los paquetes, encima de los grupos, vuelve a mostrarlo todo.
+- La casilla junto a cada uno lo marca: marque varios, incluso de búsquedas distintas, y el botón debajo de la lista los instala, o los quita, todos juntos.
 Ahí también se ofrecen las actualizaciones de todo lo instalado. Se pide su contraseña antes de cambiar nada.
 ! deskpad-programs | Abrir Agregar o quitar programas
 
@@ -593,7 +594,7 @@ Propiedades de Pantalla cambia el aspecto del escritorio. Haga clic con el botó
 ! deskpad-control display | Abrir Propiedades de Pantalla
 
 @ sounds | Sonido y volumen | sonido; volumen; silencio; altavoces; micrófono; audio
-El icono del altavoz del área de notificación ajusta el volumen: haga clic en él para ver el control deslizante, o doble clic para el volumen de cada programa. Las teclas de volumen del teclado también funcionan.
+El icono del altavoz del área de notificación ajusta el volumen: haga clic en él para ajustar el volumen y el balance, también los de cada programa que esté sonando, y para elegir el dispositivo en el que suenan todos o uno de ellos. La rueda del mouse sobre él y las teclas de volumen del teclado también funcionan.
 Sonidos y multimedia, en el Panel de control, elige los dispositivos que reproducen y graban, y los sonidos que se reproducen para sucesos como el inicio.
 ! deskpad-control sounds | Abrir Sonidos y multimedia
 

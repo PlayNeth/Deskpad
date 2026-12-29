@@ -201,6 +201,7 @@ Installazione applicazioni, nel Pannello di controllo, elenca i programmi instal
 2. Per rimuovere un programma, selezionarlo e scegliere Rimuovi.
 3. Per installarne uno, scegliere Aggiungi nuovi programmi e digitarne il nome, o che cosa fa: l'elenco si riduce ai programmi che hanno tutte le parole digitate. Poi scegliere Installa.
 - Un gruppo di pacchetti mostra solo ciò che contiene. Tutti i pacchetti, sopra i gruppi, fa ricomparire tutto.
+- La casella accanto a ciascuno lo seleziona: selezionarne diversi, anche da ricerche diverse, e il pulsante sotto l'elenco li installa, o li rimuove, tutti insieme.
 Qui vengono proposti anche gli aggiornamenti per tutto ciò che è installato. Prima di qualsiasi modifica viene richiesta la password.
 ! deskpad-programs | Apri Installazione applicazioni
 
@@ -593,7 +594,7 @@ Proprietà - Schermo modifica l'aspetto del desktop. Fare clic con il pulsante d
 ! deskpad-control display | Apri Proprietà - Schermo
 
 @ sounds | Audio e volume | suono; audio; volume; disattiva audio; altoparlanti; microfono
-L'icona dell'altoparlante nell'area di notifica imposta il volume: fare clic su di essa per il dispositivo di scorrimento, doppio clic per il volume di ciascun programma. Funzionano anche i tasti del volume della tastiera.
+L'icona dell'altoparlante nell'area di notifica imposta il volume: fare clic su di essa per il volume e il bilanciamento, anche di ciascun programma in riproduzione, e per scegliere la periferica usata da tutti o da uno di essi. Funzionano anche la rotellina del mouse sull'icona e i tasti del volume della tastiera.
 Suoni e multimedia, nel Pannello di controllo, sceglie le periferiche di riproduzione e registrazione e i suoni riprodotti per eventi come l'avvio.
 ! deskpad-control sounds | Apri Suoni e multimedia
 

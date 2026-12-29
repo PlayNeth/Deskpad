@@ -201,6 +201,7 @@ Der Arbeitsplatz listet die Datenträger auf. Ein USB-Laufwerk oder eine CD ersc
 2. Um ein Programm zu entfernen, markieren Sie es und wählen "Entfernen".
 3. Um ein Programm zu installieren, wählen Sie Neue Programme hinzufügen und geben Sie seinen Namen ein, oder was es tut: Die Liste zeigt nur noch Programme mit allen eingegebenen Wörtern. Wählen Sie dann Installieren.
 - Eine Paketgruppe zeigt nur, was zu ihr gehört. Alle Pakete, über den Gruppen, bringt alles zurück.
+- Das Kästchen neben jedem Programm kreuzt es an: Kreuzen Sie mehrere an, auch aus verschiedenen Suchen, und die Schaltfläche unter der Liste installiert oder entfernt alle zusammen.
 Dort werden auch Updates für alles Installierte angeboten. Bevor etwas geändert wird, wird Ihr Kennwort abgefragt.
 ! deskpad-programs | Software öffnen
 
@@ -593,7 +594,7 @@ Sie öffnet sich mit Kategorien: Wählen Sie eine aus, um ihre Symbole zu sehen,
 ! deskpad-control display | Eigenschaften von Anzeige öffnen
 
 @ sounds | Sound und Lautstärke | Sound; Ton; Lautstärke; Ton aus; Lautsprecher; Mikrofon; Audio
-Das Lautsprechersymbol im Infobereich regelt die Lautstärke: Klicken Sie darauf für den Schieberegler, doppelklicken Sie für die Lautstärke jedes Programms. Auch die Lautstärketasten der Tastatur funktionieren.
+Das Lautsprechersymbol im Infobereich regelt die Lautstärke: Klicken Sie darauf für Lautstärke und Balance, auch die jedes Programms mit Ton, und um das Gerät zu wählen, auf dem alle oder eines davon wiedergegeben werden. Auch das Mausrad darüber und die Lautstärketasten der Tastatur funktionieren.
 "Sounds und Multimedia" in der Systemsteuerung legt die Wiedergabe- und Aufnahmegeräte fest sowie die Sounds, die bei Ereignissen wie dem Start abgespielt werden.
 ! deskpad-control sounds | Sounds und Multimedia öffnen
 

@@ -17,19 +17,21 @@
 #include <unistd.h>
 
 enum { P_INSTALLED, P_ADD, P_UPDATES, P_MAINT, NPAGES };
-#define SIDE_W 112
+#define TEXT_X (26 + ROWS_CHECK)   /* (a row's text, past its check box and its icon) */
 #define ROW_H 24
 #define MAX_UPD_ROWS 4096
 
 static UiWindow *win;
 static int page;
 static Widget *side, *status;
+static int side_w = 112;
 
 /* the programs installed */
 static PkgList installed;
 static int shown[16384], nshown;
 static Rows *inst_rows;
-static Widget *inst_l, *sort_l, *sort_c, *apps_only, *inst_total;
+static Widget *inst_l, *sort_l, *sort_c, *apps_only, *inst_total, *take_b;
+static Ticks to_take;           /* (those ticked, to be removed together) */
 
 /* adding: what there is, what's shown of it, the groups */
 static PkgList all;             /* (the repositories' packages, in the order chosen: read once, and narrowed down as something's typed) */
@@ -42,7 +44,9 @@ static Group *groups;
 static int ngroups;
 static int groups_stale = 1;   /* (asked of pacman when they're first looked at, not as the window opens) */
 static Rows *found_rows, *group_rows;
-static Widget *find_l, *find_e, *find_b, *aur_c, *groups_l, *group_sum, *group_b, *asort_l, *asort_c;
+static Widget *find_l, *find_e, *find_b, *aur_c, *groups_l, *group_sum, *group_b, *asort_l, *asort_c, *put_b;
+static Ticks to_put;            /* (those ticked, to be installed together) */
+static Ticks going;             /* (and those of either, as they were when the button was pressed) */
 static Job *all_job, *aur_job;
 static char searched[256], found_group[96];   /* (what's typed; the group chosen, "" none) */
 static char aur_asked[256];                    /* (what the AUR was last asked for) */
@@ -81,6 +85,7 @@ static void read_all(void);
 static void group_summary(void);
 static void check_updates(void);
 static void refresh_news(void);
+static void ticks_shown(void);
 
 /* ---------- settings ---------- */
 
@@ -155,6 +160,24 @@ static const char *side_label(int i, char *buf, size_t n)
 		return _("Updates");
 	default:
 		return _("Maintenance");
+	}
+}
+
+/* wide enough for every page's name on two lines, broken where they come out shortest */
+static void side_fit(void)
+{
+	side_w = 112;
+	for (int i = 0; i < NPAGES; i++) {
+		char buf[64], t[128];
+		snprintf(t, sizeof t, "%s", side_label(i, buf, sizeof buf));
+		int best = ui_text_w(t, 0);
+		for (char *c = t; (c = strchr(c, ' ')); *c++ = ' ') {
+			*c = 0;
+			int a = ui_text_w(t, 0), b = ui_text_w(c + 1, 0);
+			a = a > b ? a : b;
+			best = a < best ? a : best;
+		}
+		side_w = best + 6 + 12 > side_w ? best + 6 + 12 : side_w;
 	}
 }
 
@@ -269,14 +292,15 @@ static void inst_draw(Surface *s, int i, int sel, int x, int y, int w, int h)
 	(void)h;
 	const Pkg *p = &installed.v[shown[i]];
 	RGB ink = sel ? C_SELTEXT : C_TEXT, dim = sel ? (RGB){200, 208, 232} : C_GRAYTEXT;
-	rows_icon(s, p->icon, x + 4, y + 4, 16);
+	rows_check(s, x + 4, y + 5, ticks_at(&to_take, p->name) >= 0);
+	rows_icon(s, p->icon, x + 4 + ROWS_CHECK, y + 4, 16);
 	char sz[32];
 	size_text(p->size, sz, sizeof sz);
 	BFont *f = ui_font(0);
 	int sw = font_width(f, sz, -1), kw = font_width(f, _("Size"), -1), by = baseline(y, ROW_H);
 	font_draw(f, s, x + w - 8 - sw, by, ink, sz, -1);
 	font_draw(f, s, x + w - 8 - 70 - kw, by, ink, _("Size"), -1);
-	int tx = x + 26, tw = w - 26 - 90;
+	int tx = x + TEXT_X, tw = w - TEXT_X - 90;
 	if (p->app && !sel)
 		text(s, tx, by, tw, ink, p->app, 0);
 	else if (!sel && p->desc) {   /* (a package that isn't a program: what it is, gray, after its name) */
@@ -308,9 +332,9 @@ static void inst_draw(Surface *s, int i, int sel, int x, int y, int w, int h)
 		font_draw(f, s, x + w - 8 - vw - 8 - font_width(f, keys[k], -1), ly, ink, keys[k], -1);
 	}
 	if (p->desc)
-		text(s, tx, y + ROW_H + font_ascent(f), w - 26 - 260, dim, p->desc, 0);
-	if (p->app)
-		text(s, tx, y + ROW_H + 16 + font_ascent(f), w - 26 - 260, dim, p->name, 0);
+		text(s, tx, y + ROW_H + font_ascent(f), w - TEXT_X - 260, dim, p->desc, 0);
+	if (p->app && strcmp(p->app, p->name))
+		text(s, tx, y + ROW_H + 16 + font_ascent(f), w - TEXT_X - 260, dim, p->name, 0);
 	const char *hint = _("To remove this program from your computer, click Remove.");
 	int bw = 75, bx = x + w - 8 - bw, bby = y + INST_BUTTON_Y;
 	int hw = font_width(f, hint, -1);
@@ -335,32 +359,77 @@ static void remove_sure(int yes, void *arg)
 	free(name);
 }
 
+/* what goes with them: those pacman takes out too, that aren't of them ("": none, or it can't be told) */
+static void goes_too(const char *const *names, int n, char *out, size_t size)
+{
+	char *also = pkgdb_removes(names, n);
+	Ticks them = {0}, others_too = {0};
+	for (int i = 0; i < n; i++)
+		ticks_set(&them, names[i], 0, 1);
+	for (char *rest = also, *ln; (ln = pkgdb_line(&rest));)
+		if (*ln && ticks_at(&them, ln) < 0)
+			ticks_set(&others_too, ln, 0, 1);
+	ticks_say(&others_too, out, size);
+	free(them.v), free(others_too.v), free(also);
+}
+
 static void ask_remove(const Pkg *p)
 {
-	char *also = pkgdb_removes(p->name), t[1400];
-	int n = 0;
-	char list[700] = "";
-	for (char *rest = also, *ln; (ln = pkgdb_line(&rest));) {
-		if (!*ln || !strcmp(ln, p->name))
-			continue;
-		if (n < 8) {
-			size_t l = strlen(list);
-			snprintf(list + l, sizeof list - l, "%s%s", n ? ", " : "", ln);
-		}
-		n++;
-	}
-	free(also);
-	if (n > 8) {
-		size_t l = strlen(list);
-		snprintf(list + l, sizeof list - l, _(" and %d more"), n - 8);
-	}
-	if (n)
+	char t[2400], list[1800];
+	goes_too((const char *const[]){p->name}, 1, list, sizeof list);
+	if (*list)
 		snprintf(t, sizeof t,
 		         _("Remove %s from your computer?\n\nWhat was installed only for it goes too: %s."), title_of(p), list);
 	else
 		snprintf(t, sizeof t, _("Remove %s from your computer?"), title_of(p));
 	ui_confirm(_("Add/Remove Programs"), t, "dialog-question", _("Remove"), _("Cancel"), remove_sure,
 	           strdup(p->name));
+}
+
+/* those ticked, together */
+static void take_sure(int yes, void *arg)
+{
+	(void)arg;
+	int n;
+	const char **names = yes ? ticks_names(&going, -1, &n) : NULL;
+	if (names && n)
+		run_start(RUN_REMOVE, names, n, _("Removing Programs"), 0, removed);
+	free(names);
+}
+
+static void take_clicked(Widget *w)
+{
+	(void)w;
+	const Pkg *one = to_take.n ? pkgs_find(&installed, to_take.v[0].name) : NULL;
+	if (!one || run_busy())
+		return;
+	if (to_take.n == 1) {
+		ask_remove(one);
+		return;
+	}
+	ticks_copy(&going, &to_take);
+	int n;
+	const char **names = ticks_names(&going, -1, &n);
+	if (!names)
+		return;
+	char t[4000], these[1800], list[1800];
+	ticks_say(&going, these, sizeof these);
+	goes_too(names, n, list, sizeof list);
+	free(names);
+	int l = snprintf(t, sizeof t, _("Remove these programs from your computer?\n\n%s."), these);
+	if (*list) {
+		l += snprintf(t + l, sizeof t - (size_t)l, "\n\n");
+		snprintf(t + l, sizeof t - (size_t)l, _("What was installed only for them goes too: %s."), list);
+	}
+	ui_confirm(_("Add/Remove Programs"), t, "dialog-question", _("Remove"), _("Cancel"), take_sure, NULL);
+}
+
+static int inst_check(int i)
+{
+	const char *name = installed.v[shown[i]].name;
+	ticks_set(&to_take, name, 0, ticks_at(&to_take, name) < 0);
+	ticks_shown();
+	return 1;
 }
 
 static int inst_click(int i, int x, int y, int w, int h)
@@ -385,11 +454,11 @@ static int inst_width(int i)
 		snprintf(t, sizeof t, p->explicit_ ? "%s" : "%s  (%s)", p->desc, _("dependency"));
 		w += 8 + font_width(f, t, -1);
 	}
-	return 26 + w + 20 + 90;
+	return TEXT_X + w + 20 + 90;
 }
 
 static const RowsKind inst_kind = {.count = inst_count, .height = inst_height, .draw = inst_draw, .click = inst_click,
-                                   .width = inst_width};
+                                   .check = inst_check, .width = inst_width};
 
 static void inst_options(Widget *w)
 {
@@ -427,6 +496,13 @@ static void reload_installed(void)
 	/* (what's marked installed among the results, and the groups' counts, follow) */
 	mark_installed(&all);
 	mark_installed(&others);
+	for (int i = to_put.n - 1; i >= 0; i--)   /* (what's in by now, or gone, is no longer ticked) */
+		if (pkgs_find(&installed, to_put.v[i].name))
+			ticks_set(&to_put, to_put.v[i].name, 0, 0);
+	for (int i = to_take.n - 1; i >= 0; i--)
+		if (!pkgs_find(&installed, to_take.v[i].name))
+			ticks_set(&to_take, to_take.v[i].name, 0, 0);
+	ticks_shown();
 	if (page == P_ADD)
 		read_all();
 	groups_stale = 1;
@@ -462,12 +538,14 @@ static void found_draw(Surface *s, int i, int sel, int x, int y, int w, int h)
 	const Pkg *p = found[i];
 	RGB ink = sel ? C_SELTEXT : C_TEXT, dim = sel ? (RGB){200, 208, 232} : C_GRAYTEXT;
 	BFont *f = ui_font(0), *b = ui_font(1);
-	rows_icon(s, p->icon, x + 4, y + 4, 16);
-	int by = baseline(y, ROW_H), tx = x + 26;
+	if (!p->installed)
+		rows_check(s, x + 4, y + 5, ticks_at(&to_put, p->name) >= 0);
+	rows_icon(s, p->icon, x + 4 + ROWS_CHECK, y + 4, 16);
+	int by = baseline(y, ROW_H), tx = x + TEXT_X;
 	const char *right = p->installed ? _("Installed") : p->version;
 	int rw = font_width(f, right, -1);
 	font_draw(f, s, x + w - 8 - rw, by, p->installed ? dim : ink, right, -1);
-	int tw = w - 26 - rw - 20;
+	int tw = w - TEXT_X - rw - 20;
 	font_draw_fit(sel ? b : f, s, tx, by, tw, ink, p->name);
 	int nw = font_width(sel ? b : f, p->name, -1) + 8;
 	if (!strcmp(p->repo, "aur") && nw + 40 < tw) {   /* (the AUR's: a tag) */
@@ -501,8 +579,8 @@ static void found_draw(Surface *s, int i, int sel, int x, int y, int w, int h)
 		else
 			snprintf(l2, sizeof l2, _("Download: %s"), sz);
 	}
-	text(s, tx, y + ROW_H + font_ascent(f), w - 26 - 100, ink, l1, 0);
-	text(s, tx, y + ROW_H + 16 + font_ascent(f), w - 26 - 100, p->out_of_date ? (RGB){255, 210, 120} : ink, l2, 0);
+	text(s, tx, y + ROW_H + font_ascent(f), w - TEXT_X - 100, ink, l1, 0);
+	text(s, tx, y + ROW_H + 16 + font_ascent(f), w - TEXT_X - 100, p->out_of_date ? (RGB){255, 210, 120} : ink, l2, 0);
 	int bw = 75, bx = x + w - 8 - bw;
 	rows_button(s, bx, y + ROW_H + 34, bw, 23, p->installed ? _("Installed") : _("Install"), 0,
 	            p->installed || run_busy());
@@ -536,6 +614,83 @@ static int found_click(int i, int x, int y, int w, int h)
 	return 1;
 }
 
+/* those ticked, together: the AUR's build scripts read one after another first, then the repositories' put in, then the AUR's */
+static void put_aur(void)
+{
+	int n;
+	const char **names = ticks_names(&going, 1, &n);
+	if (names && n)
+		run_start(RUN_AUR_INSTALL, names, n, _("Installing Programs"), 0, installed_done);
+	free(names);
+}
+
+static void put_done(int ok)
+{
+	installed_done(ok);
+	if (ok)
+		put_aur();
+}
+
+static void put_next(const char *read_)   /* (the script just read; NULL: none yet) */
+{
+	int i = read_ ? ticks_at(&going, read_) + 1 : 0;
+	while (i < going.n && !going.v[i].aur)
+		i++;
+	if (i < going.n) {
+		aur_review(going.v[i].name, put_next);
+		return;
+	}
+	int n;
+	const char **names = ticks_names(&going, 0, &n);
+	if (names && n)
+		run_start(RUN_INSTALL, names, n, _("Installing Programs"), 0, put_done);
+	else
+		put_aur();
+	free(names);
+}
+
+static void put_sure(int yes, void *arg)
+{
+	(void)arg;
+	if (yes && !run_busy())
+		put_next(NULL);
+}
+
+static void put_clicked(Widget *w)
+{
+	(void)w;
+	if (!to_put.n || run_busy())
+		return;
+	ticks_copy(&going, &to_put);
+	if (going.n == 1) {
+		put_next(NULL);
+		return;
+	}
+	int n, c = 0;
+	const char **names = ticks_names(&going, 0, &n);
+	long long dl = names && n ? pkgdb_download(names, n, &c) : -1;
+	free(names);
+	char t[2400], these[1800], sz[32];
+	ticks_say(&going, these, sizeof these);
+	int l = snprintf(t, sizeof t, _("Install these programs?\n\n%s."), these);
+	if (dl >= 0) {
+		size_text(dl, sz, sizeof sz);
+		l += snprintf(t + l, sizeof t - (size_t)l, "\n\n");
+		snprintf(t + l, sizeof t - (size_t)l, _("Download: %s"), sz);
+	}
+	ui_confirm(_("Add/Remove Programs"), t, "dialog-question", _("Install"), _("Cancel"), put_sure, NULL);
+}
+
+static int found_check(int i)
+{
+	const Pkg *p = found[i];
+	if (p->installed)
+		return 0;
+	ticks_set(&to_put, p->name, !strcmp(p->repo, "aur"), ticks_at(&to_put, p->name) < 0);
+	ticks_shown();
+	return 1;
+}
+
 static void found_changed(int i)
 {
 	const Pkg *p = found[i];
@@ -553,11 +708,11 @@ static int found_width(int i)
 	int w = font_width(b, p->name, -1) + 8 + (strcmp(p->repo, "aur") ? 0 : font_width(f, "AUR", -1) + 14);
 	if (p->desc)
 		w += font_width(f, p->desc, -1);
-	return 26 + w + 20 + font_width(f, p->installed ? _("Installed") : p->version, -1) + 8;
+	return TEXT_X + w + 20 + font_width(f, p->installed ? _("Installed") : p->version, -1) + 8;
 }
 
 static const RowsKind found_kind = {.count = found_count, .height = found_height, .draw = found_draw,
-                                    .click = found_click, .changed = found_changed, .width = found_width};
+                                    .click = found_click, .changed = found_changed, .check = found_check, .width = found_width};
 
 /* the results' order: by name (naturally: 0ad first, pkg2 before pkg10); how they're installed (by you, as a
    dependency, not at all); when they were installed (newest first); their repository, in pacman's order */
@@ -1491,12 +1646,27 @@ static void on_page(int p, Widget *w)
 	page_widgets[p][npage_widgets[p]++] = w;
 }
 
+/* the buttons for those ticked, there while some are: "Install (3)" */
+static void ticks_shown(void)
+{
+	char t[100];
+	snprintf(t, sizeof t, "%s (%d)", _("Install"), to_put.n);
+	ui_set_text(put_b, t);
+	snprintf(t, sizeof t, "%s (%d)", _("Remove"), to_take.n);
+	ui_set_text(take_b, t);
+	put_b->hidden = page != P_ADD || !to_put.n;
+	take_b->hidden = page != P_INSTALLED || !to_take.n;
+	layout(win);
+	ui_redraw(win);
+}
+
 static void show_page(int p)
 {
 	page = p;
 	for (int k = 0; k < NPAGES; k++)
 		for (int i = 0; i < npage_widgets[k]; i++)
 			page_widgets[k][i]->hidden = k != p;
+	ticks_shown();
 	char t[200], was[NAME_N];
 	switch (p) {
 	case P_INSTALLED:
@@ -1530,8 +1700,9 @@ static void show_page(int p)
 
 static void layout(UiWindow *uw)
 {
-	int W = uw->w, H = uw->h, sb = 20, mx = SIDE_W + 10, mw = W - mx - 6, bottom = H - sb - 4;
-	side->x = 6, side->y = 6, side->w = SIDE_W, side->h = bottom - 6;
+	side_fit();
+	int W = uw->w, H = uw->h, sb = 20, mx = side_w + 10, mw = W - mx - 6, bottom = H - sb - 4;
+	side->x = 6, side->y = 6, side->w = side_w, side->h = bottom - 6;
 	status->x = 2, status->y = H - sb - 2, status->w = W - 4, status->h = sb;
 	/* Change or Remove */
 	sort_c->x = W - 6 - 190, sort_c->y = 8, sort_c->w = 190;
@@ -1541,7 +1712,10 @@ static void layout(UiWindow *uw)
 	ir->x = mx, ir->y = 36, ir->w = mw, ir->h = bottom - 30 - 36;
 	apps_only->x = mx, apps_only->y = bottom - 24, apps_only->w = mw - 200;
 	int tw = ui_text_w(inst_total->text, 0);
-	inst_total->x = mx + mw - 8 - tw, inst_total->y = bottom - 22, inst_total->w = tw + 8;
+	int tkw = ui_text_w(take_b->text, 0) + 24, pbw = ui_text_w(put_b->text, 0) + 24;
+	tkw = tkw < 90 ? 90 : tkw, pbw = pbw < 90 ? 90 : pbw;
+	take_b->x = mx + mw - tkw, take_b->y = bottom - 25, take_b->w = tkw;
+	inst_total->x = mx + mw - 8 - tw - (to_take.n ? tkw + 4 : 0), inst_total->y = bottom - 22, inst_total->w = tw + 8;
 	/* Add New */
 	int gw = 200, rw = mw - gw - 8;
 	int flw = ui_text_w(_("Find:"), 0) + 6, aw = ui_text_w(aur_c->text, 0) + 22;
@@ -1553,7 +1727,10 @@ static void layout(UiWindow *uw)
 	fr->x = mx, fr->y = 36, fr->w = rw, fr->h = bottom - 30 - 36;
 	int slw = ui_text_w(_("Sort by:"), 0);
 	asort_l->x = mx, asort_l->y = bottom - 21, asort_l->w = slw;
+	put_b->x = mx + rw - pbw, put_b->y = bottom - 25, put_b->w = pbw;
 	asort_c->x = mx + slw + 6, asort_c->y = bottom - 24, asort_c->w = 190;
+	if (to_put.n && asort_c->x + asort_c->w > put_b->x - 8)
+		asort_c->w = put_b->x - 8 - asort_c->x;
 	groups_l->x = mx + rw + 8, groups_l->y = 38, groups_l->w = gw;
 	gr->x = mx + rw + 8, gr->y = 56, gr->w = gw, gr->h = bottom - 56 - 84;
 	group_sum->x = gr->x, group_sum->y = bottom - 78, group_sum->w = gw, group_sum->h = 46;
@@ -1678,7 +1855,9 @@ static void make_installed(const Config *cf)
 	apps_only->value = config_bool(cf, "programs", "start_menu_only", 1);
 	apps_only->on_change = inst_options;
 	inst_total = ui_add(win, UI_LABEL, 0, 0, 10, 16, "");
-	Widget *p0[] = {inst_l, sort_l, sort_c, rows_widget(inst_rows), apps_only, inst_total};
+	take_b = ui_add(win, UI_BUTTON, 0, 0, 90, 23, "");
+	take_b->on_change = take_clicked;
+	Widget *p0[] = {inst_l, sort_l, sort_c, rows_widget(inst_rows), apps_only, inst_total, take_b};
 	for (size_t i = 0; i < sizeof p0 / sizeof *p0; i++)
 		on_page(P_INSTALLED, p0[i]);
 }
@@ -1713,8 +1892,10 @@ static void make_add(const Config *cf)
 	asort_c->value = config_int(cf, "programs", "add_sort", 0);
 	asort_c->value = asort_c->value < 0 || asort_c->value > 3 ? 0 : asort_c->value;
 	asort_c->on_change = asort_changed;
+	put_b = ui_add(win, UI_BUTTON, 0, 0, 90, 23, "");
+	put_b->on_change = put_clicked;
 	Widget *p1[] = {find_l, find_e, aur_c, find_b, rows_widget(found_rows), groups_l, rows_widget(group_rows),
-	                group_sum, group_b, asort_l, asort_c};
+	                group_sum, group_b, asort_l, asort_c, put_b};
 	for (size_t i = 0; i < sizeof p1 / sizeof *p1; i++)
 		on_page(P_ADD, p1[i]);
 }

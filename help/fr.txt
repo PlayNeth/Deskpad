@@ -201,6 +201,7 @@ Ajout/Suppression de programmes, dans le Panneau de configuration, affiche les p
 2. Pour supprimer un programme, sélectionnez-le et choisissez Supprimer.
 3. Pour en installer un, choisissez Ajouter de nouveaux programmes et tapez son nom, ou ce qu'il fait : la liste se réduit aux programmes qui ont tous les mots tapés. Choisissez ensuite Installer.
 - Un groupe de paquets n'affiche que ce qu'il contient. Tous les paquets, au-dessus des groupes, fait tout réapparaître.
+- La case à côté de chacun le coche : cochez-en plusieurs, même issus de recherches différentes, et le bouton sous la liste les installe, ou les supprime, tous ensemble.
 Les mises à jour de tout ce qui est installé y sont aussi proposées. Votre mot de passe vous est demandé avant toute modification.
 ! deskpad-programs | Ouvrir Ajout/Suppression de programmes
 
@@ -593,7 +594,7 @@ Les Propriétés d'affichage modifient l'aspect du Bureau. Cliquez avec le bouto
 ! deskpad-control display | Ouvrir les Propriétés d'affichage
 
 @ sounds | Son et volume | son; volume; muet; haut-parleurs; microphone; audio
-L'icône du haut-parleur dans la zone de notification règle le volume : cliquez dessus pour le curseur, double-cliquez pour le volume de chaque programme. Les touches de volume du clavier fonctionnent aussi.
+L'icône du haut-parleur dans la zone de notification règle le volume : cliquez dessus pour régler le volume et la balance, y compris ceux de chaque programme en cours de lecture, et pour choisir le périphérique utilisé par tous ou par l'un d'eux. La roulette de la souris au-dessus de l'icône et les touches de volume du clavier fonctionnent aussi.
 Sons et multimédia, dans le Panneau de configuration, choisit les périphériques de lecture et d'enregistrement, et les sons joués lors d'événements comme le démarrage.
 ! deskpad-control sounds | Ouvrir Sons et multimédia
 

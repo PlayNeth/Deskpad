@@ -5331,8 +5331,8 @@ msgid "Show volume control on the taskbar"
 msgstr "إظهار التحكم في مستوى الصوت على شريط المهام"
 
 #: apps/cpl/sounds.c:841
-msgid "What the mixer can't do: give a device a name of your own, stop using it in every program, keep it from sleeping, or prefer it whenever it's connected."
-msgstr "ما لا يستطيع الخالط القيام به: إعطاء جهاز اسماً من اختيارك، أو إيقاف استخدامه في كل البرامج، أو منعه من السكون، أو تفضيله كلما كان متصلاً."
+msgid "Here you can give a device a name of your own, stop using it in every program, keep it from sleeping, or prefer it whenever it's connected."
+msgstr "يمكنك هنا إعطاء جهاز اسماً من اختيارك، أو إيقاف استخدامه في كل البرامج، أو منعه من السكون، أو تفضيله كلما كان متصلاً."
 
 #: apps/cpl/spelling.c:164
 msgid "A word is right when any of these languages has it. Write, Notepad and Sticky Notes check spelling when it's turned on in their menus."
@@ -7644,41 +7644,13 @@ msgstr "مستوى الصوت: لا يوجد جهاز صوت"
 msgid "Volume: muted"
 msgstr "مستوى الصوت: مكتوم"
 
-#: daemons/volume/main.c:404
-msgid "Open Volume Controls"
-msgstr "فتح عناصر التحكم في مستوى الصوت"
-
 #: daemons/volume/main.c:405
 msgid "Adjust Audio Properties"
 msgstr "ضبط خصائص الصوت"
 
-#: daemons/volume/mixer.c:18 daemons/volume/mixer.c:210
-msgid "Mute all"
-msgstr "كتم الكل"
-
-#: daemons/volume/mixer.c:209 daemons/volume/mixer.c:284
-msgid "Volume Control"
-msgstr "التحكم في مستوى الصوت"
-
-#: daemons/volume/mixer.c:227
-msgid "Waiting for the sound server (PulseAudio or PipeWire)..."
-msgstr "في انتظار خادم الصوت (PulseAudio أو PipeWire)..."
-
 #: daemons/volume/mixer.c:231
 msgid "No sound devices were found."
 msgstr "لم يتم العثور على أجهزة صوت."
-
-#: daemons/volume/mixer.c:249 daemons/volume/mixer.c:265
-msgid "About Volume Control"
-msgstr "حول التحكم في مستوى الصوت"
-
-#: daemons/volume/mixer.c:249
-msgid "Volume Control\n\nPart of Deskpad, the Windows 2000-style desktop."
-msgstr "التحكم في مستوى الصوت\n\nجزء من Deskpad، سطح المكتب بنمط Windows 2000."
-
-#: daemons/volume/mixer.c:261
-msgid "Play On"
-msgstr "التشغيل على"
 
 #: daemons/volume/mixer.c:262 apps/media/player.c:1065 apps/media/viewer.c:978 apps/moviemaker/main.c:731 apps/notepad/main.c:1096 apps/archive/main.c:630 apps/disks/main.c:1270 apps/defrag/main.c:833 apps/cleanup/main.c:758 apps/devices/main.c:1176 apps/services/main.c:647 apps/events/main.c:585 apps/sysinfo/main.c:1229 apps/sheet/main.c:812 apps/write/main.c:869 apps/show/main.c:1158
 msgid "Exit"
@@ -16210,6 +16182,18 @@ msgstr "المجموعة %s: %d حزمة"
 #: apps/programs/main.c:792
 msgid "Installing Programs"
 msgstr "تثبيت البرامج"
+
+msgid "Removing Programs"
+msgstr "إزالة البرامج"
+
+msgid "Remove these programs from your computer?\n\n%s."
+msgstr "هل تريد إزالة هذه البرامج من الكمبيوتر؟\n\n%s."
+
+msgid "What was installed only for them goes too: %s."
+msgstr "ما تم تثبيته من أجلها فقط سيُزال أيضاً: %s."
+
+msgid "Install these programs?\n\n%s."
+msgstr "هل تريد تثبيت هذه البرامج؟\n\n%s."
 
 #: apps/programs/main.c:827
 msgid "a restart finishes these"

@@ -5301,8 +5301,8 @@ msgid "Show volume control on the taskbar"
 msgstr "Pokaż regulację głośności na pasku zadań"
 
 #: apps/cpl/sounds.c:841
-msgid "What the mixer can't do: give a device a name of your own, stop using it in every program, keep it from sleeping, or prefer it whenever it's connected."
-msgstr "Czego nie potrafi mikser: nadać urządzeniu własnej nazwy, przestać go używać we wszystkich programach, nie pozwolić mu usypiać lub preferować go, gdy jest podłączone."
+msgid "Here you can give a device a name of your own, stop using it in every program, keep it from sleeping, or prefer it whenever it's connected."
+msgstr "Tutaj można nadać urządzeniu własną nazwę, przestać go używać we wszystkich programach, nie pozwolić mu usypiać lub preferować go, gdy jest podłączone."
 
 #: apps/cpl/spelling.c:164
 msgid "A word is right when any of these languages has it. Write, Notepad and Sticky Notes check spelling when it's turned on in their menus."
@@ -7569,41 +7569,13 @@ msgstr "Głośność: brak urządzenia dźwiękowego"
 msgid "Volume: muted"
 msgstr "Głośność: wyciszona"
 
-#: daemons/volume/main.c:404
-msgid "Open Volume Controls"
-msgstr "Otwórz regulację głośności"
-
 #: daemons/volume/main.c:405
 msgid "Adjust Audio Properties"
 msgstr "Dopasuj właściwości audio"
 
-#: daemons/volume/mixer.c:18 daemons/volume/mixer.c:210
-msgid "Mute all"
-msgstr "Wycisz wszystko"
-
-#: daemons/volume/mixer.c:209 daemons/volume/mixer.c:284
-msgid "Volume Control"
-msgstr "Regulacja głośności"
-
-#: daemons/volume/mixer.c:227
-msgid "Waiting for the sound server (PulseAudio or PipeWire)..."
-msgstr "Oczekiwanie na serwer dźwięku (PulseAudio lub PipeWire)..."
-
 #: daemons/volume/mixer.c:231
 msgid "No sound devices were found."
 msgstr "Nie znaleziono urządzeń dźwiękowych."
-
-#: daemons/volume/mixer.c:249 daemons/volume/mixer.c:265
-msgid "About Volume Control"
-msgstr "Regulacja głośności - informacje"
-
-#: daemons/volume/mixer.c:249
-msgid "Volume Control\n\nPart of Deskpad, the Windows 2000-style desktop."
-msgstr "Regulacja głośności\n\nCzęść Deskpad, pulpitu w stylu Windows 2000."
-
-#: daemons/volume/mixer.c:261
-msgid "Play On"
-msgstr "Odtwarzaj na"
 
 #: daemons/volume/mixer.c:262 apps/media/player.c:1065 apps/media/viewer.c:978 apps/moviemaker/main.c:731 apps/notepad/main.c:1096 apps/archive/main.c:630 apps/disks/main.c:1270 apps/defrag/main.c:833 apps/cleanup/main.c:758 apps/devices/main.c:1176 apps/services/main.c:647 apps/events/main.c:585 apps/sysinfo/main.c:1229 apps/sheet/main.c:812 apps/write/main.c:869 apps/show/main.c:1158
 msgid "Exit"
@@ -16042,6 +16014,18 @@ msgstr "Grupa %s: pakiety: %d"
 #: apps/programs/main.c:792
 msgid "Installing Programs"
 msgstr "Instalowanie programów"
+
+msgid "Removing Programs"
+msgstr "Usuwanie programów"
+
+msgid "Remove these programs from your computer?\n\n%s."
+msgstr "Usunąć te programy z komputera?\n\n%s."
+
+msgid "What was installed only for them goes too: %s."
+msgstr "Usunięte zostanie także to, co zainstalowano tylko dla nich: %s."
+
+msgid "Install these programs?\n\n%s."
+msgstr "Zainstalować te programy?\n\n%s."
 
 #: apps/programs/main.c:827
 msgid "a restart finishes these"
