@@ -740,6 +740,8 @@ void run_start(int what, const char *const *names, int n, const char *title, int
 		run_what(what, names, n);
 		return;
 	}
+	if (page.win)   /* (the command it'd open is this one's from here on) */
+		page.term->disabled = 1;
 	int W = 470, H = 360;
 	win = ui_window(title ? title : _("Add/Remove Programs"), W, H, 1);
 	if (!win)
@@ -857,6 +859,8 @@ static void rv_got(int ok, const char *out, void *arg)
 	free(copy);
 	ui_redraw(rv);
 }
+
+int aur_reviewing(void) { return rv != NULL; }
 
 void aur_review(const char *name, void (*go)(const char *name))
 {

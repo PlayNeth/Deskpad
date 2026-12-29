@@ -136,25 +136,18 @@ For the tests:
 | `git`, `python`, `pkgconf` | everything | doesn't run |
 | `gcc`, `clang` | `compilers`, and most tests are built with `gcc` or `cc` | `clang`: its line is skipped |
 | `gcc14` (optional) | `compilers`, `fxtest` | its line is skipped; `fxtest` uses `gcc` |
-| `xorg-server-xvfb` (with XLibre: `xlibre-xserver-xvfb`), `xdotool` | the sweeps, `writetest`, `wallpreview`, `proof`, `mtptest`, `traytest`, `fadetest`, `blinktest`, `shadowtest`, `opentest`, `idletest`, `awaketest`, `slidetest`, `desktest`, `fulltest`, `flashtest`, `voltest`, `qttest`, `polkittest`, `greettest`, `montest`, `pkgtest`, `exptest`, `calctest`, `imtest`, `pastetest`, `emojitest`, `accesstest`, `cliptest`, `mmkeys`, `paintkeys`, `badfiles`, `libtest`, `barcheck` | those are skipped |
+| `xorg-server-xvfb` (with XLibre: `xlibre-xserver-xvfb`), `xdotool` | the sweeps, `writetest`, `wallpreview`, `proof`, `mtptest`, `traytest`, `fadetest`, `blinktest`, `shadowtest`, `opentest`, `idletest`, `awaketest`, `slidetest`, `desktest`, `fulltest`, `flashtest`, `voltest`, `qttest`, `polkittest`, `greettest`, `montest`, `pkgtest`, `exptest`, `calctest`, `imtest`, `pastetest`, `emojitest`, `accesstest`, `cliptest`, `mmkeys`, `paintkeys`, `badfiles`, `libtest`, `barcheck`, `texttest` | those are skipped |
 | `xorg-xprop` | the same: keeps the machine's own autostart programs out of the test session | they'd be started in it |
 | `imagemagick` (`import`), `xorg-xdpyinfo` | `wallpreview`, `barcheck`, `flashtest` (`import`) | skipped |
-| `xorg-xwininfo` | `slidetest`, `desktest`, `montest`, `exptest`, `imtest`, `pastetest`, `emojitest`, `mmkeys` | skipped |
-| `xorg-server-xvfb` (with XLibre: `xlibre-xserver-xvfb`), `xdotool` | the sweeps, `writetest`, `wallpreview`, `proof`, `mtptest`, `traytest`, `fadetest`, `blinktest`, `shadowtest`, `opentest`, `idletest`, `awaketest`, `slidetest`, `desktest`, `fulltest`, `qttest`, `polkittest`, `greettest`, `montest`, `pkgtest`, `exptest`, `imtest`, `pastetest`, `emojitest`, `accesstest`, `cliptest`, `texttest`, `mmkeys`, `paintkeys`, `badfiles`, `libtest`, `barcheck` | those are skipped |
-| `xorg-xprop` | the same: keeps the machine's own autostart programs out of the test session | they'd be started in it |
-| `imagemagick` (`import`), `xorg-xdpyinfo` | `wallpreview`, `barcheck` | skipped |
-| `xorg-xwininfo` | `slidetest`, `desktest`, `montest`, `exptest`, `imtest`, `pastetest`, `emojitest`, `texttest`, `mmkeys` | skipped |
+| `xorg-xwininfo` | `slidetest`, `fulltest`, `voltest`, `qttest`, `desktest`, `montest`, `exptest`, `imtest`, `pastetest`, `emojitest`, `mmkeys`, `texttest` | skipped |
 | `xorg-setxkbmap` | `imtest` | skipped |
 | `xorg-xmodmap`, `noto-fonts-emoji` | `emojitest` | skipped |
-| `xorg-xrandr` | `emojitest`, `montest` | skipped |
+| `xorg-xrandr` | `emojitest`, `montest`, `fulltest` | skipped |
 | `fcitx5` with `fcitx5-chinese-addons` (optional) | `imtest`: the real one tried as well | that part is left out, silently |
-| the `pt_BR.UTF-8` locale (in `/etc/locale.gen`, then `locale-gen`) | the sweeps, `wallpreview`, `proof`, `mtptest`, `barcheck` | skipped |
+| the `pt_BR.UTF-8` locale (in `/etc/locale.gen`, then `locale-gen`) | the sweeps, `wallpreview`, `proof`, `mtptest`, `barcheck`, `texttest` | skipped |
 | `python-cairocffi` (optional) | `iconcheck` | it doesn't look for pictures cut off at their edge |
-| `python-pillow`, `python-numpy` | `wallcheck`, `wallpreview`, `psdtest`, `fxtest`, `mmtest`, `cliptest`, `shadowtest`, `slidetest`, `desktest`, `polkittest`, `greettest`, `pkgtest`, `exptest`, `imtest`, `mmkeys`, `paintkeys`, `barcheck` | skipped |
-| `xclip` | `calctest`, `cliptest`, `desktest`, `exptest`, `pastetest`, `emojitest` | skipped |
-| the `pt_BR.UTF-8` locale (in `/etc/locale.gen`, then `locale-gen`) | the sweeps, `wallpreview`, `proof`, `mtptest`, `texttest`, `barcheck` | skipped |
-| `python-pillow`, `python-numpy` | `wallcheck`, `wallpreview`, `psdtest`, `fxtest`, `mmtest`, `cliptest`, `texttest`, `shadowtest`, `slidetest`, `desktest`, `polkittest`, `greettest`, `pkgtest`, `exptest`, `imtest`, `mmkeys`, `paintkeys`, `barcheck` | skipped |
-| `xclip` | `cliptest`, `desktest`, `exptest`, `pastetest`, `emojitest`, `texttest` | skipped |
+| `python-pillow`, `python-numpy` | `wallcheck`, `wallpreview`, `psdtest`, `fxtest`, `mmtest`, `cliptest`, `shadowtest`, `slidetest`, `desktest`, `flashtest`, `polkittest`, `greettest`, `pkgtest`, `exptest`, `imtest`, `mmkeys`, `paintkeys`, `barcheck`, `texttest` | skipped |
+| `xclip` | `calctest`, `cliptest`, `desktest`, `exptest`, `pastetest`, `emojitest`, `texttest` | skipped |
 | `tesseract` with `tesseract-data-eng` (optional) | `texttest`: the real one tried as well | that part is left out, silently |
 | `binutils` | `libtest` | skipped |
 | `libxres` (optional) | `libtest`: counts what's left in the X server | that isn't counted |

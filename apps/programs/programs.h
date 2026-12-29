@@ -165,6 +165,7 @@ int run_busy(void);
 /* where those started with no title show how they're going (the others have a window of their own) */
 void run_in(UiWindow *uw, Widget *now, Widget *bar, Widget *log, Widget *term);
 void aur_review(const char *name, void (*go)(const char *name));   /* the build script shown first */
+int aur_reviewing(void);
 
 /* news.c: Arch Linux news feed (manual-intervention notices before upgrading) */
 #define MAX_NEWS 10

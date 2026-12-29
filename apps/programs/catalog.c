@@ -850,6 +850,8 @@ static void put_known(const Pkg *p)
 
 static char info_of[128];   /* (whose the answer coming is) */
 
+static void ask_info(void *arg);
+
 static void info_read(int ok, const char *out, void *arg)
 {
 	(void)ok, (void)arg;
@@ -858,6 +860,7 @@ static void info_read(int ok, const char *out, void *arg)
 		show_info();
 		return;
 	}
+	ui_timer_cancel(ask_info, NULL);   /* (chosen once more meanwhile: this is its answer too) */
 	char *copy = out ? strdup(out) : NULL, key[40] = "";
 	for (char *rest = copy, *ln; (ln = pkgdb_line(&rest));) {
 		pkgdb_strip_color(ln);
@@ -954,13 +957,12 @@ static void show_files(void)
 
 /* ---------- Transaction: what's marked ---------- */
 
-/* the marks as they stand: to be put in, and taken out */
+/* the marks, those to be put in from those to be taken out */
 static void split_marks(Ticks *in, Ticks *out)
 {
 	in->n = out->n = 0;
-	for (int i = 0; i < marks.n; i++) {
+	for (int i = 0; i < marks.n; i++)
 		ticks_set(marks.v[i].aur & M_OUT ? out : in, marks.v[i].name, marks.v[i].aur & M_AUR, 1);
-	}
 }
 
 /* what goes with those taken out: what pacman removes too ("" when it can't be told) */
@@ -1160,14 +1162,14 @@ static void read_next(const char *was)   /* (the AUR's build scripts read, one a
 static void apply_sure(int yes, void *arg)
 {
 	(void)arg;
-	if (yes && !run_busy())
+	if (yes && !run_busy() && !aur_reviewing())
 		read_next(NULL);
 }
 
 static void apply(Widget *w)
 {
 	(void)w;
-	if (!marks.n || run_busy())
+	if (!marks.n || run_busy() || aur_reviewing())
 		return;
 	split_marks(&going_in, &going_out);
 	Ticks too = {0};

@@ -2,7 +2,7 @@
 """pkgtest.py PROGRAMS FOLDER XSERVER: Add/Remove Programs' list, on an X server of its own, with a pacman and a yay that only say
 what they're told to (neither the machine's packages nor the network are touched): every package listed, those installed from
 elsewhere too, a group's, all of them again; the list narrowed down at each letter, by every word, in names, titles and in what
-they do; the AUR asked once what's typed is done, not at each letter, and an answer to something no longer typed left out; a set
+they do; what's said of one clicked twice, said once; the AUR asked once what's typed is done, not at each letter, and an answer to something no longer typed left out; a set
 of programs going by its package's name; several ticked and unticked, in more than one search, and all done together: the AUR's
 build scripts read first, then what's to go, what's to come, and the AUR's; and all of it undone. Prints problems only."""
 import os, subprocess, sys, time
@@ -24,7 +24,7 @@ elif a[0] == '-Sg':
     for g in a[2:] or G:
         print('\n'.join(f'{g} {n}' for n in G[g]) if a[2:] else g)
 elif a[0] == '-Si':
-    print(''.join(f'Repository      : {r}\nName            : {n}\nVersion         : 1.0-1\nDescription     : {d}\n\n' for r, n, d in P if n in a[2:]), end='')
+    print(''.join(f'Repository      : {r}\nName            : {n}\nVersion         : 1.0-1\nDescription     : {d}\nURL             : https://example.org/{n}\n\n' for r, n, d in P if n in a[2:]), end='')
 elif a[0] == '-Sp':
     print('x 1000')
 elif a[0] == '-Rnsp':
@@ -53,6 +53,10 @@ def run(*a):
 def rows():   # (how many the list shows: each with its icon, 20 pixels a row)
     im = ImageGrab.grab(bbox=(AT[0] + 150, AT[1] + 55, AT[0] + 166, AT[1] + 55 + 20 * 12), xdisplay=os.environ['DISPLAY']).convert('RGB')
     return sum(any(im.getpixel((x, y)) != (255, 255, 255) for x in range(16) for y in range(k * 20 + 3, k * 20 + 17)) for k in range(12))
+
+
+def page():   # (what's said of the one chosen)
+    return ImageGrab.grab(bbox=(AT[0] + 135, AT[1] + 345, AT[0] + 640, AT[1] + 510), xdisplay=os.environ['DISPLAY']).tobytes()
 
 
 def shows(n, what, secs=3):
@@ -117,6 +121,19 @@ try:
     n = len(PACKAGES) + 3   # (and the three installed from elsewhere)
     first = 64 + 19   # (the first group, under All packages)
     shows(n, 'opened')
+    click(300, 65)   # (the second, and then the first: once, and twice in a row, however quickly)
+    time.sleep(0.6)
+    other = page()
+    click(300, 85)
+    time.sleep(0.6)
+    once = page()
+    if once == other:
+        say('Information says the same of two packages')
+    for gap in 70, 85, 100, 115, 130:
+        run('xdotool', 'click', '--repeat', 2, '--delay', gap, 1, 'sleep', '0.6')
+        if page() != once:
+            say(f'Information of one clicked twice, {gap} ms apart, is not what it was')
+            break
     click(780, first)
     shows(2, "a group's")
     click(780, 64)
