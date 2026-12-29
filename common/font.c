@@ -62,6 +62,7 @@ struct BFont {
 	                              measurements given back in logical ones) */
 	double px;
 	FcFontSet *fallback;       /* (fontconfig's list for this font, the best first) */
+	int sort_px;               /* (that list still to be asked for, at this size: a font file's, which may never need it) */
 	int emoji;                 /* (the color emoji font's index in faces, -1: none, -2: not looked for yet) */
 	Face faces[MAX_FACES];     /* (0: the font itself; then those used for what it hasn't) */
 	int fb_of[MAX_FACES];      /* (each face's place in `fallback`, -1 for the others) */
@@ -244,6 +245,16 @@ static int emoji_face(BFont *f)
    script unjoined say, isn't the best for it) */
 static int fallback_face(BFont *f, uint32_t c)
 {
+	if (f->sort_px) {   /* (as with any other font) */
+		FcPattern *p = FcPatternCreate();
+		FcResult res;
+		FcPatternAddDouble(p, FC_PIXEL_SIZE, f->sort_px);
+		FcConfigSubstitute(NULL, p, FcMatchPattern);
+		FcDefaultSubstitute(p);
+		f->fallback = FcFontSort(NULL, p, FcTrue, NULL, &res);
+		FcPatternDestroy(p);
+		f->sort_px = 0;
+	}
 	FcFontSet *fs = f->fallback;
 	for (int k = 0; fs && k < fs->nfont; k++) {
 		FcCharSet *cs;
@@ -990,14 +1001,7 @@ BFont *font_open_file(Display *dpy, const char *file, int index, int px)
 		free(f);
 		return NULL;
 	}
-	/* (what it hasn't a character for comes from the fonts that are installed, as with any other) */
-	FcPattern *p = FcPatternCreate();
-	FcResult res;
-	FcPatternAddDouble(p, FC_PIXEL_SIZE, px);
-	FcConfigSubstitute(NULL, p, FcMatchPattern);
-	FcDefaultSubstitute(p);
-	f->fallback = FcFontSort(NULL, p, FcTrue, NULL, &res);
-	FcPatternDestroy(p);
+	f->sort_px = px;   /* (what it hasn't a character for comes from the fonts that are installed) */
 	return ready(f);
 }
 
