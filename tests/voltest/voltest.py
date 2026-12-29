@@ -127,6 +127,10 @@ def tests():
     slide(0, 100)
     if not near(got := asked(), 0, 1, 100):
         say('the volume\'s slider, put to the top:', got)
+    for long in ('sink 1 65 spk Family 17h/19h/1ah HD Audio Controller Analog Stereo',), ():   # (or none, and that's said)
+        has(*long, 'default spk')
+        if (g := pop()) and g[2] < (300 if long else 170):
+            say('too narrow for the name of the device:' if long else 'too narrow to say there is none:', g)
     has(*OUTS, *PLAYS[:4])
     if (g := pop()) and g[2] <= quiet[2] + 100:
         return say('programs playing, and it is no wider:', quiet, g)

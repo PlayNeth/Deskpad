@@ -2574,7 +2574,7 @@ msgstr ""
 msgid "Volume down"
 msgstr ""
 
-#: apps/cpl/hotkeys_page.c:22 daemons/volume/popup.c:290 daemons/volume/popup.c:303 daemons/volume/popup.c:499 daemons/notify/center.c:471 apps/moviemaker/timeline.c:1204 apps/moviemaker/timeline.c:1209
+#: apps/cpl/hotkeys_page.c:22 daemons/volume/popup.c:290 daemons/volume/popup.c:303 daemons/volume/popup.c:510 daemons/notify/center.c:471 apps/moviemaker/timeline.c:1204 apps/moviemaker/timeline.c:1209
 msgid "Mute"
 msgstr ""
 
@@ -5419,7 +5419,7 @@ msgstr ""
 msgid "Taskbar and Start Menu"
 msgstr ""
 
-#: apps/cpl/taskbar.c:302 daemons/volume/main.c:190 daemons/volume/popup.c:290 daemons/volume/popup.c:415 daemons/volume/popup.c:479 apps/media/player.c:1064
+#: apps/cpl/taskbar.c:302 daemons/volume/main.c:190 daemons/volume/popup.c:290 daemons/volume/popup.c:426 daemons/volume/popup.c:490 apps/media/player.c:1064
 msgid "Volume"
 msgstr ""
 
@@ -7732,11 +7732,11 @@ msgstr ""
 msgid "Adjust Audio Properties"
 msgstr ""
 
-#: daemons/volume/popup.c:290 daemons/volume/popup.c:308 daemons/volume/popup.c:501
+#: daemons/volume/popup.c:290 daemons/volume/popup.c:308 daemons/volume/popup.c:512
 msgid "Balance:"
 msgstr ""
 
-#: daemons/volume/popup.c:360
+#: daemons/volume/popup.c:318 daemons/volume/popup.c:371
 msgid "No sound devices were found."
 msgstr ""
 

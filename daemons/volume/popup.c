@@ -313,12 +313,23 @@ static void column_at(Column *c, int x, int y, int w)
 	c->out->hidden = !c->used || !c->app || last.nsinks < 2;   /* (one device: nothing to choose) */
 }
 
+static int out_w(void)   /* (the devices' list, wide enough for the longest name, but no wider than three programs make it) */
+{
+	int w = last.nsinks ? 130 : ui_text_w(_("No sound devices were found."), 0) + 28, most = GROOVE + 4 * col_w();
+	for (int i = 0; i < last.nsinks; i++) {
+		int need = ui_text_w(last.sinks[i].desc, 0) + 28;
+		w = need > w ? need : w;
+	}
+	return w > most ? most : w;
+}
+
 static void lay_out(void)
 {
 	int n = 0, cw = col_w(), many = last.ninputs > SHOWN;
 	for (int i = 1; i <= SHOWN; i++)
 		n += cols[i].used;
-	int inner = cw + (n ? GROOVE + n * cw : 0), w = inner > 130 ? inner : 130, y = EDGE;
+	int inner = cw + (n ? GROOVE + n * cw : 0), w = out_w(), y = EDGE;
+	w = inner > w ? inner : w;
 	int col_h = n && last.nsinks > 1 ? Y_OUT + COMBO_H : Y_BAL + 42;
 	place(out, EDGE, y, w, COMBO_H);
 	y += COMBO_H + 10;
