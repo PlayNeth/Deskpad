@@ -5299,26 +5299,18 @@ msgstr "スペルをチェックする言語"
 msgid "Your dictionary"
 msgstr "ユーザー辞書"
 
-#: apps/cpl/system.c:151
-msgid "System:"
-msgstr "システム:"
-
-#: apps/cpl/system.c:151
-msgid "Registered to:"
-msgstr "使用者:"
-
 #: apps/cpl/system.c:151 apps/events/main.c:530
 msgid "Computer:"
 msgstr "コンピュータ:"
 
 #: apps/cpl/system.c:155
-msgid "    %d processor\n"
-msgid_plural "    %d processors\n"
-msgstr[0] "    プロセッサ %d 個\n"
+msgid "%d processor"
+msgid_plural "%d processors"
+msgstr[0] "プロセッサ %d 個"
 
 #: apps/cpl/system.c:157
-msgid "    %s GB of RAM\n"
-msgstr "    %s GB RAM\n"
+msgid "%s GB of RAM"
+msgstr "%s GB RAM"
 
 #: apps/cpl/system.c:189
 msgid "Full computer name:  %s"
@@ -5351,6 +5343,18 @@ msgstr "このコンピュータの名前を変更できます。ネットワー
 #: apps/cpl/system.c:252
 msgid "Computer name:"
 msgstr "コンピュータ名:"
+
+msgid "Computer name"
+msgstr "コンピュータ名"
+
+msgid "X server"
+msgstr "X サーバー"
+
+msgid "On since"
+msgstr "起動日時"
+
+msgid "%s free of %s"
+msgstr "空き %s / %s"
 
 #: apps/cpl/system.c:280
 msgid "For another desktop"

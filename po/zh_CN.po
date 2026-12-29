@@ -5299,26 +5299,18 @@ msgstr "检查以下语言的拼写"
 msgid "Your dictionary"
 msgstr "您的词典"
 
-#: apps/cpl/system.c:151
-msgid "System:"
-msgstr "系统："
-
-#: apps/cpl/system.c:151
-msgid "Registered to:"
-msgstr "注册到："
-
 #: apps/cpl/system.c:151 apps/events/main.c:530
 msgid "Computer:"
 msgstr "计算机："
 
 #: apps/cpl/system.c:155
-msgid "    %d processor\n"
-msgid_plural "    %d processors\n"
-msgstr[0] "    %d 个处理器\n"
+msgid "%d processor"
+msgid_plural "%d processors"
+msgstr[0] "%d 个处理器"
 
 #: apps/cpl/system.c:157
-msgid "    %s GB of RAM\n"
-msgstr "    %s GB 内存\n"
+msgid "%s GB of RAM"
+msgstr "%s GB 内存"
 
 #: apps/cpl/system.c:189
 msgid "Full computer name:  %s"
@@ -5351,6 +5343,18 @@ msgstr "可以更改这台计算机的名称。网络上的其他计算机通过
 #: apps/cpl/system.c:252
 msgid "Computer name:"
 msgstr "计算机名："
+
+msgid "Computer name"
+msgstr "计算机名"
+
+msgid "X server"
+msgstr "X 服务器"
+
+msgid "On since"
+msgstr "开机时间"
+
+msgid "%s free of %s"
+msgstr "可用 %s，共 %s"
 
 #: apps/cpl/system.c:280
 msgid "For another desktop"

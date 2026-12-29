@@ -1,6 +1,6 @@
 /* System Properties, as Windows 2000 laid them out (ported from XControl's System overview):
- *   General:                 the system (distribution, kernel, X server, Deskpad), whose it is, and the
- *                            computer (processor, memory, graphics)
+ *   General:                 the system (distribution, Deskpad, kernel, X server, since when it's on) and the
+ *                            computer (its name, processor, memory, graphics, disk), all of it to be copied
  *   Network Identification:  the computer's name on the network (hostnamed)
  *   Hardware:                Device Manager and System Information, opened from here
  *   Startup:                 the programs started with the session (XDG autostart), on or off */
@@ -14,11 +14,12 @@
 
 #include <ctype.h>
 #include <dirent.h>
-#include <pwd.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/statvfs.h>
 #include <sys/utsname.h>
+#include <time.h>
 #include <unistd.h>
 
 #define HN "org.freedesktop.hostname1", "/org/freedesktop/hostname1", "org.freedesktop.hostname1"
@@ -109,58 +110,53 @@ static void open_sysinfo(Widget *w)
 
 /* ---------- General ---------- */
 
-static void draw_logo(Widget *wd, Surface *s)   /* (Windows 2000's picture: the computer, big) */
+#define MAX_FACTS 16
+static struct { char name[80], value[300]; } facts[MAX_FACTS];   /* (no name: a part begins, with that heading) */
+static int nfacts;
+static char os[128];
+static BFont *title;
+
+static void fact(const char *name, const char *value)
 {
-	icons_show(s, "computer", wd->x + (wd->w - 64) / 2, wd->y, 64);
+	if (nfacts == MAX_FACTS || !*value)
+		return;
+	snprintf(facts[nfacts].name, sizeof facts[0].name, "%s", name);
+	snprintf(facts[nfacts++].value, sizeof facts[0].value, "%s", value);
 }
 
-static void general_page(int px, int py, int pw)
+static void x_server(char *out, size_t n)
 {
-	UiWindow *uw = sheet->win;
-	Widget *logo = ui_add(uw, UI_CUSTOM, px, py + 8, 110, 70, "");
-	logo->draw = draw_logo;
-	ui_on_page(logo, sheet->tabs, P_GENERAL);
-	char os[128], text[1400], cpu[200], host[256] = "", full[128] = "";
-	struct utsname un;
-	uname(&un);
-	os_name(os, sizeof os);
-	int cores;
-	cpu_name(cpu, sizeof cpu, &cores);
-	long long kib = mem_kib();
-	char ram[32];
-	i18n_number(ram, sizeof ram, kib / 1048576.0, kib >= 10 * 1048576LL ? 0 : 1);
-	gethostname(host, sizeof host - 1);
-	struct passwd *me = getpwuid(getuid());
-	if (me) {
-		snprintf(full, sizeof full, "%.*s", (int)strcspn(me->pw_gecos, ","), me->pw_gecos);
-		if (!*full)
-			snprintf(full, sizeof full, "%s", me->pw_name);
-	}
 	Display *d = ui_display();
+	const char *v = ServerVendor(d), *name = strstr(v, "XLibre") ? "XLibre" : strstr(v, "X.Org") ? "X.Org" : NULL;
 	int rel = VendorRelease(d);
-	char xs[160];
-	if ((strstr(ServerVendor(d), "X.Org") || strstr(ServerVendor(d), "XLibre")) && rel >= 12100000)   /* (21.1.11 is
-	                                                                                          12101011, as xdpyinfo reads it) */
-		snprintf(xs, sizeof xs, "%s %d.%d.%d", strstr(ServerVendor(d), "XLibre") ? "XLibre" : "X.Org", rel / 100000 % 100,
-		         rel / 1000 % 100, rel % 1000);
-	else if (strstr(ServerVendor(d), "X.Org") || strstr(ServerVendor(d), "XLibre"))
-		snprintf(xs, sizeof xs, "%s %d.%d.%d", strstr(ServerVendor(d), "XLibre") ? "XLibre" : "X.Org", rel / 10000000,
-		         rel / 100000 % 100, rel / 1000 % 100);
+	if (!name)
+		snprintf(out, n, "%s %d", v, rel);
+	else if (rel >= 12100000)   /* (21.1.11 is 12101011, as xdpyinfo reads it) */
+		snprintf(out, n, "%s %d.%d.%d", name, rel / 100000 % 100, rel / 1000 % 100, rel % 1000);
 	else
-		snprintf(xs, sizeof xs, "%s %d", ServerVendor(d), rel);
-	int len = snprintf(text, sizeof text, "%s\n    %s\n    Linux %s\n    %s\n    Deskpad %s\n\n%s\n    %s\n    %s\n\n%s\n",
-	                   _("System:"), os, un.release, xs, DESKPAD_VERSION, _("Registered to:"), full, host, _("Computer:"));
-	if (*cpu)
-		len += snprintf(text + len, sizeof text - (size_t)len, "    %s\n", cpu);
-	char t[160];
-	snprintf(t, sizeof t, P_("    %d processor\n", "    %d processors\n", cores), cores);
-	len += snprintf(text + len, sizeof text - (size_t)len, "%s", t);
-	snprintf(t, sizeof t, _("    %s GB of RAM\n"), ram);
-	len += snprintf(text + len, sizeof text - (size_t)len, "%s", t);
-	DIR *dir = opendir("/sys/bus/pci/devices");   /* (the graphics cards) */
+		snprintf(out, n, "%s %d.%d.%d", name, rel / 10000000, rel / 100000 % 100, rel / 1000 % 100);
+}
+
+static void on_since(char *out, size_t n)
+{
+	FILE *f = fopen("/proc/uptime", "r");
+	double up = 0;
+	*out = 0;
+	if (f && fscanf(f, "%lf", &up) == 1) {
+		time_t t = time(NULL) - (time_t)up;
+		struct tm tm;
+		strftime(out, n, "%x %R", localtime_r(&t, &tm));
+	}
+	if (f)
+		fclose(f);
+}
+
+static void graphics_cards(void)
+{
+	DIR *dir = opendir("/sys/bus/pci/devices");
 	struct dirent *de;
-	while (dir && (de = readdir(dir)) && len < (int)sizeof text - 300) {
-		char path[600], name[256] = "";
+	while (dir && (de = readdir(dir))) {
+		char path[600], name[256] = "", t[300];
 		snprintf(path, sizeof path, "/sys/bus/pci/devices/%s/class", de->d_name);
 		if (de->d_name[0] == '.' || hw_number(path, 0) >> 16 != 0x03)
 			continue;
@@ -168,13 +164,118 @@ static void general_page(int px, int py, int pw)
 		unsigned v = (unsigned)hw_number(path, 0);
 		snprintf(path, sizeof path, "/sys/bus/pci/devices/%s/device", de->d_name);
 		unsigned dv = (unsigned)hw_number(path, 0);
+		char *in = NULL;
 		if (!hw_pci_name(v, dv, NULL, 0, name, sizeof name))
-			snprintf(name, sizeof name, "PCI %04x:%04x", v, dv);
-		len += snprintf(text + len, sizeof text - (size_t)len, "    %s\n", name);
+			snprintf(t, sizeof t, "PCI %04x:%04x", v, dv);
+		else if ((in = strstr(name, " [")) && name[strlen(name) - 1] == ']') {   /* ("Cezanne [Radeon Vega]": the name it's sold by first) */
+			name[strlen(name) - 1] = 0, *in = 0;
+			snprintf(t, sizeof t, "%s (%s)", in + 2, name);
+		} else
+			snprintf(t, sizeof t, "%s", name);
+		fact(_("Graphics card"), t);
 	}
 	if (dir)
 		closedir(dir);
-	ui_on_page(ui_add(uw, UI_LABEL, px + 130, py + 8, pw - 130, 300, text), sheet->tabs, P_GENERAL);
+}
+
+static void find_facts(void)
+{
+	char t[400], cpu[200], num[32], total[32], left[32];
+	struct utsname un;
+	nfacts = 0;
+	uname(&un);
+	os_name(os, sizeof os);
+	fact("", _("System"));
+	snprintf(t, sizeof t, "%s %s", un.sysname, un.release);
+	fact(_("Kernel"), t);
+	x_server(t, sizeof t);
+	fact(_("X server"), t);
+	on_since(t, sizeof t);
+	fact(_("On since"), t);
+	fact("", _("Computer"));
+	gethostname(t, sizeof t - 1);
+	t[sizeof t - 1] = 0;
+	fact(_("Computer name"), t);
+	int cores;
+	cpu_name(cpu, sizeof cpu, &cores);
+	int l = snprintf(t, sizeof t, "%s%s", cpu, *cpu ? ", " : "");
+	snprintf(t + l, sizeof t - (size_t)l, P_("%d processor", "%d processors", cores), cores);
+	fact(_("Processor"), t);
+	long long kib = mem_kib();
+	snprintf(t, sizeof t, _("%s GB of RAM"), i18n_number(num, sizeof num, kib / 1048576.0, kib >= 10 * 1048576LL ? 0 : 1));
+	fact(_("Memory"), t);
+	graphics_cards();
+	struct statvfs fs;
+	if (!statvfs("/", &fs) && fs.f_blocks) {
+		snprintf(t, sizeof t, _("%s free of %s"), i18n_size(left, sizeof left, (unsigned long long)fs.f_bavail * fs.f_frsize),
+		         i18n_size(total, sizeof total, (unsigned long long)fs.f_blocks * fs.f_frsize));
+		fact(_("Disk"), t);
+	}
+}
+
+static void draw_general(Widget *wd, Surface *s)
+{
+	BFont *f = ui_font(0), *b = ui_font(1);
+	int x = wd->x, y = wd->y, w = wd->w, lh = font_height(f) + 3, nw = 0;
+	char t[80];
+	icons_show(s, "computer", x + 4, y, 48);
+	font_draw_fit(title, s, x + 66, y + 6 + font_ascent(title), w - 66, C_TEXT, os);
+	snprintf(t, sizeof t, "Deskpad %s", DESKPAD_VERSION);
+	font_draw(f, s, x + 66, y + 10 + font_height(title) + font_ascent(f), C_TEXT, t, -1);
+	y += 60;
+	for (int i = 0; i < nfacts; i++) {
+		int fw = font_width(f, facts[i].name, -1);
+		nw = fw > nw ? fw : nw;
+	}
+	for (int i = 0; i < nfacts; i++) {
+		if (!*facts[i].name) {   /* (the heading, and a groove on to the edge) */
+			int hw = font_width(b, facts[i].value, -1), my = y + font_height(b) / 2;
+			font_draw(b, s, x, y + font_ascent(b), C_TEXT, facts[i].value, -1);
+			line(s->pm, x + hw + 6, my, x + w - 1, my, C_SHADOW);
+			line(s->pm, x + hw + 6, my + 1, x + w - 1, my + 1, C_HILIGHT);
+			y += lh + 4;
+			continue;
+		}
+		font_draw(f, s, x + 12, y + font_ascent(f), C_TEXT, facts[i].name, -1);
+		char buf[400];
+		const char *lines[4];
+		int vx = x + 12 + nw + 16, n = font_words(f, facts[i].value, x + w - vx, buf, sizeof buf, lines, 4);
+		for (int k = 0; k < n; k++, y += lh)
+			font_draw(f, s, vx, y + font_ascent(f), C_TEXT, lines[k], -1);
+		if (i + 1 < nfacts && !*facts[i + 1].name)
+			y += 10;
+		else
+			y += 2;
+	}
+}
+
+static void copy_facts(Widget *w)   /* (to be pasted where help's asked for) */
+{
+	(void)w;
+	char t[MAX_FACTS * 400];
+	size_t l = (size_t)snprintf(t, sizeof t, "%s\nDeskpad %s\n", os, DESKPAD_VERSION);
+	for (int i = 0; i < nfacts; i++)
+		if (*facts[i].name)
+			l += (size_t)snprintf(t + l, sizeof t - l, "%s: %s\n", facts[i].name, facts[i].value);
+	ui_clip_copy_text(t);
+}
+
+static void general_page(int px, int py, int pw, int ph)
+{
+	UiWindow *uw = sheet->win;
+	if (!title)
+		title = font_open(ui_display(), "Tahoma,Liberation Sans,DejaVu Sans:pixelsize=17:bold");
+	if (!title)
+		title = ui_font(1);
+	find_facts();
+	Widget *g = ui_add(uw, UI_CUSTOM, px, py + 6, pw, ph - 40, "");
+	g->draw = draw_general;
+	ui_on_page(g, sheet->tabs, P_GENERAL);
+	int bw = ui_text_w(_("Copy"), 0) + 24;
+	bw = bw < 75 ? 75 : bw;
+	Widget *b = ui_add(uw, UI_BUTTON, px + pw - bw, py + ph - 25, bw, 23, _("Copy"));
+	b->on_change = copy_facts;
+	ui_on_page(b, sheet->tabs, P_GENERAL);
 }
 
 /* ---------- Network Identification ---------- */
@@ -339,7 +440,7 @@ void system_applet_open(void)
 	sheet->apply->hidden = 1;
 	int px, py, pw, ph;
 	ui_sheet_page_rect(sheet, &px, &py, &pw, &ph);
-	general_page(px, py, pw);
+	general_page(px, py, pw, ph);
 
 	ui_on_page(ui_add(uw, UI_LABEL, px, py + 4, pw, 30, _("Deskpad uses the following information to identify your "
 	                                                    "computer on the network.")), sheet->tabs, P_NETWORK);

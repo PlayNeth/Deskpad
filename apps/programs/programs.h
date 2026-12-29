@@ -147,7 +147,7 @@ void programs_save(void);
 
 /* ticks.c: packages marked in a list, kept by name whatever the list shows now */
 typedef struct {
-	struct { char name[128]; int aur; } *v;
+	struct { char name[128]; int aur; } *v;   /* (aur: or whatever its list wants to know of it) */
 	int n, cap;
 } Ticks;
 int ticks_at(const Ticks *t, const char *name);   /* (-1: it isn't) */

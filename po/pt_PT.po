@@ -5309,27 +5309,19 @@ msgstr "Verificar a ortografia em"
 msgid "Your dictionary"
 msgstr "O seu dicionário"
 
-#: apps/cpl/system.c:151
-msgid "System:"
-msgstr "Sistema:"
-
-#: apps/cpl/system.c:151
-msgid "Registered to:"
-msgstr "Registado para:"
-
 #: apps/cpl/system.c:151 apps/events/main.c:530
 msgid "Computer:"
 msgstr "Computador:"
 
 #: apps/cpl/system.c:155
-msgid "    %d processor\n"
-msgid_plural "    %d processors\n"
-msgstr[0] "    %d processador\n"
-msgstr[1] "    %d processadores\n"
+msgid "%d processor"
+msgid_plural "%d processors"
+msgstr[0] "%d processador"
+msgstr[1] "%d processadores"
 
 #: apps/cpl/system.c:157
-msgid "    %s GB of RAM\n"
-msgstr "    %s GB de RAM\n"
+msgid "%s GB of RAM"
+msgstr "%s GB de RAM"
 
 #: apps/cpl/system.c:189
 msgid "Full computer name:  %s"
@@ -5362,6 +5354,18 @@ msgstr "Pode alterar o nome deste computador. É assim que os outros computadore
 #: apps/cpl/system.c:252
 msgid "Computer name:"
 msgstr "Nome do computador:"
+
+msgid "Computer name"
+msgstr "Nome do computador"
+
+msgid "X server"
+msgstr "Servidor X"
+
+msgid "On since"
+msgstr "Ligado desde"
+
+msgid "%s free of %s"
+msgstr "%s livres de %s"
 
 #: apps/cpl/system.c:280
 msgid "For another desktop"

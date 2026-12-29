@@ -5319,28 +5319,20 @@ msgstr "Проверять орфографию на языках"
 msgid "Your dictionary"
 msgstr "Ваш словарь"
 
-#: apps/cpl/system.c:151
-msgid "System:"
-msgstr "Система:"
-
-#: apps/cpl/system.c:151
-msgid "Registered to:"
-msgstr "Пользователь:"
-
 #: apps/cpl/system.c:151 apps/events/main.c:530
 msgid "Computer:"
 msgstr "Компьютер:"
 
 #: apps/cpl/system.c:155
-msgid "    %d processor\n"
-msgid_plural "    %d processors\n"
-msgstr[0] "    %d процессор\n"
-msgstr[1] "    %d процессора\n"
-msgstr[2] "    %d процессоров\n"
+msgid "%d processor"
+msgid_plural "%d processors"
+msgstr[0] "%d процессор"
+msgstr[1] "%d процессора"
+msgstr[2] "%d процессоров"
 
 #: apps/cpl/system.c:157
-msgid "    %s GB of RAM\n"
-msgstr "    %s ГБ ОЗУ\n"
+msgid "%s GB of RAM"
+msgstr "%s ГБ ОЗУ"
 
 #: apps/cpl/system.c:189
 msgid "Full computer name:  %s"
@@ -5373,6 +5365,18 @@ msgstr "Вы можете изменить имя этого компьютер�
 #: apps/cpl/system.c:252
 msgid "Computer name:"
 msgstr "Имя компьютера:"
+
+msgid "Computer name"
+msgstr "Имя компьютера"
+
+msgid "X server"
+msgstr "X-сервер"
+
+msgid "On since"
+msgstr "Включён с"
+
+msgid "%s free of %s"
+msgstr "свободно %s из %s"
 
 #: apps/cpl/system.c:280
 msgid "For another desktop"

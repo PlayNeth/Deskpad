@@ -3466,28 +3466,20 @@ msgid "Mice and other pointing devices"
 msgstr "Mouse e outros dispositivos apontadores"
 
 #: cpl/system.c:309
-msgid "System:"
-msgstr "Sistema:"
-
-#: cpl/system.c:309
-msgid "Registered to:"
-msgstr "Registrado para:"
-
-#: cpl/system.c:309
 msgid "Computer:"
 msgstr "Computador:"
 
 #: cpl/system.c:313
 #, c-format
-msgid "    %d processor\n"
-msgid_plural "    %d processors\n"
-msgstr[0] "    %d processador\n"
-msgstr[1] "    %d processadores\n"
+msgid "%d processor"
+msgid_plural "%d processors"
+msgstr[0] "%d processador"
+msgstr[1] "%d processadores"
 
 #: cpl/system.c:315
 #, c-format
-msgid "    %s GB of RAM\n"
-msgstr "    %s GB de RAM\n"
+msgid "%s GB of RAM"
+msgstr "%s GB de RAM"
 
 #: cpl/system.c:333
 #, c-format
@@ -3526,6 +3518,18 @@ msgstr "Você pode alterar o nome deste computador. É como os outros computador
 #: cpl/system.c:396
 msgid "Computer name:"
 msgstr "Nome do computador:"
+
+msgid "Computer name"
+msgstr "Nome do computador"
+
+msgid "X server"
+msgstr "Servidor X"
+
+msgid "On since"
+msgstr "Ligado desde"
+
+msgid "%s free of %s"
+msgstr "%s livres de %s"
 
 #: cpl/system.c:424
 msgid "For another desktop"

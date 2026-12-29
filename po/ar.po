@@ -5349,31 +5349,23 @@ msgstr "التدقيق الإملائي في"
 msgid "Your dictionary"
 msgstr "قاموسك"
 
-#: apps/cpl/system.c:151
-msgid "System:"
-msgstr "النظام:"
-
-#: apps/cpl/system.c:151
-msgid "Registered to:"
-msgstr "مسجل لـ:"
-
 #: apps/cpl/system.c:151 apps/events/main.c:530
 msgid "Computer:"
 msgstr "الكمبيوتر:"
 
 #: apps/cpl/system.c:155
-msgid "    %d processor\n"
-msgid_plural "    %d processors\n"
-msgstr[0] "    %d معالج\n"
-msgstr[1] "    %d معالج\n"
-msgstr[2] "    %d معالجان\n"
-msgstr[3] "    %d معالجات\n"
-msgstr[4] "    %d معالجاً\n"
-msgstr[5] "    %d معالج\n"
+msgid "%d processor"
+msgid_plural "%d processors"
+msgstr[0] "%d معالج"
+msgstr[1] "%d معالج"
+msgstr[2] "%d معالجان"
+msgstr[3] "%d معالجات"
+msgstr[4] "%d معالجاً"
+msgstr[5] "%d معالج"
 
 #: apps/cpl/system.c:157
-msgid "    %s GB of RAM\n"
-msgstr "    %s GB من ذاكرة RAM\n"
+msgid "%s GB of RAM"
+msgstr "%s GB من ذاكرة RAM"
 
 #: apps/cpl/system.c:189
 msgid "Full computer name:  %s"
@@ -5406,6 +5398,18 @@ msgstr "يمكنك تغيير اسم هذا الكمبيوتر. إنه الاس�
 #: apps/cpl/system.c:252
 msgid "Computer name:"
 msgstr "اسم الكمبيوتر:"
+
+msgid "Computer name"
+msgstr "اسم الكمبيوتر"
+
+msgid "X server"
+msgstr "خادم X"
+
+msgid "On since"
+msgstr "يعمل منذ"
+
+msgid "%s free of %s"
+msgstr "%s متاحة من %s"
 
 #: apps/cpl/system.c:280
 msgid "For another desktop"

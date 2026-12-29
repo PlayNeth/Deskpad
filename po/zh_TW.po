@@ -5299,26 +5299,18 @@ msgstr "檢查以下語言的拼字"
 msgid "Your dictionary"
 msgstr "您的字典"
 
-#: apps/cpl/system.c:151
-msgid "System:"
-msgstr "系統："
-
-#: apps/cpl/system.c:151
-msgid "Registered to:"
-msgstr "註冊到："
-
 #: apps/cpl/system.c:151 apps/events/main.c:530
 msgid "Computer:"
 msgstr "電腦："
 
 #: apps/cpl/system.c:155
-msgid "    %d processor\n"
-msgid_plural "    %d processors\n"
-msgstr[0] "    %d 個處理器\n"
+msgid "%d processor"
+msgid_plural "%d processors"
+msgstr[0] "%d 個處理器"
 
 #: apps/cpl/system.c:157
-msgid "    %s GB of RAM\n"
-msgstr "    %s GB 記憶體\n"
+msgid "%s GB of RAM"
+msgstr "%s GB 記憶體"
 
 #: apps/cpl/system.c:189
 msgid "Full computer name:  %s"
@@ -5351,6 +5343,18 @@ msgstr "可以更改這臺電腦的名稱。網路上的其他電腦透過此名
 #: apps/cpl/system.c:252
 msgid "Computer name:"
 msgstr "電腦名："
+
+msgid "Computer name"
+msgstr "電腦名"
+
+msgid "X server"
+msgstr "X 伺服器"
+
+msgid "On since"
+msgstr "開機時間"
+
+msgid "%s free of %s"
+msgstr "可用 %s，共 %s"
 
 #: apps/cpl/system.c:280
 msgid "For another desktop"

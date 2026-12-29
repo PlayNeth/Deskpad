@@ -23,6 +23,7 @@
 enum { T_INFO, T_FILES, T_MARKS, T_OUTPUT };
 enum { S_ALL, S_IN, S_MENU, S_OUT, S_MARKED };               /* (what's shown) */
 enum { C_TICK, C_NAME, C_VERSION, C_FROM, C_SIZE, C_STATE, NCOLS };
+enum { M_AUR = 1, M_OUT = 2 };                               /* (a mark's) */
 enum { L_WEB = 1, L_PACKAGE, L_UNDO };                       /* (the pages' links) */
 
 static UiWindow *win;
@@ -46,7 +47,7 @@ static int ngroups, groups_stale = 1;
 static char group[96];           /* (the one chosen, "" none) */
 static PkgList in_group;         /* (its packages' names) */
 
-static Ticks marks;              /* (to be put in, if they aren't there; taken out, if they are) */
+static Ticks marks;              /* (to be put in, if they weren't there; taken out, if they were: M_OUT) */
 static Ticks going_in, going_out;   /* (as Apply found them) */
 static char sel[128];            /* (the package chosen) */
 static int sort_by = C_NAME, sort_down;
@@ -248,25 +249,33 @@ static void refilter(int keep)
 
 static void forget_shown(void) { nshown = norder = 0; }   /* (the packages they point to are about to go) */
 
+static Pkg *size_of;   /* (whose lines are being read) */
+
 static void size_line(const char *line, void *arg)   /* a line of pacman -Si: each one's name, and then its installed size */
 {
 	(void)arg;
-	static Pkg *p;
 	const char *v = strstr(line, " : ");
 	double n;
 	char unit[8];
 	if (!v)
 		return;
 	if (!strncmp(line, "Name ", 5))
-		p = (Pkg *)pkgs_find(&all, v + 3);
-	else if (p && !p->installed && !strncmp(line, "Installed Size", 14) && sscanf(v + 3, "%lf %7s", &n, unit) == 2)
-		p->size = (long long)(n * (*unit == 'K' ? 1024 : *unit == 'M' ? 1048576 : *unit == 'G' ? 1073741824 : 1));
+		size_of = (Pkg *)pkgs_find(&all, v + 3);
+	else if (size_of && !size_of->installed && !strncmp(line, "Installed Size", 14) && sscanf(v + 3, "%lf %7s", &n, unit) == 2)
+		size_of->size = (long long)(n * (*unit == 'K' ? 1024 : *unit == 'M' ? 1048576 : *unit == 'G' ? 1073741824 : 1));
 }
+
+static void read_sizes(void);
 
 static void sizes_read(int ok, const char *out, void *arg)
 {
 	(void)out, (void)arg;
+	int old = job_cancelled(size_job);
 	size_job = NULL;
+	if (old) {   /* (the list's another by now) */
+		read_sizes();
+		return;
+	}
 	sized = ok;
 	if (sort_by == C_SIZE) {
 		forget_shown();
@@ -292,7 +301,7 @@ static void all_read(int ok, const char *out, void *arg)
 	all_job = NULL;
 	if (size_job)
 		job_cancel(size_job);
-	sized = 0;
+	sized = 0, size_of = NULL;
 	forget_shown();
 	pkgs_free(&all);
 	pkgdb_parse_search(out, &all, NULL);
@@ -622,7 +631,7 @@ static void toggle(const Pkg *p)
 {
 	if (run_busy())
 		return;
-	ticks_set(&marks, p->name, is_aur(p), !marked(p));
+	ticks_set(&marks, p->name, (is_aur(p) ? M_AUR : 0) | (p->installed ? M_OUT : 0), !marked(p));
 	marks_changed();
 }
 
@@ -950,8 +959,7 @@ static void split_marks(Ticks *in, Ticks *out)
 {
 	in->n = out->n = 0;
 	for (int i = 0; i < marks.n; i++) {
-		int have = pkgs_find(programs_installed(), marks.v[i].name) != NULL;
-		ticks_set(have ? out : in, marks.v[i].name, marks.v[i].aur, 1);
+		ticks_set(marks.v[i].aur & M_OUT ? out : in, marks.v[i].name, marks.v[i].aur & M_AUR, 1);
 	}
 }
 
@@ -1181,11 +1189,10 @@ static void apply(Widget *w)
 
 void catalog_reload(void)   /* what's installed has been read again */
 {
-	for (int i = marks.n - 1; i >= 0; i--) {   /* (what was marked and is done isn't any more) */
+	for (int i = marks.n - 1; i >= 0; i--) {   /* (those that are as they were to be aren't marked any more) */
 		const char *name = marks.v[i].name;
 		int have = pkgs_find(programs_installed(), name) != NULL;
-		if ((ticks_at(&going_in, name) >= 0 && have) || (ticks_at(&going_out, name) >= 0 && !have) ||
-		    (!have && !pkgs_find(&all, name) && !marks.v[i].aur))
+		if (have != !!(marks.v[i].aur & M_OUT))
 			ticks_set(&marks, name, 0, 0);
 	}
 	know_installed(&all);
