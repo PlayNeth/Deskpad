@@ -8,7 +8,7 @@
 #include "i18n.h"
 #include "sound.h"
 #include "evsound.h"
-#include "trayicon.h"
+#include "traypop.h"
 
 #define VOLUME_STEP 5   /* (the sliders' notches, and the wheel's: 5%) */
 
@@ -22,9 +22,7 @@ static inline int volume_snap(int v)   /* (to a slider's nearest notch) */
 void volume_ding(void);
 /* popup.c: the device it all plays on and its volume, and each program's; from the speaker's icon (NULL: by the pointer) */
 void popup_open(const TrayIcon *icon, const Sound *s);
-void popup_close(void);
-int popup_there(void);
 void popup_update(const Sound *s);
-int popup_event(XEvent *e, Window icon);   /* (every X event, from the program's hook: 1 when it's done with) */
+void popup_event(const XEvent *e);   /* (every X event, from the program's hook: the pointer over a name that's cut short) */
 
 #endif

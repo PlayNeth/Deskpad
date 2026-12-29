@@ -15,12 +15,13 @@
 #define BLUEZ "org.bluez"
 #define ADAPTER BLUEZ ".Adapter1"
 #define DEVICE BLUEZ ".Device1"
+#define BATTERY BLUEZ ".Battery1"
 #define AGENT_PATH "/org/deskpad/bluetooth/agent"
 #define MAX_BT 64
 
 typedef struct {
 	char path[128], name[128], address[24], icon[48];
-	int paired, connected, trusted, rssi, has_rssi;
+	int paired, connected, trusted, rssi, has_rssi, battery;   /* (battery: %, -1 when it doesn't say) */
 } BtDev;
 
 static char adapter[128];
@@ -75,6 +76,25 @@ static void read_props(sd_bus_message *r, int is_adapter, BtDev *d)
 	}
 }
 
+static int read_battery(sd_bus_message *r)   /* (its interface's properties: the percentage) */
+{
+	int at = -1;
+	sd_bus_message_enter_container(r, 'a', "{sv}");
+	while (sd_bus_message_enter_container(r, 'e', "sv") > 0) {
+		const char *key;
+		uint8_t v;
+		if (sd_bus_message_read(r, "s", &key) < 0)
+			break;
+		if (!strcmp(key, "Percentage") && sd_bus_message_read(r, "v", "y", &v) >= 0)
+			at = v;
+		else if (strcmp(key, "Percentage"))
+			sd_bus_message_skip(r, "v");
+		sd_bus_message_exit_container(r);
+	}
+	sd_bus_message_exit_container(r);
+	return at;
+}
+
 static int by_name(const void *a, const void *b)
 {
 	const BtDev *x = a, *y = b;
@@ -101,12 +121,16 @@ static void read_all(void)
 			const char *path;
 			sd_bus_message_read(r, "o", &path);
 			sd_bus_message_enter_container(r, 'a', "{sa{sv}}");
+			BtDev *d = NULL;
+			int battery = -1;
 			while (sd_bus_message_enter_container(r, 'e', "sa{sv}") > 0) {
 				const char *iface;
 				sd_bus_message_read(r, "s", &iface);
 				int is_adapter = !strcmp(iface, ADAPTER), is_dev = !strcmp(iface, DEVICE);
-				if ((is_adapter && !*adapter) || (is_dev && nbdevs < MAX_BT)) {
-					BtDev *d = is_dev ? &bdevs[nbdevs] : NULL;
+				if (!strcmp(iface, BATTERY))   /* (before its device's own, or after it) */
+					battery = read_battery(r);
+				else if ((is_adapter && !*adapter) || (is_dev && nbdevs < MAX_BT)) {
+					d = is_dev ? &bdevs[nbdevs] : NULL;
 					if (d) {
 						memset(d, 0, sizeof *d);
 						snprintf(d->path, sizeof d->path, "%s", path);
@@ -124,6 +148,8 @@ static void read_all(void)
 					sd_bus_message_skip(r, "a{sv}");
 				sd_bus_message_exit_container(r);
 			}
+			if (d)
+				d->battery = battery;
 			sd_bus_message_exit_container(r);
 			sd_bus_message_exit_container(r);
 		}
@@ -276,6 +302,7 @@ static void refreshed(void *arg)
 	summarize();
 	fill_devs();
 	fill_add();
+	popup_fill(TRAY_BT);
 	tray_changed(TRAY_BT);
 }
 
@@ -308,6 +335,37 @@ static void bt_done(const char *error, void *arg)
 		ui_message(arg ? (const char *)arg : _("Bluetooth Devices"), t);
 	}
 	refresh_soon();
+}
+
+int bt_paired(BtShown *out, int max)
+{
+	int n = 0;
+	for (int i = 0; i < nbdevs && n < max; i++) {
+		const BtDev *d = &bdevs[i];
+		if (!d->paired)
+			continue;
+		out[n] = (BtShown){.connected = d->connected, .battery = d->battery};
+		snprintf(out[n].path, sizeof out[n].path, "%.127s", d->path);
+		snprintf(out[n].name, sizeof out[n].name, "%.127s", d->name);
+		snprintf(out[n++].icon, sizeof out->icon, "%.47s", d->icon);
+	}
+	return n;
+}
+
+static void conn_answered(const char *error, void *path)
+{
+	if (path)
+		popup_answered(path);
+	free(path);
+	refreshed(NULL);   /* (at once: asked again before it's known to be connected, it'd be an error) */
+	bt_done(error, NULL);
+}
+
+void bt_connect(const char *path, int on)
+{
+	char *p = strdup(path);
+	if (bus_call_async(BLUEZ, path, DEVICE, on ? "Connect" : "Disconnect", conn_answered, p, "") != 0)
+		conn_answered(NULL, p);
 }
 
 void bt_set_power(int on)
@@ -598,6 +656,7 @@ void bt_start(void)
 	bus_on_owner(BLUEZ, bluez_owner, NULL);
 	bus_on_changed(BLUEZ, NULL, ADAPTER, props_changed, NULL);
 	bus_on_changed(BLUEZ, NULL, DEVICE, props_changed, NULL);
+	bus_on_changed(BLUEZ, NULL, BATTERY, props_changed, NULL);
 	read_all();
 	summarize();
 }
@@ -621,7 +680,7 @@ static void conn_clicked(Widget *w)
 	(void)w;
 	BtDev *d = chosen();
 	if (d)
-		bus_call_async(BLUEZ, d->path, DEVICE, d->connected ? "Disconnect" : "Connect", bt_done, NULL, "");
+		bt_connect(d->path, !d->connected);
 }
 
 static void remove_answered(int yes, void *arg)

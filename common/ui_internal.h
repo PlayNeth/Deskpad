@@ -107,8 +107,10 @@ void ui_check_window(UiWindow *uw);
 void ui_drop_draw(void);
 void ui_drop_close(void);
 void ui_drop_open(Widget *wd);
+void ui_hold_yield(const UiWindow *to);   /* (another window's shown: the one that has the pointer and the keys goes) */
 void ui_choose_item(Widget *wd, int i);
 int ui_type_ahead(Widget *wd, const char *chars, int n, Time t, int from);
+int ui_type_find(const void *who, int count, const char *(*text)(const void *who, int i), const char *chars, int n, Time t, int from);
 void ui_drop_event(XEvent *e);
 
 /* ui_edit.c */

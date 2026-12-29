@@ -5,7 +5,6 @@
 #define _GNU_SOURCE
 #include "volume.h"
 #include "mime.h"
-#include "monitors.h"
 
 #include <X11/keysym.h>
 #include <ctype.h>
@@ -34,9 +33,7 @@ typedef struct {
 } Column;
 
 static UiWindow *pop;
-static const TrayIcon *from;     /* (NULL: no speaker by the clock, it's by the pointer) */
-static int at_x, at_y;
-static Widget *frame, *out, *groove, *scroll;
+static Widget *out, *groove, *scroll;
 static Column cols[1 + SHOWN];   /* (the device's own first) */
 static UiBar bar;                /* (sideways, in pixels: how far the programs are scrolled) */
 static int bar_held;
@@ -155,16 +152,11 @@ static int key(UiWindow *uw, KeySym sym, unsigned state)
 	(void)uw, (void)state;
 	if (sym != XK_Escape && sym != XK_Return && sym != XK_KP_Enter)
 		return 0;
-	popup_close();
+	traypop_close();
 	return 1;
 }
 
 /* ---------- drawing ---------- */
-
-static void draw_frame(Widget *wd, Surface *s)
-{
-	bevel(s->pm, wd->x, wd->y, wd->w, wd->h, BEVEL_WINDOW);
-}
 
 static void draw_groove(Widget *wd, Surface *s)   /* (between the device's column and the programs') */
 {
@@ -347,18 +339,7 @@ static void lay_out(void)
 		y += 8 + UI_SCROLL_W;
 	y += EDGE;
 	w += 2 * EDGE;
-	place(frame, 0, 0, w, y);
-	if (from)
-		trayicon_place(from, w, y, 6, &x, &px);   /* (above the icon, as from a taskbar at the bottom) */
-	else {
-		MonRect m = mon_at(ui_display(), dpx(at_x), dpx(at_y));
-		int right = dlx(m.x + m.w) - w, bottom = dlx(m.y + m.h) - y, left = dlx(m.x), top = dlx(m.y);
-		x = at_x - w / 2, px = at_y - y / 2;
-		x = x > right ? right : x, px = px > bottom ? bottom : px;
-		x = x < left ? left : x, px = px < top ? top : px;
-	}
-	XMoveResizeWindow(ui_display(), pop->xwin, dpx(x), dpx(px), (unsigned)dpx(w), (unsigned)dpx(y));
-	pop->w = w, pop->h = y;
+	traypop_fit(w, y);
 }
 
 /* the columns' values: what the server says, unless a slider's being dragged right now */
@@ -445,23 +426,14 @@ static void arrange(void)
 
 /* ---------- there, or not ---------- */
 
-static void gone(UiWindow *uw)
+static void gone(void)
 {
-	(void)uw;
 	tip_hide();
 	ui_timer_cancel(arrange_later, NULL);
 	if (bar_held)
 		ui_bar_release(&bar);
 	bar_held = 0;
 	pop = NULL;
-}
-
-void popup_close(void)
-{
-	if (!pop)
-		return;
-	ui_hold(pop, 0);
-	ui_close(pop);   /* (its on_destroy forgets it) */
 }
 
 void popup_update(const Sound *s)
@@ -481,21 +453,11 @@ void popup_open(const TrayIcon *icon, const Sound *s)
 {
 	if (pop)
 		return;
-	from = icon, last = *s;
-	Window r, c;
-	int wx, wy;
-	unsigned mask;
-	XQueryPointer(ui_display(), DefaultRootWindow(ui_display()), &r, &c, &at_x, &at_y, &wx, &wy, &mask);
-	at_x = dlx(at_x), at_y = dlx(at_y);
-	pop = ui_window(_("Volume"), 150, 290, 1);
+	last = *s;
+	pop = traypop_open(_("Volume"), "audio-volume-high", icon, gone);
 	if (!pop)
 		return;
-	XSetWindowAttributes a = {.override_redirect = True};
-	XChangeWindowAttributes(ui_display(), pop->xwin, CWOverrideRedirect, &a);
-	ui_window_icon_named(pop, "audio-volume-high");
-	pop->on_destroy = gone;
 	pop->on_key = key;
-	frame = custom(draw_frame);
 	out = ui_add(pop, UI_COMBO, 0, 0, 0, 0, "");
 	out->on_change = out_chosen;
 	for (int i = 0; i < 1 + SHOWN; i++) {
@@ -523,23 +485,15 @@ void popup_open(const TrayIcon *icon, const Sound *s)
 	bar = (UiBar){.owner = scroll, .moved = scrolled};
 	pop->focus = cols[0].vol;
 	arrange();
-	ui_show(pop);
-	ui_hold(pop, 1);
+	traypop_show();
 }
 
-int popup_there(void) { return pop != NULL; }
-
-int popup_event(XEvent *e, Window icon)
+void popup_event(const XEvent *e)
 {
 	if (!pop || ui_dropped())
-		return 0;
+		return;
 	if (e->type == MotionNotify && e->xmotion.window == pop->xwin)
 		tip_pointer(e->xmotion.state & Button1Mask ? -1 : e->xmotion.x, e->xmotion.y);
-	if (e->type != ButtonPress || e->xbutton.window == icon)
-		return 0;
-	tip_hide();
-	if (e->xbutton.window == pop->xwin && e->xbutton.x >= 0 && e->xbutton.y >= 0 && e->xbutton.x < pop->w && e->xbutton.y < pop->h)
-		return 0;
-	popup_close();   /* (a click anywhere else closes it, and does nothing more) */
-	return 1;
+	else if (e->type == ButtonPress)
+		tip_hide();
 }

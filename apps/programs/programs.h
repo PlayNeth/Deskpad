@@ -6,6 +6,7 @@
 
 #include "i18n.h"
 #include "job.h"
+#include "rows.h"
 #include "ui.h"
 
 #include <time.h>
@@ -85,32 +86,6 @@ int pkgdb_vercmp(const char *a, const char *b);   /* two versions, as pacman ord
    version of each kept, nothing else) */
 long long pkgdb_cache_freeable(const char *dir, const PkgList *installed, int keep);
 int pkgdb_clean_yay_cache(void);                  /* removes AUR build cache contents under yay's cache dir */
-
-/* rows.c: the Windows 2000 list (a row each; the selected one taller, with its details and its button) */
-typedef struct Rows Rows;
-typedef struct {
-	int (*count)(void);
-	int (*height)(int i, int selected);
-	int (*selectable)(int i);                     /* (NULL: all are; a heading isn't) */
-	void (*draw)(Surface *s, int i, int selected, int x, int y, int w, int h);
-	/* a click in row i at (x, y) within it; 1 when it was on something there (a button, a link) */
-	int (*click)(int i, int x, int y, int w, int h);
-	void (*changed)(int i);                       /* the selection moved */
-	void (*activate)(int i);                      /* Enter, a double-click */
-	const char *empty;                            /* (said when there's nothing) */
-	int (*width)(int i);                          /* (how wide row i's content is: wider than the list, it scrolls
-	                                                 sideways; NULL: it never does) */
-} RowsKind;
-Rows *rows_add(UiWindow *uw, int x, int y, int w, int h, const RowsKind *k);
-Widget *rows_widget(Rows *r);
-int rows_selected(Rows *r);
-void rows_select(Rows *r, int i);
-void rows_mark(Rows *r, int i);                   /* (the same, nobody told) */
-void rows_reset(Rows *r);                         /* (new contents: the top, nothing chosen) */
-void rows_set_empty(Rows *r, const char *text);
-/* drawing a row's parts */
-void rows_button(Surface *s, int x, int y, int w, int h, const char *label, int pressed, int disabled);
-void rows_icon(Surface *s, const char *name, int x, int y, int size);
 
 /* doc.c: a page of words with links in it, wrapped and scrolled */
 typedef struct Doc Doc;

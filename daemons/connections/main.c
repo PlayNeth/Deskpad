@@ -1,6 +1,6 @@
 /* deskpad-connections: the network and Bluetooth, as Windows had its own tray icons and folders for them.
- *   deskpad-connections --tray       the tray icons (Deskpad starts it): the network's (a click lists the wireless
- *                                    networks, or opens Network Connections) and Bluetooth's (its devices)
+ *   deskpad-connections --tray       the tray icons (Deskpad starts it): the network's and Bluetooth's, each with what a
+ *                                    click on it shows (popup.c)
  *   deskpad-connections network      Network Connections     (Control Panel)
  *   deskpad-connections wireless     Wireless Networks
  *   deskpad-connections bluetooth    Bluetooth Devices       (Control Panel)
@@ -115,15 +115,20 @@ int prop_set_b(const char *dest, const char *path, const char *iface, const char
 /* ---------- the pictures ---------- */
 
 /* the network: two computers (wired), or the signal's bars (wireless); a red cross when it's not connected */
-void icon_network(Surface *s, int x, int y, int size, int kind, int strength, int offline)
+const char *network_icon(int kind, int strength, int offline)
 {
+	static char name[64];
 	const char *bars = strength >= 75 ? "excellent" : strength >= 50 ? "good" : strength >= 25 ? "ok" : strength > 0 ? "weak" : "none";
-	char name[64];
 	if (kind == NK_WIFI && !offline)
 		snprintf(name, sizeof name, "network-wireless-signal-%s", bars);
 	else
 		snprintf(name, sizeof name, "%s", kind == NK_WIFI ? "network-wireless-offline" : offline ? "network-wired-disconnected" : "network-wired");
-	icons_show(s, name, x, y, size);
+	return name;
+}
+
+void icon_network(Surface *s, int x, int y, int size, int kind, int strength, int offline)
+{
+	icons_show(s, network_icon(kind, strength, offline), x, y, size);
 }
 
 void icon_bluetooth(Surface *s, int x, int y, int size, int on)
@@ -225,13 +230,10 @@ static void menu_chosen(UiWindow *uw, int id)
 static void tray_click(int which, XButtonEvent *b)
 {
 	if (b->button == Button1) {
-		if (which == TRAY_BT)
-			bt_window_open();
-		else if (net_summary()->wifi_present && net_summary()->wifi_enabled)
-			wifi_window_open();
-		else
-			net_window_open();
+		if (traypop_wanted(b->time))
+			popup_open(which, &trays[which]);
 	} else if (b->button == Button3) {
+		traypop_close();
 		UiMenuItem items[6];
 		int n = 0;
 		if (which == TRAY_NET) {
@@ -270,6 +272,11 @@ static int hook(XEvent *e)
 		tray_changed(TRAY_BT);
 		return 1;
 	}
+	int open = popup_shows(TRAY_BT) ? TRAY_BT : TRAY_NET;
+	if (traypop() && e->type == ButtonPress && trays[!open].win && e->xbutton.window == trays[!open].win)
+		traypop_close();   /* (the other icon: its own comes instead) */
+	else if (traypop_event(e, trays[open].win))
+		return 1;
 	return trayicon_event(&trays[TRAY_NET], e) || trayicon_event(&trays[TRAY_BT], e);
 }
 

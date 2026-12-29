@@ -45,6 +45,7 @@ typedef struct {
 typedef struct {
 	char path[128], conn[128], dev[128];
 	uint32_t state;   /* (1 activating, 2 activated, 3 deactivating) */
+	char ip4[64];     /* (a VPN's, activated: its address) */
 } Active;
 
 extern Dev devs[MAX_DEVS];
@@ -64,6 +65,9 @@ void net_windows_refill(void);             /* (network.c: what's read changed) *
 
 /* the connection being made: did it work? (network.c watches it; a new one that fails goes again) */
 void pending_start(const char *active, const char *created, const char *name);
+const char *pending_name(void);            /* (its name; NULL: none is) */
+void saved_toggle(const Saved *s);         /* a connection of its own (a VPN...) made, or ended */
+int saved_is_vpn(const Saved *s);
 
 /* iwd.c: iwd, when NetworkManager isn't there (have_iwd): its devices and known networks read into the above */
 extern int have_iwd;
@@ -78,6 +82,11 @@ void iwd_set_powered(int on, int quiet);
 void iwd_hidden_open(void);
 
 /* wireless.c */
+int wifi_needs_key(const Net *t);          /* (its key's typed before connecting: secured, and not saved) */
+int wifi_key_ok(const Net *t, const char *key);
+void wifi_join(const Net *t, Dev *d, const char *key);   /* connected to (key NULL: asked for, if it needs one) */
+void wifi_leave(const Dev *d);
+void wifi_scan(void);
 void wifi_fill(void);                      /* Wireless Networks, filled again */
 void wifi_prefs_open(void);                /* the wireless adapter's Properties: the preferred networks */
 void wifi_prefs_fill(void);

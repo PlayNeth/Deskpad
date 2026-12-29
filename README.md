@@ -109,7 +109,7 @@ make run
 
 - **Notifications and battery (`deskpad-notify`):** `org.freedesktop.Notifications` balloons, notification center, UPower/sysfs battery tray and alarms (wireless peripherals and gamepads included), Keep Awake, `org.freedesktop.ScreenSaver` for programs that keep the screen on, and a warning when a disk is running out of space.
 - **Audio (`deskpad-volume`):** system tray volume for PipeWire and PulseAudio: the output device, and each program's volume, balance and device.
-- **Network and Bluetooth (`deskpad-connections`):** tray icons and configuration for NetworkManager, `iwd`, WireGuard, OpenVPN, mobile broadband and BlueZ.
+- **Network and Bluetooth (`deskpad-connections`):** tray icons with a pop-up each (the networks in range and the VPNs; the paired devices and their batteries) and configuration for NetworkManager, `iwd`, WireGuard, OpenVPN, mobile broadband and BlueZ.
 - **Polkit agent (`deskpad-polkit`):** native password prompt for privileged actions.
 - **Login screen (`deskpad-greeter`):** a LightDM greeter in Deskpad's look: the users with their pictures, the password and Caps Lock warning, the session and keyboard layout, Shut Down and Accessibility.
 - **Screen lock and screensavers (`deskpad-lock`):** PAM-backed lock screen with classic screensavers (Blank, Starfield, Mystify, Marquee, Deskpad Logo).

@@ -35,7 +35,7 @@ BUS_PKG ?= $(shell for p in libsystemd libelogind basu; do pkg-config --exists $
 BUS_CFLAGS = $(shell pkg-config --cflags $(BUS_PKG))
 BUS_LIBS = $(shell pkg-config --libs $(BUS_PKG))
 
-COMMON = common/draw.c common/font.c common/icons.c common/config.c common/sys.c common/qtlook.c common/deskfile.c common/winrules.c common/trash.c common/ui.c common/ui_draw.c common/ui_list.c common/ui_edit.c common/ui_scroll.c common/ui_drop.c common/ui_menu.c common/ui_keys.c common/ui_input.c common/ui_dialog.c common/i18n.c common/mime.c common/folderopts.c common/openwith.c common/input.c common/autostart.c common/pads.c common/hotkeys.c common/image.c common/monitors.c common/evsound.c common/browse.c common/browse_bars.c common/browse_list.c common/browse_ops.c common/browse_tree.c common/toolband.c common/effects.c common/clip.c common/recent.c common/fontpref.c common/clockface.c common/zone.c common/colorfield.c common/slides.c common/inputmethod.c common/trayicon.c common/one.c common/idle.c
+COMMON = common/draw.c common/font.c common/icons.c common/config.c common/sys.c common/qtlook.c common/deskfile.c common/winrules.c common/trash.c common/ui.c common/ui_draw.c common/ui_list.c common/ui_edit.c common/ui_scroll.c common/ui_drop.c common/ui_menu.c common/ui_keys.c common/ui_input.c common/ui_dialog.c common/i18n.c common/mime.c common/folderopts.c common/openwith.c common/input.c common/autostart.c common/pads.c common/hotkeys.c common/image.c common/monitors.c common/evsound.c common/browse.c common/browse_bars.c common/browse_list.c common/browse_ops.c common/browse_tree.c common/toolband.c common/effects.c common/clip.c common/recent.c common/fontpref.c common/clockface.c common/zone.c common/colorfield.c common/slides.c common/inputmethod.c common/trayicon.c common/traypop.c common/rows.c common/one.c common/idle.c
 COMMON_OBJ = $(COMMON:.c=.o)
 # the common code is one library, for every program but the few that have to come up whatever's become of it (they have a
 # copy of their own: Deskpad itself, the locked screen, the login screen, the Command Prompt). It's for Deskpad's programs
@@ -64,7 +64,7 @@ VOL_OBJ = $(VOL:.c=.o)
 NOTIFY = daemons/notify/main.c daemons/notify/battery.c daemons/notify/batterytray.c daemons/notify/keepawake.c daemons/notify/holds.c daemons/notify/disks.c daemons/notify/lowdisk.c daemons/notify/session.c daemons/notify/devices.c daemons/notify/center.c
 NOTIFY_OBJ = $(NOTIFY:.c=.o)
 POLKIT_OBJ = daemons/polkit/main.o
-CONN = daemons/connections/main.c daemons/connections/network.c daemons/connections/bluetooth.c daemons/connections/nmconn.c daemons/connections/wgkey.c daemons/connections/form.c daemons/connections/netprops.c daemons/connections/netprops_ip.c daemons/connections/netprops_general.c daemons/connections/netprops_adapter.c daemons/connections/netprops_vpn.c daemons/connections/netprops_bridge.c daemons/connections/wireless.c daemons/connections/newconn.c daemons/connections/agent.c daemons/connections/rfkill.c daemons/connections/iwd.c
+CONN = daemons/connections/main.c daemons/connections/network.c daemons/connections/bluetooth.c daemons/connections/nmconn.c daemons/connections/wgkey.c daemons/connections/form.c daemons/connections/netprops.c daemons/connections/netprops_ip.c daemons/connections/netprops_general.c daemons/connections/netprops_adapter.c daemons/connections/netprops_vpn.c daemons/connections/netprops_bridge.c daemons/connections/wireless.c daemons/connections/popup.c daemons/connections/newconn.c daemons/connections/agent.c daemons/connections/rfkill.c daemons/connections/iwd.c
 CONN_OBJ = $(CONN:.c=.o)
 PADSVC = daemons/padsvc/main.c daemons/padsvc/map.c daemons/padsvc/gyro.c daemons/padsvc/touch.c
 PADSVC_OBJ = $(PADSVC:.c=.o)
@@ -123,7 +123,7 @@ SMALL = cleanup devices services events sysinfo charmap emoji notes clock magnif
 SMALL_BIN = $(SMALL:%=deskpad-%)
 # (Pick Color's is the tool's, among the actions; hicolor has no folder for 20 pixels)
 HICOLOR_ICONS = $(filter-out theme/icons/deskpad/20x20/%,$(wildcard theme/icons/deskpad/*/apps/deskpad-*.png theme/icons/deskpad/*/actions/deskpad-tool-picker.png))
-SMALL_HDR = common/i18n.h common/ui.h common/draw.h common/font.h common/icons.h common/config.h common/version.h
+SMALL_HDR = common/rows.h common/i18n.h common/ui.h common/draw.h common/font.h common/icons.h common/config.h common/version.h
 EXTRA_cleanup = common/job.o common/pkgcache.o
 EXTRA_programs = common/job.o common/pkgcache.o
 # (the Scanner and Camera Wizard: scanimage and gphoto2 run in the background)
@@ -249,7 +249,7 @@ deskpad-explorer: $(EXP_OBJ) common/bus.o common/thumbs.o common/exif.o common/c
 PULSE_CFLAGS = $(shell pkg-config --cflags libpulse)
 PULSE_LIBS = $(shell pkg-config --libs libpulse)
 $(VOL_OBJ) common/sound.o: DP_CFLAGS += $(PULSE_CFLAGS) -pthread
-$(VOL_OBJ): daemons/volume/volume.h common/sound.h common/i18n.h common/ui.h common/draw.h common/font.h common/icons.h common/config.h common/trayicon.h common/mime.h
+$(VOL_OBJ): daemons/volume/volume.h common/traypop.h common/sound.h common/i18n.h common/ui.h common/draw.h common/font.h common/icons.h common/config.h common/trayicon.h common/mime.h
 common/sound.o: common/sound.h common/ui.h
 
 deskpad-volume: $(VOL_OBJ) common/sound.o | libdeskpad.so
@@ -278,7 +278,7 @@ common/padcfg.o: common/padcfg.h common/config.h
 # the network and Bluetooth: NetworkManager and BlueZ, on the system bus
 deskpad-connections: $(CONN_OBJ) common/bus.o | libdeskpad.so
 	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(CONN_OBJ) $(DESKPAD_LIB) common/bus.o $(LDLIBS) $(BUS_LIBS)
-$(CONN_OBJ): daemons/connections/conn.h daemons/connections/nmconn.h daemons/connections/net.h common/browse.h common/bus.h common/i18n.h common/ui.h common/draw.h common/font.h common/config.h
+$(CONN_OBJ): daemons/connections/conn.h daemons/connections/nmconn.h daemons/connections/net.h common/trayicon.h common/traypop.h common/rows.h common/icons.h common/browse.h common/bus.h common/i18n.h common/ui.h common/draw.h common/font.h common/config.h
 daemons/connections/netprops.o daemons/connections/netprops_ip.o daemons/connections/netprops_general.o daemons/connections/netprops_adapter.o daemons/connections/netprops_vpn.o daemons/connections/netprops_bridge.o: daemons/connections/netprops_internal.h
 
 # the locked screen and the screen savers: PAM checks the password

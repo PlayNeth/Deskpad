@@ -1,12 +1,14 @@
-/* The list Windows 2000's Add/Remove Programs has: a row each, on white; the chosen one blue and taller, with
- * its details and its button. The page says how many rows there are, how tall each is and draws them; this
- * scrolls, chooses and passes clicks on. */
-#include "programs.h"
+/* A list whose rows are its owner's (rows.h), as Windows 2000's Add/Remove Programs had: on white, the chosen one blue. The owner
+ * says how many rows there are, how tall each is and draws them; this scrolls, chooses and passes clicks on. */
+#include "rows.h"
+#include "icons.h"
 #include "input.h"
+#include "ui_internal.h"
 
 #include <X11/keysym.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 struct Rows {
 	Widget *wd;
@@ -108,16 +110,17 @@ static void draw(Widget *wd, Surface *s)
 	iw = g.iw, ih = g.ih;
 	/* (scrolled sideways: the rows drawn as wide as the widest, from further left) */
 	int rx = ix - (g.hbar ? r->hbar.first : 0), rw = g.hbar ? g.content_w : iw;
-	draw_clip(s, ix, iy, iw, ih);
 	for (int i = 0; i < n; i++) {
 		int y = iy + tops[i] - r->bar.first, h = r->k->height(i, i == r->sel);
-		if (y + h < iy || y > iy + ih)
+		if (y + h <= iy || y >= iy + ih)
 			continue;
+		int top = y > iy ? y : iy, end = y + h < iy + ih ? y + h : iy + ih;
+		draw_clip(s, ix, top, iw, end - top);   /* (each no further than its own height) */
 		if (i == r->sel)
 			fill(s->pm, rx, y, rw, h, C_SELECT);
 		r->k->draw(s, i, i == r->sel, rx, y, rw, h);
+		draw_unclip(s);
 	}
-	draw_unclip(s);
 	free(tops);
 	if (g.vbar)
 		ui_scrollbar(s->pm, wd->x + wd->w - 2 - UI_SCROLL_W, iy, ih, r->bar.first, r->bar.vis, r->bar.total);
@@ -226,9 +229,14 @@ static int event(Widget *wd, XEvent *e)
 		}
 		return 1;
 	}
-	if (b != Button1)
+	if (b != Button1 && (b != Button3 || !r->k->context))
 		return 1;
 	int cy = e->xbutton.y - iy + r->bar.first, i = row_at(r, cy);
+	if (b == Button3) {
+		choose(r, i);
+		r->k->context(i >= 0 && can_choose(r, i) ? i : -1, e->xbutton.x_root, e->xbutton.y_root);
+		return 1;
+	}
 	if (i < 0)
 		return 1;
 	if (i == r->sel) {   /* (on the chosen one: its button, its link; or a double click) */
@@ -242,19 +250,46 @@ static int event(Widget *wd, XEvent *e)
 			if (handled)
 				return 1;
 		}
-		if (r->last_row == i && e->xbutton.time - r->last_click < (Time)input_double_click() && r->k->activate)
-			r->k->activate(i);
-	} else
-		choose(r, i);
+		int twice = r->last_row == i && e->xbutton.time - r->last_click < (Time)input_double_click();
+		r->last_row = i, r->last_click = e->xbutton.time;
+		if (twice && r->k->activate)
+			r->k->activate(i);   /* (it may close the window, and this goes with it) */
+		return 1;
+	}
 	r->last_row = i, r->last_click = e->xbutton.time;
+	choose(r, i);
 	return 1;
+}
+
+/* the menu key: the chosen row's menu, at its middle (or the list's, none being chosen) */
+static void menu_key(Rows *r)
+{
+	Widget *wd = r->wd;
+	int n = r->k->count(), y = 2 - r->bar.first, x, at = wd->h / 2;
+	for (int i = 0; i <= r->sel && i < n; i++) {
+		int h = r->k->height(i, i == r->sel);
+		at = i == r->sel ? y + h / 2 : at;
+		y += h;
+	}
+	at = at < 2 ? 2 : at > wd->h - 2 ? wd->h - 2 : at;
+	ui_root_off(wd, wd->w / 2, at, &x, &y);
+	r->k->context(r->sel < n ? r->sel : -1, x, y);
+}
+
+static const char *row_name(const void *r, int i)
+{
+	const RowsKind *k = ((const Rows *)r)->k;
+	return !k->selectable || k->selectable(i) ? k->name(i) : "";
 }
 
 static int on_text(Widget *wd, KeySym sym, const char *chars, int n, unsigned state)
 {
-	(void)chars, (void)n, (void)state;
 	Rows *r = wd->data;
 	int c = r->k->count(), to = -1;
+	if ((sym == XK_Menu || (sym == XK_F10 && (state & ShiftMask))) && r->k->context) {
+		menu_key(r);
+		return 1;
+	}
 	switch (sym) {
 	case XK_Up: to = r->sel < 0 ? next_row(r, -1, 1) : next_row(r, r->sel, -1); break;
 	case XK_Down: to = next_row(r, r->sel, 1); break;
@@ -275,11 +310,25 @@ static int on_text(Widget *wd, KeySym sym, const char *chars, int n, unsigned st
 		if (r->sel >= 0 && r->k->activate)
 			r->k->activate(r->sel);
 		return 1;
-	default: return 0;
+	default:
+		if (!r->k->name || (state & (ControlMask | Mod1Mask)))
+			return 0;
+		struct timespec t;
+		clock_gettime(CLOCK_MONOTONIC, &t);
+		to = ui_type_find(r, c, row_name, chars, n, (Time)(t.tv_sec * 1000 + t.tv_nsec / 1000000), r->sel);
+		if (to < 0)
+			return 0;
 	}
 	if (to >= 0)
 		choose(r, to);
 	return 1;
+}
+
+static void gone(Widget *wd)   /* (closed by a key with an arrow held down, it'd go on scrolling what's gone) */
+{
+	Rows *r = wd->data;
+	ui_bar_release(&r->bar), ui_bar_release(&r->hbar);
+	free(r);
 }
 
 Rows *rows_add(UiWindow *uw, int x, int y, int w, int h, const RowsKind *k)
@@ -293,6 +342,7 @@ Rows *rows_add(UiWindow *uw, int x, int y, int w, int h, const RowsKind *k)
 	r->wd->draw = draw;
 	r->wd->event = event;
 	r->wd->on_text = on_text;
+	r->wd->on_free = gone;
 	return r;
 }
 
@@ -316,6 +366,12 @@ void rows_mark(Rows *r, int i)
 {
 	r->sel = i;
 	keep_in_view(r);
+	ui_damage(r->wd);
+}
+
+void rows_moved(Rows *r, int i)
+{
+	r->sel = i;
 	ui_damage(r->wd);
 }
 

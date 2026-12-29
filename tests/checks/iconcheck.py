@@ -79,7 +79,7 @@ for top in ("apps", "daemons"):
     for d in sorted(os.listdir(os.path.join(repo, top))):
         where = os.path.join(repo, top, d)
         text = "".join(open(os.path.join(where, f), encoding="utf-8").read() for f in os.listdir(where) if f.endswith(".c")) if os.path.isdir(where) else ""
-        if "ui_set_class(" in text and "ui_window(" in text and "ui_window_icon_named(" not in text and d not in ("greeter", "lock", "notify"):
+        if "ui_set_class(" in text and "ui_window(" in text and "ui_window_icon_named(" not in text and "traypop_open(" not in text and d not in ("greeter", "lock", "notify"):
             plain.append(f"{top}/{d}")
 for d in plain:
     print(f"{d}: its windows have no icon")

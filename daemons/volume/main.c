@@ -4,7 +4,6 @@
 #define _GNU_SOURCE
 #include "volume.h"
 #include "sys.h"
-#include "trayicon.h"
 #include "util.h"
 
 #include <X11/Xutil.h>
@@ -117,7 +116,6 @@ static void menu_chosen(UiWindow *uw, int id)
 
 static void icon_press(XButtonEvent *b)
 {
-	static Time last_press;
 	const Node *d = sound_default(&snd);
 	if ((b->button == Button4 || b->button == Button5) && d) {
 		/* (turned quickly, the next notch goes on from the last one: the server may not have answered yet) */
@@ -131,14 +129,10 @@ static void icon_press(XButtonEvent *b)
 		tip_value = v;   /* the percentage, shown while it turns */
 		trayicon_say(&speaker, NULL, 1500);
 	} else if (b->button == Button1) {
-		int again = b->time - last_press < 400;
-		last_press = b->time;
-		if (!popup_there())
+		if (traypop_wanted(b->time))
 			popup_open(&speaker, &snd);
-		else if (!again)   /* (a double-click, which opened Volume Control once, leaves it there) */
-			popup_close();
 	} else if (b->button == Button3) {
-		popup_close();
+		traypop_close();
 		UiMenuItem m[] = {{.label = _("Adjust Audio Properties"), .id = M_PROPS}};
 		ui_menu(owner, m, 1, b->x_root, b->y_root, menu_chosen);
 	}
@@ -146,7 +140,8 @@ static void icon_press(XButtonEvent *b)
 
 static int hook(XEvent *e)
 {
-	if (popup_event(e, speaker.win))
+	popup_event(e);
+	if (traypop_event(e, speaker.win))
 		return 1;
 	if (owner && e->type == ClientMessage && e->xclient.message_type == a_tray) {   /* (deskpad-volume, started again) */
 		popup_open(&speaker, &snd);

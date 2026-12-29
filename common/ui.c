@@ -627,6 +627,7 @@ void ui_show(UiWindow *uw)
 		XChangeProperty(ui_dpy, uw->xwin, a_drawn, XA_CARDINAL, 32, PropModeReplace, (unsigned char *)&one, 1);
 	}
 	uw->shown = 1;
+	ui_hold_yield(uw);
 	XMapRaised(ui_dpy, uw->xwin);
 	ui_redraw(uw);
 }
@@ -698,6 +699,8 @@ void ui_close(UiWindow *uw)
 		ui_pmenu_close();
 	if (ui_drop.owner && ui_drop.owner->win == uw)
 		ui_drop_close();
+	if (uw->held)
+		ui_hold(uw, 0);
 	if (uw->on_destroy)
 		uw->on_destroy(uw);
 	if (uw->is_main)
@@ -711,6 +714,8 @@ void ui_close(UiWindow *uw)
 		*pp = uw->next;
 	for (Widget *wd = uw->first, *nx; wd; wd = nx) {
 		nx = wd->next;
+		if (wd->on_free)
+			wd->on_free(wd);
 		free_items(wd);
 		for (int c = 0; c < wd->ncols; c++)   /* (a Details list's headings) */
 			free(wd->cols[c]);

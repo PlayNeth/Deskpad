@@ -19,7 +19,7 @@ static int pw_kind;   /* (0 WPA, 1 WPA3 only, 2 WEP) */
 
 int wifi_open(void)
 {
-	return wifi != NULL || prefs != NULL;
+	return wifi != NULL || prefs != NULL || popup_shows(TRAY_NET);
 }
 
 /* ---------- connecting ---------- */
@@ -175,8 +175,23 @@ static void enterprise_setup(const Net *t, const Dev *d)
 	props_open_new(c, 1, d->path, t->path);
 }
 
-static void connect_to(const Net *t, Dev *d)
+int wifi_needs_key(const Net *t)   /* (iwd asks for it itself; an enterprise one's more than a key) */
 {
+	return have_nm && t->secure && !t->enterprise && !saved_for_ssid(&t->ssid);
+}
+
+int wifi_key_ok(const Net *t, const char *key)   /* (WPA3 alone, SAE, and WEP: any length) */
+{
+	return t->wep || t->sae ? *key != 0 : nm_psk_valid(key);
+}
+
+void wifi_join(const Net *t, Dev *d, const char *key)
+{
+	if (key && wifi_needs_key(t)) {
+		pending_start(NULL, NULL, t->name);
+		add_and_activate(d->path, t->path, key, t->wep ? 2 : t->sae ? 1 : 0);
+		return;
+	}
 	if (have_iwd) {
 		iwd_connect(t);
 		return;
@@ -266,6 +281,14 @@ static void wifi_gone(UiWindow *uw)
 	wifi_list = NULL;
 }
 
+void wifi_leave(const Dev *d)
+{
+	if (have_iwd)
+		iwd_disconnect(d);
+	else
+		bus_call_async(NM, d->path, DEV, "Disconnect", done_msg, NULL, "");
+}
+
 static void wifi_connect_clicked(Widget *w)
 {
 	(void)w;
@@ -273,12 +296,10 @@ static void wifi_connect_clicked(Widget *w)
 	const Net *t = chosen_net();
 	if (!d || !t)
 		return;
-	if (t->active && have_iwd)
-		iwd_disconnect(d);
-	else if (t->active)
-		bus_call_async(NM, d->path, DEV, "Disconnect", done_msg, NULL, "");
+	if (t->active)
+		wifi_leave(d);
 	else
-		connect_to(t, d);
+		wifi_join(t, d, NULL);
 }
 
 static void wifi_props_clicked(Widget *w)
@@ -349,6 +370,11 @@ static void wifi_picked(Widget *w)
 static void scan_clicked(Widget *w)
 {
 	(void)w;
+	wifi_scan();
+}
+
+void wifi_scan(void)
+{
 	Dev *d = wifi_dev();
 	if (d && have_iwd)
 		iwd_scan(d);

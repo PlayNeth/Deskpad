@@ -324,6 +324,8 @@ void ui_pmenu_close(void)
 			ui_refresh(ui_pmenu.owner);
 		ui_pmenu.bar = NULL;
 	}
+	if (ui_window_alive(ui_pmenu.owner) && ui_pmenu.owner->held)   /* (a pop-up's: it has the pointer and the keys back) */
+		ui_hold(ui_pmenu.owner, 1);
 }
 
 static void pmenu_choose(Menu *m, int i)

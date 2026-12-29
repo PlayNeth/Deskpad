@@ -6,6 +6,7 @@
 #include "config.h"
 #include "i18n.h"
 #include "ui.h"
+#include "traypop.h"
 #include "nmconn.h"
 
 #include <stddef.h>
@@ -16,6 +17,7 @@ enum { TRAY_NET, TRAY_BT };
 void tray_changed(int which);   /* (its picture or its tooltip changed: drawn again) */
 int tray_icon_on(int which);    /* deskpad.conf [connections] network_icon / bluetooth_icon */
 void tray_icon_set(int which, int on);   /* (saved; Deskpad starts or stops the tray as asked) */
+const char *network_icon(int kind, int strength, int offline);   /* (its name) */
 void icon_network(Surface *s, int x, int y, int size, int kind, int strength, int offline);
 void icon_bluetooth(Surface *s, int x, int y, int size, int on);
 
@@ -34,6 +36,12 @@ int prop_ao(const char *dest, const char *path, const char *iface, const char *n
 int prop_set_b(const char *dest, const char *path, const char *iface, const char *name, int v,
                void (*done)(const char *error, void *arg), void *arg);
 
+/* ---- popup.c: what a click on either icon shows ---- */
+void popup_open(int which, const TrayIcon *from);
+void popup_fill(int which);   /* (what's known of the network, or of Bluetooth, changed) */
+int popup_shows(int which);
+void popup_answered(const char *path);   /* (a device asked to connect did, or didn't) */
+
 /* ---- network.c ---- */
 enum { NK_NONE, NK_WIRED, NK_WIFI };
 typedef struct {
@@ -51,6 +59,7 @@ void net_window_open(void);     /* Network Connections */
 void wifi_window_open(void);    /* Wireless Networks */
 void net_set_wifi(int on);
 void net_refresh(void);   /* (something was changed: read again soon) */
+void net_read_now(void);  /* (all there is, the windows and pop-up open filled from it) */
 
 /* ---- netprops.c: a connection's Properties (its settings' object path), or a new one's (taken over; activated
    once it's saved, on that device and access point, when asked) ---- */
@@ -76,6 +85,13 @@ const BtSummary *bt_summary(void);
 void bt_window_open(void);      /* Bluetooth Devices */
 void bt_add_open(void);         /* Add a Device */
 void bt_set_power(int on);
+#define BT_PATH 128
+typedef struct {
+	char path[BT_PATH], name[128], icon[48];
+	int connected, battery;      /* (battery: %, -1 when it doesn't say) */
+} BtShown;
+int bt_paired(BtShown *out, int max);   /* the paired devices, the connected first */
+void bt_connect(const char *path, int on);   /* (or disconnected; popup_answered is told, and an error's said) */
 
 /* ---- form.c: a dialog of a few labelled boxes; done(the values, the check box) on OK: nonzero keeps it open
    (what was typed was wrong: done said why) ---- */

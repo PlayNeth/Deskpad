@@ -65,17 +65,28 @@ void ui_drop_close(void)
 
 int ui_dropped(void) { return ui_drop.win != None; }
 
+static UiWindow *holder;
+
 void ui_hold(UiWindow *uw, int on)
 {
 	uw->held = on;
+	holder = on ? uw : NULL;
 	if (on) {
 		XGrabPointer(ui_dpy, uw->xwin, True, ButtonPressMask | ButtonReleaseMask | PointerMotionMask, GrabModeAsync,
 		             GrabModeAsync, None, None, CurrentTime);
-		XGrabKeyboard(ui_dpy, uw->xwin, True, GrabModeAsync, GrabModeAsync, CurrentTime);
+		XGrabKeyboard(ui_dpy, uw->xwin, False, GrabModeAsync, GrabModeAsync, CurrentTime);   /* (another window of the program's, with
+		                                                                                        the focus, gets none of it) */
 	} else {
 		XUngrabPointer(ui_dpy, CurrentTime);
 		XUngrabKeyboard(ui_dpy, CurrentTime);
 	}
+}
+
+void ui_hold_yield(const UiWindow *to)
+{
+	if (!holder || holder == to)
+		return;
+	ui_close(holder);
 }
 
 void ui_drop_open(Widget *wd)
@@ -134,17 +145,24 @@ void ui_choose_item(Widget *wd, int i)
 /* typing to find an item (combos, their drop-downs, lists): the first whose text starts with what's been typed
  * in the last second; the same letter again and again goes on to the next one with it, as Windows did.
  * -1 when none matches. */
+static const char *item_text(const void *wd, int i) { return ((const Widget *)wd)->items[i]; }
+
 int ui_type_ahead(Widget *wd, const char *chars, int n, Time t, int from)
+{
+	return ui_type_find(wd, wd->nitems, item_text, chars, n, t, from);
+}
+
+int ui_type_find(const void *who, int count, const char *(*text)(const void *who, int i), const char *chars, int n, Time t, int from)
 {
 	static char typed[64];
 	static int len;
 	static Time last;
-	static Widget *last_wd;
-	if (n <= 0 || (unsigned char)chars[0] < ' ' || !wd->nitems)
+	static const void *last_who;
+	if (n <= 0 || (unsigned char)chars[0] < ' ' || !count)
 		return -1;
-	if (wd != last_wd || t - last > 1000)
+	if (who != last_who || t - last > 1000)
 		len = 0;
-	last_wd = wd;
+	last_who = who;
 	last = t;
 	if (len + n < (int)sizeof typed) {
 		memcpy(typed + len, chars, (size_t)n);
@@ -154,9 +172,9 @@ int ui_type_ahead(Widget *wd, const char *chars, int n, Time t, int from)
 	for (int i = n; i < len && same; i++)
 		same = typed[i] == typed[i % n];
 	int want = same ? n : len, start = same ? from + 1 : (from < 0 ? 0 : from);
-	for (int k = 0; k < wd->nitems; k++) {
-		int i = (start + k) % wd->nitems;
-		if (!strncasecmp(wd->items[i], typed, (size_t)want))
+	for (int k = 0; k < count; k++) {
+		int i = (start + k) % count;
+		if (!strncasecmp(text(who, i), typed, (size_t)want))
 			return i;
 	}
 	return -1;

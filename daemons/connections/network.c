@@ -31,9 +31,16 @@ static int status_details;
 static struct {
 	char active[128], created[128], name[SSID_SHOWN];
 	time_t since;
+	int busy;   /* (from when it's asked for till it's made, or isn't) */
 } pending;
 
 static void refresh_soon(void);
+static void changed(void *arg);
+
+const char *pending_name(void)
+{
+	return pending.busy ? pending.name : NULL;
+}
 
 /* ---------- reading ---------- */
 
@@ -42,11 +49,12 @@ static int dev_kind(const Dev *d)
 	return d->type == DT_WIRED || d->type == DT_MODEM ? NK_WIRED : d->type == DT_WIFI ? NK_WIFI : NK_NONE;
 }
 
-static void read_ip(Dev *d)
+/* the first IPv4 address of a device, or of an active connection: "192.168.0.5/24" */
+static void read_ip(const char *path, const char *iface, char *out, size_t size)
 {
 	char cfg[128];
-	d->ip4[0] = 0;
-	if (prop_o(NM, d->path, DEV, "Ip4Config", cfg, sizeof cfg) != 0 || !strcmp(cfg, "/"))
+	*out = 0;
+	if (prop_o(NM, path, iface, "Ip4Config", cfg, sizeof cfg) != 0 || !strcmp(cfg, "/"))
 		return;
 	sd_bus_message *r = NULL;
 	if (prop_get(NM, cfg, NM ".IP4Config", "AddressData", "aa{sv}", &r) >= 0 &&
@@ -65,7 +73,7 @@ static void read_ip(Dev *d)
 			sd_bus_message_exit_container(r);
 		}
 		if (addr)
-			snprintf(d->ip4, sizeof d->ip4, "%s/%u", addr, prefix);
+			snprintf(out, size, "%s/%u", addr, prefix);
 	}
 	sd_bus_message_unref(r);
 }
@@ -274,7 +282,7 @@ static void read_all(void)
 			read_aps(d);
 		}
 		if (d->state == ST_ACTIVATED)
-			read_ip(d);
+			read_ip(d->path, DEV, d->ip4, sizeof d->ip4);
 		ndevs++;
 	}
 	if (!have_nm)
@@ -285,6 +293,11 @@ static void read_all(void)
 		read_actives();
 		if (saved_dirty)
 			net_read_saved();
+		for (int i = 0; popup_shows(TRAY_NET) && i < nsaved; i++) {   /* (it says the VPNs' addresses) */
+			Active *a = saved_is_vpn(&saved[i]) ? (Active *)active_of(saved[i].path) : NULL;
+			if (a && a->state == 2)
+				read_ip(a->path, NM ".Connection.Active", a->ip4, sizeof a->ip4);
+		}
 	}
 	bus_kick();
 }
@@ -462,7 +475,7 @@ static void draw_row_icon(Widget *wd, Surface *s)
 	const Active *a = active_of(sv->path);
 	int wireless = !strcmp(sv->type, "802-11-wireless");
 	icon_network(s, wd->x, wd->y, wd->icon_size, wireless ? NK_WIFI : NK_WIRED, 100, !a || a->state != 2);
-	if (!strcmp(sv->type, "vpn") || !strcmp(sv->type, "wireguard"))
+	if (saved_is_vpn(sv))
 		icons_show(s, "dialog-password", wd->x + wd->icon_size / 2, wd->y + wd->icon_size / 2, wd->icon_size / 2);
 }
 
@@ -768,6 +781,7 @@ void net_windows_refill(void)
 	fill_devs();
 	wifi_fill();
 	wifi_prefs_fill();
+	popup_fill(TRAY_NET);
 	if (status_w)
 		show_status();
 }
@@ -786,20 +800,27 @@ static void refreshed(void *arg)
 		if (agent_asking())   /* (a password's being typed: the minute starts again once it's given) */
 			pending.since = time(NULL);
 		if (st == 2)   /* (activated) */
-			pending.active[0] = 0;
+			pending.active[0] = 0, pending.busy = 0;
 		else if (gone || st == 4 || time(NULL) - pending.since > 60) {   /* (deactivated, or it's given up) */
 			char t[300];
 			snprintf(t, sizeof t, _("Couldn't connect to %s. If it asks for a password, check that it was typed "
 			                        "correctly, then try again."), pending.name);
 			if (*pending.created)   /* (the one made for it, with the wrong password: gone) */
 				bus_call_async(NM, pending.created, NM ".Settings.Connection", "Delete", NULL, NULL, "");
-			pending.active[0] = 0;
+			pending.active[0] = 0, pending.busy = 0;
 			ui_message(_("Wireless Networks"), t);
 		}
+	}
+	if (pending.busy && !*pending.active) {   /* (asked for: nothing may come of it) */
+		pending.busy = time(NULL) - pending.since <= 5;
+		ui_timer_cancel(changed, NULL);
+		ui_timer(1000, changed, NULL);
 	}
 	net_windows_refill();
 	tray_changed(TRAY_NET);
 }
+
+void net_read_now(void) { refreshed(NULL); }
 
 static void refresh_soon(void)
 {
@@ -849,6 +870,7 @@ void pending_start(const char *active, const char *created, const char *name)
 	if (name)
 		snprintf(pending.name, sizeof pending.name, "%s", name);
 	pending.since = time(NULL);
+	pending.busy = active || created || name;
 	ui_timer_cancel(pending_tick, NULL);
 	if (*pending.active)
 		ui_timer(2000, pending_tick, NULL);
@@ -952,7 +974,16 @@ static void row_connect(const Row *r)
 			bus_call_async(NM, NM_PATH, NM, "ActivateConnection", done_msg, NULL, "ooo", "/", d->path, "/");
 		return;
 	}
-	const Saved *s = &saved[r->saved];
+	saved_toggle(&saved[r->saved]);
+}
+
+int saved_is_vpn(const Saved *s)
+{
+	return !strcmp(s->type, "vpn") || !strcmp(s->type, "wireguard");
+}
+
+void saved_toggle(const Saved *s)
+{
 	const Active *a = active_of(s->path);
 	if (a)
 		bus_call_async(NM, NM_PATH, NM, "DeactivateConnection", done_msg, NULL, "o", a->path);

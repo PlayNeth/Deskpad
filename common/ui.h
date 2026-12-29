@@ -130,6 +130,7 @@ struct Widget {
 	int keep_ltr;              /* (a document, a canvas, a timeline, a picture: its content left to right in a
 	                              window laid out right to left, though the window's other parts are mirrored) */
 	void *data;
+	void (*on_free)(struct Widget *wd);   /* (its window's closed and it goes: so may its data) */
 	unsigned sig;              /* (the toolkit's: its look at the last draw, to redraw only what changed) */
 	int sig_value;
 	unsigned short wrap_len[48];
