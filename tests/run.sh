@@ -374,7 +374,7 @@ step() {
 		m=$(missing $XSERVER xdotool xprop xwininfo xclip) || m=$(pymissing PIL) && { skip desktest "$m"; return; }
 		need_fix || { skip desktest "the plain build and what's made from it (see $LOG/install.log)"; return; }
 		simple desktest problems sess env XSERVER="$XSERVER" bash "$T/desktest/desktest.sh" "$WORK/plain" $DESKTEST_PARTS;;
-	# (Add New Programs, with a pacman and a yay that only say what they're told to)
+	# (Add/Remove Programs' list, with a pacman and a yay that only say what they're told to)
 	pkgtest)
 		m=$(missing $XSERVER xdotool) || m=$(pymissing PIL) && { skip pkgtest "$m"; return; }
 		need_fix || { skip pkgtest "the plain build and what's made from it (see $LOG/install.log)"; return; }
