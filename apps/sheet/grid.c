@@ -3,6 +3,7 @@
 #include "sheet.h"
 #include "util.h"
 
+#include <X11/cursorfont.h>
 #include <X11/keysym.h>
 #include <math.h>
 #include <stdio.h>
@@ -1087,18 +1088,7 @@ static void scroll_on(void *arg)   /* (dragged past an edge: it goes on) */
 
 static void set_cursor(int what)
 {
-	static Cursor made[4];
-	static int was = -1;
-	int k = what == AT_COL_EDGE || what == AT_SPLIT ? 1 : what == AT_ROW_EDGE ? 2 : what == AT_HANDLE ? 3 : 0;
-	if (k == was)
-		return;
-	was = k;
-	if (k && !made[k])
-		made[k] = XCreateFontCursor(ui_display(), k == 1 ? 108 : k == 2 ? 116 : 34);   /* (sb_h_double_arrow, sb_v..., crosshair) */
-	if (k)
-		XDefineCursor(ui_display(), win->xwin, made[k]);
-	else
-		XUndefineCursor(ui_display(), win->xwin);
+	works_cursor(win, what == AT_COL_EDGE || what == AT_SPLIT ? XC_sb_h_double_arrow : what == AT_ROW_EDGE ? XC_sb_v_double_arrow : what == AT_HANDLE ? XC_crosshair : -1);
 }
 
 static void size_all(int cols, int at, int size)   /* (all those chosen with it, when it's one of them) */

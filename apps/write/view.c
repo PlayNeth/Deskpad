@@ -159,12 +159,9 @@ Pos pos_at(int page, double x, double y, int *end)
 
 void line_ends(Pos p, Pos *from, Pos *to)
 {
-	const Laid *l = lines_of(p.p);
-	const Para *q = para_at(p.p);
-	int n = line_of(l, p.at, at_end), e = l->line[n].to;
-	if (n < l->nline - 1 && e > l->line[n].from && (q->t[e - 1] == ' ' || q->t[e - 1] == '\n'))
-		e--;
-	*from = (Pos){p.p, l->line[n].from}, *to = (Pos){p.p, e};
+	int a, b;
+	line_ends_at(para_at(p.p), lines_of(p.p), p.at, at_end, &a, &b);
+	*from = (Pos){p.p, a}, *to = (Pos){p.p, b};
 }
 
 /* the line of a paragraph a row up or down from n, of those beside each other the one under x (-1: it has none) */
@@ -513,15 +510,8 @@ static struct { int what, x, y, mode, table, col, start, size, moved; Pos from, 
 
 static void cursor(int which)
 {
-	static Cursor c[8];
-	static int now = -1;
-	static const unsigned shape[] = {XC_left_ptr, XC_xterm, XC_sb_h_double_arrow, XC_sb_v_double_arrow, XC_bottom_right_corner, XC_bottom_left_corner, XC_hand2, XC_fleur};
-	if (which == now)
-		return;
-	now = which;
-	if (!c[which])
-		c[which] = XCreateFontCursor(ui_display(), shape[which]);
-	XDefineCursor(ui_display(), win->xwin, c[which]);
+	static const int shape[] = {XC_left_ptr, XC_xterm, XC_sb_h_double_arrow, XC_sb_v_double_arrow, XC_bottom_right_corner, XC_bottom_left_corner, XC_hand2, XC_fleur};
+	works_cursor(win, shape[which]);
 }
 
 static int page_under(int y, double *py)
@@ -701,7 +691,7 @@ static void link_tip(const char *to)
 	snprintf(now, sizeof now, "%s", to);
 	char t[640];
 	snprintf(t, sizeof t, _("Ctrl+click to open %s"), now);
-	status_tip(*now ? t : "");
+	works_tip(*now ? t : "");
 }
 
 /* the wheel: the text up and down, with Shift sideways, with Ctrl larger and smaller */

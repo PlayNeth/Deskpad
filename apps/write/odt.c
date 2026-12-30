@@ -52,7 +52,7 @@ static int32_t tw(const char *v)   /* (a length, as twips) */
 	return (int32_t)(d > 100000 ? 100000 : d < -100000 ? -100000 : d < 0 ? d - 0.5 : d + 0.5);
 }
 
-static uint32_t col(const char *v) { return v && *v == '#' && strlen(v) == 7 ? (uint32_t)strtoul(v + 1, NULL, 16) : AUTO_COLOR; }
+static uint32_t col(const char *v) { return xml_color(v, AUTO_COLOR); }
 
 static OStyle *style_by(In *in, const char *name, int family)
 {

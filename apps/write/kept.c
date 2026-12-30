@@ -247,22 +247,13 @@ int kept_xml(Kept *k, Xml *x, const Names *in)
 }
 
 /* (from the memory it's in, its marks and all: names of relations are looked at nowhere) */
-typedef struct { const char *p; size_t n; } Mem;
-static size_t mem_read(void *arg, char *buf, size_t n)
-{
-	Mem *m = arg;
-	n = n < m->n ? n : m->n;
-	memcpy(buf, m->p, n), m->p += n, m->n -= n;
-	return n;
-}
-
 Node *kept_tree(const void *xml, size_t n, int (*take)(void *arg, Xml *x), void *arg)
 {
-	Mem m = {xml, n};
+	XmlMem m = {xml, n};
 	Xml x;
 	Node *t = NULL;
 	int k;
-	if (!n || xml_open(&x, mem_read, &m))
+	if (!n || xml_open(&x, xml_from_mem, &m))
 		return NULL;
 	while ((k = xml_next(&x)) > 0 && k != XML_START)
 		;
@@ -275,19 +266,6 @@ Node *kept_tree(const void *xml, size_t n, int (*take)(void *arg, Xml *x), void 
 /* ---------- the parts it leads to ---------- */
 
 typedef struct { Kept *k; const Zip *z; Node *types; char **seen; size_t bytes; int bad; } Parts;
-
-static const char *type_of(const Parts *in, const char *part)   /* (what [Content_Types].xml says it is) */
-{
-	const char *ext = strrchr(part, '.'), *usual = "application/octet-stream";
-	for (const Node *n = in->types ? in->types->kid : NULL; n; n = n->next) {
-		const char *p = at(n, "PartName"), *e = at(n, "Extension"), *t = at(n, "ContentType");
-		if (t && p && !strcasecmp(p + (*p == '/'), part))
-			return t;
-		if (t && e && ext && !strcasecmp(e, ext + 1))
-			usual = t;
-	}
-	return usual;
-}
 
 static void leads(const char *from, const char *to, char *out, size_t n)   /* (what a part's relation is to: the whole of its name) */
 {
@@ -320,7 +298,7 @@ static int part_kept(Parts *in, const char *name)   /* (its number; -1) */
 	const char *file = strrchr(name, '/') ? strrchr(name, '/') + 1 : name, *ext = strrchr(file, '.');
 	k->part = grown(k->part, (size_t)k->npart * sizeof *k->part), in->seen = grown(in->seen, (size_t)k->npart * sizeof *in->seen);
 	KeptPart *p = &k->part[me];
-	*p = (KeptPart){.type = own(type_of(in, name)), .data = data, .n = n}, in->seen[me] = own(name), in->bytes += n;
+	*p = (KeptPart){.type = own(tree_type(in->types, name)), .data = data, .n = n}, in->seen[me] = own(name), in->bytes += n;
 	for (size_t i = 0; ext && ext[i + 1] && i + 1 < sizeof p->ext; i++)
 		p->ext[i] = isalnum((unsigned char)ext[i + 1]) ? ext[i + 1] : 'x';
 	char r[600], to[500];

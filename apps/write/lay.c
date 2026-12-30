@@ -1788,6 +1788,14 @@ int line_of(const Laid *l, int at, int end)
 	return i;
 }
 
+void line_ends_at(const Para *p, const Laid *l, int at, int end, int *from, int *to)
+{
+	int n = line_of(l, at, end), e = l->line[n].to;
+	if (n < l->nline - 1 && e > l->line[n].from && (p->t[e - 1] == ' ' || p->t[e - 1] == '\n'))
+		e--;
+	*from = l->line[n].from, *to = e;
+}
+
 static float piece_x(const Doc *d, const Para *p, const Piece *q, int at)
 {
 	const Look *k = &d->look[q->look];

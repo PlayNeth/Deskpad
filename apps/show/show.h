@@ -159,7 +159,6 @@ void play_stop(void);
 
 /* ---- main.c ---- */
 extern char path[];
-void status_tip(const char *t);          /* (said in the status bar) */
 void refresh(void);                      /* (everything that shows the slide) */
 void context_menu(int x_root, int y_root);
 void slide_menu(int x_root, int y_root);

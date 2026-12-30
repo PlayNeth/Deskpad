@@ -7,7 +7,6 @@
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
-#include <wctype.h>
 
 static uint16_t pen_now = 0xffff;
 static double goal = -1;
@@ -163,34 +162,12 @@ Pos words_at(double x, double y, int *end)
 	return (Pos){b->p, a};
 }
 
-static int alnum(const char *t, int n, int at)
-{
-	int l;
-	uint32_t c = utf8_get(t + at, n - at, &l);
-	return iswalnum((wint_t)c) || c == '_' || c == '\'' || c == 0x2019 || (c >= 0x300 && c < 0x370);
-}
-
 void words_choose(Pos p, int para)
 {
 	const Para *q = &words()->p[p.p];
-	int a = p.at, b = p.at;
-	if (para) {
-		anchor = (Pos){p.p, 0}, caret = (Pos){p.p, q->n};
-		return;
-	}
-	if (a == q->n && a)
-		a = b = on_char(q->t, q->n, a, 1);
-	if (q->n) {
-		int kind = alnum(q->t, q->n, a), sp = isspace((unsigned char)q->t[a]) != 0;
-		while (a > 0) {
-			int c = on_char(q->t, q->n, a, 1);
-			if (alnum(q->t, q->n, c) != kind || (isspace((unsigned char)q->t[c]) != 0) != sp)
-				break;
-			a = c;
-		}
-		while (b < q->n && alnum(q->t, q->n, b) == kind && (isspace((unsigned char)q->t[b]) != 0) == sp)
-			b = on_char(q->t, q->n, b, 0);
-	}
+	int a = 0, b = q->n;
+	if (!para)
+		word_at(q, p.at, &a, &b);
 	anchor = (Pos){p.p, a}, caret = (Pos){p.p, b};
 }
 
@@ -198,29 +175,9 @@ static Pos word_from(Pos p, int back)
 {
 	const Text *t = words();
 	const Para *q = &t->p[p.p];
-	if (back) {
-		if (!p.at)
-			return p.p ? (Pos){p.p - 1, t->p[p.p - 1].n} : p;
-		int at = on_char(q->t, q->n, p.at, 1);
-		while (at > 0 && isspace((unsigned char)q->t[at]))
-			at = on_char(q->t, q->n, at, 1);
-		int kind = alnum(q->t, q->n, at);
-		while (at > 0) {
-			int b = on_char(q->t, q->n, at, 1);
-			if (isspace((unsigned char)q->t[b]) || alnum(q->t, q->n, b) != kind)
-				break;
-			at = b;
-		}
-		return (Pos){p.p, at};
-	}
-	if (p.at >= q->n)
-		return p.p + 1 < t->n ? (Pos){p.p + 1, 0} : p;
-	int at = p.at, kind = alnum(q->t, q->n, at);
-	while (at < q->n && !isspace((unsigned char)q->t[at]) && alnum(q->t, q->n, at) == kind)
-		at = on_char(q->t, q->n, at, 0);
-	while (at < q->n && isspace((unsigned char)q->t[at]))
-		at++;
-	return (Pos){p.p, at};
+	if (back)
+		return p.at ? (Pos){p.p, word_back(q, p.at)} : p.p ? (Pos){p.p - 1, t->p[p.p - 1].n} : p;
+	return p.at < q->n ? (Pos){p.p, word_on(q, p.at)} : p.p + 1 < t->n ? (Pos){p.p + 1, 0} : p;
 }
 
 /* what's chosen washed over, and the caret; drawn where the text is (its own points) */
@@ -421,11 +378,9 @@ int cell_go(int by)   /* (Tab in a table: the next cell; past the last, a row mo
 static void line_ends(Pos p, Pos *a, Pos *z)
 {
 	const Para *q = &words()->p[p.p];
-	const Laid *l = q->laid;
-	int n = line_of(l, p.at, at_end), e = l->line[n].to;
-	if (n < l->nline - 1 && e > l->line[n].from && (q->t[e - 1] == ' ' || q->t[e - 1] == '\n'))
-		e--;
-	*a = (Pos){p.p, l->line[n].from}, *z = (Pos){p.p, e};
+	int from, to;
+	line_ends_at(q, q->laid, p.at, at_end, &from, &to);
+	*a = (Pos){p.p, from}, *z = (Pos){p.p, to};
 }
 
 static void line_go(int by, int extend)

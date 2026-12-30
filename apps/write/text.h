@@ -235,5 +235,8 @@ void edit_join(Doc *d);                                              /* (the nex
 Pos text_insert(Doc *d, int text, Pos at, const char *s, int n, uint16_t look);   /* ('\n' begins a paragraph. Both on the record, when changes are) */
 Pos text_delete(Doc *d, int text, Pos a, Pos b);                     /* (where what comes instead goes: a, or, when it's still there, its end) */
 int on_char(const char *t, int n, int at, int back);                 /* (the next character's place, or the one before's: marks go with their letter) */
+int word_back(const Para *q, int at);                                /* (where the word before there begins: at isn't 0) */
+int word_on(const Para *q, int at);                                  /* (where the next one does: at isn't the paragraph's end) */
+void word_at(const Para *q, int at, int *from, int *to);             /* (the one that's there: or the spaces, or the signs) */
 uint32_t utf8_get(const char *s, int n, int *len);
 #endif

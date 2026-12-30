@@ -18,10 +18,6 @@ double odf_len(const char *v, double other)   /* (points) */
 	return !strncmp(e, "cm", 2) ? k * 72 / 2.54 : !strncmp(e, "mm", 2) ? k * 72 / 25.4 : !strncmp(e, "in", 2) ? k * 72 : !strncmp(e, "px", 2) ? k * 0.75 : !strncmp(e, "pc", 2) ? k * 12 : k;
 }
 double odf_lena(const Node *n, const char *k, double other) { return odf_len(at(n, k), other); }
-uint32_t odf_color(const char *v, uint32_t other)
-{
-	return v && *v == '#' && strlen(v) == 7 ? (uint32_t)strtoul(v + 1, NULL, 16) : other;
-}
 static int same(const char *a, const char *b) { return a && b && !strcmp(a, b); }
 
 /* ---------- fills and lines ---------- */
@@ -34,13 +30,13 @@ Paint odf_paint(const Odf *in, const Graphic *w, Paint other)
 		return other;
 	if (!strcmp(w->fill, "none"))
 		return p;
-	p = paint_solid(odf_color(w->color, 0x729fcf));
+	p = paint_solid(xml_color(w->color, 0x729fcf));
 	if (!strcmp(w->fill, "gradient")) {
 		const Node *g = in->style(in->arg, "gradient", w->shade);
 		const char *st = at(g, "style"), *an = at(g, "angle");
 		if (g) {
 			double a = an ? strtod(an, NULL) : 0;
-			uint32_t c0 = odf_color(at(g, "start-color"), 0), c1 = odf_color(at(g, "end-color"), 0xffffff);
+			uint32_t c0 = xml_color(at(g, "start-color"), 0), c1 = xml_color(at(g, "end-color"), 0xffffff);
 			if (an && !strstr(an, "deg") && !strstr(an, "rad"))
 				a /= 10;   /* (a number alone: tenths of a degree) */
 			p.angle = (int16_t)(((90 - (int)lround(a)) % 360 + 360) % 360);
@@ -48,7 +44,7 @@ Paint odf_paint(const Odf *in, const Graphic *w, Paint other)
 			p.kind = same(st, "linear") || same(st, "axial") || !st ? PAINT_SHADE : PAINT_ROUND, p.c = c0;
 			for (const Node *q = g->kid; q && p.nstop < STOPS; q = q->next)
 				if (is(q, "gradient-stop"))
-					p.stop[p.nstop].c = odf_color(at(q, "color-value"), 0), p.stop[p.nstop++].at = (int)lround(fmin(fmax(at_num(q, "offset", 0), 0), 1) * 100);
+					p.stop[p.nstop].c = xml_color(at(q, "color-value"), 0), p.stop[p.nstop++].at = (int)lround(fmin(fmax(at_num(q, "offset", 0), 0), 1) * 100);
 			if (p.nstop < 2) {
 				p.nstop = 0;
 				if (same(st, "axial"))
@@ -123,7 +119,7 @@ static int tip_of(const char *m)
 void odf_line(const Odf *in, const Graphic *w, Shape *s)
 {
 	if (w->stroke)
-		s->line = !strcmp(w->stroke, "none") ? AUTO_COLOR : odf_color(w->line, 0x3465a4);
+		s->line = !strcmp(w->stroke, "none") ? AUTO_COLOR : xml_color(w->line, 0x3465a4);
 	s->line_w = (float)odf_len(w->width, 0);
 	s->line_w = s->line_w < 0.3f ? 0.5f : s->line_w;
 	if (w->stroke && !strcmp(w->stroke, "dash")) {

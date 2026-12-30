@@ -123,11 +123,11 @@ static void look_in(const In *in, const Node *t, Look *l)
 	if ((v = at(t, "text-position")))
 		l->flags = (uint16_t)((l->flags & ~(L_SUP | L_SUB)) | (!strncmp(v, "super", 5) || atoi(v) > 0 ? L_SUP : !strncmp(v, "sub", 3) || atoi(v) < 0 ? L_SUB : 0));
 	if ((v = at(t, "color")))
-		l->color = odf_color(v, l->color);
+		l->color = xml_color(v, l->color);
 	if ((v = at(t, "use-window-font-color")) && !strcmp(v, "true"))
 		l->color = AUTO_COLOR;
 	if ((v = at(t, "background-color")))
-		l->back = odf_color(v, AUTO_COLOR);
+		l->back = xml_color(v, AUTO_COLOR);
 }
 
 static void set_in(const Node *p, Set *s)
@@ -528,7 +528,7 @@ static void table_in(In *in, const Node *t, Shape *s)
 						in->d->lost |= LOST_CELLS;
 					line = v ? v : line;
 					if (h && !o->line)
-						o->line = (int16_t)fmin(fmax(odf_len(v, 0.5) * 8 + 0.5, 1), 800), o->color = odf_color(h, 0);
+						o->line = (int16_t)fmin(fmax(odf_len(v, 0.5) * 8 + 0.5, 1), 800), o->color = xml_color(h, 0);
 				}
 				Paint f = odf_paint(&in->odf, &w, (Paint){0});
 				l->fill = f.kind == PAINT_NONE ? AUTO_COLOR : f.kind == PAINT_SOLID ? f.c : f.nstop ? f.stop[0].c : AUTO_COLOR, l->valign = tmp.valign;

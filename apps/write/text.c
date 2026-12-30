@@ -4,10 +4,12 @@
 #include "kept.h"
 #include "util.h"
 
+#include <ctype.h>
 #include <fribidi.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <wctype.h>
 
 /* ---------- pools ---------- */
 
@@ -721,4 +723,57 @@ int on_char(const char *t, int n, int at, int back)
 	while (at < n && (joined = c, mark(c = utf8_get(t + at, n - at, &l)) || joined == 0x200d))
 		at += l;
 	return at;
+}
+
+/* ---------- words ---------- */
+
+static int alnum(const char *t, int n, int at)
+{
+	int l;
+	uint32_t c = utf8_get(t + at, n - at, &l);
+	return iswalnum((wint_t)c) || c == '_' || c == '\'' || c == 0x2019 || (c >= 0x300 && c < 0x370);
+}
+
+int word_back(const Para *q, int at)
+{
+	at = on_char(q->t, q->n, at, 1);
+	while (at > 0 && isspace((unsigned char)q->t[at]))
+		at = on_char(q->t, q->n, at, 1);
+	int kind = alnum(q->t, q->n, at);
+	while (at > 0) {
+		int b = on_char(q->t, q->n, at, 1);
+		if (isspace((unsigned char)q->t[b]) || alnum(q->t, q->n, b) != kind)
+			break;
+		at = b;
+	}
+	return at;
+}
+
+int word_on(const Para *q, int at)
+{
+	int kind = alnum(q->t, q->n, at);
+	while (at < q->n && !isspace((unsigned char)q->t[at]) && alnum(q->t, q->n, at) == kind)
+		at = on_char(q->t, q->n, at, 0);
+	while (at < q->n && isspace((unsigned char)q->t[at]))
+		at++;
+	return at;
+}
+
+void word_at(const Para *q, int at, int *from, int *to)
+{
+	int a = at, b = at;
+	if (a == q->n && a)
+		a = b = on_char(q->t, q->n, a, 1);
+	if (q->n) {
+		int kind = alnum(q->t, q->n, a), sp = isspace((unsigned char)q->t[a]) != 0;
+		while (a > 0) {
+			int c = on_char(q->t, q->n, a, 1);
+			if (alnum(q->t, q->n, c) != kind || (isspace((unsigned char)q->t[c]) != 0) != sp)
+				break;
+			a = c;
+		}
+		while (b < q->n && alnum(q->t, q->n, b) == kind && (isspace((unsigned char)q->t[b]) != 0) == sp)
+			b = on_char(q->t, q->n, b, 0);
+	}
+	*from = a, *to = b;
 }

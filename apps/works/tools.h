@@ -48,6 +48,16 @@ void sweep_close(void);
 int sweep_event(XEvent *e);
 void sweep_draw(UiWindow *win, Surface *s);
 
+/* the status bar: what the pointer's on (a ToolHost's tip), said there instead of the rest; "" when there's nothing */
+void works_tips_in(Widget *status);
+void works_tip(const char *t);
+const char *works_tip_now(void);
+/* the zoom's menu: seven of them, and one that fits (its name; NULL: there's none). zoom: the one that's on, 0 for the one that
+   fits; how many items it makes. And that menu over the status bar, at x along it */
+int works_zooms(UiMenuItem *m, const int *zooms, int zoom, int id, const char *fits, int fits_id);
+void works_menu_over(Widget *status, int x, const UiMenuItem *m, int n, void (*run)(UiWindow *uw, int id));
+
+void works_cursor(UiWindow *win, int shape);         /* (the pointer's: XC_...; -1: the usual) */
 void works_place(const char *path, char *dir, size_t n);   /* (where a file's boxes begin: at path, or the documents when there's none) */
 int works_inches(void);                              /* (the country measures in them) */
 

@@ -7,7 +7,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <strings.h>
 
 #define EMU 12700.0
 
@@ -140,21 +139,6 @@ static int picture_by(void *in, const char *id) { return picture_in(in, id); }
 
 /* ---------- charts ---------- */
 
-static const char *type_of(In *in, const char *part)   /* (what [Content_Types].xml says it is) */
-{
-	const char *ext = strrchr(part, '.'), *usual = "application/octet-stream";
-	if (!in->types)
-		in->types = tree_read(in->z, "[Content_Types].xml");
-	for (const Node *n = in->types ? in->types->kid : NULL; n; n = n->next) {
-		const char *p = at(n, "PartName"), *e = at(n, "Extension"), *t = at(n, "ContentType");
-		if (t && p && !strcasecmp(p + (*p == '/'), part))
-			return t;
-		if (t && e && ext && !strcasecmp(e, ext + 1))
-			usual = t;
-	}
-	return usual;
-}
-
 /* a part of a chart's as it is, and those it goes to: its number, or -1 */
 static int part_kept(In *in, ChartDoc *c, const char *part, char (*seen)[200])
 {
@@ -171,7 +155,9 @@ static int part_kept(In *in, ChartDoc *c, const char *part, char (*seen)[200])
 	if (!strncmp(part, "ppt/", 4) && name - part > 5 && name - part < 60 && !memchr(part + 4, '/', (size_t)(name - part - 5)))
 		snprintf(dir, sizeof dir, "%.*s", (int)(name - part - 5), part + 4);
 	int me = c->npart;
-	ChartPart *p = chart_part(c, dir, name, type_of(in, part));
+	if (!in->types)
+		in->types = tree_read(in->z, "[Content_Types].xml");
+	ChartPart *p = chart_part(c, dir, name, tree_type(in->types, part));
 	p->data = data, p->n = n;
 	snprintf(seen[me], sizeof *seen, "%s", part);
 	snprintf(r, sizeof r, "%.*s_rels/%s.rels", (int)(name - part), part, name);

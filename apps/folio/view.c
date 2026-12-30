@@ -936,18 +936,8 @@ void view_draw(Widget *w, Surface *s)
 
 static void cursor(int which)
 {
-	static int is = -1;
-	static Cursor c[12];
-	static const unsigned shape[] = {XC_left_ptr, XC_xterm, XC_hand2, XC_fleur, XC_crosshair, XC_pencil, XC_top_left_corner, XC_top_side, XC_top_right_corner, XC_right_side, XC_plus, XC_watch};
-	if (which == is)
-		return;
-	is = which;
-	if (!c[which])
-		c[which] = XCreateFontCursor(ui_display(), shape[which]);
-	if (which)
-		XDefineCursor(ui_display(), win->xwin, c[which]);
-	else
-		XUndefineCursor(ui_display(), win->xwin);
+	static const int shape[] = {-1, XC_xterm, XC_hand2, XC_fleur, XC_crosshair, XC_pencil, XC_top_left_corner, XC_top_side, XC_top_right_corner, XC_right_side, XC_plus, XC_watch};
+	works_cursor(win, shape[which]);
 }
 
 static const Link *link_at(int page, double x, double y)

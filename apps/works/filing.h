@@ -38,6 +38,8 @@ void filing_failed(const char *t, const char *path);    /* (told: t has a %s for
 void filing_save(const char *path, int kind);           /* (asks first when something would be lost) */
 void filing_saved_as(const char *path, int kind);       /* (file_save_as's answer) */
 void filing_unless_unsaved(void (*then)(void));         /* (then() at once, or when it's said that the changes needn't be saved) */
+const char *filing_name(const char *path);              /* (as it's called in the title: "Untitled" when it has no file yet) */
+void filing_quit(UiWindow *win);                        /* (no copy's wanted any more, what was copied is kept, and it's closed) */
 void filing_browse(UiWindow *win, const char *const *exts, const char *icon);   /* (a file to open looked for) */
 
 /* a settings file of whole numbers, "key=5" a line. One that isn't lo to hi is taken as other; hex: a colour's */

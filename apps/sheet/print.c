@@ -1,5 +1,6 @@
 /* The sheet on paper: which cells go on which page, and how they're drawn there; Page Setup. */
 #include "../../common/i18n.h"
+#include "../works/filing.h"
 #include "../works/print.h"
 #include "sheet.h"
 #include "util.h"
@@ -343,7 +344,7 @@ static void head_text(char *out, size_t n, const char *t, int page, int pages, i
 		case 'D': strftime(b, sizeof b, "%x", localtime(&now)); break;
 		case 'T': strftime(b, sizeof b, "%H:%M", localtime(&now)); break;
 		case 'A': snprintf(b, sizeof b, "%.200s", cur()->name); break;
-		case 'F': snprintf(b, sizeof b, "%.250s", *path ? path_name(path) : _("Untitled")); break;
+		case 'F': snprintf(b, sizeof b, "%.250s", filing_name(path)); break;
 		case '&': snprintf(b, sizeof b, "&"); break;
 		case 'B': *bold = 1; break;
 		case '"':
@@ -768,6 +769,6 @@ const Prints *sheet_prints(void)
 {
 	static char title[300];
 	static const Prints j = {title, "Deskpad Sheet", layout, page_size, page_draw, here, page_setup, NULL};
-	snprintf(title, sizeof title, "%.250s", *path ? path_name(path) : _("Untitled"));
+	snprintf(title, sizeof title, "%.250s", filing_name(path));
 	return &j;
 }

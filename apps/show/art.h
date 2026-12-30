@@ -34,6 +34,7 @@ Node *kid_at(const Node *n, const char *path);           /* ("spPr/xfrm/off") */
 const char *at(const Node *n, const char *k);            /* (NULL: not there) */
 double at_num(const Node *n, const char *k, double other);
 int is(const Node *n, const char *name);
+const char *tree_type(const Node *types, const char *part);   /* (what [Content_Types].xml, read, says a part is) */
 
 /* ---- art.c ---- */
 typedef struct {                          /* (whose: what a theme's colour is, by its name; a picture's number, by its relation) */
@@ -65,7 +66,6 @@ typedef struct {                          /* (whose: a style by its family and n
 typedef struct { const char *fill, *color, *shade, *image, *clear, *stroke, *line, *width, *dash, *m0, *m1; int shadow; } Graphic;   /* (as the styles have it, till the last has said) */
 double odf_len(const char *v, double other);             /* (points) */
 double odf_lena(const Node *n, const char *k, double other);
-uint32_t odf_color(const char *v, uint32_t other);
 void odf_graphic(const Node *g, Graphic *w, Shape *s);   /* (a style's graphic-properties; s NULL: only what's painted) */
 Paint odf_paint(const Odf *in, const Graphic *w, Paint other);
 void odf_line(const Odf *in, const Graphic *w, Shape *s);

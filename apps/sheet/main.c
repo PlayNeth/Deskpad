@@ -41,8 +41,7 @@ const Prints *sheet_prints(void);
 
 static unsigned tool_state(int id);
 static void tool_run(int id, int arrow, int times, int x, int y);
-static void tool_tip(const char *t);
-static ToolHost host = {.state = tool_state, .run = tool_run, .tip = tool_tip, .fill = {255, 255, 0}, .color = {190, 0, 0}, .money = "$"};
+static ToolHost host = {.state = tool_state, .run = tool_run, .tip = works_tip, .fill = {255, 255, 0}, .color = {190, 0, 0}, .money = "$"};
 
 static const Tool row1[] = {{W_NEW, 0, N_("New")}, {W_OPEN, 0, N_("Open")}, {W_SAVE, 0, N_("Save")}, {W_SEP, 0, NULL}, {W_PRINT, 0, N_("Print")}, {W_PREVIEW, 0, N_("Print Preview")}, {W_SEP, 0, NULL}, {W_FIND, 0, N_("Find")}, {W_SEP, 0, NULL}, {W_CUT, 0, N_("Cut")},
 	{W_COPY, 0, N_("Copy")}, {W_PASTE, 0, N_("Paste")}, {W_PAINTER, 0, N_("Format Painter (double-click to keep it)")}, {W_SEP, 0, NULL}, {W_UNDO, 0, N_("Undo")}, {W_REDO, 0, N_("Redo")}, {W_SEP, 0, NULL},
@@ -101,13 +100,6 @@ static unsigned tool_state(int id)
 	case W_THOUSANDS: return !strncmp(f, "#,##0", 5) && format_kind(f) == FMT_NUMBER ? TOOL_ON : 0;
 	default: return 0;
 	}
-}
-
-static char tip_text[128];
-static void tool_tip(const char *t)
-{
-	setf(tip_text, sizeof tip_text, "%s", t ? t : "");
-	ui_damage(status);
 }
 
 static void set_format(const char *f)
@@ -295,16 +287,16 @@ static void status_draw(Widget *w, Surface *s)
 	int y = w->y + 2, h = w->h - 3, x1 = pane_x(0), x2 = pane_x(1), ty = y + (h - font_height(ui_font(0))) / 2 + font_ascent(ui_font(0));
 	fill(d, w->x, w->y, w->w, w->h, C_FACE);
 	bevel(d, 2, y, x1 - 4, h, BEVEL_THIN_IN), bevel(d, x1, y, x2 - x1 - 2, h, BEVEL_THIN_IN), bevel(d, x2, y, w->w - x2 - 2, h, BEVEL_THIN_IN);
-	const char *t = *tip_text ? tip_text : ed.mode == ED_EDIT ? _("Edit") : ed.mode ? edit_points() && ed.from >= 0 ? _("Point") : _("Typing") : painter_on() ? _("Choose where these formats go") : _("Ready");
+	const char *t = *works_tip_now() ? works_tip_now() : ed.mode == ED_EDIT ? _("Edit") : ed.mode ? edit_points() && ed.from >= 0 ? _("Point") : _("Typing") : painter_on() ? _("Choose where these formats go") : _("Ready");
 	char some[128];
 	const Tab *f = cur();
-	if (!*tip_text && !ed.mode && f->filtered && f->nfc) {
+	if (!*works_tip_now() && !ed.mode && f->filtered && f->nfc) {
 		int n = 0, all = f->filter.r1 - f->filter.r0;
 		for (int r = f->filter.r0 + 1; r <= f->filter.r1; r++)
 			n += !(row_hidden(f, r) & HID_FILTER);
 		snprintf(some, sizeof some, _("%d of %d rows shown"), n, all), t = some;
 	}
-	int old = *tip_text || ed.mode || painter_on() ? 0 : book_old(book, gcol(f->c), f->r);
+	int old = *works_tip_now() || ed.mode || painter_on() ? 0 : book_old(book, gcol(f->c), f->r);
 	if (old)
 		t = old == 1 ? _("Out of date: this formula can't be worked out here") : _("It reads a value that's out of date");
 	font_draw_fit(ui_font(0), s, 8, ty, x1 - 16, C_TEXT, t);
@@ -332,25 +324,15 @@ static void status_draw(Widget *w, Surface *s)
 }
 
 static const int zooms[] = {50, 75, 90, 100, 125, 150, 200};
-static int zoom_items(UiMenuItem *m)
-{
-	static char t[7][8];
-	for (int i = 0; i < 7; i++) {
-		snprintf(t[i], sizeof t[i], "%d%%", zooms[i]);
-		m[i] = (UiMenuItem){.label = t[i], .id = M_ZOOM + i, .radio = 1, .checked = zoom == zooms[i]};
-	}
-	return 7;
-}
+static int zoom_items(UiMenuItem *m) { return works_zooms(m, zooms, zoom, M_ZOOM, NULL, 0); }
 
 static int status_event(Widget *w, XEvent *e)
 {
 	if (e->type != ButtonPress)
 		return 1;
 	if (e->xbutton.x >= pane_x(1) && e->xbutton.button == Button1) {
-		UiMenuItem m[7];
-		int n = zoom_items(m), x, y;
-		ui_root_off(w, pane_x(1), 0, &x, &y);
-		ui_menu(win, m, n, x, y - ui_menu_height(m, n), run);
+		UiMenuItem m[LEN(zooms)];
+		works_menu_over(w, pane_x(1), m, zoom_items(m), run);
 	}
 	return 1;
 }
@@ -366,7 +348,7 @@ void set_zoom(int p)
 static void update_title(void)
 {
 	char t[PATH_MAX + 64];
-	snprintf(t, sizeof t, "%s%s - Deskpad Sheet", book_changed(book) ? "*" : "", *path ? path_name(path) : _("Untitled"));
+	snprintf(t, sizeof t, "%s%s - Deskpad Sheet", book_changed(book) ? "*" : "", filing_name(path));
 	ui_set_title(win, t);
 }
 
@@ -536,12 +518,7 @@ static const Lost lost_names[] = {{LOSE_SHEETS, N_("the other sheets")}, {LOSE_L
 static const Filing filing = {.title = N_("Deskpad Sheet"), .program = "deskpad-sheet", .path = path, .kind = &kind, .state = state, .typed = edit_commit, .open = open_path, .save = save_book, .loses = loses, .lacks = lacks, .saved = saved,
 	.lost = lost_names, .nlost = LEN(lost_names), .cut_off = N_("Deskpad Sheet was cut off before \"%s\" was saved, but a copy of it was kept. Open the copy?"), .copy_ext = ".ods", .copy_kind = FILE_ODS, .left = open_left};
 
-static void quit(void)
-{
-	recover_done();
-	clip_keep();
-	ui_close(win);
-}
+static void quit(void) { filing_quit(win); }
 
 static void closing(UiWindow *uw)
 {
@@ -913,7 +890,7 @@ int main(int argc, char **argv)
 	grid->draw = grid_draw, grid->event = grid_event, grid->on_text = typed, grid->has_caret = 1, grid->keep_ltr = 1;
 	grid_start();
 	status = ui_add(win, UI_CUSTOM, 0, 0, 10, 10, "");
-	status->draw = status_draw, status->event = status_event;
+	status->draw = status_draw, status->event = status_event, works_tips_in(status);
 	layout(win);
 	win->focus = grid;
 	filing_start(&filing);

@@ -556,7 +556,7 @@ void rev_tip(void)
 	char t[128];
 	int some = !chosen() && rev_said(t, sizeof t);
 	if (some || told)
-		status_tip(some ? t : "");
+		works_tip(some ? t : "");
 	told = some;
 }
 

@@ -1,6 +1,7 @@
 /* A document's file, as Sheet, Write and Show all treat it (filing.h). A question stays open while the document's worked
  * on, and another can be opened behind it: each remembers which document it was about, and how that was. */
 #include "../../common/browse.h"
+#include "../../common/clip.h"
 #include "../../common/config.h"
 #include "../../common/i18n.h"
 #include "../../common/recent.h"
@@ -147,6 +148,15 @@ static void picked(const char *path)
 		filing_unless_unsaved(open_it);
 }
 
+const char *filing_name(const char *path) { return *path ? path_name(path) : _("Untitled"); }
+
+void filing_quit(UiWindow *win)
+{
+	recover_done();
+	clip_keep();
+	ui_close(win);
+}
+
 void filing_browse(UiWindow *win, const char *const *exts, const char *icon)
 {
 	char dir[PATH_MAX];
@@ -187,7 +197,7 @@ static void look_left(void)
 	char t[PATH_MAX + 200];
 	if (!recover_look(left, sizeof left, left_of, sizeof left_of, &left_lost))
 		return;
-	snprintf(t, sizeof t, _(own->cut_off), *left_of ? path_name(left_of) : _("Untitled"));
+	snprintf(t, sizeof t, _(own->cut_off), filing_name(left_of));
 	ui_confirm(_(own->title), t, "dialog-question", _("Yes"), _("No"), left_answer, NULL);
 }
 

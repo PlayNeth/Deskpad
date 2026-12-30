@@ -4,6 +4,7 @@
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 
 static void *got(void *p)
 {
@@ -122,6 +123,19 @@ Node *tree_from(Xml *x, int (*take)(void *arg, Xml *x), void *arg)
 }
 
 int is(const Node *n, const char *name) { return n && n->name && !strcmp(n->name, name); }
+
+const char *tree_type(const Node *types, const char *part)
+{
+	const char *ext = strrchr(part, '.'), *usual = "application/octet-stream";
+	for (const Node *n = types ? types->kid : NULL; n; n = n->next) {
+		const char *p = at(n, "PartName"), *e = at(n, "Extension"), *t = at(n, "ContentType");
+		if (t && p && !strcasecmp(p + (*p == '/'), part))
+			return t;
+		if (t && e && ext && !strcasecmp(e, ext + 1))
+			usual = t;
+	}
+	return usual;
+}
 
 Node *kid(const Node *n, const char *name)
 {

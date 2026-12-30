@@ -16,6 +16,16 @@ int xml_open(Xml *x, size_t (*read)(void *, char *, size_t), void *arg)
 
 void xml_close(Xml *x) { free(x->buf); x->buf = NULL; }
 
+size_t xml_from_mem(void *arg, char *buf, size_t n)
+{
+	XmlMem *m = arg;
+	n = n < m->n ? n : m->n;
+	memcpy(buf, m->p, n), m->p += n, m->n -= n;
+	return n;
+}
+
+uint32_t xml_color(const char *v, uint32_t other) { return v && *v == '#' && strlen(v) == 7 ? (uint32_t)strtoul(v + 1, NULL, 16) : other; }
+
 /* more of it after what's kept from pos on; 0: there's no more */
 static int fill(Xml *x)
 {

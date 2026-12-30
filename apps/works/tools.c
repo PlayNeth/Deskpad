@@ -8,6 +8,7 @@
 #include "config.h"
 #include "monitors.h"
 
+#include <X11/cursorfont.h>
 #include <langinfo.h>
 #include <limits.h>
 #include <stdio.h>
@@ -764,6 +765,52 @@ void follow_link(const char *to)
 	if (!*to || *to == '#' || *to == '-')
 		return;
 	sys_spawn((char *const[]){"xdg-open", (char *)to, NULL});
+}
+
+static char tip_text[128];
+static Widget *tips_in;
+
+void works_tips_in(Widget *status) { tips_in = status; }
+const char *works_tip_now(void) { return tip_text; }
+void works_tip(const char *t)
+{
+	setf(tip_text, sizeof tip_text, "%s", t ? t : "");
+	if (tips_in)
+		ui_damage(tips_in);
+}
+
+int works_zooms(UiMenuItem *m, const int *zooms, int zoom, int id, const char *fits, int fits_id)
+{
+	static char t[7][8];
+	for (int i = 0; i < 7; i++) {
+		snprintf(t[i], sizeof t[i], "%d%%", zooms[i]);
+		m[i] = (UiMenuItem){.label = t[i], .id = id + i, .radio = 1, .checked = zoom == zooms[i]};
+	}
+	if (fits)
+		m[7] = (UiMenuItem){.label = fits, .id = fits_id, .radio = 1, .checked = !zoom};
+	return fits ? 8 : 7;
+}
+
+void works_menu_over(Widget *status, int x, const UiMenuItem *m, int n, void (*run)(UiWindow *uw, int id))
+{
+	int rx, ry;
+	ui_root_off(status, x, 0, &rx, &ry);
+	ui_menu(status->win, m, n, rx, ry - ui_menu_height(m, n), run);
+}
+
+void works_cursor(UiWindow *win, int shape)
+{
+	static Cursor made[XC_num_glyphs];
+	static int now = -2;
+	if (shape == now)
+		return;
+	now = shape;
+	if (shape >= 0 && !made[shape])
+		made[shape] = XCreateFontCursor(ui_display(), (unsigned)shape);
+	if (shape >= 0)
+		XDefineCursor(ui_display(), win->xwin, made[shape]);
+	else
+		XUndefineCursor(ui_display(), win->xwin);
 }
 
 void works_place(const char *path, char *dir, size_t n)

@@ -8,7 +8,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <wctype.h>
 
 static uint16_t pen_now = 0xffff;        /* (chosen for what's typed next; 0xffff: as what's before it) */
 static Pos typed_to = {-1, 0};           /* (where typing left off: it goes on as one step) */
@@ -232,58 +231,18 @@ static void soft_line(void)
 	moved();
 }
 
-static int alnum(const char *t, int n, int at)
-{
-	int l;
-	uint32_t c = utf8_get(t + at, n - at, &l);
-	return iswalnum((wint_t)c) || c == '_' || c == '\'' || c == 0x2019 || (c >= 0x300 && c < 0x370);
-}
-
 Pos word_from(Pos p, int back)
 {
 	const Para *q = para_at(p.p);
-	if (back) {
-		if (!p.at)
-			return p.p ? (Pos){p.p - 1, para_at(p.p - 1)->n} : p;
-		int at = on_char(q->t, q->n, p.at, 1);
-		while (at > 0 && isspace((unsigned char)q->t[at]))
-			at = on_char(q->t, q->n, at, 1);
-		int kind = alnum(q->t, q->n, at);
-		while (at > 0) {
-			int b = on_char(q->t, q->n, at, 1);
-			if (isspace((unsigned char)q->t[b]) || alnum(q->t, q->n, b) != kind)
-				break;
-			at = b;
-		}
-		return (Pos){p.p, at};
-	}
-	if (p.at >= q->n)
-		return p.p + 1 < cur()->n ? (Pos){p.p + 1, 0} : p;
-	int at = p.at, kind = alnum(q->t, q->n, at);
-	while (at < q->n && !isspace((unsigned char)q->t[at]) && alnum(q->t, q->n, at) == kind)
-		at = on_char(q->t, q->n, at, 0);
-	while (at < q->n && isspace((unsigned char)q->t[at]))
-		at++;
-	return (Pos){p.p, at};
+	if (back)
+		return p.at ? (Pos){p.p, word_back(q, p.at)} : p.p ? (Pos){p.p - 1, para_at(p.p - 1)->n} : p;
+	return p.at < q->n ? (Pos){p.p, word_on(q, p.at)} : p.p + 1 < cur()->n ? (Pos){p.p + 1, 0} : p;
 }
 
 void choose_word(Pos p)
 {
-	const Para *q = para_at(p.p);
-	int a = p.at, b = p.at;
-	if (a == q->n && a)
-		a = b = on_char(q->t, q->n, a, 1);
-	if (q->n) {
-		int kind = alnum(q->t, q->n, a), sp = isspace((unsigned char)q->t[a]) != 0;
-		while (a > 0) {
-			int c = on_char(q->t, q->n, a, 1);
-			if (alnum(q->t, q->n, c) != kind || (isspace((unsigned char)q->t[c]) != 0) != sp)
-				break;
-			a = c;
-		}
-		while (b < q->n && alnum(q->t, q->n, b) == kind && (isspace((unsigned char)q->t[b]) != 0) == sp)
-			b = on_char(q->t, q->n, b, 0);
-	}
+	int a, b;
+	word_at(para_at(p.p), p.at, &a, &b);
 	anchor = (Pos){p.p, a}, caret = (Pos){p.p, b};
 }
 

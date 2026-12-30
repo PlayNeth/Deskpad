@@ -521,8 +521,6 @@ static const struct { const char *w; int kind, op; } ods_words[] = {{"formula-is
 	{"bottom-elements(", CF_TOP, CO_BOTTOM}, {"top-percent(", CF_TOP, CO_PERCENT}, {"bottom-percent(", CF_TOP, CO_BOTTOM | CO_PERCENT}, {"above-average", CF_AVERAGE, 0}, {"below-average", CF_AVERAGE, CO_BELOW},
 	{"above-equal-average", CF_AVERAGE, CO_EVEN}, {"below-equal-average", CF_AVERAGE, CO_BELOW | CO_EVEN}};
 
-static uint32_t hex_of(const char *a, uint32_t none) { return a && *a == '#' && strlen(a) == 7 ? (uint32_t)strtoul(a + 1, NULL, 16) : none; }
-
 static void condition_in(CondRaw *r, const char *v)
 {
 	Cond *c = &r->c;
@@ -632,7 +630,7 @@ int cond_part_ods(CondIn *in, Book *b, const Xml *x, int k, LookOf look, void *a
 		c->kind = CF_BAR, c->lo = (int)between(attr_num(x, "calcext:min-length", 0), 0, 100), c->hi = (int)between(attr_num(x, "calcext:max-length", 100), 0, 100);
 		c->smooth = !(a = xml_attr(x, "calcext:gradient")) || *a != 'f', c->hide = (a = xml_attr(x, "calcext:show-value")) && *a == 'f';
 		c->axis = !(a = xml_attr(x, "calcext:axis-position")) ? 1 : !strcmp(a, "none") ? 0 : !strcmp(a, "middle") ? 2 : 1;
-		c->color[0] = hex_of(xml_attr(x, "calcext:positive-color"), 0x0000ff), c->color[1] = hex_of(xml_attr(x, "calcext:negative-color"), 0xff0000), c->color[2] = hex_of(xml_attr(x, "calcext:axis-color"), 0);
+		c->color[0] = xml_color(xml_attr(x, "calcext:positive-color"), 0x0000ff), c->color[1] = xml_color(xml_attr(x, "calcext:negative-color"), 0xff0000), c->color[2] = xml_color(xml_attr(x, "calcext:axis-color"), 0);
 	} else if (!strcmp(n, "icon-set")) {
 		int s = set_named(xml_attr(x, "calcext:icon-set-type"));
 		c->kind = CF_ICONS, c->icons = s < 0 ? 0 : s, r->bad = s < 0, c->hide = (a = xml_attr(x, "calcext:show-value")) && *a == 'f';
@@ -645,7 +643,7 @@ int cond_part_ods(CondIn *in, Book *b, const Xml *x, int k, LookOf look, void *a
 			return 1;
 		m->kind = which(ods_marks, MANY(ods_marks), xml_attr(x, "calcext:type"), MK_NUM), mark_says(r, xml_attr(x, "calcext:value"));
 		if (n[0] == 'c' && r->ncolor < 3)
-			c->color[r->ncolor++] = hex_of(xml_attr(x, "calcext:color"), 0);
+			c->color[r->ncolor++] = xml_color(xml_attr(x, "calcext:color"), 0);
 		c->hide |= (a = xml_attr(x, "calcext:show-value")) && *a == 'f';
 	}
 	return 1;

@@ -65,6 +65,7 @@ int put_on(const Doc *d, const Put *p, int page);                    /* (it's on
 /* in one line: how far along a place is, and the place at so far along */
 float line_x(const Doc *d, const Para *p, const Laid *l, int line, int at);
 int line_at(const Doc *d, const Para *p, const Laid *l, int line, float x);
+void line_ends_at(const Para *p, const Laid *l, int at, int end, int *from, int *to);   /* (its line's: before the space it was broken at) */
 int line_of(const Laid *l, int at, int end);   /* (end: at the end of one, rather than the next's start, when it's both) */
 void look_face(const Look *l, Face **f, double *size, double *rise);
 float look_width(const Look *l, const char *s, int n);

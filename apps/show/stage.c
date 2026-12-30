@@ -407,15 +407,8 @@ void thing_new(int kind, const char *geom, int arrow, double x, double y, double
 
 static void cursor(int which)
 {
-	static Cursor c[12];
-	static int now = -1;
-	static const unsigned shape[] = {XC_left_ptr, XC_xterm, XC_sb_h_double_arrow, XC_sb_v_double_arrow, XC_bottom_right_corner, XC_bottom_left_corner, XC_fleur, XC_crosshair, XC_exchange, XC_hand2};
-	if (which == now)
-		return;
-	now = which;
-	if (!c[which])
-		c[which] = XCreateFontCursor(ui_display(), shape[which]);
-	XDefineCursor(ui_display(), win->xwin, c[which]);
+	static const int shape[] = {XC_left_ptr, XC_xterm, XC_sb_h_double_arrow, XC_sb_v_double_arrow, XC_bottom_right_corner, XC_bottom_left_corner, XC_fleur, XC_crosshair, XC_exchange, XC_hand2};
+	works_cursor(win, shape[which]);
 }
 
 static double inside_line(const double *q, int n, double x, double y, int closed)   /* (how far a point is from a line) */
@@ -622,7 +615,7 @@ static void link_tip(const char *to)     /* (and its address in the status bar) 
 		abort();
 	if (*pointed)
 		link_says(pointed, at_, sizeof at_), snprintf(t, sizeof t, _("Ctrl+click to open %s"), at_);
-	status_tip(t);
+	works_tip(t);
 }
 
 const char *link_here(void)

@@ -22,8 +22,6 @@ static inline Pos first(void) { return pos_cmp(caret, anchor) < 0 ? caret : anch
 static inline Pos last(void) { return pos_cmp(caret, anchor) < 0 ? anchor : caret; }
 static inline int chosen(void) { return pos_cmp(caret, anchor) != 0; }
 
-void status_tip(const char *t);          /* (said in the status bar: main.c) */
-
 /* ---- view.c ---- */
 double scale(void);                      /* (pixels a point) */
 void view_draw(Widget *w, Surface *s);

@@ -43,7 +43,7 @@ static void spelling(void);
 
 static unsigned tool_state(int id);
 static void tool_run(int id, int arrow, int times, int x, int y);
-static ToolHost host = {.state = tool_state, .run = tool_run, .tip = status_tip, .fill = {255, 255, 0}, .color = {190, 0, 0}, .money = ""};
+static ToolHost host = {.state = tool_state, .run = tool_run, .tip = works_tip, .fill = {255, 255, 0}, .color = {190, 0, 0}, .money = ""};
 
 static const Tool row1[] = {{W_NEW, 0, N_("New")}, {W_OPEN, 0, N_("Open")}, {W_SAVE, 0, N_("Save")}, {W_SEP, 0, NULL}, {W_PRINT, 0, N_("Print")}, {W_PREVIEW, 0, N_("Print Preview")}, {W_SPELL, 0, N_("Spelling and Grammar")}, {W_FIND, 0, N_("Find")}, {W_SEP, 0, NULL},
 	{W_CUT, 0, N_("Cut")}, {W_COPY, 0, N_("Copy")}, {W_PASTE, 0, N_("Paste")}, {W_PAINTER, 0, N_("Format Painter (double-click to keep it)")}, {W_SEP, 0, NULL}, {W_UNDO, 0, N_("Undo")}, {W_REDO, 0, N_("Redo")}, {W_SEP, 0, NULL},
@@ -74,13 +74,6 @@ static unsigned tool_state(int id)
 	case W_NUMBERS: return k > N_BULLET && k < N_NOTHING ? TOOL_ON : 0;
 	default: return 0;
 	}
-}
-
-static char tip_text[128];
-void status_tip(const char *t)
-{
-	setf(tip_text, sizeof tip_text, "%s", t ? t : "");
-	ui_damage(status);
 }
 
 static void marked(int c)
@@ -245,29 +238,18 @@ static void status_draw(Widget *w, Surface *s)
 		font_draw(f, s, x + 8, ty, C_TEXT, t[i], -1);
 	}
 	bevel(d, 2, y, x - 4, h, BEVEL_THIN_IN);
-	font_draw_fit(f, s, 8, ty, x - 16, C_TEXT, *tip_text ? tip_text : painter_on() ? _("Choose where these formats go") : is_margin(text) && text & 1 ? _("Header: double-click the page to go back to it") : is_margin(text) ? _("Footer: double-click the page to go back to it") : _("Ready"));
+	font_draw_fit(f, s, 8, ty, x - 16, C_TEXT, *works_tip_now() ? works_tip_now() : painter_on() ? _("Choose where these formats go") : is_margin(text) && text & 1 ? _("Header: double-click the page to go back to it") : is_margin(text) ? _("Footer: double-click the page to go back to it") : _("Ready"));
 }
 
 static const int zooms[] = {50, 75, 90, 100, 125, 150, 200};
-static int zoom_items(UiMenuItem *m)
-{
-	static char t[7][8];
-	for (int i = 0; i < 7; i++) {
-		snprintf(t[i], sizeof t[i], "%d%%", zooms[i]);
-		m[i] = (UiMenuItem){.label = t[i], .id = M_ZOOM + i, .radio = 1, .checked = zoom == zooms[i]};
-	}
-	m[7] = (UiMenuItem){.label = _("Page Width"), .id = M_FIT, .radio = 1, .checked = !zoom};
-	return 8;
-}
+static int zoom_items(UiMenuItem *m) { return works_zooms(m, zooms, zoom, M_ZOOM, _("Page Width"), M_FIT); }
 
 static int status_event(Widget *w, XEvent *e)
 {
 	if (e->type == ButtonPress && e->xbutton.button == Button1) {
 		if (e->xbutton.x >= w->w - 70) {
 			UiMenuItem m[8];
-			int n = zoom_items(m), x, y;
-			ui_root_off(w, w->w - 70, 0, &x, &y);
-			ui_menu(win, m, n, x, y - ui_menu_height(m, n), run);
+			works_menu_over(w, w->w - 70, m, zoom_items(m), run);
 		} else if (e->xbutton.x > w->w - 180)
 			count_box();
 	}
@@ -283,7 +265,7 @@ void set_zoom(int z)
 
 /* ---------- the whole of it ---------- */
 
-static const char *base_name(void) { return *path ? path_name(path) : _("Untitled"); }
+static const char *base_name(void) { return filing_name(path); }
 
 static void update_title(void)
 {
@@ -545,11 +527,9 @@ static const Filing filing = {.title = N_("Deskpad Write"), .program = "deskpad-
 
 static void quit(void)
 {
-	recover_done();
 	settings_save(proof_kinds());
 	proof_forget(win);
-	clip_keep();
-	ui_close(win);
+	filing_quit(win);
 }
 static void closing(UiWindow *u) { (void)u, filing_unless_unsaved(quit); }
 
@@ -880,7 +860,7 @@ int main(int argc, char **argv)
 	ruler = ui_add(win, UI_CUSTOM, 0, 0, 10, 10, ""), ruler->draw = ruler_draw, ruler->event = ruler_event, ruler->keep_ltr = 1;
 	view = ui_add(win, UI_CUSTOM, 0, 0, 10, 10, "");
 	view->draw = view_draw, view->event = view_event, view->on_text = typed, view->has_caret = 1, view->keep_ltr = 1;
-	status = ui_add(win, UI_CUSTOM, 0, 0, 10, 10, ""), status->draw = status_draw, status->event = status_event;
+	status = ui_add(win, UI_CUSTOM, 0, 0, 10, 10, ""), status->draw = status_draw, status->event = status_event, works_tips_in(status);
 	doc = doc_new();
 	layout(win);
 	win->focus = view;

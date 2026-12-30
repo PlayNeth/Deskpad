@@ -73,16 +73,6 @@ typedef struct Node {
 	struct Node *kid, *last, *next;
 } Node;
 
-typedef struct { const char *p; size_t n; } Mem;
-static size_t mem_read(void *arg, char *buf, size_t n)
-{
-	Mem *m = arg;
-	n = n < m->n ? n : m->n;
-	memcpy(buf, m->p, n);
-	m->p += n, m->n -= n;
-	return n;
-}
-
 static Node *node(Heap *h, Node *in, const char *name)
 {
 	Node *n = take(h, sizeof *n);
@@ -146,9 +136,9 @@ static Node *tree(Heap *h, const Keep *f, const char *name)   /* (NULL: it's bro
 {
 	Node *at[DEEP], *root = NULL;
 	int n = 0, k;
-	Mem m = {(const char *)f->data, f->n};
+	XmlMem m = {(const char *)f->data, f->n};
 	Xml x;
-	if (xml_open(&x, mem_read, &m) != 0)
+	if (xml_open(&x, xml_from_mem, &m) != 0)
 		return NULL;
 	while ((k = xml_next(&x)) > 0) {
 		if (k == XML_START) {
@@ -663,10 +653,10 @@ static int shown_in(Job *j, Shown *t)
 /* the copy of the source that the file has */
 static int records_in(Job *j, const Keep *k)
 {
-	Mem m = {(const char *)k->data, k->n};
+	XmlMem m = {(const char *)k->data, k->n};
 	Xml x;
 	int e, f = -1, depth = 0, bad = 0, cap = 0;
-	if (xml_open(&x, mem_read, &m) != 0)
+	if (xml_open(&x, xml_from_mem, &m) != 0)
 		return no(j, BROKEN, NULL);
 	while (!bad && (e = xml_next(&x)) > 0) {
 		if (e == XML_TEXT)
@@ -1993,7 +1983,7 @@ static void cache_out(Job *j)
 	const Keep *r = &j->b->keep[recs - 1];
 	Text *o = &j->recs;
 	Node *root = NULL;
-	Mem m = {(const char *)r->data, r->n};
+	XmlMem m = {(const char *)r->data, r->n};
 	Xml x;
 	int e, depth = 0, done = 0;
 	const CacheField **in = take(h, (size_t)(j->src.c1 - j->src.c0 + 1) * sizeof *in);
@@ -2001,7 +1991,7 @@ static void cache_out(Job *j)
 		if (j->f[i].col >= 0)
 			in[j->f[i].col] = &j->f[i];
 	add(o, xml_head);
-	xml_open(&x, mem_read, &m);
+	xml_open(&x, xml_from_mem, &m);
 	while (!done && (e = xml_next(&x)) > 0)
 		if (e == XML_START && !depth++) {   /* (what's said of it all: the rest of it is Excel's and changes with it) */
 			root = node(h, NULL, kept_text(h, x.name, strlen(x.name)));
