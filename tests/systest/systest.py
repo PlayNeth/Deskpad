@@ -163,6 +163,28 @@ try:
         run('xdotool', 'mousemove', 5, 760, 'sleep', '0.2')
         if page() != first:
             say('Keyboard does not open at Hot Keys')
+    p.terminate()
+    p.wait()
+    seen.clear()
+
+    # its picture of the taskbar, in a language where a window's name is long: it stays inside its button
+    mo = DIR + '/loc/pt_BR/LC_MESSAGES'
+    os.makedirs(mo)
+    if 'pt_BR.utf8' in run('locale', '-a').splitlines() and \
+            subprocess.run([sys.executable, HERE + '/../../tools/msgfmt.py', HERE + '/../../po/pt_BR.po', mo + '/deskpad.mo'],
+                           stdout=subprocess.DEVNULL).returncode == 0:
+        open(H + '/c/deskpad/deskpad.conf', 'w').write('[taskbar]\nbuttons = labels\n')
+        p = subprocess.Popen([PROGS + '/deskpad-control', 'taskbar'], stdout=subprocess.DEVNULL, stderr=open(DIR + '/err', 'a'),
+                             env={**os.environ, 'LANG': 'pt_BR.UTF-8', 'LANGUAGE': '', 'LC_ALL': '', 'DESKPAD_LOCALEDIR': DIR + '/loc'})
+        if not (AT := opened(p)):
+            sys.exit(say('the Taskbar\'s window did not open in Portuguese') or 1)
+        im = ImageGrab.grab((AT[0], AT[1], AT[0] + AT[2], AT[1] + 160), xdisplay=os.environ['DISPLAY']).convert('L')
+        at = im.load()
+        bar = next(y for y in range(60, 140) if all(at[x, y] == 255 for x in range(30, 380)))   # (the line along its top)
+        ends = [x for x in range(130, 330) if all(at[x, y] == 255 for y in range(bar + 6, bar + 17))]
+        text = [x for x in range(130, 330) if any(at[x, y] < 60 for y in range(bar + 6, bar + 17))]
+        if not ends or not text or max(text) > max(ends):
+            say('in the Taskbar\'s picture, the button ends at', ends, 'and its name at', text[-1:])
 finally:
     p.terminate()
     p.wait()

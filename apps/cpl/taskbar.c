@@ -58,9 +58,13 @@ static void draw_preview(Widget *wd, Surface *s)
 				fill(pm, px + 4 + i * 16, tb_y + 6, 11, 11, c[i]);
 			px += 52;
 		}
-		bevel(pm, px + 2, tb_y + 3, 110, tb_h - 5, BEVEL_PRESSED);
-		dither(pm, px + 4, tb_y + 5, 106, tb_h - 9);
-		font_draw(b, s, px + 8, cy - font_height(b) / 2 + font_ascent(b), C_TEXT, _("Untitled - Notepad"), -1);
+		/* (as wide as its name, but no wider than there's room for beside a clock with seconds: then it's cut, as there) */
+		int tw = font_width(b, _("Untitled - Notepad"), -1) + 14, room = bx + bw - 96 - px;
+		tw = tw < 110 ? 110 : tw;
+		tw = tw > room ? room : tw;
+		bevel(pm, px + 2, tb_y + 3, tw, tb_h - 5, BEVEL_PRESSED);
+		dither(pm, px + 4, tb_y + 5, tw - 4, tb_h - 9);
+		font_draw_fit(b, s, px + 8, cy - font_height(b) / 2 + font_ascent(b), tw - 12, C_TEXT, _("Untitled - Notepad"));
 	}
 	int right = bx + bw - 10;   /* (the show desktop button) */
 	line(pm, right, tb_y + 3, right, tb_y + tb_h - 3, C_SHADOW);
@@ -79,7 +83,7 @@ static void draw_preview(Widget *wd, Surface *s)
 	fill(pm, wx, wy, ww, wh, C_FACE);
 	bevel(pm, wx, wy, ww, wh, BEVEL_WINDOW);
 	gradient(s, wx + 3, wy + 3, ww - 6, 14, C_ACTIVE1, C_ACTIVE2, 0);
-	font_draw(b, s, wx + 6, wy + 3 + 7 - font_height(b) / 2 + font_ascent(b), C_CAPTEXT, _("Untitled - Notepad"), -1);
+	font_draw_fit(b, s, wx + 6, wy + 3 + 7 - font_height(b) / 2 + font_ascent(b), ww - 12, C_CAPTEXT, _("Untitled - Notepad"));
 	fill(pm, wx + 4, wy + 19, ww - 8, wh - 23, C_WINDOW);
 	bevel(pm, wx + 4, wy + 19, ww - 8, wh - 23, BEVEL_SUNKEN);
 }
