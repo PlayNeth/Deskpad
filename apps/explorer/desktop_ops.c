@@ -429,7 +429,7 @@ static void rename_fit(void)
 	x = x < 0 ? 0 : x;
 	if (y + h > desk_scr_h)   /* (at the bottom: it grows upwards instead) */
 		y = desk_scr_h - h > 0 ? desk_scr_h - h : 0;
-	desk_edit->x = x, desk_edit->y = y, desk_edit->w = w, desk_edit->h = h;
+	ui_place(desk_edit, x, y, w, h);
 	if (!desk_edit->hidden && (ox != x || oy != y || ow != w || oh != h)) {   /* (what the old box covered, uncovered) */
 		int x0 = ox < x ? ox : x, y0 = oy < y ? oy : y;
 		int x1 = ox + ow > x + w ? ox + ow : x + w, y1 = oy + oh > y + h ? oy + oh : y + h;
@@ -606,11 +606,6 @@ static void sc_finish(Widget *w)
 	desk_end_rename(0);   /* (named already) */
 }
 
-static void sc_cancel(Widget *w)
-{
-	ui_close(w->win);
-}
-
 void desk_new_shortcut(void)
 {
 	if (sc_win) {
@@ -636,7 +631,7 @@ void desk_new_shortcut(void)
 	ok->on_change = sc_finish;
 	Widget *c = ui_add(sc_win, UI_BUTTON, W - 12 - 75, H - 35, 75, 23, _("Cancel"));
 	c->is_cancel = 1;
-	c->on_change = sc_cancel;
+	c->on_change = ui_close_clicked;
 	sc_win->focus = sc_target;
 	ui_show(sc_win);
 }

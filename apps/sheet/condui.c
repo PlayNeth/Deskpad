@@ -476,14 +476,11 @@ static int sets_event(Widget *w, XEvent *e)
 
 /* ---------- the window ---------- */
 
-static void overlay(UiWindow *w, Surface *s) { palette_draw(w, s); }
 static void gone(UiWindow *w)
 {
 	(void)w, box = NULL, picking = NULL, at = -1;
 	conds_drop(&work), conds_drop(&was), free(lines), lines = NULL, nlines = 0;
 }
-static void no(Widget *w) { ui_close(w->win); }
-
 static void first(void)   /* (the first of its cells' is lit) */
 {
 	at = -1;
@@ -555,7 +552,7 @@ void cond_box(void)
 	conds_copy(&work, cur()), conds_copy(&was, cur()), on_slot = book->active, as_of = book->id, sel = chosen(), at = -1, changed = 0;
 	if (!(box = ui_window(_("Conditional Formatting"), W, H, 1)))
 		return;
-	box->on_destroy = gone, box->on_overlay = overlay;
+	box->on_destroy = gone, box->on_overlay = palette_draw;
 	ui_window_icon_named(box, "deskpad-sheet");
 	ui_add(box, UI_LABEL, 12, 12, W - 24, 16, _("The rules on the cells chosen. Those above come first:"));
 	list = ui_add(box, UI_LIST, 12, 30, LIST_W, 112, "");
@@ -613,7 +610,7 @@ void cond_box(void)
 	hide_c = ui_add(box, UI_CHECK, 12, 396, W / 2 + 40, 18, _("Without the values themselves"));
 	back_c = ui_add(box, UI_CHECK, W / 2 + 60, 396, W / 2 - 72, 18, _("The other way round"));
 	hide_c->on_change = back_c->on_change = stop_c->on_change = rule_changed;
-	const struct { const char *t; void (*f)(Widget *); } bt[] = {{_("OK"), done}, {_("Cancel"), no}, {_("Apply"), put_on}};
+	const struct { const char *t; void (*f)(Widget *); } bt[] = {{_("OK"), done}, {_("Cancel"), ui_close_clicked}, {_("Apply"), put_on}};
 	for (int i = 0; i < 3; i++) {
 		Widget *b = ui_add(box, UI_BUTTON, W - 12 - 75 - (2 - i) * 81, H - 35, 75, 23, bt[i].t);
 		b->on_change = bt[i].f, b->is_default = !i, b->is_cancel = i == 1;

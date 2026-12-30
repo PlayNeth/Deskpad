@@ -191,7 +191,7 @@ static void cell_shows(void)   /* (the box that's typed in, over its place) */
 	int w = col_w(cc), x = col_x(cc);
 	w = x + w > inner_w() ? inner_w() - x : w;
 	cell_e->hidden = !in_sight(cr, cc);
-	cell_e->x = table->x + 1 + x, cell_e->y = table->y + 1 + row_y(cr), cell_e->w = w + 2, cell_e->h = ROW + 2;
+	ui_place(cell_e, table->x + 1 + x, table->y + 1 + row_y(cr), w + 2, ROW + 2);
 }
 static void moved(void) { cell_shows(); }
 
@@ -381,7 +381,6 @@ static int swatch_event(Widget *w, XEvent *e)
 		palette_open(box, w->x, w->y - 160, _("Automatic"), of && *of ? (int)(*of & 0xffffff) : -1, colored);
 	return 1;
 }
-static void overlay(UiWindow *w, Surface *s) { palette_draw(w, s); }
 
 /* ---------- keys ---------- */
 
@@ -491,7 +490,7 @@ static void open_box(void)
 		*const legs[] = {_("None"), _("On the right"), _("Below"), _("Above")}, *const as[] = {_("As the chart is"), kinds[CH_COLUMN], kinds[CH_LINE], kinds[CH_AREA]};
 	if (!(box = ui_window(had ? _("Edit Chart") : _("Insert Chart"), W, H, 1)))
 		return;
-	box->on_destroy = gone, box->on_overlay = overlay, box->on_key = key;
+	box->on_destroy = gone, box->on_overlay = palette_draw, box->on_key = key;
 	ui_window_icon_named(box, "deskpad-show");
 	touched = 0, on_slide = deck->at, now.empty = _("There's nothing to show in these cells.");
 	sample = ui_add(box, UI_CUSTOM, 12, 12, VW, VH, ""), sample->draw = sample_draw, sample->keep_ltr = 1;

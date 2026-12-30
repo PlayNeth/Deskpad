@@ -1821,7 +1821,7 @@ void timeline_changed(void)
 
 void timeline_layout(int x, int y, int w, int h)
 {
-	tl->x = x, tl->y = y, tl->w = w, tl->h = h;
+	ui_place(tl, x, y, w, h);
 	int maxy = tracks_h() - lane_h();
 	scroll_y = scroll_y > maxy ? maxy : scroll_y;
 	scroll_y = scroll_y < 0 ? 0 : scroll_y;

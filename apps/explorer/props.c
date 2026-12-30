@@ -541,7 +541,7 @@ static void props_count(const int *sel, int n)
 
 static void attributes_show(UiWindow *uw, int px, int y, int pw, const Entry *e, const struct stat *st)
 {
-	ui_add(uw, UI_CUSTOM, px, y + 2, pw, 2, "")->draw = ui_draw_etched;
+	ui_groove(uw, px, y + 2, pw);
 	y += 14;
 	ui_add(uw, UI_LABEL, px, y + 2, 66, 16, _("Attributes:"));
 	ro_check = ui_add(uw, UI_CHECK, px + 70, y, 100, 18, _("Read-only"));
@@ -581,7 +581,7 @@ static void add_general_page(UiWindow *uw, int px, int py, int pw, const int *se
 		facts_of_many(&r, sel, n);
 	else if (have)
 		facts_of_one(&r, e, &st);
-	ui_add(uw, UI_CUSTOM, px, y - 6, pw, 2, "")->draw = ui_draw_etched;
+	ui_groove(uw, px, y - 6, pw);
 	y += 6;
 	y = facts_show(uw, px, y, pw, &r);
 	if (r.count)
@@ -667,8 +667,7 @@ static void add_audio_page(UiWindow *uw, int px, int py, int pw, int page)
 		ui_on_page(tag_edit[i], props->tabs, page);
 		y += 27;
 	}
-	Widget *sep = ui_add(uw, UI_CUSTOM, px, y + 4, pw, 2, "");
-	sep->draw = ui_draw_etched;
+	Widget *sep = ui_groove(uw, px, y + 4, pw);
 	ui_on_page(sep, props->tabs, page);
 	y += 16;
 	if (ntag_paths) {

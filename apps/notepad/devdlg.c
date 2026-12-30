@@ -126,12 +126,6 @@ static void bs_ok(Widget *w)
 			band_update(dv);
 }
 
-static void bs_cancel(Widget *w)
-{
-	(void)w;
-	ui_close(bs_win);
-}
-
 static void bs_gone(UiWindow *uw)
 {
 	(void)uw;
@@ -210,7 +204,7 @@ void build_settings_dialog(UiWindow *owner, int lang)
 	ok->on_change = bs_ok;
 	Widget *c = ui_add(bs_win, UI_BUTTON, W - 12 - 75, H - 35, 75, 23, _("Cancel"));
 	c->is_cancel = 1;
-	c->on_change = bs_cancel;
+	c->on_change = ui_close_clicked;
 	bs_show();
 	bs_win->focus = bs_edit[0];
 	if (owner)
@@ -513,12 +507,6 @@ static void tp_ok(Widget *w)
 	free(text);
 }
 
-static void tp_cancel(Widget *w)
-{
-	(void)w;
-	ui_close(tp_win);
-}
-
 static void tp_gone(UiWindow *uw)
 {
 	(void)uw;
@@ -614,7 +602,7 @@ void templates_dialog(UiWindow *owner, const char *folder)
 	ok->on_change = tp_ok;
 	Widget *c = ui_add(tp_win, UI_BUTTON, W - 12 - 75, H - 35, 75, 23, _("Cancel"));
 	c->is_cancel = 1;
-	c->on_change = tp_cancel;
+	c->on_change = ui_close_clicked;
 	tp_name_default();
 	tp_win->focus = tp_list;
 	if (owner)

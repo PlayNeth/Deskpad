@@ -802,26 +802,20 @@ static void layout(UiWindow *uw)
 {
 	side_fit();
 	int W = uw->w, H = uw->h, sb = 20, mx = side_w + 10, mw = W - mx - 6, bottom = H - sb - 4;
-	side->x = 6, side->y = 6, side->w = side_w, side->h = bottom - 6;
-	status->x = 2, status->y = H - sb - 2, status->w = W - 4, status->h = sb;
+	ui_place(side, 6, 6, side_w, bottom - 6);
+	ui_place(status, 2, H - sb - 2, W - 4, sb);
 	catalog_layout(mx, 8, mw, bottom - 8);
 	/* Updates */
-	int cbw = ui_text_w(check_b->text, 0) + 22;
-	if (cbw < 90)
-		cbw = 90;
+	int cbw = ui_fit_w(check_b->text, 22, 90);
 	check_b->x = mx + mw - cbw, check_b->y = 7, check_b->w = cbw;
 	upd_l->x = mx, upd_l->y = 11, upd_l->w = check_b->x - mx - 8;
-	int nbw = ui_text_w(news_b->text, 0) + 22;
-	if (nbw < 100)
-		nbw = 100;
+	int nbw = ui_fit_w(news_b->text, 22, 100);
 	news_b->x = mx + mw - nbw, news_b->y = 36, news_b->w = nbw;
-	news_bar->x = mx, news_bar->y = 36, news_bar->w = news_b->x - mx - 6, news_bar->h = 23;
+	ui_place(news_bar, mx, 36, news_b->x - mx - 6, 23);
 	Widget *ur = rows_widget(upd_rows_w);
-	note->x = mx, note->y = bottom - 30 - 30, note->w = mw, note->h = 26;
-	ur->x = mx, ur->y = 66, ur->w = mw, ur->h = note->y - 6 - 66;
-	int ibw = ui_text_w(install_b->text, 0) + 24;
-	if (ibw < 115)
-		ibw = 115;
+	ui_place(note, mx, bottom - 30 - 30, mw, 26);
+	ui_place(ur, mx, 66, mw, note->y - 6 - 66);
+	int ibw = ui_fit_w(install_b->text, 24, 115);
 	install_b->x = mx + mw - ibw, install_b->y = bottom - 24, install_b->w = ibw;
 	int tlw = ui_text_w(tray_l->text, 0);
 	tray_l->x = mx, tray_l->y = bottom - 21, tray_l->w = tlw;
@@ -838,18 +832,14 @@ static void layout(UiWindow *uw)
 		tcw = 60;
 	tray_c->x = mx + tlw + 6, tray_c->y = bottom - 24, tray_c->w = tcw;
 	/* Maintenance */
-	int rbw = ui_text_w(orph_rm_all->text, 0) + 24;
-	if (rbw < 105)
-		rbw = 105;
+	int rbw = ui_fit_w(orph_rm_all->text, 24, 105);
 	orph_rm_all->x = mx + mw - rbw, orph_rm_all->y = 7, orph_rm_all->w = rbw;
 	orph_l->x = mx, orph_l->y = 11, orph_l->w = orph_rm_all->x - mx - 8;
 	int cg_h = 122;
-	cache_g->x = mx, cache_g->y = bottom - cg_h - 4, cache_g->w = mw, cache_g->h = cg_h;
+	ui_place(cache_g, mx, bottom - cg_h - 4, mw, cg_h);
 	Widget *orr = rows_widget(orphan_rows);
-	orr->x = mx, orr->y = 36, orr->w = mw, orr->h = cache_g->y - 8 - 36;
-	int clw = ui_text_w(pac_clean_b->text, 0) + 24;
-	if (clw < 105)
-		clw = 105;
+	ui_place(orr, mx, 36, mw, cache_g->y - 8 - 36);
+	int clw = ui_fit_w(pac_clean_b->text, 24, 105);
 	int cx = mx + 12, cbx = mx + mw - 12 - clw, clen = cbx - cx - 8;
 	pac_cache_l->x = cx, pac_cache_l->y = cache_g->y + 22, pac_cache_l->w = clen;
 	pac_cache_d->x = cx, pac_cache_d->y = cache_g->y + 40, pac_cache_d->w = clen;

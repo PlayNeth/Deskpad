@@ -82,12 +82,12 @@ void win_layout(UiWindow *uw)
 	if (!w)
 		return;
 	int W = uw->w, H = uw->h, sh = cfg.status ? STATUS_H : 0;
-	w->menubar->x = 0, w->menubar->y = 0, w->menubar->w = W, w->menubar->h = MENU_H;
+	ui_place(w->menubar, 0, 0, W, MENU_H);
 	int ex, ey, ew, eh;   /* (what developer mode's panels leave: all of it, without them) */
 	dev_layout(w->dev, 0, MENU_H, W, H - MENU_H - sh, &ex, &ey, &ew, &eh);
-	w->tabs->x = ex, w->tabs->y = ey, w->tabs->w = ew, w->tabs->h = TABS_H;
+	ui_place(w->tabs, ex, ey, ew, TABS_H);
 	view_layout(w->view, ex, ey + TABS_H, ew, eh - TABS_H);
-	w->status->x = 0, w->status->y = H - sh, w->status->w = W, w->status->h = STATUS_H;
+	ui_place(w->status, 0, H - sh, W, STATUS_H);
 	w->status->hidden = !cfg.status;
 }
 

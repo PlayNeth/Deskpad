@@ -536,19 +536,17 @@ static void layout(UiWindow *uw)
 {
 	int W = uw->w, H = uw->h;
 	int by = H - M - BTN_H, iy = by - M - INFO_H, sy = iy - M - (RULER_H + WAVE_H + 4);
-	pic->x = M, pic->y = M, pic->w = W - 2 * M, pic->h = sy - M - M;
+	ui_place(pic, M, M, W - 2 * M, sy - M - M);
 	pic->h = pic->h < 20 ? 20 : pic->h;
-	strip->x = M, strip->y = sy, strip->w = W - 2 * M, strip->h = RULER_H + WAVE_H + 4;
-	info->x = M, info->y = iy, info->w = W - 2 * M, info->h = INFO_H;
+	ui_place(strip, M, sy, W - 2 * M, RULER_H + WAVE_H + 4);
+	ui_place(info, M, iy, W - 2 * M, INFO_H);
 	int pw = ui_text_w(_("Play"), 0), qw = ui_text_w(_("Pause"), 0);
 	int bw = (pw > qw ? pw : qw) + 16;
-	b_play->x = M, b_play->y = by, b_play->w = bw < 75 ? 75 : bw, b_play->h = BTN_H;
-	bw = ui_text_w(_("Set In"), 0) + 16;
-	b_in->x = b_play->x + b_play->w + 6, b_in->y = by, b_in->w = bw < 75 ? 75 : bw, b_in->h = BTN_H;
-	bw = ui_text_w(_("Set Out"), 0) + 16;
-	b_out->x = b_in->x + b_in->w + 6, b_out->y = by, b_out->w = bw < 75 ? 75 : bw, b_out->h = BTN_H;
-	bw = ui_text_w(_("Add to Timeline"), 0) + 16;
-	b_add->w = bw < 75 ? 75 : bw, b_add->h = BTN_H, b_add->x = W - M - b_add->w, b_add->y = by;
+	ui_place(b_play, M, by, bw < 75 ? 75 : bw, BTN_H);
+	ui_place(b_in, b_play->x + b_play->w + 6, by, ui_fit_w(_("Set In"), 16, 75), BTN_H);
+	ui_place(b_out, b_in->x + b_in->w + 6, by, ui_fit_w(_("Set Out"), 16, 75), BTN_H);
+	bw = ui_fit_w(_("Add to Timeline"), 16, 75);
+	ui_place(b_add, W - M - bw, by, bw, BTN_H);
 	ui_redraw(uw);
 	if (has_picture())
 		ask_picture(pos);   /* (made again at the new size) */

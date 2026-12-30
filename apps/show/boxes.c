@@ -223,7 +223,6 @@ static int swatch_event(Widget *w, XEvent *e)
 }
 static void b_changed(Widget *w) { if (w == dir_c) b_kind(2); else ui_damage(see); }
 static void b_gone(UiWindow *u) { (void)u, bwin = NULL; }
-static void b_over(UiWindow *u, Surface *s) { palette_draw(u, s); }
 
 static void b_apply(Widget *w)
 {
@@ -253,7 +252,7 @@ void back_box(void)
 	int lw = widest(kind, 4) + 26, dw = widest(dn, 5) + 30 > 118 ? widest(dn, 5) + 30 : 118, w = lw + dw + 124;
 	if (!(bwin = ui_window(_("Background"), w, 228, 1)))
 		return;
-	bwin->on_destroy = b_gone, bwin->on_overlay = b_over;
+	bwin->on_destroy = b_gone, bwin->on_overlay = palette_draw;
 	XSetTransientForHint(ui_display(), bwin->xwin, win->xwin);
 	back_had = s->back;
 	c1 = f->nstop ? f->stop[0].c : f->kind == PAINT_SOLID ? f->c : 0xffffff, c2 = f->nstop > 1 ? f->stop[f->nstop - 1].c : deck->design[s->design].color[C_ACCENT1], back_pic = s->back.kind == PAINT_PIC ? s->back.pic : 0;

@@ -41,11 +41,7 @@ static void touched(void)
 	ui_sheet_changed(sheet);
 }
 
-static Widget *on(Widget *w, int page)
-{
-	ui_on_page(w, sheet->tabs, page);
-	return w;
-}
+static Widget *on(Widget *w, int page) { return ui_on_page(w, sheet->tabs, page); }
 
 static Widget *label(int page, int x, int y, int w, const char *t)
 {
@@ -437,8 +433,6 @@ static void button_set(const RbMap *m)
 }
 
 static void keys_gone(UiWindow *uw) { (void)uw, keys_win = NULL; }
-static void keys_cancel(Widget *w) { (void)w, ui_close(keys_win); }
-
 static void keys_ok(Widget *w)
 {
 	(void)w;
@@ -499,7 +493,7 @@ static void keys_open(void)
 	Widget *ok = ui_add(keys_win, UI_BUTTON, 320 - 14 - 75 * 2 - 6, 106, 75, 23, _("OK"));
 	Widget *no = ui_add(keys_win, UI_BUTTON, 320 - 14 - 75, 106, 75, 23, _("Cancel"));
 	ok->on_change = keys_ok;
-	no->on_change = keys_cancel;
+	no->on_change = ui_close_clicked;
 	XSetTransientForHint(ui_display(), keys_win->xwin, sheet->win->xwin);
 	ui_show(keys_win);
 }

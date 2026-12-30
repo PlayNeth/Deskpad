@@ -194,9 +194,9 @@ static void layout(UiWindow *uw)
 	BFont *f = ui_font(0);
 	Widget *l = zoom_l;   /* (the bar: each as wide as its words) */
 	int x = 8, lw = font_width(f, l->text, -1) + 2;
-	l->x = x, l->y = 8, l->w = lw, l->h = 16;
+	ui_place(l, x, 8, lw, 16);
 	x += lw + 6;
-	zoom_c->x = x, zoom_c->y = 5, zoom_c->w = 64, zoom_c->h = 21;
+	ui_place(zoom_c, x, 5, 64, 21);
 	x += 64 + 16;
 	invert_c->x = x, invert_c->y = 7, invert_c->w = font_width(f, invert_c->text, -1) + 24, invert_c->h = 18;
 	x += invert_c->w + 12;
@@ -204,7 +204,7 @@ static void layout(UiWindow *uw)
 	x += follow_c->w + 12;
 	pick_b->x = x, pick_b->y = 4, pick_b->w = font_width(f, pick_b->text, -1) + 24, pick_b->h = 23;
 	int vh = uw->h - BAR_H;
-	view->x = 0, view->y = BAR_H, view->w = uw->w, view->h = vh > 0 ? vh : 0;
+	ui_place(view, 0, BAR_H, uw->w, vh > 0 ? vh : 0);
 }
 
 static int on_key(UiWindow *uw, KeySym sym, unsigned state)

@@ -677,12 +677,6 @@ static void rw_gone(UiWindow *uw)
 	rw = NULL;
 }
 
-static void rw_close(Widget *w)
-{
-	(void)w;
-	ui_close(rw);
-}
-
 static void report(void)
 {
 	const Vol *v = cur();
@@ -720,7 +714,7 @@ static void report(void)
 		free(items[i]);
 	l->value = -1;
 	Widget *c = ui_add(rw, UI_BUTTON, w - 12 - 75, h - 35, 75, 23, _("Close"));
-	c->on_change = rw_close, c->is_default = c->is_cancel = 1;
+	c->on_change = ui_close_clicked, c->is_default = c->is_cancel = 1;
 	XSetTransientForHint(ui_display(), rw->xwin, win->xwin);
 	ui_show(rw);
 }
@@ -888,23 +882,22 @@ static int on_key(UiWindow *uw, KeySym sym, unsigned state)
 static void layout(UiWindow *uw)
 {
 	int W = uw->w, H = uw->h, bottom = 16 + 44 + 8 + 16 + 44 + 10 + 23 + 10 + 20 + 6 + STATUS_H;
-	menubar->x = 0, menubar->y = 0, menubar->w = W, menubar->h = MENU_H;
-	list->x = 8, list->y = MENU_H + 6, list->w = W - 16, list->h = H - MENU_H - 12 - bottom;
+	ui_place(menubar, 0, 0, W, MENU_H);
+	ui_place(list, 8, MENU_H + 6, W - 16, H - MENU_H - 12 - bottom);
 	int y = list->y + list->h + 6;
 	for (int i = 0; i < 2; i++) {
-		map_label[i]->x = 8, map_label[i]->y = y, map_label[i]->w = W - 16, map_label[i]->h = 16;
-		maps[i]->x = 8, maps[i]->y = y + 16, maps[i]->w = W - 16, maps[i]->h = 44;
+		ui_place(map_label[i], 8, y, W - 16, 16);
+		ui_place(maps[i], 8, y + 16, W - 16, 44);
 		y += 16 + 44 + 8;
 	}
 	for (int i = 0, x = 8; i < 4; i++) {   /* (each as wide as its words, no narrower than 100) */
-		int w = ui_text_w(btn[i]->text, 0) + 16;
-		w = w < 100 ? 100 : w;
-		btn[i]->x = x, btn[i]->y = y + 2, btn[i]->w = w, btn[i]->h = 23;
+		int w = ui_fit_w(btn[i]->text, 16, 100);
+		ui_place(btn[i], x, y + 2, w, 23);
 		x += w + 6;
 	}
 	y += 23 + 10;
-	sched->x = 8, sched->y = y, sched->w = W - 16, sched->h = 20;
-	status->x = 0, status->y = H - STATUS_H, status->w = W, status->h = STATUS_H;
+	ui_place(sched, 8, y, W - 16, 20);
+	ui_place(status, 0, H - STATUS_H, W, STATUS_H);
 }
 
 static void closed(UiWindow *uw)

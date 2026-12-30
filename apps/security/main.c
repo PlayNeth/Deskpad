@@ -592,8 +592,6 @@ static void results_act(int remove_them)
 
 static void r_quarantine(Widget *w) { (void)w; results_act(0); }
 static void r_remove(Widget *w) { (void)w; results_act(1); }
-static void r_close(Widget *w) { (void)w; ui_close(rw); }
-
 static void rw_gone(UiWindow *uw)
 {
 	(void)uw;
@@ -634,7 +632,7 @@ static void results_open(void)
 	Widget *rm = ui_add(rw, UI_BUTTON, 12 + bw + 6, h - 35, bw, 23, bl[1]);
 	rm->on_change = r_remove;
 	Widget *c = ui_add(rw, UI_BUTTON, w - 12 - bw, h - 35, bw, 23, bl[2]);
-	c->on_change = r_close, c->is_cancel = 1;
+	c->on_change = ui_close_clicked, c->is_cancel = 1;
 	XSetTransientForHint(ui_display(), rw->xwin, win->xwin);
 	results_fill();
 	ui_show(rw);
@@ -1074,11 +1072,7 @@ static void closed(UiWindow *uw)
 	ui_quit();
 }
 
-static Widget *on(Widget *w, int page)
-{
-	ui_on_page(w, tabs, page);
-	return w;
-}
+static Widget *on(Widget *w, int page) { return ui_on_page(w, tabs, page); }
 
 int main(int argc, char **argv)
 {
@@ -1119,8 +1113,7 @@ int main(int argc, char **argv)
 	const char *const kinds[3] = {_("Quick: the Downloads folder, the desktop, and what starts by itself"),
 	                              _("Full: every file on this computer (it takes a long time)"),
 	                              _("Custom: a folder you choose")};
-	int sw = ui_text_w(_("Scan Now"), 0) + 20;
-	sw = sw < 90 ? 90 : sw;
+	int sw = ui_fit_w(_("Scan Now"), 20, 90);
 	for (int i = 0; i < 3; i++) {   /* (the first two the box's width: the button is beside the last only) */
 		r_kind[i] = on(ui_add(win, UI_RADIO, px + 14, py + 98 + i * 22, i < 2 ? pw - 28 : pw - 40 - sw, 18, kinds[i]), P_HOME);
 		r_kind[i]->group = 1;

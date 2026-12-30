@@ -1368,8 +1368,6 @@ static void name_done(Widget *w)
 	ui_close(name_win);
 	refresh();
 }
-static void name_no(Widget *w) { ui_close(w->win); }
-
 void tab_rename(int slot)
 {
 	if (name_win)
@@ -1386,7 +1384,7 @@ void tab_rename(int slot)
 	Widget *b = ui_add(name_win, UI_BUTTON, 300 - 12 - 75 - 6 - 75, 50, 75, 23, ok);
 	b->on_change = name_done, b->is_default = 1;
 	b = ui_add(name_win, UI_BUTTON, 300 - 12 - 75, 50, 75, 23, no);
-	b->on_change = name_no, b->is_cancel = 1;
+	b->on_change = ui_close_clicked, b->is_cancel = 1;
 	ui_edit_select(name_e, 0, (int)strlen(name_e->text));
 	name_win->focus = name_e;
 	ui_show(name_win);

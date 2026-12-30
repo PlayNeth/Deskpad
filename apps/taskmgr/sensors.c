@@ -445,9 +445,9 @@ void sensors_page(Widget *t, int page)
 void sensors_layout(int x, int y, int w, int h)
 {
 	int gh = h >= 320 ? 110 : h / 3;
-	list->x = x, list->y = y, list->w = w, list->h = h - gh - 22;
-	graph_label->x = x, graph_label->y = y + h - gh - 18, graph_label->w = w, graph_label->h = 16;
-	graph->x = x, graph->y = y + h - gh, graph->w = w, graph->h = gh;
+	ui_place(list, x, y, w, h - gh - 22);
+	ui_place(graph_label, x, y + h - gh - 18, w, 16);
+	ui_place(graph, x, y + h - gh, w, gh);
 }
 
 void sensors_refresh(void)

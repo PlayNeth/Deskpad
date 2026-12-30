@@ -273,7 +273,7 @@ static int hook(XEvent *e)
 
 static void layout_win(UiWindow *uw)
 {
-	board->x = 6, board->y = 6, board->w = uw->w - 12, board->h = uw->h - 12;
+	ui_place(board, 6, 6, uw->w - 12, uw->h - 12);
 }
 
 int main(void)

@@ -311,9 +311,9 @@ static void note_layout(UiWindow *uw)
 	Note *n = note_of(uw);
 	if (!n)
 		return;
-	n->strip->x = 0, n->strip->y = 0, n->strip->w = uw->w, n->strip->h = STRIP_H;
+	ui_place(n->strip, 0, 0, uw->w, STRIP_H);
 	view_layout(n->view, 0, STRIP_H, uw->w, uw->h - STRIP_H - FOOT_H);
-	n->foot->x = 0, n->foot->y = uw->h - FOOT_H, n->foot->w = uw->w, n->foot->h = FOOT_H;
+	ui_place(n->foot, 0, uw->h - FOOT_H, uw->w, FOOT_H);
 	if (n->id)   /* (its new size kept, once it's settled) */
 		later(n);
 }

@@ -806,11 +806,6 @@ static void browse(void)
 	file_browse(win, cur >= 0 ? pics[cur].path : NULL, exts, "image-x-generic", browse_picked);
 }
 
-static void props_ok(Widget *w)
-{
-	ui_close(w->win);
-}
-
 static int props_key(UiWindow *uw, KeySym sym, unsigned state)
 {
 	(void)state;
@@ -880,7 +875,7 @@ static void properties(void)
 	for (int i = 0; i < n; i++) {
 		char label[64];
 		if (i == own) {
-			ui_add(uw, UI_CUSTOM, 14, y + 4, W - 28, 2, "")->draw = ui_draw_etched;
+			ui_groove(uw, 14, y + 4, W - 28);
 			y += 14;
 		}
 		if (i < own)
@@ -893,7 +888,7 @@ static void properties(void)
 	}
 	Widget *ok = ui_add(uw, UI_BUTTON, (W - 75) / 2, h - 35, 75, 23, _("OK"));
 	ok->is_default = ok->is_cancel = 1;
-	ok->on_change = props_ok;
+	ok->on_change = ui_close_clicked;
 	uw->focus = ok;
 	ui_show(uw);
 }
@@ -1106,10 +1101,10 @@ static void layout(UiWindow *uw)
 	if (h < 1) h = 1;
 	int vw = uw->w - sw;
 	if (vw < 1) vw = 1;
-	menubar->x = 0, menubar->y = 0, menubar->w = uw->w, menubar->h = MENU_H;
-	strip->x = 0, strip->y = top, strip->w = sw, strip->h = h;
-	view->x = sw, view->y = top, view->w = vw, view->h = h;
-	bar->x = 0, bar->y = uw->h - bh, bar->w = uw->w, bar->h = bh;
+	ui_place(menubar, 0, 0, uw->w, MENU_H);
+	ui_place(strip, 0, top, sw, h);
+	ui_place(view, sw, top, vw, h);
+	ui_place(bar, 0, uw->h - bh, uw->w, bh);
 }
 
 static void closed(UiWindow *uw)

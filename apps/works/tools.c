@@ -633,7 +633,6 @@ static int any_event(Widget *w, XEvent *e)
 }
 static void any_typed(Widget *w) { if (color_parse(w->text, &any)) ui_damage(any_w); }
 static void any_gone(UiWindow *w) { (void)w, any_win = NULL; }
-static void any_no(Widget *w) { ui_close(w->win); }
 static void any_ok(Widget *w)
 {
 	RGB c = any;
@@ -658,7 +657,7 @@ void color_dialog(UiWindow *owner, int now, void (*chosen)(int c))
 	Widget *b = ui_add(any_win, UI_BUTTON, W - 12 - 75 * 2 - 6, H - 35, 75, 23, _("OK"));
 	b->on_change = any_ok, b->is_default = 1;
 	b = ui_add(any_win, UI_BUTTON, W - 12 - 75, H - 35, 75, 23, _("Cancel"));
-	b->on_change = any_no, b->is_cancel = 1;
+	b->on_change = ui_close_clicked, b->is_cancel = 1;
 	any_shows();
 	XSetTransientForHint(ui_display(), any_win->xwin, owner->xwin);
 	ui_show(any_win);

@@ -428,12 +428,6 @@ static void render_clicked(Widget *w)
 	ui_confirm(_("Render As"), q, "dialog-warning", _("Yes"), _("No"), replace_answered, NULL);
 }
 
-static void cancel_clicked(Widget *w)
-{
-	(void)w;
-	ui_close(dlg);
-}
-
 void export_free(void)
 {
 	if (!job)
@@ -537,7 +531,7 @@ void export_dialog(UiWindow *owner)
 	Widget *r = ui_add(dlg, UI_BUTTON, W - 12 - 84 - 6 - 84, H - 35, 84, 23, _("Render Video"));   /* ("Render" alone is Paint's filters') */
 	r->is_default = 1, r->on_change = render_clicked;
 	Widget *x = ui_add(dlg, UI_BUTTON, W - 12 - 84, H - 35, 84, 23, _("Cancel"));
-	x->is_cancel = 1, x->on_change = cancel_clicked;
+	x->is_cancel = 1, x->on_change = ui_close_clicked;
 	if (!nrows) {
 		ui_set_text(d_info, _("This computer's FFmpeg has none of the encoders needed."));
 		hw_items(-1);
@@ -573,12 +567,6 @@ static void props_ok(Widget *w)
 		P.w = psizes[s].w, P.h = psizes[s].h, P.fps_num = pfps[f].num, P.fps_den = pfps[f].den;
 		mm_changed(_("Project Properties"));
 	}
-	ui_close(props);
-}
-
-static void props_cancel(Widget *w)
-{
-	(void)w;
 	ui_close(props);
 }
 
@@ -626,7 +614,7 @@ void project_props_dialog(UiWindow *owner)
 	Widget *ok = ui_add(props, UI_BUTTON, W - 12 - 75 - 6 - 75, H - 35, 75, 23, _("OK"));
 	ok->is_default = 1, ok->on_change = props_ok;
 	Widget *c = ui_add(props, UI_BUTTON, W - 12 - 75, H - 35, 75, 23, _("Cancel"));
-	c->is_cancel = 1, c->on_change = props_cancel;
+	c->is_cancel = 1, c->on_change = ui_close_clicked;
 	XSetTransientForHint(ui_display(), props->xwin, owner->xwin);
 	ui_show(props);
 }

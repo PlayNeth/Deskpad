@@ -146,11 +146,6 @@ static void again_clicked(Widget *w)
 	ui_quit();
 }
 
-static void close_clicked(Widget *w)
-{
-	ui_close(w->win);
-}
-
 static void show_found(void)
 {
 	double h, s, l;
@@ -159,8 +154,7 @@ static void show_found(void)
 	snprintf(hsl_text, sizeof hsl_text, "hsl(%d, %d%%, %d%%)", (int)lround(h * 360) % 360, (int)lround(s * 100), (int)lround(l * 100));
 	ui_clip_copy_text(code);
 	one_instead("_DESKPAD_PICK_COLOR", ui_quit);   /* (what was found before goes: they'd pile up) */
-	int W = win->w, cw = ui_text_w(_("Copy"), 0) + 16;
-	cw = cw < 75 ? 75 : cw;
+	int W = win->w, cw = ui_fit_w(_("Copy"), 16, 75);
 	ui_add(win, UI_CUSTOM, 12, 12, 78, 78, "")->draw = swatch_draw;
 	char *const text[] = {code, rgb_text, hsl_text};
 	for (int i = 0; i < 3; i++) {
@@ -171,12 +165,11 @@ static void show_found(void)
 	const char *note = _("The color's code is on the clipboard.");
 	int nh = ui_label_h(note, W - 24);
 	ui_add(win, UI_LABEL, 12, 104, W - 24, nh, note);
-	int aw = ui_text_w(_("Pick Again"), 0) + 16;
-	aw = aw < 75 ? 75 : aw;
+	int aw = ui_fit_w(_("Pick Again"), 16, 75);
 	Widget *again = ui_add(win, UI_BUTTON, W - 12 - 75 - 6 - aw, win->h - 35, aw, 23, _("Pick Again"));
 	Widget *close = ui_add(win, UI_BUTTON, W - 12 - 75, win->h - 35, 75, 23, _("Close"));
 	again->on_change = again_clicked;
-	close->on_change = close_clicked, close->is_cancel = close->is_default = 1;
+	close->on_change = ui_close_clicked, close->is_cancel = close->is_default = 1;
 	win->focus = close;
 	Atom above = XInternAtom(dpy, "_NET_WM_STATE_ABOVE", False);   /* (as Magnifier is, which it'd be under) */
 	XChangeProperty(dpy, win->xwin, XInternAtom(dpy, "_NET_WM_STATE", False), XA_ATOM, 32, PropModeReplace, (unsigned char *)&above, 1);

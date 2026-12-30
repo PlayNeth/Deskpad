@@ -351,12 +351,6 @@ static void xd_ok(Widget *w)
 	go(dest, selected, show);
 }
 
-static void xd_cancel(Widget *w)
-{
-	(void)w;
-	ui_close(xd);
-}
-
 void extract_dialog(const char *dest, int with_sel, void (*go)(const char *dest, int selected, int show))
 {
 	if (xd) {
@@ -390,7 +384,7 @@ void extract_dialog(const char *dest, int with_sel, void (*go)(const char *dest,
 	Widget *o = ui_add(xd, UI_BUTTON, W - 12 - 75 - 6 - 75, H - 35, 75, 23, _("OK"));
 	o->is_default = 1, o->on_change = xd_ok;
 	Widget *c = ui_add(xd, UI_BUTTON, W - 12 - 75, H - 35, 75, 23, _("Cancel"));
-	c->is_cancel = 1, c->on_change = xd_cancel;
+	c->is_cancel = 1, c->on_change = ui_close_clicked;
 	xd->focus = xd_path;
 	xd_path->all_selected = 1;
 	if (win)

@@ -12,6 +12,7 @@ UiWindow *traypop_open(const char *title, const char *icon, const TrayIcon *from
 void traypop_fit(int w, int h);   /* its size, and so its place: over the icon, whole on its monitor */
 void traypop_show(void);
 void traypop_close(void);
+Widget *traypop_custom(void (*draw)(Widget *, Surface *));   /* (something in it with a drawing of its own, not placed yet) */
 UiWindow *traypop(void);          /* (NULL: there's none) */
 int traypop_wanted(Time press);   /* the icon's clicked: 1, open it; there already, it's closed (but by a double-click, which
                                      leaves it there) */

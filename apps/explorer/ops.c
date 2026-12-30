@@ -474,7 +474,7 @@ static void rename_fit(void)
 	x = x < list->x + 2 ? list->x + 2 : x;
 	if (y + h > bottom)   /* (at the bottom: it grows upwards instead) */
 		y = bottom - h > list->y + 2 ? bottom - h : list->y + 2;
-	rename_edit->x = x, rename_edit->y = y, rename_edit->w = w, rename_edit->h = h;
+	ui_place(rename_edit, x, y, w, h);
 	if (!rename_edit->hidden && (ox != x || oy != y || ow != w || oh != h)) {   /* (what the old box covered) */
 		int x0 = ox < x ? ox : x, y0 = oy < y ? oy : y;
 		int x1 = ox + ow > x + w ? ox + ow : x + w, y1 = oy + oh > y + h ? oy + oh : y + h;
@@ -509,7 +509,7 @@ void start_rename(int i)
 		int tw = font_width(ui_font(0), ents[i].name, -1) + 16;
 		if (tw > w)
 			w = tw < list->x + list->w - x - 4 ? tw : list->x + list->w - x - 4;
-		rename_edit->x = x, rename_edit->y = y, rename_edit->w = w < 60 ? 60 : w, rename_edit->h = 20;
+		ui_place(rename_edit, x, y, w < 60 ? 60 : w, 20);
 	}
 	const char *dot = ents[i].dir ? NULL : strrchr(ents[i].name, '.');
 	if (dot && dot > ents[i].name)   /* (a file's name without its extension selected, as Windows did) */

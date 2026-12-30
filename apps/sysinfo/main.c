@@ -1274,23 +1274,23 @@ static void menubar_clicked(Widget *w)
 static void layout(UiWindow *uw)
 {
 	int W = uw->w, H = uw->h, bottom = H - (find_shown ? FIND_H : 0);
-	menubar->x = 0, menubar->y = 0, menubar->w = W, menubar->h = MENU_H;
-	tree->x = 0, tree->y = MENU_H, tree->w = TREE_W, tree->h = bottom - MENU_H;
-	list->x = TREE_W + 2, list->y = MENU_H, list->w = W - TREE_W - 2, list->h = bottom - MENU_H;
+	ui_place(menubar, 0, 0, W, MENU_H);
+	ui_place(tree, 0, MENU_H, TREE_W, bottom - MENU_H);
+	ui_place(list, TREE_W + 2, MENU_H, W - TREE_W - 2, bottom - MENU_H);
 	list->col_w[1] = list->w - list->col_w[0] - 4 - 16;
 	int y = bottom + 7, x = 8;
 	BFont *f = ui_font(0);
 	int lw = font_width(f, find_l->text, -1) + 2;
-	find_l->x = x, find_l->y = y + 3, find_l->w = lw, find_l->h = 16;
+	ui_place(find_l, x, y + 3, lw, 16);
 	x += lw + 6;
-	find_e->x = x, find_e->y = y, find_e->w = 220, find_e->h = 21;
+	ui_place(find_e, x, y, 220, 21);
 	x += 220 + 10;
 	int cw = font_width(f, find_cat->text, -1) + 24;
-	find_cat->x = x, find_cat->y = y + 2, find_cat->w = cw, find_cat->h = 18;
+	ui_place(find_cat, x, y + 2, cw, 18);
 	x += cw + 10;
 	int bw = font_width(f, find_b->text, -1) + 20, cw2 = font_width(f, find_close->text, -1) + 20;
-	find_b->x = x, find_b->y = y - 1, find_b->w = bw > 90 ? bw : 90, find_b->h = 23;
-	find_close->x = x + find_b->w + 6, find_close->y = y - 1, find_close->w = cw2 > 90 ? cw2 : 90, find_close->h = 23;
+	ui_place(find_b, x, y - 1, bw > 90 ? bw : 90, 23);
+	ui_place(find_close, x + find_b->w + 6, y - 1, cw2 > 90 ? cw2 : 90, 23);
 }
 
 static int on_key(UiWindow *uw, KeySym sym, unsigned state)

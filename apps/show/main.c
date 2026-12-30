@@ -417,18 +417,18 @@ static void layout(UiWindow *u)
 {
 	int y = BAR_H + 1, left = panels ? panel_w : 0, foot = u->h - STATUS_H - TOOLS_H;
 	left = left > u->w / 2 ? u->w / 2 : left;
-	menubar->x = 0, menubar->y = 0, menubar->w = u->w, menubar->h = BAR_H;
+	ui_place(menubar, 0, 0, u->w, BAR_H);
 	bar1->y = y, bar1->w = u->w, bar2->y = y + TOOLS_H, bar2->w = u->w, y += 2 * TOOLS_H;
 	font_c->x = bar2->x + 6, size_c->x = font_c->x + 156, font_c->y = size_c->y = bar2->y + 4;
 	font_c->hidden = !tools_shown(bar2, 0), size_c->hidden = !tools_shown(bar2, 1);
 	int nh = panels ? notes_h : 0;
 	nh = nh > (foot - y) / 2 ? (foot - y) / 2 : nh;
-	panel->x = 0, panel->y = y, panel->w = left, panel->h = foot - y, panel->hidden = !panels;
+	ui_place(panel, 0, y, left, foot - y), panel->hidden = !panels;
 	view->x = left + (panels ? SPLIT : 0), view->y = y, view->w = u->w - view->x, view->h = foot - y - nh - (panels ? SPLIT : 0);
-	notes->x = view->x, notes->y = view->y + view->h + SPLIT, notes->w = view->w, notes->h = nh, notes->hidden = !panels;
-	split->x = 0, split->y = y, split->w = u->w, split->h = foot - y, split->hidden = !panels;
+	ui_place(notes, view->x, view->y + view->h + SPLIT, view->w, nh), notes->hidden = !panels;
+	ui_place(split, 0, y, u->w, foot - y), split->hidden = !panels;
 	bar3->y = foot, bar3->w = u->w;
-	status->x = 0, status->y = u->h - STATUS_H, status->w = u->w, status->h = STATUS_H;
+	ui_place(status, 0, u->h - STATUS_H, u->w, STATUS_H);
 }
 
 /* the bars between the panes: dragged (the widget's under the others: only they show) */

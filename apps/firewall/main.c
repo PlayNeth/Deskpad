@@ -230,12 +230,6 @@ static void dlg_gone(UiWindow *uw)
 	dlg = NULL;
 }
 
-static void dlg_cancel(Widget *w)
-{
-	(void)w;
-	ui_close(dlg);
-}
-
 static void action_combo(int x, int y, int w)
 {
 	d_action = ui_add(dlg, UI_COMBO, x, y, w, 21, "");
@@ -315,7 +309,7 @@ static void add_port(Widget *w)
 	Widget *o = ui_add(dlg, UI_BUTTON, w_ - 12 - 75 - 6 - 75, h - 35, 75, 23, _("OK"));
 	o->is_default = 1, o->on_change = port_ok;
 	Widget *c = ui_add(dlg, UI_BUTTON, w_ - 12 - 75, h - 35, 75, 23, _("Cancel"));
-	c->is_cancel = 1, c->on_change = dlg_cancel;
+	c->is_cancel = 1, c->on_change = ui_close_clicked;
 	dlg->focus = d_port;
 	XSetTransientForHint(ui_display(), dlg->xwin, win->xwin);
 	ui_show(dlg);
@@ -356,7 +350,7 @@ static void add_app(Widget *w)
 	Widget *o = ui_add(dlg, UI_BUTTON, w_ - 12 - 75 - 6 - 75, h - 35, 75, 23, _("OK"));
 	o->is_default = 1, o->on_change = app_ok;
 	Widget *c = ui_add(dlg, UI_BUTTON, w_ - 12 - 75, h - 35, 75, 23, _("Cancel"));
-	c->is_cancel = 1, c->on_change = dlg_cancel;
+	c->is_cancel = 1, c->on_change = ui_close_clicked;
 	XSetTransientForHint(ui_display(), dlg->xwin, win->xwin);
 	ui_show(dlg);
 }
@@ -475,11 +469,7 @@ static void show(void)
 	ui_redraw(win);
 }
 
-static Widget *on(Widget *w, int page)
-{
-	ui_on_page(w, tabs, page);
-	return w;
-}
+static Widget *on(Widget *w, int page) { return ui_on_page(w, tabs, page); }
 
 static void closed(UiWindow *uw)
 {
@@ -523,8 +513,7 @@ int main(void)
 	ui_set_items(tabs, names, 3);
 	Widget *cl = ui_add(win, UI_BUTTON, W - 8 - 75, H - 8 - 23, 75, 23, _("Close"));
 	cl->on_change = close_clicked;
-	int rfw = ui_text_w(_("Refresh"), 0) + 16;
-	Widget *again = ui_add(win, UI_BUTTON, 8, H - 8 - 23, rfw < 90 ? 90 : rfw, 23, _("Refresh"));
+	Widget *again = ui_add(win, UI_BUTTON, 8, H - 8 - 23, ui_fit_w(_("Refresh"), 16, 90), 23, _("Refresh"));
 	again->on_change = retry_clicked;
 	b_theirs = ui_add(win, UI_BUTTON, 8 + again->w + 6, H - 8 - 23, ui_text_w(_("firewalld's Settings"), 0) + 16, 23, _("firewalld's Settings"));
 	b_theirs->on_change = theirs_clicked, b_theirs->hidden = 1;
@@ -573,16 +562,14 @@ int main(void)
 	on(ui_add(win, UI_GROUP, px, py, pw, 96, _("Security logging")), P_ADVANCED);
 	on(ui_add(win, UI_LABEL, px + 14, py + 22, pw - 28, 32,
 	          _("What the firewall blocks can be written to the system's log:")), P_ADVANCED);
-	int lw = ui_text_w(_("Logging:"), 0) + 4;
-	lw = lw < 80 ? 80 : lw;
+	int lw = ui_fit_w(_("Logging:"), 4, 80);
 	on(ui_add(win, UI_LABEL, px + 14, py + 62, lw, 16, _("Logging:")), P_ADVANCED);
 	a_log = on(ui_add(win, UI_COMBO, px + 20 + lw, py + 58, 180, 21, ""), P_ADVANCED);
 	const char *const logs[] = {_("Off"), _("Low"), _("Medium"), _("High")};
 	ui_set_items(a_log, logs, 4);
 	a_log->on_change = log_changed;
 	on(ui_add(win, UI_GROUP, px, py + 110, pw, 96, _("Default settings")), P_ADVANCED);
-	int rw = ui_text_w(_("Restore Defaults"), 0) + 16;
-	rw = rw < 130 ? 130 : rw;
+	int rw = ui_fit_w(_("Restore Defaults"), 16, 130);
 	on(ui_add(win, UI_LABEL, px + 14, py + 132, pw - 48 - rw, 60,
 	          _("Deletes every exception and turns the firewall off, as it was when it was installed.")), P_ADVANCED);
 	a_reset = on(ui_add(win, UI_BUTTON, px + pw - 14 - rw, py + 142, rw, 23, _("Restore Defaults")), P_ADVANCED);

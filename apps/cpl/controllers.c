@@ -346,11 +346,7 @@ static void forget(UiWindow *uw)
 	sheet = NULL;
 }
 
-static Widget *general(Widget *w)
-{
-	ui_on_page(w, sheet->tabs, 0);
-	return w;
-}
+static Widget *general(Widget *w) { return ui_on_page(w, sheet->tabs, 0); }
 
 static void apply(UiWindow *uw)
 {
@@ -384,8 +380,7 @@ void controllers_applet_open(void)
 	const int widths[] = {170, 80, 120}, right[] = {0, 0, 0};
 	ui_list_columns(list, cols, widths, right, 3);
 	list->on_activate = open_props;
-	int rw = ui_text_w(_("Refresh"), 0) + 16, pbw = ui_text_w(_("Properties"), 0) + 16;   /* (no narrower than 86) */
-	rw = rw < 86 ? 86 : rw, pbw = pbw < 86 ? 86 : pbw;
+	int rw = ui_fit_w(_("Refresh"), 16, 86), pbw = ui_fit_w(_("Properties"), 16, 86);   /* (no narrower than 86) */
 	Widget *b = general(ui_add(uw, UI_BUTTON, px + pw - pbw - 6 - rw, py + 262, rw, 23, _("Refresh")));
 	b->on_change = refresh;
 	props_btn = general(ui_add(uw, UI_BUTTON, px + pw - pbw, py + 262, pbw, 23, _("Properties")));

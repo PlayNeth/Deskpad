@@ -99,6 +99,12 @@ int ui_text_w(const char *text, int b)
 	return font_width(b ? ui_bold : ui_plain, text, -1);
 }
 
+int ui_fit_w(const char *text, int more, int least)
+{
+	int w = ui_text_w(text, 0) + more;
+	return w < least ? least : w;
+}
+
 /* An X error is nearly always a window of someone else's that went away between hearing of it and using it
    (a drop's target, a dialog's owner, a screenshot's windows): Xlib's own handler would end the program for it.
    Said on stderr when DESKPAD_DEBUG is set, and otherwise let pass. */
@@ -481,10 +487,28 @@ void ui_set_text(Widget *wd, const char *text)
 	}
 }
 
-void ui_on_page(Widget *wd, Widget *tabs, int page)
+Widget *ui_on_page(Widget *wd, Widget *tabs, int page)
 {
 	wd->tabs = tabs;
 	wd->page = page;
+	return wd;
+}
+
+void ui_place(Widget *wd, int x, int y, int w, int h)
+{
+	wd->x = x, wd->y = y, wd->w = w, wd->h = h;
+}
+
+Widget *ui_groove(UiWindow *uw, int x, int y, int w)
+{
+	Widget *wd = ui_add(uw, UI_CUSTOM, x, y, w, 2, "");
+	wd->draw = ui_draw_etched;
+	return wd;
+}
+
+void ui_close_clicked(Widget *wd)
+{
+	ui_close(wd->win);
 }
 
 int ui_visible(const Widget *wd)

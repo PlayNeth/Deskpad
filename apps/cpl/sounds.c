@@ -646,12 +646,6 @@ static void dp_ok(Widget *wd)
 	}
 }
 
-static void dp_cancel(Widget *wd)
-{
-	(void)wd;
-	ui_close(dp);
-}
-
 static void dp_gone(UiWindow *uw)
 {
 	(void)uw;
@@ -700,7 +694,7 @@ static void open_props(Widget *wd)
 	ok->is_default = 1;
 	cancel->is_cancel = 1;
 	ok->on_change = dp_ok;
-	cancel->on_change = dp_cancel;
+	cancel->on_change = ui_close_clicked;
 	dp->focus = dp_name;
 	ui_show(dp);
 }
@@ -792,8 +786,7 @@ void sounds_applet_open(void)
 	out_combo->on_change = out_changed;
 	ui_on_page(out_combo, sheet->tabs, P_AUDIO);
 	/* (each as wide as its words need, no narrower than 90) */
-	int vw = ui_text_w(_("Volume..."), 0) + 16, aw = ui_text_w(_("Advanced..."), 0) + 16;
-	vw = vw < 90 ? 90 : vw, aw = aw < 90 ? 90 : aw;
+	int vw = ui_fit_w(_("Volume..."), 16, 90), aw = ui_fit_w(_("Advanced..."), 16, 90);
 	w = ui_add(uw, UI_BUTTON, px + pw - 12 - aw - 6 - vw, py + 64, vw, 23, _("Volume..."));
 	w->on_change = open_volume;
 	ui_on_page(w, sheet->tabs, P_AUDIO);
@@ -829,8 +822,7 @@ void sounds_applet_open(void)
 	hw_list->on_change = hw_picked;
 	hw_list->on_activate = open_props;
 	ui_on_page(hw_list, sheet->tabs, P_HW);
-	int plw = ui_text_w(_("Profile:"), 0) + 4;
-	plw = plw < 60 ? 60 : plw;
+	int plw = ui_fit_w(_("Profile:"), 4, 60);
 	profile_label = ui_add(uw, UI_LABEL, px, py + 224, plw, 16, _("Profile:"));
 	profile_combo = ui_add(uw, UI_COMBO, px + plw + 4, py + 220, pw - plw - 4, 21, "");
 	profile_combo->on_change = profile_chosen;

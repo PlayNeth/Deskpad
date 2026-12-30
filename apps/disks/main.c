@@ -724,12 +724,6 @@ static void dlg_ok_clicked(Widget *w)
 		dlg_ok();
 }
 
-static void dlg_cancel(Widget *w)
-{
-	(void)w;
-	ui_close(dlg);
-}
-
 static UiWindow *dialog(const char *title, int w, int h, const char *ok, void (*on_ok)(void))
 {
 	if (dlg)
@@ -742,7 +736,7 @@ static UiWindow *dialog(const char *title, int w, int h, const char *ok, void (*
 	Widget *o = ui_add(dlg, UI_BUTTON, w - 12 - 75 - 6 - 75, h - 35, 75, 23, ok);
 	o->is_default = 1, o->on_change = dlg_ok_clicked;
 	Widget *c = ui_add(dlg, UI_BUTTON, w - 12 - 75, h - 35, 75, 23, _("Cancel"));
-	c->is_cancel = 1, c->on_change = dlg_cancel;
+	c->is_cancel = 1, c->on_change = ui_close_clicked;
 	XSetTransientForHint(ui_display(), dlg->xwin, win->xwin);
 	return dlg;
 }
@@ -1368,10 +1362,10 @@ static int on_key(UiWindow *uw, KeySym sym, unsigned state)
 static void layout(UiWindow *uw)
 {
 	int W = uw->w, H = uw->h, top = (H - MENU_H - STATUS_H) * 2 / 5;
-	menubar->x = 0, menubar->y = 0, menubar->w = W, menubar->h = MENU_H;
-	list->x = 0, list->y = MENU_H, list->w = W, list->h = top;
-	map->x = 0, map->y = MENU_H + top + 3, map->w = W, map->h = H - MENU_H - top - 3 - STATUS_H;
-	status->x = 0, status->y = H - STATUS_H, status->w = W, status->h = STATUS_H;
+	ui_place(menubar, 0, 0, W, MENU_H);
+	ui_place(list, 0, MENU_H, W, top);
+	ui_place(map, 0, MENU_H + top + 3, W, H - MENU_H - top - 3 - STATUS_H);
+	ui_place(status, 0, H - STATUS_H, W, STATUS_H);
 }
 
 int main(int argc, char **argv)

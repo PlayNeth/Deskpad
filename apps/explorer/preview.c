@@ -124,7 +124,7 @@ int preview_layout(int x, int y, int w, int h)
 	if (there) {
 		pane_w->x = text_w->x = x + w - room, pane_w->y = text_w->y = y;
 		pane_w->w = text_w->w = room, pane_w->h = text_w->h = h;
-		split->x = x + w - room - SPLIT, split->y = y, split->w = SPLIT, split->h = h;
+		ui_place(split, x + w - room - SPLIT, y, SPLIT, h);
 	}
 	content_place();
 	preview_follow();

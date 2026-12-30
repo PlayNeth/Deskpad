@@ -202,7 +202,7 @@ static int viewer_key(Widget *w, KeySym sym, const char *chars, int n, unsigned 
 static void viewer_layout(UiWindow *uw)
 {
 	Viewer *v = uw->data;
-	v->view->x = 0, v->view->y = TOP, v->view->w = uw->w, v->view->h = uw->h - TOP;
+	ui_place(v->view, 0, TOP, uw->w, uw->h - TOP);
 }
 
 static void viewer_gone(UiWindow *uw)
@@ -220,11 +220,6 @@ static void viewer_gone(UiWindow *uw)
 			font_close(v->sample[i]);
 	free(v);
 	uw->data = NULL;
-}
-
-static void viewer_done(Widget *w)
-{
-	ui_close(w->win);
 }
 
 static void viewer_install(Widget *w)
@@ -275,7 +270,7 @@ UiWindow *font_view(const char *file, int index, const char *as)
 	uw->on_resize = viewer_layout;
 	ui_window_icon_named(uw, "font-x-generic");
 	Widget *done = ui_add(uw, UI_BUTTON, 10, 8, 80, 23, _("Done"));
-	done->on_change = viewer_done;
+	done->on_change = ui_close_clicked;
 	done->is_cancel = 1;
 	v->install_b = ui_add(uw, UI_BUTTON, 96, 8, 80, 23, _("Install"));
 	v->install_b->on_change = viewer_install;

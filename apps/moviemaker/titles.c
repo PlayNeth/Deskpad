@@ -281,12 +281,6 @@ static void dlg_ok(Widget *w)
 	mm_changed(_("Title"));
 }
 
-static void dlg_cancel(Widget *w)
-{
-	(void)w;
-	ui_close(dlg);
-}
-
 void title_dialog(UiWindow *owner, int track, double at, int edit_id)
 {
 	if (dlg)
@@ -349,7 +343,7 @@ void title_dialog(UiWindow *owner, int track, double at, int edit_id)
 	Widget *ok = ui_add(dlg, UI_BUTTON, W - 12 - 75 - 6 - 75, H - 35, 75, 23, _("OK"));
 	ok->is_default = 1, ok->on_change = dlg_ok;
 	Widget *c = ui_add(dlg, UI_BUTTON, W - 12 - 75, H - 35, 75, 23, _("Cancel"));
-	c->is_cancel = 1, c->on_change = dlg_cancel;
+	c->is_cancel = 1, c->on_change = ui_close_clicked;
 	dlg->focus = d_line[0];
 	XSetTransientForHint(ui_display(), dlg->xwin, owner->xwin);
 	ui_show(dlg);

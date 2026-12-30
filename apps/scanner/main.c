@@ -372,9 +372,7 @@ static void name_page(void)
 	n_type->value = 0;
 	n_type->on_change = type_changed;
 	n_dir_l = ui_add(win, UI_LABEL, x, y + 108, WIN_W - 2 * x, 16, _("3. Choose a place to save this group of pictures:"));
-	int bw = ui_text_w(_("Browse..."), 0) + 24;
-	if (bw < 80)
-		bw = 80;
+	int bw = ui_fit_w(_("Browse..."), 24, 80);
 	n_dir = ui_add(win, UI_EDIT, ix, y + 128, WIN_W - ix - 22 - bw - 8, 21, "");
 	n_dir->on_change = dir_changed;
 	n_browse = ui_add(win, UI_BUTTON, WIN_W - 22 - bw, y + 127, bw, 23, _("Browse..."));

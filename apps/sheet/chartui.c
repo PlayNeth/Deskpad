@@ -357,11 +357,8 @@ static int swatch_event(Widget *w, XEvent *e)
 	return 1;
 }
 static void series_chosen(Widget *w) { (void)w, ui_damage(ser_b); }
-static void overlay(UiWindow *w, Surface *s) { palette_draw(w, s); }
 
 static void gone(UiWindow *w) { (void)w, box = NULL, chart_free(&now); }
-static void no(Widget *w) { ui_close(w->win); }
-
 static void done(Widget *w)
 {
 	(void)w;
@@ -391,7 +388,7 @@ static void open_box(void)
 		ui_close(box);
 	if (!(box = ui_window(editing < 0 ? _("Insert Chart") : _("Edit Chart"), W, H, 1)))
 		return;
-	box->on_destroy = gone, box->on_overlay = overlay;
+	box->on_destroy = gone, box->on_overlay = palette_draw;
 	ui_window_icon_named(box, "deskpad-sheet");
 	view = ui_add(box, UI_CUSTOM, 12, 12, VW, 210, "");
 	view->draw = view_draw;
@@ -442,7 +439,7 @@ static void open_box(void)
 	Widget *b = ui_add(box, UI_BUTTON, W - 12 - 75 * 2 - 6, H - 35, 75, 23, _("OK"));
 	b->on_change = done, b->is_default = 1;
 	b = ui_add(box, UI_BUTTON, W - 12 - 75, H - 35, 75, 23, _("Cancel"));
-	b->on_change = no, b->is_cancel = 1;
+	b->on_change = ui_close_clicked, b->is_cancel = 1;
 	series_shows(), shows();
 	XSetTransientForHint(ui_display(), box->xwin, win->xwin);
 	ui_show(box);

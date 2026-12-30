@@ -256,8 +256,6 @@ static void ok_clicked(Widget *w)
 	done();
 }
 
-static void cancelled(Widget *w) { ui_close(w->win); }
-
 void slideshow_close(void)
 {
 	if (win)
@@ -324,7 +322,7 @@ void slideshow_open(UiWindow *owner, Slides *from, void (*then)(void))
 	ok = ui_add(win, UI_BUTTON, W - 12 - 75 - 6 - 75, H - 35, 75, 23, _("OK"));
 	ok->is_default = 1, ok->on_change = ok_clicked;
 	b = ui_add(win, UI_BUTTON, W - 12 - 75, H - 35, 75, 23, _("Cancel"));
-	b->is_cancel = 1, b->on_change = cancelled;
+	b->is_cancel = 1, b->on_change = ui_close_clicked;
 	show_list(0);
 	win->focus = list;
 	ui_show(win);

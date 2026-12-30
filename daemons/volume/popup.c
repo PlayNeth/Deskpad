@@ -285,22 +285,17 @@ static int col_w(void)   /* (as wide as its words need) */
 	return w > 96 ? w : 96;
 }
 
-static void place(Widget *wd, int x, int y, int w, int h)
-{
-	wd->x = x, wd->y = y, wd->w = w, wd->h = h;
-}
-
 static void column_at(Column *c, int x, int y, int w)
 {
 	int mw = ui_text_w(_("Mute"), 0) + 19;
-	place(c->head, x + 2, y, w - 4, Y_NAME + font_height(ui_font(1)) + 1);
-	place(c->vol, x + w / 2 - 12, y + Y_SLIDER, 30, 96);
-	place(c->pct, x + 2, y + Y_PCT, w - 4, 15);
-	place(c->mute, x + (w - mw) / 2, y + Y_MUTE, mw, 18);
+	ui_place(c->head, x + 2, y, w - 4, Y_NAME + font_height(ui_font(1)) + 1);
+	ui_place(c->vol, x + w / 2 - 12, y + Y_SLIDER, 30, 96);
+	ui_place(c->pct, x + 2, y + Y_PCT, w - 4, 15);
+	ui_place(c->mute, x + (w - mw) / 2, y + Y_MUTE, mw, 18);
 	int bw = ui_text_w(_("Balance:"), 0);
-	place(c->bal_label, x + (w - bw) / 2, y + Y_BAL, bw + 2, 16);
-	place(c->bal, x + (w - 76) / 2, y + Y_BAL + 16, 76, 26);
-	place(c->out, x + 4, y + Y_OUT, w - 8, COMBO_H);
+	ui_place(c->bal_label, x + (w - bw) / 2, y + Y_BAL, bw + 2, 16);
+	ui_place(c->bal, x + (w - 76) / 2, y + Y_BAL + 16, 76, 26);
+	ui_place(c->out, x + 4, y + Y_OUT, w - 8, COMBO_H);
 	c->head->hidden = c->vol->hidden = c->pct->hidden = c->mute->hidden = c->bal_label->hidden = c->bal->hidden = !c->used;
 	c->out->hidden = !c->used || !c->app || last.nsinks < 2;   /* (one device: nothing to choose) */
 }
@@ -323,17 +318,17 @@ static void lay_out(void)
 	int inner = cw + (n ? GROOVE + n * cw : 0), w = out_w(), y = EDGE;
 	w = inner > w ? inner : w;
 	int col_h = n && last.nsinks > 1 ? Y_OUT + COMBO_H : Y_BAL + 42;
-	place(out, EDGE, y, w, COMBO_H);
+	ui_place(out, EDGE, y, w, COMBO_H);
 	y += COMBO_H + 10;
 	int x = EDGE + (w - inner) / 2, px = x + cw + GROOVE;
 	column_at(&cols[0], x, y, cw);
-	place(groove, x + cw, y, GROOVE, col_h);
+	ui_place(groove, x + cw, y, GROOVE, col_h);
 	groove->hidden = !n;
 	for (int i = 1; i <= SHOWN; i++)
 		column_at(&cols[i], px + (i - 1) * cw, y, cw);
 	y += col_h;
 	bar.vis = n * cw, bar.total = last.ninputs * cw, bar.line = cw;
-	place(scroll, px, y + 8, n * cw, UI_SCROLL_W);
+	ui_place(scroll, px, y + 8, n * cw, UI_SCROLL_W);
 	scroll->hidden = !many;
 	if (many)
 		y += 8 + UI_SCROLL_W;
@@ -442,13 +437,6 @@ void popup_update(const Sound *s)
 	arrange();
 }
 
-static Widget *custom(void (*draw)(Widget *, Surface *))
-{
-	Widget *wd = ui_add(pop, UI_CUSTOM, 0, 0, 0, 0, "");
-	wd->draw = draw;
-	return wd;
-}
-
 void popup_open(const TrayIcon *icon, const Sound *s)
 {
 	if (pop)
@@ -462,13 +450,13 @@ void popup_open(const TrayIcon *icon, const Sound *s)
 	out->on_change = out_chosen;
 	for (int i = 0; i < 1 + SHOWN; i++) {
 		Column *c = &cols[i];
-		c->head = custom(draw_head);
+		c->head = traypop_custom(draw_head);
 		c->head->event = head_event;
 		c->vol = ui_add(pop, UI_TRACKBAR, 0, 0, 0, 0, "");
 		c->vol->view = 1;
 		c->vol->min = 0, c->vol->max = 100, c->vol->step = VOLUME_STEP;
 		c->vol->on_change = slid;
-		c->pct = custom(draw_percent);
+		c->pct = traypop_custom(draw_percent);
 		c->mute = ui_add(pop, UI_CHECK, 0, 0, 0, 0, _("Mute"));
 		c->mute->on_change = muted;
 		c->bal_label = ui_add(pop, UI_LABEL, 0, 0, 0, 0, _("Balance:"));
@@ -479,8 +467,8 @@ void popup_open(const TrayIcon *icon, const Sound *s)
 		c->out->on_change = out_chosen;
 		c->head->data = c->vol->data = c->pct->data = c->mute->data = c->bal->data = c->out->data = (void *)(intptr_t)i;
 	}
-	groove = custom(draw_groove);
-	scroll = custom(draw_scroll);
+	groove = traypop_custom(draw_groove);
+	scroll = traypop_custom(draw_scroll);
 	scroll->event = scroll_event;
 	bar = (UiBar){.owner = scroll, .moved = scrolled};
 	pop->focus = cols[0].vol;

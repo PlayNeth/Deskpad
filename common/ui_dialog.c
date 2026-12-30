@@ -19,11 +19,6 @@ static void sheet_ok(Widget *wd)
 	ui_close(s->win);
 }
 
-static void sheet_cancel(Widget *wd)
-{
-	ui_close(wd->win);
-}
-
 static void sheet_apply(Widget *wd)
 {
 	UiSheet *s = wd->win->sheet;
@@ -62,7 +57,7 @@ UiSheet *ui_sheet(const char *title, const char *const *tabs, int ntabs, int w, 
 	s->cancel->is_cancel = 1;
 	s->apply->disabled = 1;
 	s->ok->on_change = sheet_ok;
-	s->cancel->on_change = sheet_cancel;
+	s->cancel->on_change = ui_close_clicked;
 	s->apply->on_change = sheet_apply;
 	return s;
 }
@@ -84,11 +79,6 @@ void ui_sheet_changed(UiSheet *s)
 }
 
 /* ---------- small things ---------- */
-
-static void message_ok(Widget *wd)
-{
-	ui_close(wd->win);
-}
 
 /* a message box or a question belongs to the window that was being used: the window manager puts it over
    that one (centred), as Windows did, and not where new windows go */
@@ -212,7 +202,7 @@ void ui_message(const char *title, const char *text)
 	message_text(uw, 58, 18, w - 70, text);
 	Widget *ok = ui_add(uw, UI_BUTTON, (w - 75) / 2, h - 35, 75, 23, _("OK"));
 	ok->is_default = ok->is_cancel = 1;
-	ok->on_change = message_ok;
+	ok->on_change = ui_close_clicked;
 	uw->focus = ok;
 	ui_show(uw);
 }

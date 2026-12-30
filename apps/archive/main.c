@@ -335,12 +335,6 @@ static void pass_ok(Widget *w)
 		then();
 }
 
-static void pass_no(Widget *w)
-{
-	(void)w;
-	ui_close(pass_win);
-}
-
 static void pass_gone(UiWindow *uw)
 {
 	(void)uw;
@@ -375,7 +369,7 @@ void ask_password(int wrong, void (*then)(void), void (*cancelled)(void))
 	Widget *o = ui_add(pass_win, UI_BUTTON, 340 - 12 - 75 - 6 - 75, 65 + th, 75, 23, _("OK"));
 	o->is_default = 1, o->on_change = pass_ok;
 	Widget *c = ui_add(pass_win, UI_BUTTON, 340 - 12 - 75, 65 + th, 75, 23, _("Cancel"));
-	c->is_cancel = 1, c->on_change = pass_no;
+	c->is_cancel = 1, c->on_change = ui_close_clicked;
 	pass_win->focus = pass_edit;
 	if (win)
 		XSetTransientForHint(ui_display(), pass_win->xwin, win->xwin);
@@ -738,15 +732,14 @@ static int on_key(UiWindow *uw, KeySym sym, unsigned state)
 static void layout(UiWindow *uw)
 {
 	int W = uw->w, H = uw->h;
-	menubar->x = 0, menubar->y = 0, menubar->w = W, menubar->h = MENU_H;
+	ui_place(menubar, 0, 0, W, MENU_H);
 	int y = MENU_H + TOOL_H;
-	int uw2 = ui_text_w(up_btn->text, 0) + 16;   /* (wider where the word needs it) */
-	uw2 = uw2 < 44 ? 44 : uw2;
-	up_btn->x = 4, up_btn->y = y + 1, up_btn->w = uw2, up_btn->h = 23;
-	addr->x = 8 + uw2, addr->y = y + 1, addr->w = W - 12 - uw2, addr->h = 23;
+	int uw2 = ui_fit_w(up_btn->text, 16, 44);   /* (wider where the word needs it) */
+	ui_place(up_btn, 4, y + 1, uw2, 23);
+	ui_place(addr, 8 + uw2, y + 1, W - 12 - uw2, 23);
 	y += ADDR_H + 2;
-	list->x = 0, list->y = y, list->w = W, list->h = H - y - STATUS_H;
-	status->x = 0, status->y = H - STATUS_H, status->w = W, status->h = STATUS_H;
+	ui_place(list, 0, y, W, H - y - STATUS_H);
+	ui_place(status, 0, H - STATUS_H, W, STATUS_H);
 }
 
 static void closed(UiWindow *uw)
@@ -770,8 +763,7 @@ static void make_window(void)
 	menubar->on_change = menubar_clicked;
 	const char *const labels[5] = {_("Add"), _("Extract To"), _("Test"), _("Open"), _("Delete")};
 	for (int i = 0, x = 4; i < 5; i++) {   /* (each as wide as its word, no narrower than 80) */
-		int w = ui_text_w(labels[i], 0) + 16;
-		w = w < 80 ? 80 : w;
+		int w = ui_fit_w(labels[i], 16, 80);
 		tool[i] = ui_add(win, UI_BUTTON, x, MENU_H + 4, w, 23, labels[i]);
 		tool[i]->on_change = tool_clicked;
 		x += w + 4;

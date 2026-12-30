@@ -1280,9 +1280,9 @@ static void draw_status(Widget *w, Surface *s)
 
 static void layout(UiWindow *uw)
 {
-	menubar->x = 0, menubar->y = 0, menubar->w = uw->w, menubar->h = MENU_H;
-	tree->x = 0, tree->y = MENU_H, tree->w = uw->w, tree->h = uw->h - MENU_H - STATUS_H;
-	status->x = 0, status->y = uw->h - STATUS_H, status->w = uw->w, status->h = STATUS_H;
+	ui_place(menubar, 0, 0, uw->w, MENU_H);
+	ui_place(tree, 0, MENU_H, uw->w, uw->h - MENU_H - STATUS_H);
+	ui_place(status, 0, uw->h - STATUS_H, uw->w, STATUS_H);
 }
 
 static int on_key(UiWindow *uw, KeySym sym, unsigned state)

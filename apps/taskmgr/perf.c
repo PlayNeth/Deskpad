@@ -752,13 +752,13 @@ void perf_layout(int x, int y, int w, int h)
 {
 	if (tiny_footprint) {
 		side->hidden = 1;
-		detail->x = x, detail->y = y, detail->w = w, detail->h = h;
+		ui_place(detail, x, y, w, h);
 		return;
 	}
 	side->hidden = 0;
 	int sw = w >= 520 ? SIDE_W : w * 2 / 5;
-	side->x = x, side->y = y, side->w = sw, side->h = h;
-	detail->x = x + sw + 10, detail->y = y, detail->w = w - sw - 10, detail->h = h;
+	ui_place(side, x, y, sw, h);
+	ui_place(detail, x + sw + 10, y, w - sw - 10, h);
 	clamp_scroll();
 }
 

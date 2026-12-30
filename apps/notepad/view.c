@@ -1445,7 +1445,7 @@ void view_set_wrap(View *v, int on)
 void view_layout(View *v, int x, int y, int w, int h)
 {
 	int rewrap = v->wrap && w != v->w->w;
-	v->w->x = x, v->w->y = y, v->w->w = w, v->w->h = h;
+	ui_place(v->w, x, y, w, h);
 	if (rewrap && v->doc)
 		rows_reset(v);
 }

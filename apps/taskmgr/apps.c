@@ -1150,7 +1150,7 @@ Widget *apps_list(void)
 
 void apps_layout(int x, int y, int w, int h)
 {
-	list->x = x, list->y = y, list->w = w, list->h = h - 33;
+	ui_place(list, x, y, w, h - 33);
 	int rest = 0;   /* (the name takes what the others leave, by the scroll bar) */
 	for (int c = 1; c < NCOLS; c++)
 		rest += list->col_w[c];
@@ -1158,8 +1158,7 @@ void apps_layout(int x, int y, int w, int h)
 	Widget *b[] = {new_btn, switch_btn, end_btn};   /* (right to left, each as wide as its words need) */
 	int bx = x + w;
 	for (int i = 0; i < 3; i++) {
-		int bw = ui_text_w(b[i]->text, 0) + 20;
-		b[i]->w = bw < 80 ? 80 : bw;
+		b[i]->w = ui_fit_w(b[i]->text, 20, 80);
 		bx -= b[i]->w;
 		b[i]->x = bx, b[i]->y = y + h - 23;
 		bx -= 6;

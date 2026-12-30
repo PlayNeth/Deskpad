@@ -610,33 +610,27 @@ static int key(UiWindow *uw, KeySym sym, unsigned state)
 	return 0;
 }
 
-static void place(Widget *wd, int x, int y, int w, int h)
-{
-	wd->x = x, wd->y = y, wd->w = w, wd->h = h;
-}
-
 static void layout(UiWindow *uw)
 {
 	int W = uw->w, H = uw->h, lw = W * 45 / 100, top = 56, foot = H - 26, rx = 8 + lw + 8, rw = W - rx - 8;
 	int fw = ui_text_w(find_l->text, 0) + 6, sw = ui_text_w(show_l->text, 0) + 6, tw = ui_text_w(text_l->text, 0) + 6;
-	place(menubar, 0, 0, W, 20);
-	place(find_l, 10, 31, fw, 16);
-	place(find_e, 10 + fw, 27, 150, 21);
-	place(show_l, 10 + fw + 150 + 16, 31, sw, 16);
-	place(show_c, 10 + fw + 150 + 16 + sw, 27, 140, 21);
-	place(rows_widget(list), 8, top, lw, foot - top - 4);
+	ui_place(menubar, 0, 0, W, 20);
+	ui_place(find_l, 10, 31, fw, 16);
+	ui_place(find_e, 10 + fw, 27, 150, 21);
+	ui_place(show_l, 10 + fw + 150 + 16, 31, sw, 16);
+	ui_place(show_c, 10 + fw + 150 + 16 + sw, 27, 140, 21);
+	ui_place(rows_widget(list), 8, top, lw, foot - top - 4);
 	int by = foot - 4 - 23, ty = by - 8 - 21, x = W - 8;
-	place(rows_widget(styles), rx, top, rw, ty - 8 - top);
-	place(text_l, rx, ty + 3, tw, 16);
-	place(text_e, rx + tw, ty, rw - tw, 21);
+	ui_place(rows_widget(styles), rx, top, rw, ty - 8 - top);
+	ui_place(text_l, rx, ty + 3, tw, 16);
+	ui_place(text_e, rx + tw, ty, rw - tw, 21);
 	Widget *const buttons[] = {delete_b, install_b, open_b};
 	for (int i = 0; i < 3; i++) {
-		int w = ui_text_w(buttons[i]->text, 0) + 24;
-		w = w < 75 ? 75 : w;
-		place(buttons[i], x -= w, by, w, 23);
+		int w = ui_fit_w(buttons[i]->text, 24, 75);
+		ui_place(buttons[i], x -= w, by, w, 23);
 		x -= 6;
 	}
-	place(status, 10, H - 18, W - 20, 16);
+	ui_place(status, 10, H - 18, W - 20, 16);
 }
 
 static void gone(UiWindow *uw)

@@ -516,11 +516,7 @@ static void browse_clicked(Widget *w)
 	file_browse(sheet->win, start, image_exts, "image-x-generic", browse_picked);
 }
 
-static Widget *on_bg(Widget *w)
-{
-	ui_on_page(w, sheet->tabs, bg_tab);
-	return w;
-}
+static Widget *on_bg(Widget *w) { return ui_on_page(w, sheet->tabs, bg_tab); }
 
 /* Customize Desktop (Windows XP's Desktop Items): which icons the desktop has, and how they're kept; saved at
    once, and the desktop told */
@@ -555,11 +551,6 @@ static void cust_ok(Widget *w)
 		XSendEvent(d, desk, False, NoEventMask, (XEvent *)&m);
 		XFlush(d);
 	}
-	ui_close(w->win);
-}
-
-static void cust_cancel(Widget *w)
-{
 	ui_close(w->win);
 }
 
@@ -598,7 +589,7 @@ static void customize_clicked(Widget *w)
 	ok->on_change = cust_ok;
 	Widget *cn = ui_add(cust_w, UI_BUTTON, W - 12 - 75, H - 35, 75, 23, _("Cancel"));
 	cn->is_cancel = 1;
-	cn->on_change = cust_cancel;
+	cn->on_change = ui_close_clicked;
 	ui_show(cust_w);
 }
 
@@ -866,12 +857,6 @@ static void mq_ok(Widget *w)
 	ui_close(mq);
 }
 
-static void mq_cancel(Widget *w)
-{
-	(void)w;
-	ui_close(mq);
-}
-
 static void settings_clicked(Widget *w)
 {
 	(void)w;
@@ -890,7 +875,7 @@ static void settings_clicked(Widget *w)
 	ok->on_change = mq_ok;
 	Widget *c = ui_add(mq, UI_BUTTON, 340 - 12 - 75, 110 - 35, 75, 23, _("Cancel"));
 	c->is_cancel = 1;
-	c->on_change = mq_cancel;
+	c->on_change = ui_close_clicked;
 	mq->focus = mq_e;
 	XSetTransientForHint(ui_display(), mq->xwin, sheet->win->xwin);
 	ui_show(mq);
@@ -930,17 +915,12 @@ static void lock_chosen(Widget *w)
 		lock_browse(w);
 }
 
-static Widget *on_ss(Widget *w)
-{
-	ui_on_page(w, sheet->tabs, ss_tab);
-	return w;
-}
+static Widget *on_ss(Widget *w) { return ui_on_page(w, sheet->tabs, ss_tab); }
 
 /* (what the page's wrapped lines add to its height in languages whose words need them) */
 static void ss_heights(int pw, int *lock_h, int *note_h, int *power_w)
 {
-	*power_w = ui_text_w(_("Power..."), 0) + 16;
-	*power_w = *power_w < 86 ? 86 : *power_w;
+	*power_w = ui_fit_w(_("Power..."), 16, 86);
 	*lock_h = ui_check_h(_("Lock the computer when it goes to stand by or hibernates"), pw - 24);
 	*note_h = ui_label_h(_("To change when the monitor turns off and the computer stands by, click Power."),
 	                     pw - 24 - *power_w - 8);
@@ -970,8 +950,7 @@ void screensaver_page_add(UiSheet *s, int tab)
 	ss_heights(pw, &lock_h, &note_h, &power_w);
 	int dy = lock_h - 18;
 	on_ss(ui_add(uw, UI_GROUP, px, py + 136, pw, 146 + dy, _("Screen Saver")));
-	int sbw = ui_text_w(_("Settings..."), 0) + 16, pbw = ui_text_w(_("Preview"), 0) + 16;
-	sbw = sbw < 86 ? 86 : sbw, pbw = pbw < 86 ? 86 : pbw;
+	int sbw = ui_fit_w(_("Settings..."), 16, 86), pbw = ui_fit_w(_("Preview"), 16, 86);
 	saver_c = on_ss(ui_add(uw, UI_COMBO, px + 12, py + 158, pw - 24 - pbw - 6 - sbw - 6, 21, ""));
 	const char *names[NSAVERS];
 	for (int i = 0; i < NSAVERS; i++)
@@ -1013,8 +992,7 @@ void screensaver_page_add(UiSheet *s, int tab)
 	                       _("Lock the computer when it goes to stand by or hibernates")));
 	sleep_c->value = config_bool(c, "screensaver", "lock_on_sleep", 1);
 	sleep_c->on_change = ss_touched;
-	int llw = font_width(ui_font(0), _("Lock screen:"), -1) + 8, bbw = ui_text_w(_("Browse..."), 0) + 16;
-	bbw = bbw < 86 ? 86 : bbw;
+	int llw = font_width(ui_font(0), _("Lock screen:"), -1) + 8, bbw = ui_fit_w(_("Browse..."), 16, 86);
 	const char *ln[3] = {_("Same as the desktop"), _("Background colour only"), _("A picture of its own")};
 	int need = 0;   /* (Browse... narrower, down to its words, where the choices need the room) */
 	for (int i = 0; i < 3; i++)

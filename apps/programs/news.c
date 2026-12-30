@@ -286,11 +286,6 @@ static void news_gone(UiWindow *uw)
 	nlist = nbody = nopen = NULL;
 }
 
-static void news_close(Widget *w)
-{
-	ui_close(w->win);
-}
-
 static void news_open_link(Widget *w)
 {
 	(void)w;
@@ -401,7 +396,7 @@ void news_open_dialog(const NewsItem *items, int n)
 	Widget *bc = ui_add(nwin, UI_BUTTON, W - 12 - 75, H - 35, 75, 23, _("Close"));
 	bc->is_default = 1;
 	bc->is_cancel = 1;
-	bc->on_change = news_close;
+	bc->on_change = ui_close_clicked;
 
 	nwin->focus = nlist;
 	ui_show(nwin);

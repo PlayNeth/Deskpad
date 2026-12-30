@@ -127,12 +127,6 @@ static void other_ok(Widget *wd)
 	}
 }
 
-static void other_cancel(Widget *wd)
-{
-	(void)wd;
-	ui_close(other);
-}
-
 static void other_gone(UiWindow *uw)
 {
 	(void)uw;
@@ -159,7 +153,7 @@ static void open_other(Widget *wd)
 	b->on_change = other_ok;
 	b = ui_add(other, UI_BUTTON, 380 - 12 - 75, 112, 75, 23, _("Cancel"));
 	b->is_cancel = 1;
-	b->on_change = other_cancel;
+	b->on_change = ui_close_clicked;
 	other->focus = cmd_edit;
 	ui_show(other);
 }

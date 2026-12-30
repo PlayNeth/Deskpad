@@ -314,8 +314,7 @@ void sign_box(void)
 	ui_add(small, UI_LABEL, 12, 10, w - 24, 16, _("Sign here with the mouse or a pen, or take a picture of your signature:"));
 	ink = ui_add(small, UI_CUSTOM, 12, 30, SW + 4, SH + 4, ""), ink->draw = ink_draw, ink->event = ink_event, ink->keep_ltr = 1;
 	keep_c = ui_add(small, UI_CHECK, 12, SH + 42, w - 24, 18, _("Keep it for the next time, on this computer")), keep_c->value = had;
-	int bw = ui_text_w(_("From a Picture..."), 0) + 18, cw = ui_text_w(_("Clear"), 0) + 18;
-	bw = bw < 75 ? 75 : bw, cw = cw < 75 ? 75 : cw;
+	int bw = ui_fit_w(_("From a Picture..."), 18, 75), cw = ui_fit_w(_("Clear"), 18, 75);
 	ui_add(small, UI_BUTTON, 12, h - 35, cw, 23, _("Clear"))->on_change = ink_clear;
 	ui_add(small, UI_BUTTON, 18 + cw, h - 35, bw, 23, _("From a Picture..."))->on_change = ink_browse;
 	Widget *b = ui_add(small, UI_BUTTON, w - 168, h - 35, 75, 23, _("OK"));

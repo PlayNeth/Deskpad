@@ -177,11 +177,6 @@ static void watch_shift(void *arg)
 	ui_timer(150, watch_shift, NULL);
 }
 
-static void cancel(Widget *wd)
-{
-	ui_close(wd->win);
-}
-
 static void dlg_gone(UiWindow *uw)
 {
 	(void)uw;
@@ -220,10 +215,10 @@ static void big_dialog(const char *title, const char *icon, const char *question
 		big_w[i]->on_text = big_key;
 	}
 	int sy = y + BIG_H + 12;
-	ui_add(dlg, UI_CUSTOM, 0, sy, W, 2, "")->draw = ui_draw_etched;
+	ui_groove(dlg, 0, sy, W);
 	Widget *cb = ui_add(dlg, UI_BUTTON, W - 12 - 75, H - 33, 75, 23, _("Cancel"));
 	cb->is_cancel = 1;
-	cb->on_change = cancel;
+	cb->on_change = ui_close_clicked;
 	if (hint)
 		ui_add(dlg, UI_LABEL, 14, H - 29, W - 14 - 75 - 24, 16, hint);
 	dlg->focus = nbigs ? big_w[focus >= 0 && focus < nbigs ? focus : 0] : cb;

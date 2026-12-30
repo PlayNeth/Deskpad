@@ -494,11 +494,7 @@ static void ntp_toggled(Widget *wd)
 	ui_sheet_changed(sheet);
 }
 
-static Widget *on(Widget *w, int page)
-{
-	ui_on_page(w, sheet->tabs, page);
-	return w;
-}
+static Widget *on(Widget *w, int page) { return ui_on_page(w, sheet->tabs, page); }
 
 static void forget(UiWindow *uw)
 {

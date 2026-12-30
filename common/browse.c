@@ -187,22 +187,22 @@ static void browse_layout(UiWindow *uw)
 {
 	b_ac_hide();
 	int W = uw->w, H = uw->h;
-	b_toolbar->x = 0, b_toolbar->y = 0, b_toolbar->w = W, b_toolbar->h = BAND_H;
+	ui_place(b_toolbar, 0, 0, W, BAND_H);
 
 	int ay = BAND_H + 4, in_w = ui_text_w(b_in_lbl->text, 0) + 8;
-	b_in_lbl->x = 8, b_in_lbl->y = ay + 3, b_in_lbl->w = in_w, b_in_lbl->h = 16;
+	ui_place(b_in_lbl, 8, ay + 3, in_w, 16);
 	int sw = W / 4 < 150 ? 150 : W / 4 > 230 ? 230 : W / 4;
-	b_search->x = W - 8 - sw, b_search->y = ay, b_search->w = sw, b_search->h = 21;
+	ui_place(b_search, W - 8 - sw, ay, sw, 21);
 	b_path->x = 8 + in_w, b_path->y = ay, b_path->w = b_search->x - 6 - b_path->x, b_path->h = 21;
 
 	int bottom_h = (b_type ? 60 : 32) + (b_enc ? 27 : 0) + 12, top = ay + 27;
 	int tree_w = W >= 560 ? 190 : 0;
 	b_tree->hidden = !tree_w;
-	b_tree->x = 8, b_tree->y = top, b_tree->w = tree_w - 2, b_tree->h = H - top - bottom_h;
+	ui_place(b_tree, 8, top, tree_w - 2, H - top - bottom_h);
 	int rx = 8 + tree_w, rw = W - rx - 8, sb = b_searching ? SBAR_H : 0;
 	b_sbar->hidden = !b_searching;
-	b_sbar->x = rx, b_sbar->y = top, b_sbar->w = rw, b_sbar->h = SBAR_H;
-	b_list->x = rx, b_list->y = top + sb, b_list->w = rw, b_list->h = H - top - bottom_h - sb;
+	ui_place(b_sbar, rx, top, rw, SBAR_H);
+	ui_place(b_list, rx, top + sb, rw, H - top - bottom_h - sb);
 
 	/* the Name column takes what the others leave */
 	int other = 0;
@@ -220,25 +220,25 @@ static void browse_layout(UiWindow *uw)
 	if (flw < 80)
 		flw = 80;
 	int lx = 14, ex = lx + flw, ew = W - 8 - bw - 8 - ex, y1 = H - bottom_h + 10;
-	b_name_lbl->x = lx, b_name_lbl->y = y1 + 3, b_name_lbl->w = flw - 4, b_name_lbl->h = 16;
-	b_name->x = ex, b_name->y = y1, b_name->w = ew, b_name->h = 21;
-	b_ok->x = W - 8 - bw, b_ok->y = y1 - 1, b_ok->w = bw, b_ok->h = 23;
+	ui_place(b_name_lbl, lx, y1 + 3, flw - 4, 16);
+	ui_place(b_name, ex, y1, ew, 21);
+	ui_place(b_ok, W - 8 - bw, y1 - 1, bw, 23);
 	if (b_type && b_type_lbl) {
 		int y2 = y1 + 28;
-		b_type_lbl->x = lx, b_type_lbl->y = y2 + 3, b_type_lbl->w = flw - 4, b_type_lbl->h = 16;
-		b_type->x = ex, b_type->y = y2, b_type->w = ew, b_type->h = 21;
-		b_cancel->x = W - 8 - bw, b_cancel->y = y2 - 1, b_cancel->w = bw, b_cancel->h = 23;
+		ui_place(b_type_lbl, lx, y2 + 3, flw - 4, 16);
+		ui_place(b_type, ex, y2, ew, 21);
+		ui_place(b_cancel, W - 8 - bw, y2 - 1, bw, 23);
 		if (b_enc && b_enc_lbl) {   /* (under the type, its label beside it, as Notepad's Save As had it) */
 			int y3 = y2 + 27, elw = ui_text_w(b_enc_lbl->text, 0) + 8;
-			b_enc_lbl->x = ex, b_enc_lbl->y = y3 + 3, b_enc_lbl->w = elw, b_enc_lbl->h = 16;
-			b_enc->x = ex + elw, b_enc->y = y3, b_enc->w = ew - elw < 160 ? ew - elw : 160, b_enc->h = 21;
+			ui_place(b_enc_lbl, ex, y3 + 3, elw, 16);
+			ui_place(b_enc, ex + elw, y3, ew - elw < 160 ? ew - elw : 160, 21);
 		}
 	} else {   /* (Browse for Folder: Cancel beside OK) */
 		b_name->w = W - 8 - bw * 2 - 14 - ex;
 		if (b_name->w < 80)
 			b_name->w = 80;
 		b_ok->x = W - 8 - bw * 2 - 6;
-		b_cancel->x = W - 8 - bw, b_cancel->y = y1 - 1, b_cancel->w = bw, b_cancel->h = 23;
+		ui_place(b_cancel, W - 8 - bw, y1 - 1, bw, 23);
 	}
 }
 

@@ -634,12 +634,6 @@ static void check_clicked(Widget *wd)
 	appcheck_run(sheet->win, css_check);   /* (a fix there may turn one off) */
 }
 
-static int button_w(const char *t, int min)   /* (its words and a margin, but no narrower than Windows made it) */
-{
-	int w = ui_text_w(t, 0) + 20;
-	return w < min ? min : w;
-}
-
 #define APPEARANCE_INTRO _("How programs look: GTK programs draw themselves with the theme chosen here, and Qt programs " \
                            "follow GTK's. Deskpad's own windows look like Windows 2000; their fonts are under Advanced.")
 #define APPEARANCE_ADW _("Use deskpad-gtk's colors in GNOME's libadwaita programs")
@@ -686,15 +680,14 @@ static void appearance_page(UiWindow *uw, int px, int py, int pw, int ph)
 	w[n++] = ui_add(uw, UI_LABEL, px, py + 236, pw, 30,
 	                _("Programs already open may keep the old look until they are started again."));
 	const char *off = _("Turn It Off");
-	int ow = ui_text_w(off, 0) + 20;
-	ow = ow < 75 ? 75 : ow;
+	int ow = ui_fit_w(off, 20, 75);
 	w[n++] = css_note = ui_add(uw, UI_LABEL, px, py + 272, pw - ow - 8, 44, "");
 	css_note->clip = 1;
 	w[n++] = css_off = ui_add(uw, UI_BUTTON, px + pw - ow, py + 274, ow, 23, off);
 	css_off->on_change = css_off_clicked;
 	py -= appearance_more(pw);   /* (the buttons at the page's foot, which grew as much) */
 	const char *fl = _("Fonts and Effects..."), *cl = _("Check a Program...");
-	int fw = button_w(fl, 100), cw = button_w(cl, 100);
+	int fw = ui_fit_w(fl, 20, 100), cw = ui_fit_w(cl, 20, 100);
 	Widget *b = ui_add(uw, UI_BUTTON, px + pw - fw, py + ph - 24, fw, 23, fl);
 	b->on_change = fonts_clicked;
 	w[n++] = b;
@@ -702,7 +695,7 @@ static void appearance_page(UiWindow *uw, int px, int py, int pw, int ph)
 	b->on_change = check_clicked;
 	w[n++] = b;
 	const char *al = _("Advanced...");   /* (Deskpad's own windows' fonts) */
-	int aw = button_w(al, 75);
+	int aw = ui_fit_w(al, 20, 75);
 	b = ui_add(uw, UI_BUTTON, px, py + ph - 24, aw, 23, al);
 	b->on_change = advanced_clicked;
 	w[n++] = b;
@@ -763,8 +756,8 @@ void display_applet_open(void)
 	}
 	const char *const tabs[] = {_("Background"), _("Screen Saver"), _("Appearance"), _("Effects"), _("Settings")};
 	/* (wider where Appearance's three buttons need it, taller where Appearance's or Screen Saver's lines wrap) */
-	int sw = 30 + button_w(_("Advanced..."), 75) + 6 + button_w(_("Check a Program..."), 100) + 6 +
-	         button_w(_("Fonts and Effects..."), 100);
+	int sw = 30 + ui_fit_w(_("Advanced..."), 20, 75) + 6 + ui_fit_w(_("Check a Program..."), 20, 100) + 6 +
+	         ui_fit_w(_("Fonts and Effects..."), 20, 100);
 	sw = sw < 400 ? 400 : sw;
 	int grow = appearance_more(sw - 30), ss_more = screensaver_page_more(sw - 30);
 	grow = grow > ss_more ? grow : ss_more;
@@ -825,7 +818,7 @@ void display_applet_open(void)
 	dpi_combo = ui_add(uw, UI_COMBO, px + slw, py + 286, cw, 21, "");
 	dpi_combo->on_change = dpi_chosen;
 	/* (beside the Advanced button, not under it: as many lines as the language needs) */
-	int aw = button_w(_("Advanced..."), 80);
+	int aw = ui_fit_w(_("Advanced..."), 20, 80);
 	dpi_note = ui_add(uw, UI_LABEL, px, py + 314, pw - aw - 10, ph - 314,
 	                  per_display ? _("Programs that scale to each display use this one's; the others use the main "
 	                                  "screen's. Open programs may need restarting.")

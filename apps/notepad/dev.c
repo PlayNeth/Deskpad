@@ -173,7 +173,7 @@ void dev_layout(Dev *dv, int x, int y, int w, int h, int *ex, int *ey, int *ew, 
 		*ex = x, *ey = y, *ew = w, *eh = h;
 		return;
 	}
-	dv->band->x = x, dv->band->y = y, dv->band->w = w, dv->band->h = BAND_H;
+	ui_place(dv->band, x, y, w, BAND_H);
 	band_layout(dv);
 	int top = y + BAND_H + 2, bottom = y + h;
 	int pane_h = dc.pane ? dc.pane_h : 0;
@@ -186,26 +186,26 @@ void dev_layout(Dev *dv, int x, int y, int w, int h, int *ex, int *ey, int *ew, 
 		side_w = w / 3 > 100 ? w / 3 : 100;
 	if (dc.side) {
 		Widget *s = dv->side;
-		s->x = x + 2, s->y = top, s->w = side_w - 2, s->h = ed_bottom - top;
+		ui_place(s, x + 2, top, side_w - 2, ed_bottom - top);
 		int px = s->x + 4, py = s->y + PTAB_H + 4, pw = s->w - 8, ph = s->h - PTAB_H - 8;
-		dv->head->x = px, dv->head->y = py, dv->head->w = pw, dv->head->h = HEAD_H;
-		dv->tree.w->x = px, dv->tree.w->y = py + HEAD_H + 2, dv->tree.w->w = pw, dv->tree.w->h = ph - HEAD_H - 2;
-		dv->syms.w->x = px, dv->syms.w->y = py, dv->syms.w->w = pw, dv->syms.w->h = ph;
+		ui_place(dv->head, px, py, pw, HEAD_H);
+		ui_place(dv->tree.w, px, py + HEAD_H + 2, pw, ph - HEAD_H - 2);
+		ui_place(dv->syms.w, px, py, pw, ph);
 	}
 	split_place(dv->uw, dv->split_v, dc.side, x + side_w, top, SPLIT, ed_bottom - top);
 	if (dc.pane) {
 		Widget *b = dv->bottom;
-		b->x = x + 2, b->y = pane_y, b->w = w - 4, b->h = pane_h - 2;
+		ui_place(b, x + 2, pane_y, w - 4, pane_h - 2);
 		int px = b->x + 4, py = b->y + PTAB_H + 4, pw = b->w - 8, ph = b->h - PTAB_H - 8;
-		dv->out[0].w->x = px, dv->out[0].w->y = py, dv->out[0].w->w = pw, dv->out[0].w->h = ph;
-		dv->out[1].w->x = px, dv->out[1].w->y = py, dv->out[1].w->w = pw, dv->out[1].w->h = ph - INPUT_H - 3;
-		dv->input->x = px, dv->input->y = py + ph - INPUT_H, dv->input->w = pw, dv->input->h = INPUT_H - 2;
-		dv->problems->x = px, dv->problems->y = py, dv->problems->w = pw, dv->problems->h = ph;
+		ui_place(dv->out[0].w, px, py, pw, ph);
+		ui_place(dv->out[1].w, px, py, pw, ph - INPUT_H - 3);
+		ui_place(dv->input, px, py + ph - INPUT_H, pw, INPUT_H - 2);
+		ui_place(dv->problems, px, py, pw, ph);
 		/* (the tool, at the strip's right: past the tabs) */
 		int tabs_end = b->x + 8;
 		for (int i = 0; i < dv->bottom->nitems; i++)
 			tabs_end += font_width(ui_font(0), dv->bottom->items[i], -1) + 20;
-		dv->tool_w->x = tabs_end + 10, dv->tool_w->y = b->y, dv->tool_w->w = b->x + b->w - tabs_end - 14, dv->tool_w->h = PTAB_H - 1;
+		ui_place(dv->tool_w, tabs_end + 10, b->y, b->x + b->w - tabs_end - 14, PTAB_H - 1);
 		dv->tool_w->hidden = dv->tool_w->w < 40;
 	} else
 		dv->tool_w->hidden = 1;

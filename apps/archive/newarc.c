@@ -259,12 +259,6 @@ static void nd_ok(Widget *w)
 	create_run(1, NULL);
 }
 
-static void nd_cancel(Widget *w)
-{
-	(void)w;
-	ui_close(nd);
-}
-
 void new_dialog(char *const *paths, int n)
 {
 	if (nd) {
@@ -353,7 +347,7 @@ void new_dialog(char *const *paths, int n)
 	Widget *o = ui_add(nd, UI_BUTTON, W - 12 - 75 - 6 - 75, H - 35, 75, 23, _("OK"));
 	o->is_default = 1, o->on_change = nd_ok;
 	Widget *c = ui_add(nd, UI_BUTTON, W - 12 - 75, H - 35, 75, 23, _("Cancel"));
-	c->is_cancel = 1, c->on_change = nd_cancel;
+	c->is_cancel = 1, c->on_change = ui_close_clicked;
 	nd_fill();
 	nd_format_changed(nd_format);
 	nd->focus = nd_path;

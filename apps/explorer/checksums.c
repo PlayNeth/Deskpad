@@ -227,8 +227,7 @@ void checksums_page(UiSheet *sheet, int at, const char *path)
 	doing = ui_add(uw, UI_LABEL, x, y + 1, w, 34, _("Reading the file..."));
 	PUT(bar), PUT(doing);
 	y += 42;
-	Widget *sep = ui_add(uw, UI_CUSTOM, x, y, w, 2, "");
-	sep->draw = ui_draw_etched;
+	Widget *sep = ui_groove(uw, x, y, w);
 	PUT(sep);
 	int lines = ui_text_lines(_("Checksum it should have (paste it here):"), w, 0);
 	PUT(ui_add(uw, UI_LABEL, x, y + 9, w, lines > 1 ? 32 : 16, _("Checksum it should have (paste it here):")));

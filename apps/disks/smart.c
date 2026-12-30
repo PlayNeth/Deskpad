@@ -518,12 +518,6 @@ static void refresh_clicked(Widget *w)
 		show();
 }
 
-static void close_clicked(Widget *w)
-{
-	(void)w;
-	ui_close(hw);
-}
-
 static void gone(UiWindow *uw)
 {
 	(void)uw;
@@ -567,7 +561,7 @@ void health_open(const char *drive_path)
 	Widget *r = ui_add(hw, UI_BUTTON, W - 12 - 75 - 6 - 75, H - 35, 75, 23, _("Refresh"));
 	r->on_change = refresh_clicked;
 	Widget *c = ui_add(hw, UI_BUTTON, W - 12 - 75, H - 35, 75, 23, _("Close"));
-	c->on_change = close_clicked;
+	c->on_change = ui_close_clicked;
 	c->is_cancel = c->is_default = 1;
 	fill_disks();
 	if (!h_n) {

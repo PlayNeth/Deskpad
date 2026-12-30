@@ -519,12 +519,6 @@ static void props_copy(Widget *w)
 		clip_set_text(props.text);
 }
 
-static void props_close(Widget *w)
-{
-	(void)w;
-	ui_close(props_w);
-}
-
 static void props_gone(UiWindow *uw)
 {
 	(void)uw;
@@ -566,7 +560,7 @@ static void open_props(int at)
 	props.desc->view = UI_VIEW_PLAIN;
 	Widget *ok = ui_add(props_w, UI_BUTTON, W - 12 - 75, H - 35, 75, 23, _("Close"));
 	ok->is_default = ok->is_cancel = 1;
-	ok->on_change = props_close;
+	ok->on_change = ui_close_clicked;
 	props_w->focus = ok;
 	props_show();
 	ui_show(props_w);
@@ -679,23 +673,23 @@ static Widget *l_log, *l_boot, *l_level, *l_find;
 static void layout(UiWindow *uw)
 {
 	int W = uw->w, H = uw->h, y = MENU_H + 6;
-	menubar->x = 0, menubar->y = 0, menubar->w = W, menubar->h = MENU_H;
+	ui_place(menubar, 0, 0, W, MENU_H);
 	BFont *f = ui_font(0);
 	int x = 8;
 	Widget *lab[4] = {l_log, l_boot, l_level, l_find}, *ctl[4] = {log_c, boot_c, level_c, find_e};
 	const int cw[4] = {150, 230, 170, 0};
 	for (int i = 0; i < 4; i++) {
 		int lw = font_width(f, lab[i]->text, -1) + 6;   /* (a little over: a shaped word can measure wider cut short) */
-		lab[i]->x = x, lab[i]->y = y + 3, lab[i]->w = lw, lab[i]->h = 16;
+		ui_place(lab[i], x, y + 3, lw, 16);
 		x += lw + 4;
 		int w = cw[i] ? cw[i] : W - 8 - x;
 		if (w < 80)
 			w = 80;
-		ctl[i]->x = x, ctl[i]->y = y, ctl[i]->w = w, ctl[i]->h = 21;
+		ui_place(ctl[i], x, y, w, 21);
 		x += w + 12;
 	}
-	list->x = 0, list->y = MENU_H + BAR_H, list->w = W, list->h = H - MENU_H - BAR_H - STATUS_H;
-	status->x = 0, status->y = H - STATUS_H, status->w = W, status->h = STATUS_H;
+	ui_place(list, 0, MENU_H + BAR_H, W, H - MENU_H - BAR_H - STATUS_H);
+	ui_place(status, 0, H - STATUS_H, W, STATUS_H);
 }
 
 static int on_key(UiWindow *uw, KeySym sym, unsigned state)

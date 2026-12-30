@@ -409,11 +409,6 @@ static void ok_clicked(Widget *w)
 		on_done();
 }
 
-static void cancel_clicked(Widget *w)
-{
-	ui_close(w->win);
-}
-
 void looks_dialog(UiWindow *owner, void (*done)(void))
 {
 	if (dlg) {
@@ -522,7 +517,7 @@ void looks_dialog(UiWindow *owner, void (*done)(void))
 	ok->on_change = ok_clicked;
 	Widget *cn = ui_add(dlg, UI_BUTTON, W - 12 - 75, H - 35, 75, 23, _("Cancel"));
 	cn->is_cancel = 1;
-	cn->on_change = cancel_clicked;
+	cn->on_change = ui_close_clicked;
 	dlg->focus = fam_c;
 	ui_show(dlg);
 }

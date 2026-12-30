@@ -425,7 +425,6 @@ static void apply(UiWindow *w)
 }
 
 static void gone(UiWindow *w) { (void)w, set = NULL; }
-static void overlay(UiWindow *w, Surface *s) { palette_draw(w, s); }
 static void aligned(Widget *w)
 {
 	if (w == hor_c) now.h = (uint8_t)w->value, touch(HORIZ);
@@ -473,7 +472,7 @@ void format_cells(int page)
 		return;
 	UiWindow *u = set->win;
 	int x, y, w, h;
-	u->on_destroy = gone, u->on_overlay = overlay;
+	u->on_destroy = gone, u->on_overlay = palette_draw;
 	ui_window_icon_named(u, "deskpad-sheet");
 	ui_sheet_page_rect(set, &x, &y, &w, &h);
 #define ON(n, q) ui_on_page((q), set->tabs, n)

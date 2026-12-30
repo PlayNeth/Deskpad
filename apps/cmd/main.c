@@ -887,7 +887,7 @@ static int on_text(Widget *w, KeySym sym, const char *chars, int n, unsigned sta
 
 static void fit(void)
 {
-	view->x = 0, view->y = 0, view->w = win->w, view->h = win->h;
+	ui_place(view, 0, 0, win->w, win->h);
 	int cols = (win->w - 2 * PAD - UI_SCROLL_W) / cw, rows = (win->h - 2 * PAD) / ch;
 	if (cols < 2)
 		cols = 2;

@@ -567,7 +567,7 @@ static void main_window(void)
 	total_l = ui_add(win, UI_LABEL, W - 12 - 110, 252, 110, 16, "");
 	ui_add(win, UI_GROUP, 12, 278, W - 24, 140, _("Description"));
 	desc_l = ui_add(win, UI_LABEL, 24, 300, W - 48, 76, "");
-	int vw = ui_text_w(_("View Files"), 0) + 16 > 100 ? ui_text_w(_("View Files"), 0) + 16 : 100;
+	int vw = ui_fit_w(_("View Files"), 16, 100);
 	view_b = ui_add(win, UI_BUTTON, W - 24 - vw, 384, vw, 23, _("View Files"));
 	view_b->on_change = view_clicked;
 	ok_b = ui_add(win, UI_BUTTON, W - 12 - 75 - 6 - 75, H - 35, 75, 23, _("OK"));

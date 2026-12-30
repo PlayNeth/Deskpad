@@ -193,12 +193,6 @@ static void dlg_ok(Widget *w)
 	changed();
 }
 
-static void dlg_cancel(Widget *w)
-{
-	(void)w;
-	ui_close(dlg);
-}
-
 static void key_area_draw(Widget *w, Surface *s)
 {
 	fill(s->pm, w->x, w->y, w->w, w->h, C_WINDOW);
@@ -268,7 +262,7 @@ static void open_dialog(int row)
 	ok_b->disabled = !*typed;
 	Widget *c = ui_add(dlg, UI_BUTTON, w - 12 - 75, h - 35, 75, 23, _("Cancel"));
 	c->is_cancel = 1;
-	c->on_change = dlg_cancel;
+	c->on_change = ui_close_clicked;
 	dlg->focus = NULL;
 	XSetTransientForHint(ui_display(), dlg->xwin, sheet->win->xwin);   /* (kept over the sheet) */
 	ui_show(dlg);
@@ -351,14 +345,12 @@ void hotkeys_page_add(UiSheet *s, int t)
 	list->on_change = selected;
 	list->on_activate = change_clicked;
 	int y = py + ph - 56;
-	int cw = ui_text_w(_("Change Key Sequence..."), 0) + 16;
-	cw = cw < 140 ? 140 : cw;
+	int cw = ui_fit_w(_("Change Key Sequence..."), 16, 140);
 	change_b = ui_add(uw, UI_BUTTON, px + pw - cw, y, cw, 23, _("Change Key Sequence..."));
 	none_b = ui_add(uw, UI_BUTTON, px, y + 30, 80, 23, _("None"));
 	Widget *add_b = ui_add(uw, UI_BUTTON, px, y, 80, 23, _("Add..."));
 	remove_b = ui_add(uw, UI_BUTTON, px + 86, y, 80, 23, _("Remove"));
-	int dw = ui_text_w(_("Restore Defaults"), 0) + 16;
-	dw = dw < 140 ? 140 : dw;
+	int dw = ui_fit_w(_("Restore Defaults"), 16, 140);
 	Widget *def = ui_add(uw, UI_BUTTON, px + pw - dw, y + 30, dw, 23, _("Restore Defaults"));
 	Widget *all[] = {change_b, none_b, add_b, remove_b, def};
 	for (size_t i = 0; i < sizeof all / sizeof *all; i++)

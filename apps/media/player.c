@@ -1211,8 +1211,6 @@ static void pl_move(int d)
 static void pl_up(Widget *w) { (void)w; pl_move(-1); }
 static void pl_down(Widget *w) { (void)w; pl_move(1); }
 static void pl_add(Widget *w) { (void)w; browse(picked_add); }
-static void pl_close(Widget *w) { ui_close(w->win); }
-
 static void pl_gone(UiWindow *uw)
 {
 	(void)uw;
@@ -1226,7 +1224,7 @@ static void pl_layout(UiWindow *uw)
 	int W = uw->w, H = uw->h;
 	for (Widget *w = uw->first; w; w = w->next)
 		if (w == pl_list)
-			w->x = 8, w->y = 8, w->w = W - 16, w->h = H - 16 - 31;
+			ui_place(w, 8, 8, W - 16, H - 16 - 31);
 		else if (w->type == UI_BUTTON)
 			w->y = H - 31;
 	Widget *c = uw->last;
@@ -1254,8 +1252,7 @@ static void playlist_open(void)
 	pl_list->sort_col = -1;
 	pl_list->on_activate = pl_activate;
 	int y = 360 - 31;
-	int aw = ui_text_w(_("Add..."), 0) + 16, rw = ui_text_w(_("Remove"), 0) + 16;
-	aw = aw < 54 ? 54 : aw, rw = rw < 60 ? 60 : rw;
+	int aw = ui_fit_w(_("Add..."), 16, 54), rw = ui_fit_w(_("Remove"), 16, 60);
 	Widget *b = ui_add(pl_win, UI_BUTTON, 8, y, aw, 23, _("Add..."));
 	b->on_change = pl_add;
 	b = ui_add(pl_win, UI_BUTTON, 8 + aw + 4, y, rw, 23, _("Remove"));
@@ -1267,7 +1264,7 @@ static void playlist_open(void)
 	b->on_change = pl_down;
 	b = ui_add(pl_win, UI_BUTTON, 320 - 8 - 75, y, 75, 23, _("Close"));
 	b->is_cancel = 1;
-	b->on_change = pl_close;
+	b->on_change = ui_close_clicked;
 	ui_show(pl_win);
 	playlist_fill();
 	ui_damage(controls);
@@ -1298,17 +1295,17 @@ static void layout(UiWindow *uw)
 	menubar->hidden = seekbar->hidden = controls->hidden = volume->hidden = full;
 	status->hidden = full || !statusbar;
 	if (full) {
-		video->x = 0, video->y = 0, video->w = W, video->h = H;
+		ui_place(video, 0, 0, W, H);
 		return;
 	}
 	int sh = statusbar ? STATUS_H : 0;
-	menubar->x = 0, menubar->y = 0, menubar->w = W, menubar->h = MENU_H;
-	status->x = 0, status->y = H - sh, status->w = W, status->h = sh;
-	controls->x = 0, controls->y = H - sh - CTRL_H, controls->w = W, controls->h = CTRL_H;
-	seekbar->x = 0, seekbar->y = controls->y - SEEK_H, seekbar->w = W, seekbar->h = SEEK_H;
+	ui_place(menubar, 0, 0, W, MENU_H);
+	ui_place(status, 0, H - sh, W, sh);
+	ui_place(controls, 0, H - sh - CTRL_H, W, CTRL_H);
+	ui_place(seekbar, 0, controls->y - SEEK_H, W, SEEK_H);
 	int vh = seekbar->y - MENU_H;
-	video->x = 0, video->y = MENU_H, video->w = W, video->h = vh > 0 ? vh : 0;
-	volume->x = W - 8 - 90, volume->y = controls->y + 3, volume->w = 90, volume->h = 24;
+	ui_place(video, 0, MENU_H, W, vh > 0 ? vh : 0);
+	ui_place(volume, W - 8 - 90, controls->y + 3, 90, 24);
 }
 
 static int on_key(UiWindow *uw, KeySym k, unsigned state)

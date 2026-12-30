@@ -227,8 +227,6 @@ bad:
 }
 
 static void box_gone(UiWindow *w) { (void)w, box = NULL; }
-static void box_no(Widget *w) { ui_close(w->win); }
-
 static void box_ok(Widget *w)
 {
 	(void)w;
@@ -296,7 +294,7 @@ void print_dialog(UiWindow *owner, const Prints *j)
 	ok_b = ui_add(box, UI_BUTTON, W - 12 - 75 * 2 - 6, H - 35, 75, 23, _("OK"));
 	ok_b->on_change = box_ok, ok_b->is_default = 1;
 	Widget *b = ui_add(box, UI_BUTTON, W - 12 - 75, H - 35, 75, 23, _("Cancel"));
-	b->on_change = box_no, b->is_cancel = 1;
+	b->on_change = ui_close_clicked, b->is_cancel = 1;
 	XSetTransientForHint(ui_display(), box->xwin, owner->xwin);
 	who_shows();
 	if (asked != 1)
@@ -314,7 +312,7 @@ enum { TOP = 37 };
 
 static void look_layout(UiWindow *w)
 {
-	sheet_w->x = 0, sheet_w->y = TOP, sheet_w->w = w->w, sheet_w->h = w->h - TOP;
+	ui_place(sheet_w, 0, TOP, w->w, w->h - TOP);
 	at_l->w = w->w - at_l->x - 90;
 }
 

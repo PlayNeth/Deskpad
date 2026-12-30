@@ -54,11 +54,7 @@ static BFont *big;
 static Display *dpy;
 static Atom a_me, a_show;
 
-static Widget *on(Widget *w, int page)
-{
-	ui_on_page(w, tabs, page);
-	return w;
-}
+static Widget *on(Widget *w, int page) { return ui_on_page(w, tabs, page); }
 
 /* ---------- telling: a notification, and the window that rings ---------- */
 
@@ -373,12 +369,6 @@ static void dlg_ok(Widget *w)
 	ui_close(dlg);
 }
 
-static void dlg_cancel(Widget *w)
-{
-	(void)w;
-	ui_close(dlg);
-}
-
 static void alarm_dialog(int which)
 {
 	if (dlg) {
@@ -436,7 +426,7 @@ static void alarm_dialog(int which)
 	ok->on_change = dlg_ok;
 	Widget *c = ui_add(dlg, UI_BUTTON, w - 12 - 75, h - 35, 75, 23, _("Cancel"));
 	c->is_cancel = 1;
-	c->on_change = dlg_cancel;
+	c->on_change = ui_close_clicked;
 	dlg->focus = d_h;
 	ui_show(dlg);
 }

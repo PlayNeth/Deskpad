@@ -423,11 +423,6 @@ static void next_clicked(Widget *w)
 	}
 }
 
-static void cancel_clicked(Widget *w)
-{
-	ui_close(w->win);
-}
-
 static void chosen(Widget *w)
 {
 	(void)w;
@@ -485,7 +480,7 @@ void newconn_open(UiWindow *owner)
 	nx->on_change = next_clicked;
 	Widget *c = ui_add(dlg, UI_BUTTON, W - 12 - 75, H - 35, 75, 23, _("Cancel"));
 	c->is_cancel = 1;
-	c->on_change = cancel_clicked;
+	c->on_change = ui_close_clicked;
 	if (owner)
 		XSetTransientForHint(ui_display(), dlg->xwin, owner->xwin);
 	dlg->focus = choice[0];

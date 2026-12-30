@@ -604,13 +604,13 @@ static void go_forward(Widget *w)
 static void layout(UiWindow *uw)
 {
 	int h = uw->h - TOP - GAP, lx = GAP, ly = TOP, pw = LEFT_W - 12, px = lx + 6, py = ly + 28, ph = h - 34;
-	tabs->x = lx, tabs->y = ly, tabs->w = LEFT_W, tabs->h = h;
-	contents->x = px, contents->y = py, contents->w = pw, contents->h = ph;
-	index_e->x = px, index_e->y = py, index_e->w = pw, index_e->h = 21;
-	index_l->x = px, index_l->y = py + 27, index_l->w = pw, index_l->h = ph - 27;
-	search_e->x = px, search_e->y = py, search_e->w = pw - 96, search_e->h = 21;
-	search_b->x = px + pw - 90, search_b->y = py - 1, search_b->w = 90, search_b->h = 23;
-	search_l->x = px, search_l->y = py + 27, search_l->w = pw, search_l->h = ph - 27;
+	ui_place(tabs, lx, ly, LEFT_W, h);
+	ui_place(contents, px, py, pw, ph);
+	ui_place(index_e, px, py, pw, 21);
+	ui_place(index_l, px, py + 27, pw, ph - 27);
+	ui_place(search_e, px, py, pw - 96, 21);
+	ui_place(search_b, px + pw - 90, py - 1, 90, 23);
+	ui_place(search_l, px, py + 27, pw, ph - 27);
 	view->x = lx + LEFT_W + GAP, view->y = TOP, view->w = uw->w - view->x - GAP, view->h = h;
 }
 

@@ -1124,24 +1124,24 @@ static void search_escape(Widget *wd)
 static void layout(UiWindow *uw)
 {
 	int w = uw->w, h = uw->h;
-	menubar->x = 0, menubar->y = 0, menubar->w = w, menubar->h = MENU_H;
-	toolbar->x = 0, toolbar->y = MENU_H, toolbar->w = w, toolbar->h = TBAR_H;
+	ui_place(menubar, 0, 0, w, MENU_H);
+	ui_place(toolbar, 0, MENU_H, w, TBAR_H);
 	int ay = MENU_H + TBAR_H, sw = w / 4 < 180 ? 180 : w / 4 > 210 ? 210 : w / 4;
 	int al = font_width(ui_font(0), addr_label->text, -1) + 10;
 	addr_label->x = 6, addr_label->y = ay + 6, addr_label->w = al;
-	addr->x = 6 + al, addr->y = ay + 3, addr->w = w - 6 - al - 6 - sw - 4, addr->h = 21;
-	sbox->x = w - sw - 4, sbox->y = ay + 3, sbox->w = sw, sbox->h = 21;
+	ui_place(addr, 6 + al, ay + 3, w - 6 - al - 6 - sw - 4, 21);
+	ui_place(sbox, w - sw - 4, ay + 3, sw, 21);
 	int fy = ay + ADDR_H, fh = h - STATUS_H - 2 - fy;
-	frame->x = 2, frame->y = fy, frame->w = w - 4, frame->h = fh;
+	ui_place(frame, 2, fy, w - 4, fh);
 	int pw = w >= 420 ? PANE_W : 0;   /* (too narrow for both: the items alone) */
 	pane->hidden = !pw;
-	pane->x = 4, pane->y = fy + 2, pane->w = pw, pane->h = fh - 4;
+	ui_place(pane, 4, fy + 2, pw, fh - 4);
 	int cx = 4 + pw, cy = fy + 2, cw = w - 8 - pw, ch = fh - 4;
-	home->x = cx, home->y = cy, home->w = cw, home->h = ch;
+	ui_place(home, cx, cy, cw, ch);
 	int hh = head->hidden ? 0 : HEAD_H;
-	head->x = cx, head->y = cy, head->w = cw, head->h = HEAD_H;
-	list->x = cx, list->y = cy + hh, list->w = cw, list->h = ch - hh;
-	status->x = 2, status->y = h - STATUS_H, status->w = w - 4, status->h = STATUS_H - 2;
+	ui_place(head, cx, cy, cw, HEAD_H);
+	ui_place(list, cx, cy + hh, cw, ch - hh);
+	ui_place(status, 2, h - STATUS_H, w - 4, STATUS_H - 2);
 }
 
 /* the items shown, from where the window is and what's typed in the search box */

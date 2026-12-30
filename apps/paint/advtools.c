@@ -376,6 +376,6 @@ void tools_make(void)
 
 void tools_place(int W, int top, int bottom)
 {
-	opt->x = 0, opt->y = MENU_H, opt->w = W, opt->h = OPT_H;
-	adv_tools->x = 0, adv_tools->y = top, adv_tools->w = TOOLS_W, adv_tools->h = bottom - top;
+	ui_place(opt, 0, MENU_H, W, OPT_H);
+	ui_place(adv_tools, 0, top, TOOLS_W, bottom - top);
 }

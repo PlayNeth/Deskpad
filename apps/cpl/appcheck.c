@@ -302,11 +302,6 @@ static void rep_gone(UiWindow *uw)
 	rep = NULL;
 }
 
-static void close_clicked(Widget *w)
-{
-	ui_close(w->win);
-}
-
 static void fix_clicked(Widget *w)
 {
 	int fix = (int)(long)w->data;
@@ -376,15 +371,14 @@ static void show(const Report *r, UiWindow *owner)
 	for (size_t i = 0; i < sizeof fx / sizeof *fx; i++)
 		if (r->fixes & fx[i].fix) {
 			const char *l = _(fx[i].label);
-			int bw = ui_text_w(l, 0) + 24;
-			Widget *b = ui_add(rep, UI_BUTTON, 16, y + 4, bw < 120 ? 120 : bw, 23, l);
+			Widget *b = ui_add(rep, UI_BUTTON, 16, y + 4, ui_fit_w(l, 24, 120), 23, l);
 			b->data = (void *)(long)fx[i].fix;
 			b->on_change = fix_clicked;
 			y += 30;
 		}
 	Widget *c = ui_add(rep, UI_BUTTON, W - 12 - 75, H - 35, 75, 23, _("Close"));
 	c->is_default = c->is_cancel = 1;
-	c->on_change = close_clicked;
+	c->on_change = ui_close_clicked;
 	rep->focus = c;
 	ui_show(rep);
 }

@@ -58,8 +58,8 @@ static void draw_status(Widget *wd, Surface *s)
 
 static void layout(UiWindow *uw)
 {
-	list->x = 0, list->y = 0, list->w = uw->w, list->h = uw->h - 22;
-	status->x = 2, status->y = uw->h - 20, status->w = uw->w - 4, status->h = 18;
+	ui_place(list, 0, 0, uw->w, uw->h - 22);
+	ui_place(status, 2, uw->h - 20, uw->w - 4, 18);
 }
 
 static int by_name(const void *a, const void *b)

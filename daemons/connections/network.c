@@ -723,11 +723,6 @@ static void status_gone(UiWindow *uw)
 	status_repair = NULL;
 }
 
-static void close_clicked(Widget *w)
-{
-	ui_close(w->win);
-}
-
 static void details_clicked(Widget *w)
 {
 	status_details = !status_details;
@@ -769,7 +764,7 @@ static void status_open(const char *what, const char *title)
 	status_repair->on_change = repair_clicked;
 	Widget *c = ui_add(status_w, UI_BUTTON, W - 12 - 75, H - 35, 75, 23, _("Close"));
 	c->is_default = c->is_cancel = 1;
-	c->on_change = close_clicked;
+	c->on_change = ui_close_clicked;
 	show_status();
 	ui_show(status_w);
 }
@@ -1215,7 +1210,7 @@ void net_window_open(void)
 	net_tray->on_change = net_tray_toggled;
 	Widget *c = ui_add(win, UI_BUTTON, W - 12 - 75, H - 35, 75, 23, _("Close"));
 	c->is_cancel = 1;
-	c->on_change = close_clicked;
+	c->on_change = ui_close_clicked;
 	net_note = ui_add(win, UI_LABEL, 12, H - 32, W - 110, 16, _("NetworkManager isn't running, so there's nothing to show."));
 	if (have_nm) {   /* (the connections' own rows: read only while there's a window to show them in) */
 		read_actives();

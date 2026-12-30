@@ -20,11 +20,7 @@ static Widget *size_t_, *size_l, *contrast, *mouse, *mouse_speed;
 static char size_text[32];
 static const int delays[] = {300, 500, 1000};
 
-static Widget *on(Widget *w, int page)
-{
-	ui_on_page(w, sheet->tabs, page);
-	return w;
-}
+static Widget *on(Widget *w, int page) { return ui_on_page(w, sheet->tabs, page); }
 
 static void follow(void)   /* (what depends on a box: greyed while it's off) */
 {

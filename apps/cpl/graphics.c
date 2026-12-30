@@ -258,12 +258,6 @@ static void dlg_gone(UiWindow *uw)
 	steam = NULL;
 }
 
-static void dlg_cancel(Widget *wd)
-{
-	(void)wd;
-	ui_close(dlg);
-}
-
 static void added(void)
 {
 	fill_profiles(g.n - 1);
@@ -331,7 +325,7 @@ static void add_steam(Widget *wd)
 	b->on_change = steam_ok;
 	b = ui_add(dlg, UI_BUTTON, 360 - 12 - 75, 362, 75, 23, _("Cancel"));
 	b->is_cancel = 1;
-	b->on_change = dlg_cancel;
+	b->on_change = ui_close_clicked;
 	dlg->focus = d_list;
 	ui_show(dlg);
 }
@@ -397,8 +391,7 @@ static void add_program(Widget *wd)
 	                                         "Windows game: wine game.exe)."));
 	ui_add(dlg, UI_LABEL, 12, 54, 80, 16, _("Command:"));
 	const char *br = _("Browse...");
-	int bw = ui_text_w(br, 0) + 20;
-	bw = bw < 75 ? 75 : bw;
+	int bw = ui_fit_w(br, 20, 75);
 	d_cmd = ui_add(dlg, UI_EDIT, 96, 50, 272 - bw - 6, 21, "");
 	ui_add(dlg, UI_BUTTON, 380 - 12 - bw, 49, bw, 23, br)->on_change = program_browse;
 	ui_add(dlg, UI_LABEL, 12, 84, 80, 16, _("Name:"));
@@ -408,7 +401,7 @@ static void add_program(Widget *wd)
 	b->on_change = program_ok;
 	b = ui_add(dlg, UI_BUTTON, 380 - 12 - 75, 132, 75, 23, _("Cancel"));
 	b->is_cancel = 1;
-	b->on_change = dlg_cancel;
+	b->on_change = ui_close_clicked;
 	dlg->focus = d_cmd;
 	ui_show(dlg);
 }
@@ -442,11 +435,7 @@ static void apply(UiWindow *uw)
 		ui_message(_("3D Graphics Properties"), _("The settings couldn't be saved.\nCheck that ~/.config/deskpad can be written to."));
 }
 
-static Widget *on(Widget *w, int page)
-{
-	ui_on_page(w, sheet->tabs, page);
-	return w;
-}
+static Widget *on(Widget *w, int page) { return ui_on_page(w, sheet->tabs, page); }
 
 static Widget *combo(int page, int x, int y, int w, const char *const *labels, int n)
 {
@@ -603,8 +592,7 @@ static void rate_page(int px, int py, int pw)
 	int lw = labels_w();
 	on(ui_add(uw, UI_LABEL, px, py + 32, lw, 16, _("Vertical sync:")), P_RATE);
 	vsync_c = combo(P_RATE, px + lw + 4, py + 28, pw - lw - 4, vs, 5);
-	int fw = ui_text_w(_("Limit the frame rate to"), 0) + 19;   /* (the box after its words, however long) */
-	fw = fw < 170 ? 170 : fw;
+	int fw = ui_fit_w(_("Limit the frame rate to"), 19, 170);   /* (the box after its words, however long) */
 	fps_check = on(ui_add(uw, UI_CHECK, px, py + 64, fw, 18, _("Limit the frame rate to")), P_RATE);
 	fps_check->on_change = read_controls;
 	fps_e = on(ui_add(uw, UI_EDIT, px + fw + 4, py + 62, 60, 21, "60"), P_RATE);

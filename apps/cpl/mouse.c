@@ -122,11 +122,7 @@ static void changed(Widget *wd)
 	ui_sheet_changed(sheet);
 }
 
-static Widget *on(Widget *w, int page)
-{
-	ui_on_page(w, sheet->tabs, page);
-	return w;
-}
+static Widget *on(Widget *w, int page) { return ui_on_page(w, sheet->tabs, page); }
 
 static void bind(int s, Widget *w, int kind, const char *const *names, int n)
 {
@@ -152,17 +148,8 @@ static int check_wrapped(int s, int page, int x, int y, int w, const char *label
 	return h;
 }
 
-static int slow_w(void)   /* (the slider between its words, however long they are in the user's language) */
-{
-	int w = ui_text_w(_("Slow"), 0) + 2;
-	return w < 40 ? 40 : w;
-}
-
-static int fast_w(void)
-{
-	int w = ui_text_w(_("Fast"), 0) + 2;
-	return w < 38 ? 38 : w;
-}
+static int slow_w(void) { return ui_fit_w(_("Slow"), 2, 40); }   /* (the slider between its words, however long they are) */
+static int fast_w(void) { return ui_fit_w(_("Fast"), 2, 38); }
 
 static Widget *speed(int s, int page, int x, int y, int w, double value)
 {
@@ -377,8 +364,7 @@ static void pointers_page(const Config *c, int px, int py, int pw, int ph)
 {
 	UiWindow *uw = sheet->win;
 	ncursors = themes_scan(THEME_CURSORS, cursor_themes, MAX_THEMES);
-	int scw = ui_text_w(_("Scheme:"), 0) + 4, zw = 66;   /* (the size's box as wide as its choices) */
-	scw = scw < 60 ? 60 : scw;
+	int scw = ui_fit_w(_("Scheme:"), 4, 60), zw = 66;   /* (the size's box as wide as its choices) */
 	const char *const sizes[] = {_("Normal"), _("Large"), _("Extra large"), _("Huge")};
 	for (int i = 0; i < 4; i++)
 		zw = ui_text_w(sizes[i], 0) + 24 > zw ? ui_text_w(sizes[i], 0) + 24 : zw;
@@ -541,8 +527,7 @@ static void hardware_page(int px, int py, int pw, int ph)
 	on(ui_add(uw, UI_LABEL, px, py + 160, pw, 46, note), page_hw);
 	on(ui_add(uw, UI_GROUP, px, py + 214, pw, 118, _("The mouse's own settings")), page_hw);
 	own_text = on(ui_add(uw, UI_LABEL, px + 12, py + 234, pw - 24, 58, _("Looking for them...")), page_hw);
-	int bw = ui_text_w(_("Settings..."), 0) + 24;
-	bw = bw < 90 ? 90 : bw;
+	int bw = ui_fit_w(_("Settings..."), 24, 90);
 	own_button = on(ui_add(uw, UI_BUTTON, px + pw - 12 - bw, py + 298, bw, 23, _("Settings...")), page_hw);
 	own_button->disabled = 1;
 	own_button->on_change = own_open;

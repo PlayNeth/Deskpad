@@ -378,12 +378,6 @@ static void do_disconnect(Widget *w)
 		ui_message(_("Map Network Drive"), _("The network location isn't currently mounted."));
 }
 
-static void do_close(Widget *w)
-{
-	(void)w;
-	ui_close(dlg);
-}
-
 static void dlg_gone(UiWindow *uw)
 {
 	(void)uw;
@@ -433,7 +427,7 @@ void network_open_dialog(UiWindow *owner, void (*on_mounted)(const char *path))
 	b_rem->on_change = do_remove;
 	b_disc->on_change = do_disconnect;
 	b_conn->on_change = do_connect;
-	b_close->on_change = do_close;
+	b_close->on_change = ui_close_clicked;
 	refresh_saved();
 	dlg->focus = e_uri;
 	ui_show(dlg);

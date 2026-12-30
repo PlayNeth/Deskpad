@@ -465,12 +465,6 @@ static void more_add(Widget *wd)
 	ui_close(more);
 }
 
-static void more_cancel(Widget *wd)
-{
-	(void)wd;
-	ui_close(more);
-}
-
 static void open_more(Widget *wd)
 {
 	(void)wd;
@@ -532,7 +526,7 @@ static void open_more(Widget *wd)
 	b->on_change = more_add;
 	b = ui_add(more, UI_BUTTON, 400 - 12 - 75, 344, 75, 23, _("Cancel"));
 	b->is_cancel = 1;
-	b->on_change = more_cancel;
+	b->on_change = ui_close_clicked;
 	more->focus = more_list;
 	ui_show(more);
 }
@@ -586,8 +580,7 @@ void regional_applet_open(void)
 	py += dy;
 	fmt_c = ui_add(uw, UI_COMBO, px + 12, py + 86, pw - 24, 21, "");
 	lang_c->on_change = fmt_c->on_change = picked;
-	int cw = ui_text_w(_("Change it for:"), 0) + 4, mw = ui_text_w(_("Just me"), 0) + 19;   /* (as long as their words) */
-	cw = cw < 90 ? 90 : cw, mw = mw < 100 ? 100 : mw;
+	int cw = ui_fit_w(_("Change it for:"), 4, 90), mw = ui_fit_w(_("Just me"), 19, 100);   /* (as long as their words) */
 	ui_add(uw, UI_LABEL, px + 12, py + 122, cw, 16, _("Change it for:"));
 	me_r = ui_add(uw, UI_RADIO, px + 14 + cw, py + 120, mw, 18, _("Just me"));
 	all_r = ui_add(uw, UI_RADIO, px + 14 + cw + mw, py + 120, pw - 26 - cw - mw, 18, _("Everyone"));

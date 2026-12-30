@@ -209,6 +209,7 @@ void ui_caret_restart(void);
 /* how wide text is in the toolkit's font (bold: its bold one): for sizing labels, buttons and boxes to their words
    (a button: + 16 for its edges; a check box or radio button: + 19 for its box) */
 int ui_text_w(const char *text, int bold);
+int ui_fit_w(const char *text, int more, int least);   /* (its words' width and so much more, but no less than that) */
 int ui_text_lines(const char *text, int w, int bold);   /* (as a label that wide wraps it) */
 int ui_label_h(const char *text, int w);   /* (a label that wide: 16 for a line, 30 for two...) */
 int ui_check_h(const char *text, int w);   /* (a check box that wide: 18, or as tall as its wrapped lines need) */
@@ -218,6 +219,8 @@ UiWindow *ui_window(const char *title, int w, int h, int dialog);
 void ui_set_title(UiWindow *uw, const char *title);   /* (nothing sent when it has it already) */
 int ui_window_alive(UiWindow *uw);   /* (not closed since) */
 Widget *ui_add(UiWindow *uw, UiType type, int x, int y, int w, int h, const char *text);
+Widget *ui_groove(UiWindow *uw, int x, int y, int w);   /* (a line across, between what's above it and what's below) */
+void ui_place(Widget *wd, int x, int y, int w, int h);   /* put somewhere else, and that big */
 void ui_set_items(Widget *wd, const char *const *items, int n);   /* copies them */
 /* a list's items again, left where it was scrolled to (they're read again while it's looked at) */
 void ui_list_refill(Widget *list, const char *const *items, int n);
@@ -226,7 +229,7 @@ void ui_list_set_icon(Widget *wd, int i, const char *icon);   /* one item's icon
 void ui_set_text(Widget *wd, const char *text);
 /* an edit's text from byte from to byte to selected, the caret at to (a file's name without its extension, say) */
 void ui_edit_select(Widget *wd, int from, int to);
-void ui_on_page(Widget *wd, Widget *tabs, int page);   /* belongs to that tab page */
+Widget *ui_on_page(Widget *wd, Widget *tabs, int page);   /* belongs to that tab page (wd, given back) */
 void ui_show(UiWindow *uw);
 /* the whole screen for it, or its own place again: asked of the window manager (before ui_show: full screen from its
    first moment) */
@@ -296,6 +299,7 @@ int ui_right_to_left(void);
 int ui_logical_x(Window xwin, int x);   /* (a point across one of our windows, in its own terms: mirrored ones' from the right) */
 int ui_language_rtl(void);   /* (the same rule, before ui_init or without it: the window manager's) */
 void ui_close(UiWindow *uw);
+void ui_close_clicked(Widget *wd);   /* (a Cancel or a Close button's on_change: its window closed) */
 void ui_run(void);       /* until the last window closes, or ui_quit */
 void ui_quit(void);
 /* the program's main window: when it's closed the program ends, whatever other windows it has open (a Properties

@@ -185,12 +185,6 @@ static void ok(Widget *w)
 	ui_close(win);
 }
 
-static void cancel(Widget *w)
-{
-	(void)w;
-	ui_close(win);
-}
-
 static void gone(UiWindow *uw)
 {
 	(void)uw;
@@ -244,7 +238,7 @@ void colors_dialog(UiWindow *owner, void (*cb)(void))
 	Widget *b = ui_add(win, UI_BUTTON, W - 10 - 3 * 75 - 12, y, 75, 23, _("OK"));
 	b->is_default = 1, b->on_change = ok;
 	b = ui_add(win, UI_BUTTON, W - 10 - 2 * 75 - 6, y, 75, 23, _("Cancel"));
-	b->is_cancel = 1, b->on_change = cancel;
+	b->is_cancel = 1, b->on_change = ui_close_clicked;
 	b = ui_add(win, UI_BUTTON, W - 10 - 75, y, 75, 23, _("Apply"));
 	b->on_change = apply;
 	offer();

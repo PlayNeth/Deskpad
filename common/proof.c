@@ -526,12 +526,6 @@ static void grammar_ticked(Widget *w)
 	step();
 }
 
-static void closed(Widget *w)
-{
-	(void)w;
-	ui_close(d.win);
-}
-
 static void gone(UiWindow *uw)
 {
 	(void)uw;
@@ -585,7 +579,7 @@ void proof_dialog(const ProofHost *h)
 	d.check->value = (kinds & PROOF_GRAMMAR) != 0 && grammar_state() >= GRAMMAR_STARTING;
 	d.check->on_change = grammar_ticked;
 	Widget *b = ui_add(uw, UI_BUTTON, 20 + lw, H - 33, bw, 23, _("Close"));
-	b->is_cancel = 1, b->on_change = closed;
+	b->is_cancel = 1, b->on_change = ui_close_clicked;
 	if (h->owner)
 		XSetTransientForHint(ui_display(), uw->xwin, h->owner->xwin);
 	grammar_hurry(1);

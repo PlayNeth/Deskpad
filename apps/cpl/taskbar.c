@@ -345,11 +345,6 @@ static void tc_ok(Widget *w)
 	ui_close(w->win);
 }
 
-static void tc_cancel(Widget *w)
-{
-	ui_close(w->win);
-}
-
 void tray_customize_open(void)
 {
 	if (tc_win) {
@@ -423,7 +418,7 @@ void tray_customize_open(void)
 	Widget *ok = ui_add(tc_win, UI_BUTTON, W - 12 - 75 - 6 - 75, H - 35, 75, 23, _("OK"));
 	Widget *cn = ui_add(tc_win, UI_BUTTON, W - 12 - 75, H - 35, 75, 23, _("Cancel"));
 	ok->is_default = 1, cn->is_cancel = 1;
-	ok->on_change = tc_ok, cn->on_change = tc_cancel;
+	ok->on_change = tc_ok, cn->on_change = ui_close_clicked;
 	tc_win->focus = tc_list;
 	if (sheet)
 		XSetTransientForHint(d, tc_win->xwin, sheet->win->xwin);
@@ -452,8 +447,7 @@ static GeneralFit general_fit(void)
 {
 	const char *modern = _("A button per program, with pinned programs (modern)"),
 	           *classic = _("A button per window, with Quick Launch (classic)");
-	int elw = ui_text_w(_("Taskbar location:"), 0) + 4, dlw = ui_text_w(_("Desktops:"), 0) + 4;
-	elw = elw < 110 ? 110 : elw;
+	int elw = ui_fit_w(_("Taskbar location:"), 4, 110), dlw = ui_text_w(_("Desktops:"), 0) + 4;
 	int one_row = elw + 4 + 92 + 10 + dlw + 4 + 52 <= 420 - 30;
 	int r1 = ui_check_h(modern, 420 - 30 - 12), r2 = ui_check_h(classic, 420 - 30 - 12);
 	int sec_x = 18 + ui_text_w(_("Use a 24-hour clock"), 0) + 19 + 14;
@@ -538,8 +532,7 @@ static void general_options(UiWindow *uw, const Config *c, PageRect p, const Gen
 		ui_on_page(general[i], sheet->tabs, 0);
 		general[i]->on_change = changed;
 	}
-	int cbw = ui_text_w(_("Customize..."), 0) + 16;
-	cbw = cbw < 86 ? 86 : cbw;
+	int cbw = ui_fit_w(_("Customize..."), 16, 86);
 	Widget *nl = ui_add(uw, UI_LABEL, px, y + 140, pw - cbw - 8, 16, _("Notification area icons:"));
 	Widget *nb = ui_add(uw, UI_BUTTON, px + pw - cbw, y + 136, cbw, 23, _("Customize..."));
 	nb->on_change = tray_customize_clicked;
@@ -612,8 +605,7 @@ static void hotkeys_clicked(Widget *w)
 static void advanced_keys(UiWindow *uw, PageRect p, int y)
 {
 	const char *t = _("Windows+R, Windows+D and the other shortcuts are listed in Keyboard, where they can be changed.");
-	int bw = ui_text_w(_("Hot Keys..."), 0) + 20;
-	bw = bw < 86 ? 86 : bw;
+	int bw = ui_fit_w(_("Hot Keys..."), 20, 86);
 	int lw = p.w - 24 - bw - 12, lh = ui_label_h(t, lw);
 	int h = lh > 23 ? lh : 23;
 	Widget *all[] = {ui_add(uw, UI_GROUP, p.x, y, p.w, 22 + h + 12, _("Keyboard shortcuts")),

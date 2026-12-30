@@ -1150,9 +1150,9 @@ static void draw_status(Widget *w, Surface *s)
 static void layout(UiWindow *uw)
 {
 	int W = uw->w, H = uw->h;
-	menubar->x = 0, menubar->y = 0, menubar->w = W, menubar->h = MENU_H;
-	band->x = 0, band->y = MENU_H, band->w = W, band->h = BAND_H;
-	status->x = 0, status->y = H - STATUS_H, status->w = W, status->h = STATUS_H;
+	ui_place(menubar, 0, 0, W, MENU_H);
+	ui_place(band, 0, MENU_H, W, BAND_H);
+	ui_place(status, 0, H - STATUS_H, W, STATUS_H);
 	int y0 = MENU_H + BAND_H + 3, y1 = H - STATUS_H - 2;
 	int th = (y1 - y0) * 48 / 100;
 	th = th < 230 ? 230 : th;
@@ -1162,13 +1162,13 @@ static void layout(UiWindow *uw)
 	int pw = W * 36 / 100;
 	pw = pw < 300 ? 300 : pw;
 	int mx = 3, mw = W - 6 - pw - 3 - MASTER_W - 3;
-	mbar->x = mx, mbar->y = y0, mbar->w = mw, mbar->h = PANEL_BAR;
-	mlist->x = mx + 3, mlist->y = y0 + PANEL_BAR, mlist->w = mw - 6, mlist->h = top_h - PANEL_BAR - DOCK_TAB - 3;
-	mtabs->x = mx, mtabs->y = y0 + top_h - DOCK_TAB, mtabs->w = mw, mtabs->h = DOCK_TAB;
-	prev->x = mx + mw + 3, prev->y = y0, prev->w = pw, prev->h = top_h;
+	ui_place(mbar, mx, y0, mw, PANEL_BAR);
+	ui_place(mlist, mx + 3, y0 + PANEL_BAR, mw - 6, top_h - PANEL_BAR - DOCK_TAB - 3);
+	ui_place(mtabs, mx, y0 + top_h - DOCK_TAB, mw, DOCK_TAB);
+	ui_place(prev, mx + mw + 3, y0, pw, top_h);
 	tbar->x = prev->x + 3, tbar->w = pw - 6, tbar->h = TRANSPORT_H - 2;
 	tbar->y = y0 + top_h - DOCK_TAB - 40 - TRANSPORT_H + 1;
-	master->x = prev->x + pw + 3, master->y = y0, master->w = MASTER_W, master->h = top_h;
+	ui_place(master, prev->x + pw + 3, y0, MASTER_W, top_h);
 	timeline_layout(3, y0 + top_h + 3, W - 6, th);
 	ui_redraw(uw);
 	if (prev->w > 0)

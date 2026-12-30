@@ -54,7 +54,7 @@ void band_layout(Dev *dv)
 	for (int i = 0; i < 3; i++) {
 		dv->label_x[i] = x;
 		x += font_width(f, labels[i], -1) + 5;
-		c[i]->x = x, c[i]->y = cy, c[i]->w = cw[i], c[i]->h = 21;
+		ui_place(c[i], x, cy, cw[i], 21);
 		c[i]->hidden = !dv->on || x + cw[i] > dv->band->x + dv->band->w - 4;
 		x += cw[i] + 10;
 	}

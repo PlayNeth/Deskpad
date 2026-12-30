@@ -67,11 +67,6 @@ static void form_ok(Widget *w)
 	}
 }
 
-static void form_cancel(Widget *w)
-{
-	ui_close(w->win);
-}
-
 static void form_show_typing(Widget *w)
 {
 	Form *f = w->win->data;
@@ -129,7 +124,7 @@ UiWindow *form_open(UiWindow *owner, const FormSpec *spec, int (*done)(char (*va
 	ok->on_change = form_ok;
 	Widget *c = ui_add(f->win, UI_BUTTON, W - 12 - 75, H - 35, 75, 23, _("Cancel"));
 	c->is_cancel = 1;
-	c->on_change = form_cancel;
+	c->on_change = ui_close_clicked;
 	f->win->focus = n ? f->edit[spec->focus < n ? spec->focus : 0] : ok;
 	if (owner)
 		XSetTransientForHint(ui_display(), f->win->xwin, owner->xwin);

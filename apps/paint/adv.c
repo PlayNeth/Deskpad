@@ -261,14 +261,14 @@ int adv_open(UiWindow *u, const char *path, int keep_classic)
 static void layout(void)
 {
 	int W = adv_win->w, H = adv_win->h;
-	menubar->x = 0, menubar->y = 0, menubar->w = W, menubar->h = MENU_H;
+	ui_place(menubar, 0, 0, W, MENU_H);
 	int top = MENU_H + OPT_H, bottom = H - STATUS_H;
 	tools_place(W, top, bottom);
 	int px = W - PANEL_W;
-	tabs->x = TOOLS_W, tabs->y = top, tabs->w = px - TOOLS_W, tabs->h = TABS_H;
+	ui_place(tabs, TOOLS_W, top, px - TOOLS_W, TABS_H);
 	view_layout(TOOLS_W, top + TABS_H, px - TOOLS_W, bottom - top - TABS_H);
 	panels_place(px, top, bottom);
-	adv_status->x = 0, adv_status->y = bottom, adv_status->w = W, adv_status->h = STATUS_H;
+	ui_place(adv_status, 0, bottom, W, STATUS_H);
 	opt_layout();
 }
 

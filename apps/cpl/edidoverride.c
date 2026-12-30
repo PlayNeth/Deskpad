@@ -204,12 +204,6 @@ static void steps_gone(UiWindow *uw)
 	steps = NULL;
 }
 
-static void steps_ok(Widget *w)
-{
-	(void)w;
-	ui_close(steps);
-}
-
 static char steps_all[4096];   /* (the whole of it, for Copy All) */
 
 static void steps_copy(Widget *w)
@@ -274,12 +268,11 @@ static void show_steps(const char *file)
 		y = steps_label(uw, x, y, w, t4) + 8;
 		H = y + 35;
 	}
-	int cw = ui_text_w(_("Copy All"), 0) + 24;
-	Widget *cp = ui_add(steps, UI_BUTTON, x, H - 35, cw < 90 ? 90 : cw, 23, _("Copy All"));
+	Widget *cp = ui_add(steps, UI_BUTTON, x, H - 35, ui_fit_w(_("Copy All"), 24, 90), 23, _("Copy All"));
 	cp->on_change = steps_copy;
 	Widget *ok = ui_add(steps, UI_BUTTON, W - 12 - 75, H - 35, 75, 23, _("OK"));
 	ok->is_default = ok->is_cancel = 1;
-	ok->on_change = steps_ok;
+	ok->on_change = ui_close_clicked;
 	if (dlg)
 		XSetTransientForHint(ui_display(), steps->xwin, dlg->xwin);
 	ui_show(steps);
@@ -383,12 +376,6 @@ static void save_clicked(Widget *w)
 	result(t);
 }
 
-static void close_clicked(Widget *w)
-{
-	(void)w;
-	ui_close(dlg);
-}
-
 void edid_override_open(UiWindow *owner, const char *output)
 {
 	if (dlg) {
@@ -467,7 +454,7 @@ void edid_override_open(UiWindow *owner, const char *output)
 	result_l = ui_add(dlg, UI_LABEL, x, by + 32, w, H - by - 32 - 44, "");
 	Widget *c = ui_add(dlg, UI_BUTTON, W - 12 - 75, H - 35, 75, 23, _("Close"));
 	c->is_default = c->is_cancel = 1;
-	c->on_change = close_clicked;
+	c->on_change = ui_close_clicked;
 	if (!nmodes)
 		result(_("This display has no modes with real timings (a virtual display's), so there's nothing to choose."));
 	else if (access(HELPER, X_OK) != 0)

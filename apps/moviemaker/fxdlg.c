@@ -235,12 +235,6 @@ static void ok(Widget *w)
 	ui_close(dlg);
 }
 
-static void cancel(Widget *w)
-{
-	(void)w;
-	ui_close(dlg);
-}
-
 /* a label and a slider with its value beside it, a row */
 static Widget *slider_row(int y, int lw, const char *label, int min, int max, Widget **value)
 {
@@ -307,13 +301,12 @@ void event_fx_dialog(UiWindow *owner, int id, int which)
 		w_sepia = ui_add(dlg, UI_CHECK, 12, y, PV_W, 16, _("Sepia"));
 		w_sepia->on_change = fx_moved;
 	}
-	int bw = ui_text_w(_("Reset"), 0) + 20;
-	Widget *r = ui_add(dlg, UI_BUTTON, 12, H - 35, bw < 75 ? 75 : bw, 23, _("Reset"));
+	Widget *r = ui_add(dlg, UI_BUTTON, 12, H - 35, ui_fit_w(_("Reset"), 20, 75), 23, _("Reset"));
 	r->on_change = reset;
 	Widget *o = ui_add(dlg, UI_BUTTON, W - 12 - 75 - 6 - 75, H - 35, 75, 23, _("OK"));
 	o->is_default = 1, o->on_change = ok;
 	Widget *c = ui_add(dlg, UI_BUTTON, W - 12 - 75, H - 35, 75, 23, _("Cancel"));
-	c->is_cancel = 1, c->on_change = cancel;
+	c->is_cancel = 1, c->on_change = ui_close_clicked;
 	XSetTransientForHint(ui_display(), dlg->xwin, owner->xwin);
 	show_values();
 	ui_show(dlg);

@@ -148,12 +148,6 @@ static void all_clicked(Widget *w)
 	free(o);
 }
 
-static void cancel_clicked(Widget *w)
-{
-	(void)w;
-	ui_close(find_win);
-}
-
 static void find_gone(UiWindow *uw)
 {
 	(void)uw;
@@ -245,7 +239,7 @@ void find_dialog(UiWindow *owner, View *v, int replace)
 	}
 	Widget *c = ui_add(find_win, UI_BUTTON, W - 8 - bw, by, bw, 23, bcancel);
 	c->is_cancel = 1;
-	c->on_change = cancel_clicked;
+	c->on_change = ui_close_clicked;
 	fields_changed(NULL);
 	find_win->focus = f_what;
 	if (owner)
@@ -271,12 +265,6 @@ static void goto_ok(Widget *w)
 	View *v = goto_view;
 	ui_close(goto_win);
 	view_goto_line(v, (int)n - 1);
-}
-
-static void goto_cancel(Widget *w)
-{
-	(void)w;
-	ui_close(goto_win);
 }
 
 static void goto_gone(UiWindow *uw)
@@ -306,7 +294,7 @@ void goto_dialog(UiWindow *owner, View *v)
 	ok->on_change = goto_ok;
 	Widget *c = ui_add(goto_win, UI_BUTTON, 240 - 10 - 75, 66, 75, 23, _("Cancel"));
 	c->is_cancel = 1;
-	c->on_change = goto_cancel;
+	c->on_change = ui_close_clicked;
 	goto_win->focus = g_line;
 	if (owner)
 		XSetTransientForHint(ui_display(), goto_win->xwin, owner->xwin);
@@ -373,12 +361,6 @@ static void font_ok(Widget *w)
 	ui_close(font_win);
 	if (cb)
 		cb(fam, (st & 2) != 0, (st & 1) != 0, si >= 0 ? sizes[si] : font_size_was);
-}
-
-static void font_cancel(Widget *w)
-{
-	(void)w;
-	ui_close(font_win);
 }
 
 static void font_gone(UiWindow *uw)
@@ -458,7 +440,7 @@ void font_dialog(UiWindow *owner, const char *family, int bold, int italic, int 
 	ok->on_change = font_ok;
 	Widget *c = ui_add(font_win, UI_BUTTON, W - 10 - 75, H - 33, 75, 23, _("Cancel"));
 	c->is_cancel = 1;
-	c->on_change = font_cancel;
+	c->on_change = ui_close_clicked;
 	if (fo_family->value >= 0)
 		ui_list_show(fo_family, fo_family->value);
 	if (fo_size->value >= 0)

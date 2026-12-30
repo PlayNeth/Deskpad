@@ -329,11 +329,7 @@ static void gone(UiWindow *uw)
 	openwith_close();
 }
 
-static Widget *on(Widget *w, int page)
-{
-	ui_on_page(w, sheet->tabs, page);
-	return w;
-}
+static Widget *on(Widget *w, int page) { return ui_on_page(w, sheet->tabs, page); }
 
 void folderopts_open(int page, void (*on_applied)(void))
 {
@@ -444,8 +440,7 @@ void folderopts_open(int page, void (*on_applied)(void))
 	prefix_edit = on(ui_add(uw, UI_EDIT, px + 12, py + 174, pw - 24, 21, config_get(c, "windows", "prefix", "")), 3);
 	prefix_edit->on_change = changed;
 	on(ui_add(uw, UI_LABEL, px + 12, py + 198, pw - 24, 16, _("Empty: Wine's own (~/.wine).")), 3);
-	int dw = ui_text_w(_("Restore Defaults"), 0) + 16;
-	dw = dw < 110 ? 110 : dw;
+	int dw = ui_fit_w(_("Restore Defaults"), 16, 110);
 	Widget *def = on(ui_add(uw, UI_BUTTON, px + pw - 12 - dw, py + 220, dw, 23, _("Restore Defaults")), 3);
 	def->on_change = use_default;
 	config_free(c);

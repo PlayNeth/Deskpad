@@ -387,12 +387,12 @@ static void layout(UiWindow *uw)
 	if (ch_rem < 1) ch_rem = 1;
 	int cw_rem = W - tw;
 	if (cw_rem < 1) cw_rem = 1;
-	menubar->x = 0, menubar->y = 0, menubar->w = W, menubar->h = MENU_H;
-	toolbox->x = 0, toolbox->y = top, toolbox->w = TOOLS_W, toolbox->h = ch_rem;
+	ui_place(menubar, 0, 0, W, MENU_H);
+	ui_place(toolbox, 0, top, TOOLS_W, ch_rem);
 	toolbox->hidden = !show_tools;
-	colorbox->x = 0, colorbox->y = H - sh - COLORS_H, colorbox->w = W, colorbox->h = COLORS_H;
+	ui_place(colorbox, 0, H - sh - COLORS_H, W, COLORS_H);
 	colorbox->hidden = !show_colors;
-	status->x = 0, status->y = H - STATUS_H, status->w = W, status->h = STATUS_H;
+	ui_place(status, 0, H - STATUS_H, W, STATUS_H);
 	status->hidden = !show_status;
 	canvas_layout(tw, top, cw_rem, ch_rem);
 }
@@ -683,12 +683,6 @@ static void dlg_ok(Widget *w)
 		fn();
 }
 
-static void dlg_cancel(Widget *w)
-{
-	(void)w;
-	ui_close(dlg);
-}
-
 static void dlg_gone(UiWindow *uw)
 {
 	(void)uw;
@@ -709,7 +703,7 @@ static UiWindow *dlg_new(const char *t, int w, int h, void (*ok)(void))
 	o->on_change = dlg_ok;
 	Widget *c = ui_add(dlg, UI_BUTTON, w - 10 - 75, 38, 75, 23, _("Cancel"));
 	c->is_cancel = 1;
-	c->on_change = dlg_cancel;
+	c->on_change = ui_close_clicked;
 	XSetTransientForHint(ui_display(), dlg->xwin, win->xwin);
 	return dlg;
 }
@@ -990,12 +984,6 @@ static void ec_ok(Widget *w)
 	ui_damage(colorbox);
 }
 
-static void ec_cancel(Widget *w)
-{
-	(void)w;
-	ui_close(ec_win);
-}
-
 static void ec_gone(UiWindow *uw)
 {
 	(void)uw;
@@ -1032,7 +1020,7 @@ static void edit_colors(uint32_t start)
 	ok->on_change = ec_ok;
 	Widget *c = ui_add(ec_win, UI_BUTTON, 353 - 10 - 75, 40, 75, 23, _("Cancel"));
 	c->is_cancel = 1;
-	c->on_change = ec_cancel;
+	c->on_change = ui_close_clicked;
 	ec_fields();
 	XSetTransientForHint(ui_display(), ec_win->xwin, win->xwin);
 	ui_show(ec_win);

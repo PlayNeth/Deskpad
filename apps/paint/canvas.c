@@ -1802,7 +1802,7 @@ void canvas_on_pick(void (*cb)(void)) { on_pick = cb; }
 
 void canvas_layout(int x, int y, int w, int h)
 {
-	cw->x = x, cw->y = y, cw->w = w, cw->h = h;
+	ui_place(cw, x, y, w, h);
 }
 
 Widget *canvas_new(UiWindow *uw)

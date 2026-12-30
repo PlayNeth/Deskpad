@@ -350,8 +350,8 @@ static void set_view(int s)
 		base_radio[i]->hidden = !s;
 	inv_check->hidden = hyp_check->hidden = !s;
 	paren_box->hidden = !s;
-	display->x = 6, display->y = MENU_H + 6, display->w = w - 12, display->h = 23;
-	mem_box->x = s ? 122 : 12, mem_box->y = s ? MENU_H + 72 : MENU_H + 36, mem_box->w = 27, mem_box->h = 26;
+	ui_place(display, 6, MENU_H + 6, w - 12, 23);
+	ui_place(mem_box, s ? 122 : 12, s ? MENU_H + 72 : MENU_H + 36, 27, 26);
 	menubar->w = w;
 	Display *d = ui_display();
 	XSizeHints *hints = XAllocSizeHints();

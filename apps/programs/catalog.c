@@ -1231,11 +1231,6 @@ void catalog_show(int yes)
 	marks_changed();
 }
 
-static void place(Widget *wd, int x, int y, int w, int h)
-{
-	wd->x = x, wd->y = y, wd->w = w, wd->h = h;
-}
-
 void catalog_layout(int x, int y, int w, int h)
 {
 	int lw = ui_text_w(find_l->text, 0) + 6, aw = ui_text_w(aur_c->text, 0) + 22, sw = ui_text_w(show_l->text, 0) + 6, cw = 0;
@@ -1243,36 +1238,35 @@ void catalog_layout(int x, int y, int w, int h)
 		int iw = ui_text_w(show_c->items[i], 0) + 28;
 		cw = iw > cw ? iw : cw;
 	}
-	place(show_c, x + w - cw, y, cw, 21);
-	place(show_l, show_c->x - sw, y + 3, sw, 16);
-	place(aur_c, show_l->x - 10 - aw, y + 1, aw, 18);
-	place(find_l, x, y + 3, lw, 16);
-	place(find_e, x + lw, y, aur_c->x - 10 - x - lw, 21);
+	ui_place(show_c, x + w - cw, y, cw, 21);
+	ui_place(show_l, show_c->x - sw, y + 3, sw, 16);
+	ui_place(aur_c, show_l->x - 10 - aw, y + 1, aw, 18);
+	ui_place(find_l, x, y + 3, lw, 16);
+	ui_place(find_e, x + lw, y, aur_c->x - 10 - x - lw, 21);
 	y += 27, h -= 27;
 	int gw = w >= 600 ? 156 : 0, foot = 29;   /* (a small screen, big text: the groups give way to the list) */
-	place(groups_l, x + w - gw, y, gw, 16);
-	place(rows_widget(group_rows), x + w - gw, y + 18, gw, h - 18 - foot - 27);
-	place(mark_all, x + w - gw, y + h - foot - 23, gw, 23);
+	ui_place(groups_l, x + w - gw, y, gw, 16);
+	ui_place(rows_widget(group_rows), x + w - gw, y + 18, gw, h - 18 - foot - 27);
+	ui_place(mark_all, x + w - gw, y + h - foot - 23, gw, 23);
 	groups_l->hidden = rows_widget(group_rows)->hidden = mark_all->hidden = !on || !gw;
 	int tw = w - (gw ? gw + 8 : 0), th = (h - foot) * 54 / 100;
 	th = (th - 4 - HEAD) / ROW * ROW + 4 + HEAD;
-	place(table, x, y, tw, th);
+	ui_place(table, x, y, tw, th);
 	int ty = y + th + 6, bh = y + h - foot - ty;
-	place(tabs, x, ty, tw, bh);
+	ui_place(tabs, x, ty, tw, bh);
 	int px = x + 8, py = ty + 18 + 8, pw = tw - 16, ph = bh - 18 - 16;
-	place(doc_widget(info), px, py, pw, ph);
-	place(doc_widget(trans), px, py, pw, ph);
-	place(files, px, py, pw, ph);
+	ui_place(doc_widget(info), px, py, pw, ph);
+	ui_place(doc_widget(trans), px, py, pw, ph);
+	ui_place(files, px, py, pw, ph);
 	int bw = ui_text_w(term_b->text, 0) + 24;
-	place(now_l, px, py + 3, pw - bw - 8, 16);
-	place(term_b, px + pw - bw, py - 2, bw, 23);
-	place(going_bar, px, py + 24, pw, 18);
-	place(log_l, px, py + 48, pw, ph - 48);
-	int ub = ui_text_w(undo_b->text, 0) + 24, ab = ui_text_w(apply_b->text, 0) + 24;
-	ub = ub < 100 ? 100 : ub, ab = ab < 100 ? 100 : ab;
-	place(apply_b, x + w - ab, y + h - 23, ab, 23);
-	place(undo_b, apply_b->x - 6 - ub, y + h - 23, ub, 23);
-	place(sum_l, x, y + h - 19, undo_b->x - x - 8, 16);
+	ui_place(now_l, px, py + 3, pw - bw - 8, 16);
+	ui_place(term_b, px + pw - bw, py - 2, bw, 23);
+	ui_place(going_bar, px, py + 24, pw, 18);
+	ui_place(log_l, px, py + 48, pw, ph - 48);
+	int ub = ui_fit_w(undo_b->text, 24, 100), ab = ui_fit_w(apply_b->text, 24, 100);
+	ui_place(apply_b, x + w - ab, y + h - 23, ab, 23);
+	ui_place(undo_b, apply_b->x - 6 - ub, y + h - 23, ub, 23);
+	ui_place(sum_l, x, y + h - 19, undo_b->x - x - 8, 16);
 }
 
 void catalog_again(void)   /* F5 */

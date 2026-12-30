@@ -357,12 +357,6 @@ static void new_clicked(Widget *w)
 	ui_redraw(win);
 }
 
-static void close_clicked(Widget *w)
-{
-	(void)w;
-	ui_close(win);
-}
-
 static int hook(XEvent *e)
 {
 	return clip_event(e) || one_event(e);
@@ -477,7 +471,7 @@ int main(int argc, char **argv)
 	n->on_change = new_clicked;
 	Widget *c = ui_add(win, UI_BUTTON, 300 - 10 - 75, 112, 75, 23, _("Close"));
 	c->is_cancel = 1;
-	c->on_change = close_clicked;
+	c->on_change = ui_close_clicked;
 	ui_show(win);
 	ui_run();
 	clip_keep();

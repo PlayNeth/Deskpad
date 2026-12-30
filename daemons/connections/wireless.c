@@ -110,12 +110,6 @@ static void pw_ok(Widget *w)
 	ui_close(pw_dlg);
 }
 
-static void pw_cancel(Widget *w)
-{
-	(void)w;
-	ui_close(pw_dlg);
-}
-
 static void pw_show(Widget *w)
 {
 	pw_edit->password = !w->value;
@@ -152,7 +146,7 @@ static void ask_password(const Net *t, const Dev *d)
 	ok->on_change = pw_ok;
 	Widget *c = ui_add(pw_dlg, UI_BUTTON, W - 12 - 75, H - 35, 75, 23, _("Cancel"));
 	c->is_cancel = 1;
-	c->on_change = pw_cancel;
+	c->on_change = ui_close_clicked;
 	pw_dlg->focus = pw_edit;
 	ui_show(pw_dlg);
 }
@@ -388,11 +382,6 @@ static void wifi_toggled(Widget *w)
 	net_set_wifi(w->value);
 }
 
-static void close_clicked(Widget *w)
-{
-	ui_close(w->win);
-}
-
 static void hidden_clicked(Widget *w)
 {
 	(void)w;
@@ -449,7 +438,7 @@ void wifi_window_open(void)
 	wifi_check->on_change = wifi_toggled;
 	Widget *c = ui_add(wifi, UI_BUTTON, W - 12 - 75, H - 35, 75, 23, _("Close"));
 	c->is_cancel = 1;
-	c->on_change = close_clicked;
+	c->on_change = ui_close_clicked;
 	net_refresh();   /* (every network's read now: the tray read only the one in use) */
 	wifi_note = ui_add(wifi, UI_LABEL, 170, H - 30, W - 170 - 90, 16, _("NetworkManager isn't running."));
 	scan_clicked(NULL);
@@ -631,7 +620,7 @@ void wifi_prefs_open(void)
 	pref_props->on_change = pref_props_clicked;
 	Widget *c = ui_add(prefs, UI_BUTTON, W - 12 - 75, H - 35, 75, 23, _("Close"));
 	c->is_cancel = c->is_default = 1;
-	c->on_change = close_clicked;
+	c->on_change = ui_close_clicked;
 	net_refresh();
 	net_read_saved();
 	wifi_prefs_fill();

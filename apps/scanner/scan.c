@@ -494,9 +494,7 @@ void scan_page(void)
 	swatch = ui_add(win, UI_CUSTOM, x, y + 36, 24, 3 * 32, "");
 	swatch->draw = swatch_draw;
 	Widget *rl = ui_add(win, UI_LABEL, x, y + 147, 120, 16, _("Resolution (DPI):"));
-	int rw = ui_text_w(_("Resolution (DPI):"), 0) + 10;
-	if (rw < 110)
-		rw = 110;
+	int rw = ui_fit_w(_("Resolution (DPI):"), 10, 110);
 	rl->w = rw - 4;
 	res_c = ui_add(win, UI_COMBO, x + rw, y + 144, 80, 21, "");
 	Widget *note = ui_add(win, UI_LABEL, x, y + 178, lw, 48,
@@ -506,9 +504,7 @@ void scan_page(void)
 	preview->draw = preview_draw;
 	preview->event = preview_event;
 	preview->keep_ltr = 1;   /* (the glass, the picture on it and the part chosen, as the scanner has them) */
-	int bw = ui_text_w(_("Preview"), 0) + 24;
-	if (bw < 75)
-		bw = 75;
+	int bw = ui_fit_w(_("Preview"), 24, 75);
 	preview_b = ui_add(win, UI_BUTTON, px + pw - bw, y + 233, bw, 23, _("Preview"));
 	preview_b->on_change = preview_clicked;
 	pbar = ui_add(win, UI_PROGRESS, px, y + 236, 80, 17, "");

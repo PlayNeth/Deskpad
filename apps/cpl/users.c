@@ -329,12 +329,6 @@ static void dlg_gone(UiWindow *uw)
 	d_name = d_full = d_pw = d_pw2 = d_admin = d_files = NULL;
 }
 
-static void dlg_cancel(Widget *wd)
-{
-	(void)wd;
-	ui_close(dlg);
-}
-
 static UiWindow *dialog(const char *title, int w, int h, void (*ok)(Widget *))
 {
 	if (dlg)
@@ -348,7 +342,7 @@ static UiWindow *dialog(const char *title, int w, int h, void (*ok)(Widget *))
 	b->on_change = ok;
 	b = ui_add(dlg, UI_BUTTON, w - 12 - 75, h - 35, 75, 23, _("Cancel"));
 	b->is_cancel = 1;
-	b->on_change = dlg_cancel;
+	b->on_change = ui_close_clicked;
 	return dlg;
 }
 
@@ -893,8 +887,7 @@ void users_applet_open(void)
 	props_btn->on_change = open_props;
 	pw_group = ui_add(uw, UI_GROUP, px, py + 262, pw, 84, "");
 	pw_label = ui_add(uw, UI_LABEL, px + 12, py + 282, pw - 24, 30, "");
-	int sw = ui_text_w(_("Set Password..."), 0) + 16;
-	sw = sw < 110 ? 110 : sw;
+	int sw = ui_fit_w(_("Set Password..."), 16, 110);
 	pw_btn = ui_add(uw, UI_BUTTON, px + pw - 12 - sw, py + 314, sw, 23, _("Set Password..."));
 	pw_btn->on_change = open_password;
 	load_users();

@@ -225,12 +225,6 @@ static void ok_clicked(Widget *w)
 	ui_close(dlg);
 }
 
-static void cancel_clicked(Widget *w)
-{
-	(void)w;
-	ui_close(dlg);
-}
-
 static void dlg_gone(UiWindow *uw)
 {
 	(void)uw;
@@ -288,8 +282,7 @@ void winfonts_dialog(UiWindow *owner)
 	         "For bigger text everywhere, use the text size in Accessibility Options."));
 	y += 48;
 	const char *dl = _("Default");
-	int dw = ui_text_w(dl, 0) + 20;
-	dw = dw < 75 ? 75 : dw;
+	int dw = ui_fit_w(dl, 20, 75);
 	Widget *d = ui_add(dlg, UI_BUTTON, x, H - 35, dw, 23, dl);
 	d->on_change = defaults_clicked;
 	Widget *ok = ui_add(dlg, UI_BUTTON, W - 12 - 75 - 6 - 75, H - 35, 75, 23, _("OK"));
@@ -297,7 +290,7 @@ void winfonts_dialog(UiWindow *owner)
 	ok->on_change = ok_clicked;
 	Widget *ca = ui_add(dlg, UI_BUTTON, W - 12 - 75, H - 35, 75, 23, _("Cancel"));
 	ca->is_cancel = 1;
-	ca->on_change = cancel_clicked;
+	ca->on_change = ui_close_clicked;
 	for (int i = 0; i < FP_COUNT; i++)
 		open_font(i);
 	show_item();

@@ -48,11 +48,7 @@ enum { P_BUTTONS, P_GYRO, P_TRIGGERS, NLP };
 static int first_tab;
 static Widget *chooser[NLP], *del_btn[NLP], *edit_btn[NLP];
 
-static Widget *on(int page, Widget *w)
-{
-	ui_on_page(w, sheet->tabs, first_tab + page);
-	return w;
-}
+static Widget *on(int page, Widget *w) { return ui_on_page(w, sheet->tabs, first_tab + page); }
 
 static PadLayout *L(void)
 {
@@ -143,12 +139,6 @@ static void dlg_ok_clicked(Widget *wd)
 	show_values();
 	changed();
 	ui_redraw(sheet->win);
-}
-
-static void dlg_cancel(Widget *wd)
-{
-	(void)wd;
-	ui_close(dlg);
 }
 
 /* which of the programs recently in front what's typed would apply to, as it's typed (a name that's off by a letter
@@ -301,7 +291,7 @@ static void layout_dialog(int which)
 	dlg_ok->on_change = dlg_ok_clicked;
 	Widget *c = ui_add(dlg, UI_BUTTON, w - 12 - 75, h - 35, 75, 23, _("Cancel"));
 	c->is_cancel = 1;
-	c->on_change = dlg_cancel;
+	c->on_change = ui_close_clicked;
 	dlg->focus = name_e;
 	ui_show(dlg);
 }
@@ -542,8 +532,7 @@ static void gyro_page(int px, int py, int pw)
 	g_sens = row_track(P_GYRO, px, y + 124, pw, _("Mouse speed:"), 1, 120, 1, &g_sens_l);
 	g_speed = row_track(P_GYRO, px, y + 154, pw, _("Full stick at:"), 30, 720, 10, &g_speed_l);
 	g_dz = row_track(P_GYRO, px, y + 184, pw, _("Game's dead zone:"), 0, 50, 5, &g_dz_l);
-	int iw = ui_text_w(_("Invert left and right"), 0) + 19, cw = ui_text_w(_("Calibrate Now"), 0) + 16;
-	iw = iw < 156 ? 156 : iw, cw = cw < 110 ? 110 : cw;
+	int iw = ui_fit_w(_("Invert left and right"), 19, 156), cw = ui_fit_w(_("Calibrate Now"), 16, 110);
 	g_inv_x = on(P_GYRO, ui_add(uw, UI_CHECK, px + 12, y + 216, iw, 18, _("Invert left and right")));
 	g_inv_y = on(P_GYRO, ui_add(uw, UI_CHECK, px + 14 + iw, y + 216, pw - 26 - iw, 18, _("Invert up and down")));
 	g_auto = on(P_GYRO, ui_add(uw, UI_CHECK, px + 12, y + 244, pw - 30 - cw, 18, _("Calibrate while it lies still")));

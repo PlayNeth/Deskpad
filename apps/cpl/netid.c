@@ -281,12 +281,6 @@ static void rename_ok(Widget *wd)
 	ui_close(rename_w);
 }
 
-static void rename_cancel(Widget *wd)
-{
-	(void)wd;
-	ui_close(rename_w);
-}
-
 static void rename_gone(UiWindow *uw)
 {
 	(void)uw;
@@ -315,7 +309,7 @@ static void open_rename(Widget *wd)
 	b->on_change = rename_ok;
 	b = ui_add(rename_w, UI_BUTTON, 340 - 12 - 75, 104, 75, 23, _("Cancel"));
 	b->is_cancel = 1;
-	b->on_change = rename_cancel;
+	b->on_change = ui_close_clicked;
 	rename_w->focus = rename_e;
 	ui_show(rename_w);
 }
@@ -367,10 +361,7 @@ static void open_connections(Widget *w)
 
 static Widget *button(const char *text, int least)
 {
-	int w = ui_text_w(text, 0) + 24;
-	Widget *b = ui_add(in->win, UI_BUTTON, 0, 0, w > least ? w : least, 23, text);
-	ui_on_page(b, in->tabs, page);
-	return b;
+	return ui_on_page(ui_add(in->win, UI_BUTTON, 0, 0, ui_fit_w(text, 24, least), 23, text), in->tabs, page);
 }
 
 void netid_page_add(UiSheet *sheet, int tab)

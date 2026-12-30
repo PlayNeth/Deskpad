@@ -22,11 +22,7 @@ enum { SCHEME_DEFAULT, SCHEME_NONE, SCHEME_CUSTOM };
 
 static const char *const snd_exts[] = {".oga", ".ogg", ".wav", ".flac", ".mp3", NULL};
 
-static Widget *on(Widget *w)
-{
-	ui_on_page(w, sheet->tabs, tab);
-	return w;
-}
+static Widget *on(Widget *w) { return ui_on_page(w, sheet->tabs, tab); }
 
 static int scheme_now(void)
 {
@@ -200,8 +196,7 @@ void event_sounds_page_add(UiSheet *s, int t)
 	int gy = py + 196;
 	on(ui_add(uw, UI_GROUP, px, gy, pw, 70, _("Sound")));
 	on(ui_add(uw, UI_LABEL, px + 12, gy + 20, pw - 24, 16, _("Name:")));
-	int bw = 75, pbw = ui_text_w(_("Play"), 0) + 16, bbw = ui_text_w(_("Browse..."), 0) + 16;
-	pbw = pbw < bw ? bw : pbw, bbw = bbw < bw ? bw : bbw;   /* (wider where their words need it) */
+	int pbw = ui_fit_w(_("Play"), 16, 75), bbw = ui_fit_w(_("Browse..."), 16, 75);   /* (wider where their words need it) */
 	name_c = on(ui_add(uw, UI_COMBO, px + 12, gy + 38, pw - 24 - pbw - bbw - 12, 21, ""));
 	name_c->on_change = name_chosen;
 	play_b = on(ui_add(uw, UI_BUTTON, px + pw - 12 - bbw - 6 - pbw, gy + 37, pbw, 23, _("Play")));
@@ -210,9 +205,7 @@ void event_sounds_page_add(UiSheet *s, int t)
 	browse_b->on_change = browse_clicked;
 
 	on(ui_add(uw, UI_GROUP, px, gy + 80, pw, 56, _("Schemes")));
-	int dw = ui_text_w(_("Default"), 0) + 20;
-	if (dw < bw)
-		dw = bw;
+	int dw = ui_fit_w(_("Default"), 20, 75);
 	scheme_c = on(ui_add(uw, UI_COMBO, px + 12, gy + 102, pw - 24 - dw - 6, 21, ""));
 	const char *const schemes[] = {_("Deskpad Default"), _("No Sounds"), _("(Custom)")};
 	ui_set_items(scheme_c, schemes, 3);

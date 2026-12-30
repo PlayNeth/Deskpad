@@ -275,12 +275,6 @@ static void dlg_ok(Widget *wd)
 	layouts_changed();
 }
 
-static void dlg_cancel(Widget *wd)
-{
-	(void)wd;
-	ui_close(dlg);
-}
-
 static void dlg_gone(UiWindow *uw)
 {
 	(void)uw;
@@ -320,7 +314,7 @@ static void layout_dialog(int index)
 	b->on_change = dlg_ok;
 	b = ui_add(dlg, UI_BUTTON, 360 - 12 - 75, 112, 75, 23, _("Cancel"));
 	b->is_cancel = 1;
-	b->on_change = dlg_cancel;
+	b->on_change = ui_close_clicked;
 	dlg->focus = dlg_layout;
 	ui_show(dlg);
 }
@@ -515,11 +509,7 @@ static unsigned was_delay, was_interval;
 
 /* ---------- the sheet ---------- */
 
-static Widget *on(Widget *w, int page)
-{
-	ui_on_page(w, sheet->tabs, page);
-	return w;
-}
+static Widget *on(Widget *w, int page) { return ui_on_page(w, sheet->tabs, page); }
 
 static void draw_keyboard(Widget *wd, Surface *s)
 {
@@ -689,7 +679,7 @@ static void locales_page(const Config *c, int px, int py, int pw)
 		snprintf(other_opts, sizeof other_opts, "%s", keep);
 	}
 	on(ui_add(uw, UI_GROUP, px, py + 267, pw, 90, _("Input method")), P_LOCALES);
-	int bw = ui_text_w(_("Settings..."), 0) + 20 > 86 ? ui_text_w(_("Settings..."), 0) + 20 : 86;
+	int bw = ui_fit_w(_("Settings..."), 20, 86);
 	method_c = on(ui_add(uw, UI_COMBO, px + 10, py + 286, pw - 26 - bw, 21, ""), P_LOCALES);
 	method_btn = on(ui_add(uw, UI_BUTTON, px + pw - 10 - bw, py + 285, bw, 23, _("Settings...")), P_LOCALES);
 	method_note = on(ui_add(uw, UI_LABEL, px + 10, py + 312, pw - 20, 42, ""), P_LOCALES);

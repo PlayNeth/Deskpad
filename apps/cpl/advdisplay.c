@@ -47,11 +47,7 @@ static char blocked_file[512], blocked_id[64], blocked_driver[32];
 
 enum { T_ADAPTER, T_MONITOR, T_COLOR, T_SERVER, NTABS };
 
-static Widget *on(int tab, Widget *w)
-{
-	ui_on_page(w, sheet->tabs, tab);
-	return w;
-}
+static Widget *on(int tab, Widget *w) { return ui_on_page(w, sheet->tabs, tab); }
 
 static void changed(void)
 {
@@ -253,12 +249,6 @@ static void other_ok(Widget *w)
 	ui_close(other_dlg);
 }
 
-static void other_cancel(Widget *w)
-{
-	(void)w;
-	ui_close(other_dlg);
-}
-
 static void other_clicked(Widget *w)
 {
 	if (other_dlg) {
@@ -281,7 +271,7 @@ static void other_clicked(Widget *w)
 	ok->on_change = other_ok;
 	Widget *c = ui_add(other_dlg, UI_BUTTON, 330 - 12 - 75, 150 - 35, 75, 23, _("Cancel"));
 	c->is_cancel = 1;
-	c->on_change = other_cancel;
+	c->on_change = ui_close_clicked;
 	other_dlg->focus = other_name;
 	ui_show(other_dlg);
 }

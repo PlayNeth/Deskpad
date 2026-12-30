@@ -284,9 +284,7 @@ void devices_page(void)
 	ui_list_columns(list, cols, widths, right, 3);
 	list->on_change = chosen;
 	list->on_activate = activated;
-	int bw = ui_text_w(_("Refresh"), 0) + 24;
-	if (bw < 75)
-		bw = 75;
+	int bw = ui_fit_w(_("Refresh"), 24, 75);
 	refresh_b = ui_add(win, UI_BUTTON, x + w - bw, y + 224, bw, 23, _("Refresh"));
 	refresh_b->on_change = refresh_clicked;
 	bar = ui_add(win, UI_PROGRESS, x, y + 227, 120, 17, "");

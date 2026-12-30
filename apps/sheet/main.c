@@ -406,17 +406,17 @@ void state_changed(void)
 static void layout(UiWindow *uw)
 {
 	int y = BAR_H + 1;
-	menubar->x = 0, menubar->y = 0, menubar->w = uw->w, menubar->h = BAR_H;
+	ui_place(menubar, 0, 0, uw->w, BAR_H);
 	bar1->y = y, bar1->w = uw->w, bar2->y = y + TOOLS_H, bar2->w = uw->w;
 	y += 2 * TOOLS_H;
 	font_c->x = bar2->x + 6, size_c->x = font_c->x + 150, fmt_c->x = tools_x(bar2, 14);
 	font_c->y = size_c->y = fmt_c->y = bar2->y + 4;
 	fmt_c->hidden = !tools_shown(bar2, 14), size_c->hidden = !tools_shown(bar2, 1);
-	fbar->x = 0, fbar->y = y, fbar->w = uw->w, fbar->h = FBAR_H;
+	ui_place(fbar, 0, y, uw->w, FBAR_H);
 	namebox->x = 4, namebox->y = y + 3;
 	y += FBAR_H;
-	grid->x = 0, grid->y = y, grid->w = uw->w, grid->h = uw->h - y - STATUS_H;
-	status->x = 0, status->y = uw->h - STATUS_H, status->w = uw->w, status->h = STATUS_H;
+	ui_place(grid, 0, y, uw->w, uw->h - y - STATUS_H);
+	ui_place(status, 0, uw->h - STATUS_H, uw->w, STATUS_H);
 }
 
 static void named(Widget *w)   /* (gone to: B7, B2:D9, C:C, a name, another sheet's) */
@@ -868,8 +868,6 @@ static int hook(XEvent *e)
 	return palette_event(e) || edit_pop_event(e) || clip_event(e);
 }
 
-static void overlay(UiWindow *uw, Surface *s) { palette_draw(uw, s); }
-
 int main(int argc, char **argv)
 {
 	ui_set_class("deskpad-sheet");
@@ -886,7 +884,7 @@ int main(int argc, char **argv)
 		return 1;
 	ui_window_icon_named(win, "deskpad-sheet");
 	ui_main_window(win);
-	win->on_resize = layout, win->on_close = closing, win->on_key = key, win->on_overlay = overlay;
+	win->on_resize = layout, win->on_close = closing, win->on_key = key, win->on_overlay = palette_draw;
 	const struct lconv *lc = localeconv();
 	snprintf(host.money, sizeof host.money, "%s", *lc->currency_symbol ? lc->currency_symbol : "$");
 

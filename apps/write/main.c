@@ -319,16 +319,16 @@ void state_changed(void)
 static void layout(UiWindow *u)
 {
 	int y = BAR_H + 1;
-	menubar->x = 0, menubar->y = 0, menubar->w = u->w, menubar->h = BAR_H;
+	ui_place(menubar, 0, 0, u->w, BAR_H);
 	bar1->y = y, bar1->w = u->w, bar2->y = y + TOOLS_H, bar2->w = u->w;
 	y += 2 * TOOLS_H;
 	style_c->x = bar2->x + 6, font_c->x = style_c->x + 124, size_c->x = font_c->x + 150;
 	style_c->y = font_c->y = size_c->y = bar2->y + 4;
 	style_c->hidden = !tools_shown(bar2, 0), font_c->hidden = !tools_shown(bar2, 1), size_c->hidden = !tools_shown(bar2, 2);
-	ruler->x = 0, ruler->y = y, ruler->w = u->w, ruler->h = RULER_H, ruler->hidden = !rulers;
+	ui_place(ruler, 0, y, u->w, RULER_H), ruler->hidden = !rulers;
 	y += rulers ? RULER_H : 0;
-	view->x = 0, view->y = y, view->w = u->w, view->h = u->h - y - STATUS_H;
-	status->x = 0, status->y = u->h - STATUS_H, status->w = u->w, status->h = STATUS_H;
+	ui_place(view, 0, y, u->w, u->h - y - STATUS_H);
+	ui_place(status, 0, u->h - STATUS_H, u->w, STATUS_H);
 }
 
 /* ---------- printing ---------- */

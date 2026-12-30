@@ -284,8 +284,7 @@ static void general_page(int px, int py, int pw, int ph)
 	Widget *g = ui_add(uw, UI_CUSTOM, px, py + 6, pw, ph - 40, "");
 	g->draw = draw_general;
 	ui_on_page(g, sheet->tabs, P_GENERAL);
-	int bw = ui_text_w(_("Copy"), 0) + 24;
-	bw = bw < 75 ? 75 : bw;
+	int bw = ui_fit_w(_("Copy"), 24, 75);
 	Widget *b = ui_add(uw, UI_BUTTON, px + pw - bw, py + ph - 25, bw, 23, _("Copy"));
 	b->on_change = copy_facts;
 	ui_on_page(b, sheet->tabs, P_GENERAL);

@@ -204,12 +204,6 @@ static void run_ok(Widget *w)
 	ui_close(run_win);
 }
 
-static void run_cancel(Widget *w)
-{
-	(void)w;
-	ui_close(run_win);
-}
-
 static void run_closed(UiWindow *uw)
 {
 	(void)uw;
@@ -239,7 +233,7 @@ void new_task(void)
 	ok->is_default = 1;
 	cancel->is_cancel = 1;
 	ok->on_change = run_ok;
-	cancel->on_change = run_cancel;
+	cancel->on_change = ui_close_clicked;
 	run_win->focus = run_edit;
 	ui_show(run_win);
 }
@@ -399,14 +393,14 @@ void status_update(void)
 static void layout(UiWindow *uw)
 {
 	int w = uw->w, h = uw->h;
-	menubar->x = 0, menubar->y = 0, menubar->w = w, menubar->h = 20;
-	status->x = 0, status->y = h - 22, status->w = w, status->h = 22;
+	ui_place(menubar, 0, 0, w, 20);
+	ui_place(status, 0, h - 22, w, 22);
 	int px, py, pw, ph;
 	if (tiny_footprint) {
-		tabs->x = 0, tabs->y = 0, tabs->w = w, tabs->h = h;
+		ui_place(tabs, 0, 0, w, h);
 		px = 4, py = 4, pw = w - 8, ph = h - 8;
 	} else {
-		tabs->x = 6, tabs->y = 26, tabs->w = w - 12, tabs->h = h - 26 - 22 - 6;
+		ui_place(tabs, 6, 26, w - 12, h - 26 - 22 - 6);
 		px = tabs->x + 10, py = tabs->y + 18 + 10, pw = tabs->w - 20, ph = tabs->h - 18 - 20;
 	}
 	apps_layout(px, py, pw, ph);

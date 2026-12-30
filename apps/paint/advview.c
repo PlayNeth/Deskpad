@@ -1132,7 +1132,7 @@ void view_on_change(void (*cb)(void)) { on_change = cb; }
 
 void view_layout(int x, int y, int w, int h)
 {
-	cw->x = x, cw->y = y, cw->w = w, cw->h = h;
+	ui_place(cw, x, y, w, h);
 	clamp_scroll();
 }
 

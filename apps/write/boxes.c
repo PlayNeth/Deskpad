@@ -115,7 +115,6 @@ static void font_apply(UiWindow *u)
 	touched = flags_touched = 0;
 }
 static void font_gone(UiWindow *u) { (void)u, fbox = NULL; }
-static void font_over(UiWindow *u, Surface *s) { palette_draw(u, s); }
 
 void font_box(void)
 {
@@ -129,7 +128,7 @@ void font_box(void)
 	if (!(fbox = ui_sheet(_("Font"), tab, 1, 430, 420, font_apply)))
 		return;
 	UiWindow *u = fbox->win;
-	u->on_destroy = font_gone, u->on_overlay = font_over;
+	u->on_destroy = font_gone, u->on_overlay = palette_draw;
 	ui_window_icon_named(u, "preferences-desktop-font");
 	now = *pen_look(), touched = flags_touched = 0, filling = 1;
 	if (!nfamilies)
@@ -813,8 +812,7 @@ void style_box(void)
 		return;
 	}
 	const char *const bt[] = {_("Apply"), _("Match What's Chosen"), _("Close"), _("New")};
-	int bw = widest(bt, 3) + 20, nw = ui_text_w(bt[3], 0) + 24, w = 12 + 190 + 10 + bw + 12;
-	nw = nw < 60 ? 60 : nw;
+	int bw = widest(bt, 3) + 20, nw = ui_fit_w(bt[3], 24, 60), w = 12 + 190 + 10 + bw + 12;
 	if (!(swin = ui_window(_("Styles"), w, 270, 1)))
 		return;
 	swin->on_destroy = st_gone;

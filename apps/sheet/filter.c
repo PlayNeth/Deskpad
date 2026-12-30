@@ -165,8 +165,6 @@ static void gone(UiWindow *w)
 	box = NULL;
 	values_free();
 }
-static void no(Widget *w) { ui_close(w->win); }
-
 /* what the box says to meet, as it's kept: NULL when nothing's typed */
 static char *want_of(int i)
 {
@@ -303,7 +301,7 @@ void filter_open(int c)
 	b = ui_add(box, UI_BUTTON, W - 12 - 75 * 2 - 6, H - 35, 75, 23, _("OK"));
 	b->on_change = done, b->is_default = 1;
 	b = ui_add(box, UI_BUTTON, W - 12 - 75, H - 35, 75, 23, _("Cancel"));
-	b->on_change = no, b->is_cancel = 1;
+	b->on_change = ui_close_clicked, b->is_cancel = 1;
 	listed();
 	box->focus = look_e;
 	XSetTransientForHint(ui_display(), box->xwin, win->xwin);

@@ -85,6 +85,13 @@ void traypop_close(void)
 		ui_close(pop);   /* (its on_destroy forgets it) */
 }
 
+Widget *traypop_custom(void (*draw)(Widget *, Surface *))
+{
+	Widget *wd = ui_add(pop, UI_CUSTOM, 0, 0, 0, 0, "");
+	wd->draw = draw;
+	return wd;
+}
+
 int traypop_wanted(Time press)
 {
 	static Time last;

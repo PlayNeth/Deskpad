@@ -171,11 +171,6 @@ static void gone(UiWindow *uw)
 	win = NULL;
 }
 
-static int button_w(const char *t)
-{
-	return imax(75, ui_text_w(t, 0) + 20);
-}
-
 /* under the calculator, or beside or over it, where there's room: the number's taken from it, and given back */
 static void beside(Window calculator)
 {
@@ -207,7 +202,7 @@ void convert_open(const ConvertHost *h, Window calculator)
 	}
 	host = h;
 	const char *lk = _("Category:"), *lf = C_("units", "From:"), *lt = C_("units", "To:"), *sw = _("Swap"), *cp = _("Copy"), *us = _("Use in Calculator");
-	int lw = imax(imax(ui_text_w(lk, 0), ui_text_w(lf, 0)), ui_text_w(lt, 0)) + 10, bw[3] = {button_w(sw), button_w(cp), button_w(us)};
+	int lw = imax(imax(ui_text_w(lk, 0), ui_text_w(lf, 0)), ui_text_w(lt, 0)) + 10, bw[3] = {ui_fit_w(sw, 20, 75), ui_fit_w(cp, 20, 75), ui_fit_w(us, 20, 75)};
 	const int num_w = 150;
 	int unit_w = 0;   /* (as wide as the longest name of all: it stays so from one kind to another) */
 	for (int i = 0; i < unit_nkinds; i++)

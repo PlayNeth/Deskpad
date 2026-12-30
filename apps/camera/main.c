@@ -779,7 +779,7 @@ static void look_again(void)
 
 static void layout(UiWindow *uw)
 {
-	view->x = PAD, view->y = TOP, view->w = uw->w - 2 * PAD, view->h = uw->h - TOP - BOTTOM;
+	ui_place(view, PAD, TOP, uw->w - 2 * PAD, uw->h - TOP - BOTTOM);
 	int by = uw->h - BOTTOM + 8;
 	photo_b->y = record_b->y = folder_b->y = by;
 	folder_b->x = uw->w - PAD - folder_b->w;
@@ -841,8 +841,7 @@ int main(void)
 	char path[1024];
 	config_path(path, sizeof path, "deskpad.conf");
 	Config *c = config_load(path);
-	int clw = ui_text_w(_("Camera:"), 0) + 4;   /* (the boxes after the label, however long) */
-	clw = clw < 60 ? 60 : clw;
+	int clw = ui_fit_w(_("Camera:"), 4, 60);   /* (the boxes after the label, however long) */
 	ui_add(win, UI_LABEL, PAD, 13, clw, 16, _("Camera:"));
 	cam_c = ui_add(win, UI_COMBO, PAD + clw + 2, 10, 200, 21, "");
 	cam_c->on_change = camera_chosen;

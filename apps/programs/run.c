@@ -816,11 +816,6 @@ static void rv_install(Widget *w)
 		go(name);
 }
 
-static void rv_cancel(Widget *w)
-{
-	ui_close(w->win);
-}
-
 static void rv_got(int ok, const char *out, void *arg)
 {
 	(void)arg;
@@ -892,7 +887,7 @@ void aur_review(const char *name, void (*go)(const char *name))
 	Widget *c = ui_add(rv, UI_BUTTON, W - 12 - 75, H - 35, 75, 23, _("Cancel"));
 	c->is_cancel = 1;
 	c->is_default = 1;
-	c->on_change = rv_cancel;
+	c->on_change = ui_close_clicked;
 	ui_show(rv);
 	char **argv = pkgdb_argv((const char *const[]){"yay", "-Gp", "--", name, NULL});
 	rv_job = argv ? job_run(argv, "/", NULL, 1, NULL, rv_got, NULL) : NULL;

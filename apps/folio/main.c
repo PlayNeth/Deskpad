@@ -532,7 +532,7 @@ void field_clicked(int page, const Field *f, int x, int y)
 			to_view(f->page, f->at.x, f->at.y, &vx, &vy);
 			for (int i = 0; i < n; i++)
 				now = !strcmp(f->means[i], f->value) || !strcmp(f->option[i], f->value) ? i : now;
-			choice_c->x = (int)vx, choice_c->y = (int)vy, choice_c->w = (int)fmax(f->at.w * view_scale(), 120), choice_c->h = (int)(f->at.h * view_scale());
+			ui_place(choice_c, (int)vx, (int)vy, (int)fmax(f->at.w * view_scale(), 120), (int)(f->at.h * view_scale()));
 			ui_set_items(choice_c, (const char *const *)f->option, n), choice_c->value = now;
 			ui_drop_open(choice_c);
 			return;
@@ -1180,18 +1180,18 @@ static void layout(UiWindow *u)
 {
 	int y = 22, f = full_on, two = marks && pdf && !f, side_on = sides && src && !f, foot = f ? 0 : 23;
 	menubar->x = menubar->y = 0, menubar->w = u->w, menubar->h = 22, menubar->hidden = f;
-	bar1->x = 0, bar1->y = y, bar1->w = u->w, bar1->h = TOOLS_H, bar1->hidden = f, y += TOOLS_H;
-	bar2->x = 0, bar2->y = y, bar2->w = u->w, bar2->h = TOOLS_H, bar2->hidden = !two, y += two ? TOOLS_H : 0;
-	page_e->x = tools_x(bar1, AT_PAGE) + 3, page_e->y = bar1->y + 4, page_e->w = 42, page_e->h = 21, page_e->hidden = f || !tools_shown(bar1, AT_PAGE);
-	of_l->x = page_e->x + 47, of_l->y = bar1->y + 8, of_l->w = 58, of_l->h = 16, of_l->hidden = page_e->hidden;
-	zoom_c->x = tools_x(bar1, AT_ZOOM) + 3, zoom_c->y = bar1->y + 4, zoom_c->w = 76, zoom_c->h = 21, zoom_c->hidden = f || !tools_shown(bar1, AT_ZOOM);
+	ui_place(bar1, 0, y, u->w, TOOLS_H), bar1->hidden = f, y += TOOLS_H;
+	ui_place(bar2, 0, y, u->w, TOOLS_H), bar2->hidden = !two, y += two ? TOOLS_H : 0;
+	ui_place(page_e, tools_x(bar1, AT_PAGE) + 3, bar1->y + 4, 42, 21), page_e->hidden = f || !tools_shown(bar1, AT_PAGE);
+	ui_place(of_l, page_e->x + 47, bar1->y + 8, 58, 16), of_l->hidden = page_e->hidden;
+	ui_place(zoom_c, tools_x(bar1, AT_ZOOM) + 3, bar1->y + 4, 76, 21), zoom_c->hidden = f || !tools_shown(bar1, AT_ZOOM);
 	int fy = y + 4, fx = 8, show = finds && !f;
 	Widget *l[] = {find_l, find_e, find_b[0], find_b[1], find_c[0], find_c[1], find_b[2]};
 	for (int i = 0; i < 7; i++) {
 		int w = i == 0 ? ui_text_w(find_l->text, 0) + 4 : i == 1 ? 180 : i == 4 || i == 5 ? ui_text_w(l[i]->text, 0) + 26 : ui_text_w(l[i]->text, 0) + 18;
 		if (i == 6)
 			fx = u->w - w - 8;
-		l[i]->x = fx, l[i]->y = fy + (i == 0 ? 3 : i == 4 || i == 5 ? 2 : 0), l[i]->w = w, l[i]->h = i == 0 ? 16 : i == 1 ? 21 : i == 4 || i == 5 ? 18 : 22, l[i]->hidden = !show;
+		ui_place(l[i], fx, fy + (i == 0 ? 3 : i == 4 || i == 5 ? 2 : 0), w, i == 0 ? 16 : i == 1 ? 21 : i == 4 || i == 5 ? 18 : 22), l[i]->hidden = !show;
 		fx += w + 8;
 	}
 	if (find_c[1]->x + find_c[1]->w > find_b[2]->x)
@@ -1202,10 +1202,10 @@ static void layout(UiWindow *u)
 	if (f)
 		y = 0;
 	int h = u->h - y - foot;
-	panel->x = 0, panel->y = y, panel->w = side_w, panel->h = h, panel->hidden = !side_on;
-	split->x = side_w, split->y = y, split->w = 4, split->h = h, split->hidden = !side_on;
+	ui_place(panel, 0, y, side_w, h), panel->hidden = !side_on;
+	ui_place(split, side_w, y, 4, h), split->hidden = !side_on;
 	view->x = side_on ? side_w + 4 : 0, view->y = y, view->w = u->w - view->x, view->h = h < 10 ? 10 : h;
-	status->x = 0, status->y = u->h - foot, status->w = u->w, status->h = foot ? foot : 1, status->hidden = f;
+	ui_place(status, 0, u->h - foot, u->w, foot ? foot : 1), status->hidden = f;
 	if (src)
 		view_layout();
 }
@@ -1309,7 +1309,6 @@ static int key(UiWindow *u, KeySym k, unsigned st)
 static void quit_(void) { clip_keep(), ui_close(win); }
 static void closing(UiWindow *u) { (void)u, filing_unless_unsaved(quit_); }
 static int hook(XEvent *e) { return palette_event(e) || clip_event(e); }
-static void overlay(UiWindow *u, Surface *s) { palette_draw(u, s); }
 static void worked(Work *w)
 {
 	if (w->what == JOB_LOAD || !src)
@@ -1340,7 +1339,7 @@ int main(int argc, char **argv)
 		return 1;
 	ui_window_icon_named(win, "deskpad-folio");
 	ui_main_window(win);
-	win->on_resize = layout, win->on_close = closing, win->on_key = key, win->on_overlay = overlay;
+	win->on_resize = layout, win->on_close = closing, win->on_key = key, win->on_overlay = palette_draw;
 	menubar = ui_add(win, UI_MENUBAR, 0, 0, 10, 10, "");
 	const char *const menus[] = {_("File"), _("Edit"), _("View"), _("Go"), _("Mark"), _("Pages"), _("Help")};
 	ui_set_items(menubar, menus, 7), menubar->on_change = menubar_clicked;

@@ -180,8 +180,7 @@ void drive_properties(const char *where)
 	w->clip = 1;
 	ui_on_page(w, t, 0);
 	int y = py + 44;
-	w = ui_add(uw, UI_CUSTOM, px, y, pw, 2, "");
-	w->draw = ui_draw_etched;
+	w = ui_groove(uw, px, y, pw);
 	ui_on_page(w, t, 0);
 	y += 10;
 	const char *labels[] = {_("Type:"), _("File system:")};
@@ -190,8 +189,7 @@ void drive_properties(const char *where)
 		ui_on_page(ui_add(uw, UI_LABEL, px, y, 110, 16, labels[i]), t, 0);
 		ui_on_page(ui_add(uw, UI_LABEL, px + 114, y, pw - 114, 16, values[i]), t, 0);
 	}
-	w = ui_add(uw, UI_CUSTOM, px, y + 2, pw, 2, "");
-	w->draw = ui_draw_etched;
+	w = ui_groove(uw, px, y + 2, pw);
 	ui_on_page(w, t, 0);
 	y += 12;
 	char bu[96], bf[96], bc[96];
@@ -208,8 +206,7 @@ void drive_properties(const char *where)
 		ui_on_page(ui_add(uw, UI_LABEL, px + 114, y, pw - 114, 16,
 		                  d_known ? nums[i] : *d_mount ? _("Unknown") : _("Not mounted")), t, 0);
 	}
-	w = ui_add(uw, UI_CUSTOM, px, y + 2, pw, 2, "");
-	w->draw = ui_draw_etched;
+	w = ui_groove(uw, px, y + 2, pw);
 	ui_on_page(w, t, 0);
 	y += 12;
 	ui_on_page(ui_add(uw, UI_LABEL, px + 20, y, 90, 16, _("Capacity:")), t, 0);

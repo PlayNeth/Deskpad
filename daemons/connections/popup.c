@@ -417,11 +417,7 @@ static void add_clicked(Widget *w)
 
 /* ---------- where it all goes ---------- */
 
-static int button_w(const char *text)
-{
-	int w = ui_text_w(text, 0) + 24;
-	return w > 75 ? w : 75;
-}
+static int button_w(const char *text) { return ui_fit_w(text, 24, 75); }
 
 static int check_w(const Widget *wd)
 {
@@ -430,24 +426,19 @@ static int check_w(const Widget *wd)
 
 static int max2(int a, int b) { return a > b ? a : b; }
 
-static void place(Widget *wd, int x, int y, int w, int h)
-{
-	wd->x = x, wd->y = y, wd->w = w, wd->h = h;
-}
-
 /* the head, and the list with the line under it when it's shown: how far down that comes */
 static int top_layout(int w, int with_list)
 {
 	int y = EDGE, x = EDGE, iw = w - 2 * EDGE;
 	int bw = head_b && !head_b->hidden ? button_w(head_b->text) : 0;
-	place(head, x, y, iw - (bw ? bw + 8 : 0), 34);
+	ui_place(head, x, y, iw - (bw ? bw + 8 : 0), 34);
 	if (bw)
-		place(head_b, x + iw - bw, y + 5, bw, 23);
+		ui_place(head_b, x + iw - bw, y + 5, bw, 23);
 	y += 34 + GAP;
 	list_l->hidden = rows_widget(list)->hidden = !with_list;
 	if (with_list) {
-		place(list_l, x, y, iw, 16);
-		place(rows_widget(list), x, y + 18, iw, LIST_H);
+		ui_place(list_l, x, y, iw, 16);
+		ui_place(rows_widget(list), x, y + 18, iw, LIST_H);
 		y += 18 + LIST_H + 7 + 23 + GAP;
 	}
 	return y;
@@ -466,30 +457,30 @@ static void net_layout(void)
 		w = max2(w, 2 * EDGE + check_w(vpn_c[i]) + 8 + ui_text_w(vpn_l[i]->text, 0));
 	w = w > MOST_W ? MOST_W : w;
 	int x = EDGE, iw = w - 2 * EDGE, y = top_layout(w, with), ly = y - GAP - 23;
-	place(act_b, x + iw - join, ly, join, 23);
-	place(key_l, x, ly + 4, kw, 16);
-	place(key_e, x + kw, ly + 1, iw - kw - join - 8, 21);
-	place(auto_c, x, ly + 3, iw - join - 8, 18);
-	place(grooves[0], x, y, iw, 2);
+	ui_place(act_b, x + iw - join, ly, join, 23);
+	ui_place(key_l, x, ly + 4, kw, 16);
+	ui_place(key_e, x + kw, ly + 1, iw - kw - join - 8, 21);
+	ui_place(auto_c, x, ly + 3, iw - join - 8, 18);
+	ui_place(grooves[0], x, y, iw, 2);
 	y += 2 + GAP - 2;
 	for (int i = 0; i < VPNS; i++) {
 		vpn_c[i]->hidden = vpn_l[i]->hidden = i >= nvpn;
 		if (i >= nvpn)
 			continue;
 		int nw = ui_text_w(vpn_l[i]->text, 0) + 2;
-		place(vpn_c[i], x, y, iw - nw - 8, 18);
-		place(vpn_l[i], x + iw - nw, y + 2, nw, 16);
+		ui_place(vpn_c[i], x, y, iw - nw - 8, 18);
+		ui_place(vpn_l[i], x + iw - nw, y + 2, nw, 16);
 		y += 18;
 	}
 	grooves[1]->hidden = !nvpn;
 	if (nvpn) {
-		place(grooves[1], x, y + GAP - 2, iw, 2);
+		ui_place(grooves[1], x, y + GAP - 2, iw, 2);
 		y += 2 * GAP - 2;
 	}
 	int n = !wifi_c->hidden + !air_c->hidden, h = max2(23, n * 18), cy = y + (h - n * 18) / 2;
-	place(wifi_c, x, cy, checks, 18);
-	place(air_c, x, cy + (wifi_c->hidden ? 0 : 18), checks, 18);
-	place(more_b, x + iw - more, y + (h - 23) / 2, more, 23);
+	ui_place(wifi_c, x, cy, checks, 18);
+	ui_place(air_c, x, cy + (wifi_c->hidden ? 0 : 18), checks, 18);
+	ui_place(more_b, x + iw - more, y + (h - 23) / 2, more, 23);
 	traypop_fit(w, y + h + EDGE);
 }
 
@@ -500,12 +491,12 @@ static void bt_layout(void)
 	w = max2(w, 2 * EDGE + check_w(power_c) + 12 + more);
 	w = w > MOST_W ? MOST_W : w;
 	int x = EDGE, iw = w - 2 * EDGE, y = top_layout(w, bt_summary()->powered), ly = y - GAP - 23;
-	place(add_b, x, ly, add, 23);
-	place(act_b, x + iw - join, ly, join, 23);
-	place(grooves[0], x, y, iw, 2);
+	ui_place(add_b, x, ly, add, 23);
+	ui_place(act_b, x + iw - join, ly, join, 23);
+	ui_place(grooves[0], x, y, iw, 2);
 	y += 2 + GAP - 2;
-	place(power_c, x, y + 3, check_w(power_c), 18);
-	place(more_b, x + iw - more, y, more, 23);
+	ui_place(power_c, x, y + 3, check_w(power_c), 18);
+	ui_place(more_b, x + iw - more, y, more, 23);
 	traypop_fit(w, y + 23 + EDGE);
 }
 
@@ -530,13 +521,6 @@ void popup_fill(int w)
 		bt_fill();
 }
 
-static Widget *custom(void (*draw)(Widget *, Surface *))
-{
-	Widget *wd = ui_add(pop, UI_CUSTOM, 0, 0, 0, 0, "");
-	wd->draw = draw;
-	return wd;
-}
-
 static Widget *add(UiType type, const char *text, UiCallback done)
 {
 	Widget *wd = ui_add(pop, type, 0, 0, 0, 0, text);
@@ -554,7 +538,7 @@ void popup_open(int w, const TrayIcon *from)
 		return;
 	which = w, nitems = 0;
 	*chosen = 0;
-	head = custom(draw_head);
+	head = traypop_custom(draw_head);
 	head_b = net ? add(UI_BUTTON, _("Disconnect"), leave_clicked) : NULL;
 	list_l = add(UI_LABEL, net ? _("Wireless networks:") : _("Your devices:"), NULL);
 	list = rows_add(pop, 0, 0, 0, 0, net ? &nets : &devices);
@@ -568,14 +552,14 @@ void popup_open(int w, const TrayIcon *from)
 	} else
 		add_b = add(UI_BUTTON, _("Add a Device..."), add_clicked);
 	act_b = add(UI_BUTTON, _("Connect"), net ? join_clicked : bt_clicked);
-	grooves[0] = custom(ui_draw_etched);
+	grooves[0] = ui_groove(pop, 0, 0, 0);
 	if (net) {
 		for (int i = 0; i < VPNS; i++) {
 			vpn_c[i] = add(UI_CHECK, "", vpn_toggled);
 			vpn_c[i]->data = (void *)(intptr_t)i;
 			vpn_l[i] = add(UI_LABEL, "", NULL);
 		}
-		grooves[1] = custom(ui_draw_etched);
+		grooves[1] = ui_groove(pop, 0, 0, 0);
 		wifi_c = add(UI_CHECK, _("Wi-Fi on"), wifi_toggled);
 		air_c = add(UI_CHECK, _("Airplane Mode"), air_toggled);
 	} else

@@ -652,7 +652,7 @@ void panels_make(void)
 
 void panels_place(int px, int top, int bottom)
 {
-	adv_panels->x = px, adv_panels->y = top, adv_panels->w = PANEL_W, adv_panels->h = bottom - top;
+	ui_place(adv_panels, px, top, PANEL_W, bottom - top);
 	/* (the panels' heights: Color and Adjustments as they need, History a fifth, Layers the rest) */
 	py_color = top + 3;
 	py_adj = py_color + 140;
@@ -660,18 +660,18 @@ void panels_place(int px, int top, int bottom)
 	int hist_h = (bottom - py_layers) / 4 < 100 ? 100 : (bottom - py_layers) / 4;
 	py_hist = bottom - hist_h;
 	int ix = px + 10, iw = PANEL_W - 20;
-	colorbox->x = ix, colorbox->y = py_color + 28, colorbox->w = iw, colorbox->h = 104;
+	ui_place(colorbox, ix, py_color + 28, iw, 104);
 	c_r->x = ix + 56, c_r->y = py_color + 26, c_r->w = iw - 90;
 	c_g->x = ix + 56, c_g->y = py_color + 52, c_g->w = iw - 90;
 	c_b->x = ix + 56, c_b->y = py_color + 78, c_b->w = iw - 90;
-	adjbox->x = ix, adjbox->y = py_adj + 28, adjbox->w = iw, adjbox->h = 70;
+	ui_place(adjbox, ix, py_adj + 28, iw, 70);
 	l_blend->x = ix, l_blend->y = py_layers + 28, l_blend->w = 110;
 	l_opacity->x = ix + iw - 46, l_opacity->y = py_layers + 28;
 	l_fill->x = ix + iw - 46, l_fill->y = py_layers + 54;
 	l_lock->x = ix, l_lock->y = py_layers + 80, l_lock->w = iw;   /* (a row of its own: its label is long in some languages) */
-	adv_layerlist->x = ix, adv_layerlist->y = py_layers + 104, adv_layerlist->w = iw, adv_layerlist->h = py_hist - 3 - 30 - (py_layers + 104);
+	ui_place(adv_layerlist, ix, py_layers + 104, iw, py_hist - 3 - 30 - (py_layers + 104));
 	if (adv_layerlist->h < LROW)   /* (a small window: one row at least) */
 		adv_layerlist->h = LROW;
-	layerbtns->x = ix, layerbtns->y = py_hist - 3 - 28, layerbtns->w = iw, layerbtns->h = 24;
-	hist->x = ix, hist->y = py_hist + 28, hist->w = iw, hist->h = bottom - 6 - (py_hist + 28);
+	ui_place(layerbtns, ix, py_hist - 3 - 28, iw, 24);
+	ui_place(hist, ix, py_hist + 28, iw, bottom - 6 - (py_hist + 28));
 }

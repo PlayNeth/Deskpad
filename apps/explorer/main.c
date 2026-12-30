@@ -166,28 +166,28 @@ static void load_prefs(void)
 void layout(UiWindow *uw)
 {
 	int w = uw->w, h = uw->h;
-	menubar->x = 0, menubar->y = 0, menubar->w = w, menubar->h = 20;
-	toolbar->x = 0, toolbar->y = 21, toolbar->w = w, toolbar->h = BAND_H;
+	ui_place(menubar, 0, 0, w, 20);
+	ui_place(toolbar, 0, 21, w, BAND_H);
 	int ay = 21 + BAND_H + 1;
 	addr_label->x = 6, addr_label->y = ay + 6;
 	int sw = w / 4 < 140 ? 140 : w / 4 > 240 ? 240 : w / 4;   /* (the search box: a quarter of the width) */
 	int al = font_width(ui_font(0), addr_label->text, -1) + 12;   /* (Enter goes: no Go button, as Windows 7 had it) */
 	addr_label->w = al;
-	addr->x = 6 + al, addr->y = ay + 3, addr->w = w - 6 - al - 6 - sw - 4, addr->h = 21;
-	sbox->x = w - sw - 4, sbox->y = ay + 3, sbox->w = sw, sbox->h = 21;
+	ui_place(addr, 6 + al, ay + 3, w - 6 - al - 6 - sw - 4, 21);
+	ui_place(sbox, w - sw - 4, ay + 3, sw, 21);
 	int top = ay + ADDR_H + 1, bottom = h - STATUS_H - 1;
 	tabbar->hidden = ntabs < 2;
-	tabbar->x = 0, tabbar->y = top, tabbar->w = w, tabbar->h = TABS_H;
+	ui_place(tabbar, 0, top, w, TABS_H);
 	if (ntabs >= 2)
 		top += TABS_H;
 	int pw = show_tree && w >= 520 ? TREE_W : 0, ph = show_pane && bottom - top >= 3 * PANE_H ? PANE_H : 0;
 	pane->hidden = !ph;
 	tree->hidden = !pw;
-	tree->x = 0, tree->y = top, tree->w = pw - 2, tree->h = bottom - top;
+	ui_place(tree, 0, top, pw - 2, bottom - top);
 	list->x = pw, list->y = top, list->h = bottom - top - ph;
 	list->w = preview_layout(pw, top, w - pw, list->h);
-	pane->x = pw, pane->y = bottom - ph, pane->w = w - pw, pane->h = ph;
-	status->x = 0, status->y = h - STATUS_H, status->w = w, status->h = STATUS_H;
+	ui_place(pane, pw, bottom - ph, w - pw, ph);
+	ui_place(status, 0, h - STATUS_H, w, STATUS_H);
 	if (!rename_edit->hidden) {   /* (a resize ends a rename: the box would be in the wrong place) */
 		rename_edit->hidden = 1, renaming = -1, list->editing = -1;
 		if (uw->focus == rename_edit)

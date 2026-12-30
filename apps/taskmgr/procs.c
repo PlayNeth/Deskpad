@@ -489,12 +489,6 @@ static void aff_apply(Widget *w)
 	}
 }
 
-static void aff_cancel(Widget *w)
-{
-	(void)w;
-	ui_close(aff_win);
-}
-
 void proc_set_affinity(pid_t pid)
 {
 	const Proc *p = proc_find(pid);
@@ -557,7 +551,7 @@ void proc_set_affinity(pid_t pid)
 	aff_ok->is_default = 1;
 	cancel->is_cancel = 1;
 	aff_ok->on_change = aff_apply;
-	cancel->on_change = aff_cancel;
+	cancel->on_change = ui_close_clicked;
 	aff_ok->disabled = !n_on;
 	ui_show(aff_win);
 }
@@ -649,8 +643,7 @@ void procs_page(Widget *t, int page)
 	all_users->value = 1;
 	all_users->on_change = all_toggled;
 	ui_on_page(all_users, t, page);
-	int ew = ui_text_w(_("End Process"), 0) + 16;
-	end_btn = ui_add(win, UI_BUTTON, 0, 0, ew < 90 ? 90 : ew, 23, _("End Process"));
+	end_btn = ui_add(win, UI_BUTTON, 0, 0, ui_fit_w(_("End Process"), 16, 90), 23, _("End Process"));
 	end_btn->on_change = end_process;
 	end_btn->disabled = 1;
 	ui_on_page(end_btn, t, page);
@@ -663,7 +656,7 @@ Widget *procs_list(void)
 
 void procs_layout(int x, int y, int w, int h)
 {
-	list->x = x, list->y = y, list->w = w, list->h = h - 33;
+	ui_place(list, x, y, w, h - 33);
 	all_users->x = x, all_users->y = y + h - 20, all_users->w = w - end_btn->w - 20;
 	end_btn->x = x + w - end_btn->w, end_btn->y = y + h - 23;
 }

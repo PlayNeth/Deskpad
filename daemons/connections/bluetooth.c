@@ -694,11 +694,6 @@ void bt_start(void)
 
 /* ---------- Bluetooth Devices ---------- */
 
-static void close_clicked(Widget *w)
-{
-	ui_close(w->win);
-}
-
 static void win_gone(UiWindow *uw)
 {
 	(void)uw;
@@ -806,7 +801,7 @@ void bt_window_open(void)
 	bt_tray->on_change = bt_tray_toggled;
 	Widget *c = ui_add(win, UI_BUTTON, W - 12 - 75, H - 35, 75, 23, _("Close"));
 	c->is_cancel = 1;
-	c->on_change = close_clicked;
+	c->on_change = ui_close_clicked;
 	read_all();
 	summarize();
 	no_service = ui_add(win, UI_LABEL, 12, H - 32, W - 110, 16, _("The Bluetooth service (bluetoothd) isn't running."));
@@ -901,7 +896,7 @@ void bt_add_open(void)
 	pair_b->on_change = pair_clicked;
 	Widget *c = ui_add(add_w, UI_BUTTON, W - 12 - 75, H - 35, 75, 23, _("Close"));
 	c->is_cancel = 1;
-	c->on_change = close_clicked;
+	c->on_change = ui_close_clicked;
 	bus_call_async(BLUEZ, adapter, ADAPTER, "StartDiscovery", NULL, NULL, "");
 	fill_add();
 	fill_devs();
