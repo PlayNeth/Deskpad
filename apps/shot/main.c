@@ -33,7 +33,6 @@
 static UiWindow *win;
 static Widget *mode_radio[3], *delay_combo;
 static Image taken;   /* (waiting for Save As) */
-static int have_taken;
 
 /* ---------- telling ---------- */
 
@@ -120,7 +119,6 @@ static void saved_as(const char *path, int type)
 		return;
 	}
 	img_free(&taken);
-	have_taken = 0;
 }
 
 static void save_as(void)
@@ -219,7 +217,6 @@ static int edited(Image *screen, int mode, int x, int y, int w, int h)
 		img_free(&taken);
 		taken = out;
 		out.px = NULL;
-		have_taken = 1;
 		save_as();
 		break;
 	case DONE_GRAB_FAILED:

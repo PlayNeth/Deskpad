@@ -478,7 +478,7 @@ static void del_clicked(Widget *w)
 static void check_alarms(void *arg)
 {
 	(void)arg;
-	time_t t = time(NULL);
+	time_t t = (time_t)now_s();   /* (not time()'s: that may still say the second before) */
 	struct tm tm;
 	localtime_r(&t, &tm);
 	long minute = (long)(t / 60);

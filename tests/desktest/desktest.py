@@ -369,7 +369,7 @@ def weeks():
 
 def clock():
     weeks()
-    s = Session('[taskbar]\nclock_seconds = false\n\n[notifications]\nlow_disk = false\n', LD_PRELOAD=DIR + '/shim.so', DESKTEST_COPIES='1')
+    s = Session('[taskbar]\nclock_seconds = false\n\n[notifications]\nlow_disk = false\n', LD_PRELOAD=DIR + '/shim.so', DESKTEST_COPIES='1', DESKTEST_LAG='15')
 
     def copies(secs):   # (but for the tray's icons', which are other programs' windows)
         n = len(log())
@@ -543,9 +543,21 @@ def others():
     s = Session(conf, TZ='Pacific/Kiritimati')
     c = tray('deskpad-actioncenter')
     there = lambda: ink((c[0] - 48, 744, c[0] - 8, 764))
-    want, minute = there(), int(time.time() / 60)
+
+    def clock_there():   # (and the minute it's of: not read as one turns)
+        while not 0.5 < time.time() % 60 < 59:
+            time.sleep(0.1)
+        return there(), int(time.time() / 60)
+
+    want, minute = clock_there()
     s.end()
     s = Session(conf, TZ='Etc/GMT+12')
+    # (the taskbar's clock goes on as the minute turns, not a second after)
+    turn, was = (int(time.time()) // 60 + 1) * 60, there()
+    time.sleep(max(0, turn - time.time() - 1.25))
+    run('xprop', '-root', '-f', '_DESKTEST', '8s', '-set', '_DESKTEST', 'x')   # (something to look at late in a second: it reckons again from there)
+    if not until(lambda: time.time() >= turn and (n := there()) and n.tobytes() != was.tobytes(), turn + 3 - time.time()) or time.time() > turn + 0.45:
+        say(f'the minute turned, the taskbar\'s clock goes on {time.time() - turn:.2f} s later')
     if tip() != 1:
         say('without other clocks, the tooltip is not the date alone')
     if not calendar_at(404):
@@ -569,6 +581,8 @@ def others():
     if tip() != 2:
         say('one more clock, and the tooltip has no line for it')
     if at := calendar_at(None):
+        while not 0.5 < time.time() % 60 < 59:
+            time.sleep(0.1)
         now = int(time.time() / 60)
         if at[0] < 520:
             say(f'one more clock, and the calendar is {at[0]} wide')
@@ -578,7 +592,7 @@ def others():
         if now != minute:   # (time has gone on: how it's written now)
             s.end()
             s = Session(conf, TZ='Pacific/Kiritimati')
-            want, minute = there(), int(time.time() / 60)
+            want, minute = clock_there()
             s.end()
             s = Session(conf + '\n[clocks]\nshow1 = true\nzone1 = Pacific/Kiritimati\nname1 = Twenty\n', TZ='Etc/GMT+12')
             if (at := calendar_at(None)) and int(time.time() / 60) == minute:

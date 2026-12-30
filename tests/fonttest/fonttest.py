@@ -219,12 +219,20 @@ try:
         say('the style deleted leaves', files(MINE))
 
     # ---------- one that comes from elsewhere, and one installed ----------
+    # (in the very second the folder was last looked at, as far as its time says)
+    while not 0.03 < time.time() % 1 < 0.13:   # (files' times are a few ms behind the clock: not at the second's very start)
+        time.sleep(0.01)
+    os.utime(MINE)
+    then = os.stat(MINE).st_mtime_ns
+    key('F5')
+    time.sleep(0.3)
     font(MINE + '/late.ttf', 'Aaaa First', 'Regular')
+    os.utime(MINE, ns=(then, then))
     key('F5')
     time.sleep(0.6)
     find('aaaa')
     click(L, row(0), times=2)
-    shows('one that came since, after F5', 'Aaaa First Regular')
+    shows('one that came in the same second, after F5', 'Aaaa First Regular')
     p.terminate()
     p.wait()
     p = begin(WORK + '/new.ttf')

@@ -19,6 +19,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 typedef struct {
@@ -400,12 +401,41 @@ static void asked(Widget *w)
 	sift(keep);
 }
 
+/* A folder's list is good to fontconfig for as long as the folder's time is what it was, and that may be known to the second only:
+   a font that came in the very second the list was made would never be seen, by any program. Such a list is made again (the
+   user's folders': the others' are the system's to keep) */
+static void lists_made_again(void)
+{
+	const char *home = getenv("HOME");
+	size_t hl = home ? strlen(home) : 0;
+	FcStrList *dirs = hl ? FcConfigGetFontDirs(NULL) : NULL;
+	FcChar8 *dir;
+	while (dirs && (dir = FcStrListNext(dirs))) {
+		const char *d = (const char *)dir;
+		struct stat folder, list;
+		FcChar8 *file = NULL;
+		if (strncmp(d, home, hl) || d[hl] != '/' || stat(d, &folder) != 0)
+			continue;
+		FcCache *c = FcDirCacheLoad(dir, NULL, &file);
+		int doubtful = c && file && stat((const char *)file, &list) == 0 && list.st_mtime <= folder.st_mtime;
+		if (c)
+			FcDirCacheUnload(c);
+		if (file)
+			FcStrFree(file);
+		if (doubtful && (c = FcDirCacheRead(dir, FcTrue, NULL)))
+			FcDirCacheUnload(c);
+	}
+	if (dirs)
+		FcStrListDone(dirs);
+}
+
 /* fontconfig told to look again (a font came or went), and the folder with it: want is chosen, or what was */
 static void look_again(const char *want)
 {
 	char keep[128] = "";
 	if (cur >= 0)
 		snprintf(keep, sizeof keep, "%s", fonts[families[cur].first].family);
+	lists_made_again();
 	FcInitReinitialize();
 	gather();
 	if (win)

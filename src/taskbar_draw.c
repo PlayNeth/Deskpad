@@ -8,7 +8,7 @@
 
 void tb_clock_text(char *out, size_t n)
 {
-	time_t t = time(NULL);
+	time_t t = clock_now();
 	struct tm tm;
 	localtime_r(&t, &tm);
 	(settings.clock_seconds ? i18n_clock_seconds : i18n_clock)(out, n, &tm, settings.clock_24h);

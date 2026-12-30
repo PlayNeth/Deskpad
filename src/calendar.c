@@ -128,7 +128,7 @@ static void draw(void)
 	Pixmap pm = buf.pm;
 	fill(pm, 0, 0, W, H, C_FACE);
 	bevel(pm, 0, 0, W, H, BEVEL_WINDOW);
-	time_t now = time(NULL);
+	time_t now = clock_now();
 	struct tm tm;
 	localtime_r(&now, &tm);
 	drawn = now;
@@ -259,7 +259,7 @@ int calendar_is_open(void)
 
 static void this_month(void)
 {
-	time_t now = time(NULL);
+	time_t now = clock_now();
 	struct tm tm;
 	localtime_r(&now, &tm);
 	month = tm.tm_mon, year = tm.tm_year + 1900;
@@ -276,7 +276,7 @@ void calendar_toggle(int x, int y)
 	menu_close();
 	this_month();
 	hot = -1;
-	nothers = clocks_elsewhere(time(NULL), 1, others), others_w = 0;
+	nothers = clocks_elsewhere(clock_now(), 1, others), others_w = 0;
 	for (int i = 0; i < nothers; i++) {   /* (as wide as what's written beside their faces, any weekday; a long name's cut) */
 		int w = imax(font_width(font_bold, others[i].name, -1), font_width(font, others[i].time, -1) + 12);
 		for (struct tm d = {.tm_wday = 0}; d.tm_wday < 7; d.tm_wday++) {
@@ -412,11 +412,21 @@ int calendar_handle(XEvent *e)
 	return 0;
 }
 
-int next_second_ms(void)
+/* (time() may be some ms behind, as it's told the time only so often: asked just as a second has begun, it can still say the
+   last one, and what's shown would stay so for a whole second more) */
+time_t clock_now(void)
 {
 	struct timespec ts;
 	clock_gettime(CLOCK_REALTIME, &ts);
-	return (int)(1000 - ts.tv_nsec / 1000000) + 5;
+	return ts.tv_sec;
+}
+
+int clock_until(time_t when)
+{
+	struct timespec ts;
+	clock_gettime(CLOCK_REALTIME, &ts);
+	long long ms = (long long)(when - ts.tv_sec) * 1000 - ts.tv_nsec / 1000000;
+	return ms < 1 ? 1 : ms > 60000 ? 60000 : (int)ms;
 }
 
 /* (while it's open: its clock's hands move every second) */
@@ -424,7 +434,8 @@ int calendar_tick(void)
 {
 	if (!win)
 		return -1;
-	if (time(NULL) != drawn)   /* (the loop asks after every event: a redraw only once a second) */
+	time_t t = clock_now();
+	if (t != drawn)   /* (the loop asks after every event: a redraw only once a second) */
 		draw();
-	return next_second_ms();
+	return clock_until(t + 1);
 }

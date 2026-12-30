@@ -455,7 +455,8 @@ typedef struct {
 } OtherClock;
 int clocks_elsewhere(time_t now, int fresh, OtherClock out[2]);   /* how many; fresh: their zones' files read again */
 int calendar_handle(XEvent *e);
-int next_second_ms(void);            /* ms until the time of day's next second has begun */
+time_t clock_now(void);              /* the time of day, to the second it is */
+int clock_until(time_t when);        /* ms until then (1 when it's gone by; a minute at most) */
 int calendar_tick(void);             /* ms to the clock's next second while open, or -1 */
 
 /* apps.c */

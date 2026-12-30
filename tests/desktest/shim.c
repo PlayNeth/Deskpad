@@ -2,7 +2,8 @@
  * and standing by's commands only written down ($DESKTEST_LOG), not done; time gone by faster: each second left alone
  * counts as a minute, and so does each of a timer of half a minute or more ($DESKTEST_FAST); and the disks there are, and how
  * full, as two files say ($DESKTEST_MOUNTS, a mount table; $DESKTEST_SPACE, lines of "FOLDER MB-IN-ALL MB-LEFT"). What the desktop copies to
- * its windows is written down too, when that's asked for ($DESKTEST_COPIES). */
+ * its windows is written down too, when that's asked for ($DESKTEST_COPIES); and time() can be some ms behind now and
+ * then (every third second), as it is where the kernel tells it the time only so often ($DESKTEST_LAG). */
 #define _GNU_SOURCE
 #include <X11/Xlib.h>
 #include <X11/extensions/sync.h>
@@ -63,6 +64,17 @@ int clock_gettime(clockid_t id, struct timespec *t)
 		t->tv_sec = first.tv_sec + (t->tv_sec - first.tv_sec) * 60;
 	}
 	return r;
+}
+
+time_t time(time_t *out)
+{
+	const char *lag = getenv("DESKTEST_LAG");
+	struct timespec ts;
+	clock_gettime(CLOCK_REALTIME, &ts);
+	time_t t = ts.tv_sec - (lag && ts.tv_sec % 3 == 0 && ts.tv_nsec / 1000000 < atoi(lag));
+	if (out)
+		*out = t;
+	return t;
 }
 
 void ui_timer(int ms, void (*fn)(void *arg), void *arg)

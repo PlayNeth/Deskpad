@@ -216,7 +216,7 @@ static const char clock_tip[] = "clock";   /* (its address is the tooltip's owne
 
 static void clock_tip_text(char *out, size_t n, int fresh)
 {
-	time_t now = time(NULL);
+	time_t now = clock_now();
 	struct tm tm;
 	OtherClock o[2];
 	localtime_r(&now, &tm);
@@ -333,8 +333,8 @@ void taskbar_init(void)
 int taskbar_tick(void)
 {
 	char clk[40];
+	time_t t = clock_now();   /* (before its text is made: a second that turns between them is seen to at once) */
 	tb_clock_text(clk, sizeof clk);
-	time_t t = time(NULL);
 	if (strcmp(clk, tb_shown_clock) != 0) {
 		tb_clock_changed(clk);
 		if (tb_tip && tip_owner == clock_tip) {   /* (its tooltip's up: that too) */
@@ -347,8 +347,8 @@ int taskbar_tick(void)
 			}
 		}
 	}
-	int next = settings.show_clock && settings.clock_seconds && !(settings.auto_hide && tb_hidden) ? next_second_ms()
-	                                                                                              : (int)(60 - t % 60) * 1000 + 50;
+	int next = settings.show_clock && settings.clock_seconds && !(settings.auto_hide && tb_hidden) ? clock_until(t + 1)
+	                                                                                              : clock_until(t - t % 60 + 60);
 	if (tb_hide_due >= 0) {
 		long left = tb_hide_due - now_ms();
 		if (left <= 0) {
