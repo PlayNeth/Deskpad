@@ -64,7 +64,7 @@ VOL_OBJ = $(VOL:.c=.o)
 NOTIFY = daemons/notify/main.c daemons/notify/battery.c daemons/notify/batterytray.c daemons/notify/keepawake.c daemons/notify/holds.c daemons/notify/disks.c daemons/notify/lowdisk.c daemons/notify/session.c daemons/notify/devices.c daemons/notify/center.c
 NOTIFY_OBJ = $(NOTIFY:.c=.o)
 POLKIT_OBJ = daemons/polkit/main.o
-CONN = daemons/connections/main.c daemons/connections/network.c daemons/connections/bluetooth.c daemons/connections/nmconn.c daemons/connections/wgkey.c daemons/connections/form.c daemons/connections/netprops.c daemons/connections/netprops_ip.c daemons/connections/netprops_general.c daemons/connections/netprops_adapter.c daemons/connections/netprops_vpn.c daemons/connections/netprops_bridge.c daemons/connections/wireless.c daemons/connections/popup.c daemons/connections/newconn.c daemons/connections/agent.c daemons/connections/rfkill.c daemons/connections/iwd.c
+CONN = daemons/connections/main.c daemons/connections/network.c daemons/connections/bluetooth.c daemons/connections/btbattery.c daemons/connections/nmconn.c daemons/connections/wgkey.c daemons/connections/form.c daemons/connections/netprops.c daemons/connections/netprops_ip.c daemons/connections/netprops_general.c daemons/connections/netprops_adapter.c daemons/connections/netprops_vpn.c daemons/connections/netprops_bridge.c daemons/connections/wireless.c daemons/connections/popup.c daemons/connections/newconn.c daemons/connections/agent.c daemons/connections/rfkill.c daemons/connections/iwd.c
 CONN_OBJ = $(CONN:.c=.o)
 PADSVC = daemons/padsvc/main.c daemons/padsvc/map.c daemons/padsvc/gyro.c daemons/padsvc/touch.c
 PADSVC_OBJ = $(PADSVC:.c=.o)

@@ -356,7 +356,7 @@ static void bt_fill(void)
 	nitems = 0;
 	for (int i = 0; b->powered && i < n; i++) {
 		const BtShown *d = &shown[i];
-		Item *it = item_add(d->path, d->name, *d->icon && icons_lookup(d->icon, 16) ? d->icon : "bluetooth");
+		Item *it = item_add(d->path, d->name, bt_icon(d->icon));
 		it->bold = d->connected;
 		if (!strcmp(busy, d->path))
 			snprintf(it->note, sizeof it->note, "%s", _("Connecting..."));

@@ -90,7 +90,11 @@ typedef struct {
 	char path[BT_PATH], name[128], icon[48];
 	int connected, battery;      /* (battery: %, -1 when it doesn't say) */
 } BtShown;
+const char *bt_icon(const char *icon);   /* (the name of the picture to show for a device's icon) */
 int bt_paired(BtShown *out, int max);   /* the paired devices, the connected first */
+/* btbattery.c: the battery of a device that BlueZ says nothing of (%, or -1), by its address; cb() when any changes */
+void btbattery_start(void (*cb)(void));
+int btbattery_of(const char *address);
 void bt_connect(const char *path, int on);   /* (or disconnected; popup_answered is told, and an error's said) */
 
 /* ---- form.c: a dialog of a few labelled boxes; done(the values, the check box) on OK: nonzero keeps it open

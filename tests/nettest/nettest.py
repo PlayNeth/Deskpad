@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """nettest.py PROGRAMS WORK XSERVER: what a click on the network's icon and on Bluetooth's shows, on an X server and a bus of
 their own, with a pretend NetworkManager and BlueZ (netd.c, built in WORK): connecting with a key, a wrong one, a saved network,
-a VPN, Wi-Fi and airplane mode, a device connected, and how the pop-ups come and go. Prints problems only."""
+a VPN, Wi-Fi and airplane mode, a device connected, the battery of one that only UPower or the kernel knows, and how the
+pop-ups come and go. Prints problems only."""
 import os, queue, subprocess, sys, threading, time
+from PIL import ImageGrab
 
 PROGS, WORK, XSERVER = sys.argv[1:4]
 RADIO = WORK + '/rfkill'
@@ -92,11 +94,17 @@ def row(i, times=1):
     at(60, 74 + 18 * i + 9, times)
 
 
+def note(i):   # (what's said at the right of a row)
+    x, y, w, h = pop()
+    b = (x + w - 100, y + 74 + 18 * i + 1, x + w - 32, y + 74 + 18 * i + 17)
+    return ImageGrab.grab(b, xdisplay=os.environ['DISPLAY']).convert('L').point(lambda v: 255 * (v > 128)).tobytes()
+
+
 BUTTON, TICK, FOOT = (-40, 184), (20, 184), (20, -11 - 36)   # (under the list, on its right and left; Wi-Fi's box, with airplane mode's under it)
 
 
 def tests():
-    until(lambda: icon('deskpad-network') and icon('deskpad-bluetooth') and icon('deskpad-volume'))
+    until(lambda: icon('deskpad-network') and icon('deskpad-bluetooth') and icon('deskpad-volume'), 15)
     time.sleep(1)   # (each that comes moves the others along)
     net, bt = icon('deskpad-network'), icon('deskpad-bluetooth')
     if not net or not bt:
@@ -237,6 +245,47 @@ def tests():
     at(20, -11 - 11)
     heard('power 1')
     time.sleep(0.8)
+
+    # a controller whose battery BlueZ doesn't know: UPower does, and without it the kernel; as the mouse's is said, that BlueZ knows
+    netd('up\tMouse')
+    netd('bt\tPad\tinput-gaming\t-1')
+    netd('up\tPad')
+    time.sleep(1)
+    row(4)   # (Mouse, Pad, Controller, Headset: neither of the two chosen)
+    row(3)
+    if note(0) == note(1):
+        say('the battery of a controller that nothing says the level of')
+    netd('level\tPad\t90')
+    if not until(lambda: note(0) == note(1), 3):
+        say("a controller's battery, that UPower knows: it isn't said")
+    netd('level\tPad\t45')
+    if not until(lambda: note(0) != note(1), 3):
+        say("a controller's battery changes: it's still what it was")
+    plain = note(1)
+    os.makedirs(SYS + '/pad/device')
+    open(SYS + '/pad/device/uevent', 'w').write('DRIVER=playstation\nHID_UNIQ=02:00:00:00:ab:04\n')
+    open(SYS + '/pad/capacity', 'w').write('90\n')
+    netd('upower\t0')
+    if not until(lambda: note(0) == note(1), 3):
+        say("a controller's battery, with no UPower: the kernel isn't asked")
+    netd('upower\t1')
+    if not until(lambda: note(1) == plain, 3):
+        say('UPower came back, and it is not asked')
+
+    # Bluetooth Devices: each with the picture of its kind
+    at(-50, -11 - 12)
+    w = until(lambda: windows('=Bluetooth Devices'), 3)
+    if not w or pop():
+        say('Settings: no window, or the pop-up is still there')
+    if w:
+        time.sleep(0.5)
+        x, y = w[0][1] - 4, w[0][2] - 22   # (xdotool counts the frame twice)
+        pad, headset = (ImageGrab.grab((x + 14, y + 57 + 16 * i, x + 32, y + 73 + 16 * i), xdisplay=os.environ['DISPLAY']).tobytes() for i in (2, 3))
+        if pad == headset:
+            say('Bluetooth Devices: a controller and a headset have the same picture')
+        run('xdotool', 'key', 'Escape')
+        time.sleep(0.5)
+    click(*bt)
     at(60, 184)
     if not until(lambda: windows('=Add a Device'), 3) or pop():
         say('Add a Device: no window, or the pop-up is still there')
@@ -292,6 +341,9 @@ def tests():
 
 home = WORK + '/home'
 os.makedirs(home + '/c/deskpad'), os.makedirs(home + '/run', 0o700)
+SYS = WORK + '/sys/class/power_supply'   # (the kernel's batteries: another device's)
+os.makedirs(SYS + '/hid-02:00:00:00:cd:04-battery')
+open(SYS + '/hid-02:00:00:00:cd:04-battery/capacity', 'w').write('90\n')
 open(RADIO, 'wb').write(bytes([0, 0, 0, 0, 1, 0, 0, 0]))   # (a radio, on)
 open(WORK + '/bus.conf', 'w').write(f'<busconfig><listen>unix:path={WORK}/bus</listen><auth>EXTERNAL</auth><policy context="default"><allow send_destination="*" '
                                     'eavesdrop="true"/><allow receive_sender="*"/><allow own="*"/><allow user="*"/></policy></busconfig>')
@@ -301,7 +353,7 @@ x = subprocess.Popen([XSERVER, '-displayfd', str(w), '-screen', '0', '1024x768x2
 os.close(w)
 os.environ.update(DISPLAY=':' + os.read(r, 16).decode().strip(), HOME=home, XDG_CONFIG_HOME=home + '/c', XDG_STATE_HOME=home + '/s',
                   XDG_CACHE_HOME=home + '/k', XDG_DATA_HOME=home + '/d', XDG_RUNTIME_DIR=home + '/run', LANG='en_US.UTF-8',
-                  DESKPAD_NO_WELCOME='1', DESKPAD_PORTAL_ENV='1', PATH=PROGS + ':' + os.environ['PATH'], DESKPAD_RFKILL=RADIO,
+                  DESKPAD_NO_WELCOME='1', DESKPAD_PORTAL_ENV='1', PATH=PROGS + ':' + os.environ['PATH'], DESKPAD_RFKILL=RADIO, DESKPAD_SYSFS=WORK,
                   DBUS_SYSTEM_BUS_ADDRESS=f'unix:path={WORK}/bus', DBUS_SESSION_BUS_ADDRESS='unix:path=/nonexistent')
 start('dbus-daemon', '--config-file=' + WORK + '/bus.conf', '--nofork')
 until(lambda: os.path.exists(WORK + '/bus'))

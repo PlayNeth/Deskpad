@@ -1,8 +1,10 @@
-/* netd: a pretend NetworkManager and a pretend BlueZ on the system bus: as much of them as Deskpad's icons by the clock ask for.
+/* netd: a pretend NetworkManager, a pretend BlueZ and a pretend UPower on the system bus: as much of them as Deskpad's icons by the clock ask for.
  * Told what there is a line at a time, tabs between:
  *   wifi SSID STRENGTH OPEN|KEY   a network in range        saved SSID        its connection, saved
  *   vpn NAME                      a saved WireGuard one     wire 0|1          the cable, unplugged or in
  *   bt NAME ICON BATTERY          a paired device (-1: no battery)            radio 0|1   airplane mode, from elsewhere
+ *   up NAME                       that device, connected     level NAME %      its battery, as UPower has it
+ *   upower 0|1                    UPower, gone or there
  *   gone SSID                     out of range
  *   on SSID | NAME                that's connected, from the start
  * and says what it's asked: "activate NAME", "new SSID KEY", "end NAME", "leave", "scan", "radio 0", "auto SSID 0", "power 0",
@@ -23,7 +25,7 @@
 typedef struct { char name[64], key[80]; int strength, secure; char path[80]; } Ap;
 typedef struct { char name[64], path[80]; int vpn, there, automatic, bad; } Conn;
 typedef struct { char path[80]; int conn; uint32_t state; double due; } Act;
-typedef struct { char name[64], icon[48], path[80]; int up, battery; double due; } Bt;
+typedef struct { char name[64], icon[48], path[80], address[24], cell[90]; int up, battery, level; double due; } Bt;
 
 static sd_bus *bus;
 static Ap aps[N];
@@ -325,11 +327,43 @@ static int bt_get(sd_bus *b, const char *path, const char *iface, const char *pr
 	const Bt *d = u;
 	if (!strcmp(prop, "Powered")) return sd_bus_message_append(r, "b", power);
 	if (!strcmp(prop, "Alias")) return sd_bus_message_append(r, "s", d->name);
-	if (!strcmp(prop, "Address")) return sd_bus_message_append(r, "s", "02:00:00:00:00:02");
+	if (!strcmp(prop, "Address")) return sd_bus_message_append(r, "s", d->address);
 	if (!strcmp(prop, "Icon")) return sd_bus_message_append(r, "s", d->icon);
 	if (!strcmp(prop, "Connected")) return sd_bus_message_append(r, "b", d->up > 0);
 	if (!strcmp(prop, "Percentage")) return sd_bus_message_append(r, "y", d->battery);
 	return sd_bus_message_append(r, "b", 1);   /* (Paired, Trusted) */
+}
+
+/* ---------- UPower: of a controller, what the kernel has (its address as part of a name, and in small letters) ---------- */
+
+#define UPP "/org/freedesktop/UPower"
+
+static int up_get(sd_bus *b, const char *path, const char *iface, const char *prop, sd_bus_message *r, void *u, sd_bus_error *e)
+{
+	(void)b, (void)path, (void)iface, (void)e;
+	const Bt *d = u;
+	char low[24], name[60];
+	for (int i = 0; i < 24; i++)
+		low[i] = (char)(d->address[i] >= 'A' && d->address[i] <= 'F' ? d->address[i] + 32 : d->address[i]);
+	snprintf(name, sizeof name, "ps-controller-battery-%s", low);
+	if (!strcmp(prop, "NativePath")) return sd_bus_message_append(r, "s", name);
+	if (!strcmp(prop, "Percentage")) return sd_bus_message_append(r, "d", (double)d->level);
+	return sd_bus_message_append(r, "u", !strcmp(prop, "Type") ? 9 : 2);   /* (a touchpad, it says; discharging) */
+}
+
+static int up_list(sd_bus_message *m, void *u, sd_bus_error *e)
+{
+	(void)u, (void)e;
+	sd_bus_message *r = NULL;
+	sd_bus_message_new_method_return(m, &r);
+	sd_bus_message_open_container(r, 'a', "o");
+	for (int i = 0; i < nbts; i++)
+		if (bts[i].level)
+			sd_bus_message_append(r, "o", bts[i].cell);
+	sd_bus_message_close_container(r);
+	int n = sd_bus_send(bus, r, NULL);
+	sd_bus_message_unref(r);
+	return n < 0 ? n : 1;
 }
 
 static int bt_power(sd_bus *b, const char *path, const char *iface, const char *prop, sd_bus_message *v, void *u, sd_bus_error *e)
@@ -367,6 +401,7 @@ static int nothing(sd_bus_message *m, void *u, sd_bus_error *e)
 
 #define PROP(name, sig) SD_BUS_PROPERTY(name, sig, get, 0, SD_BUS_VTABLE_PROPERTY_EMITS_CHANGE)
 #define BPROP(name, sig) SD_BUS_PROPERTY(name, sig, bt_get, 0, SD_BUS_VTABLE_PROPERTY_EMITS_CHANGE)
+#define UPROP(name, sig) SD_BUS_PROPERTY(name, sig, up_get, 0, SD_BUS_VTABLE_PROPERTY_EMITS_CHANGE)
 static const sd_bus_vtable nm_vt[] = {
     SD_BUS_VTABLE_START(SD_BUS_VTABLE_UNPRIVILEGED), SD_BUS_METHOD("GetDevices", "", "ao", m_devices, 0),
     SD_BUS_METHOD("ActivateConnection", "ooo", "o", m_activate, 0), SD_BUS_METHOD("DeactivateConnection", "o", "", m_deactivate, 0),
@@ -397,6 +432,9 @@ bt_vt[] = {
     SD_BUS_VTABLE_START(SD_BUS_VTABLE_UNPRIVILEGED), BPROP("Alias", "s"), BPROP("Address", "s"), BPROP("Icon", "s"), BPROP("Paired", "b"),
     BPROP("Trusted", "b"), BPROP("Connected", "b"), SD_BUS_METHOD("Connect", "", "", bt_connect, 0),
     SD_BUS_METHOD("Disconnect", "", "", bt_connect, 0), SD_BUS_VTABLE_END},
+up_vt[] = {SD_BUS_VTABLE_START(SD_BUS_VTABLE_UNPRIVILEGED), SD_BUS_METHOD("EnumerateDevices", "", "ao", up_list, 0), SD_BUS_VTABLE_END},
+cell_vt[] = {SD_BUS_VTABLE_START(SD_BUS_VTABLE_UNPRIVILEGED), UPROP("NativePath", "s"), UPROP("Percentage", "d"), UPROP("State", "u"),
+             UPROP("Type", "u"), SD_BUS_VTABLE_END},
 battery_vt[] = {SD_BUS_VTABLE_START(SD_BUS_VTABLE_UNPRIVILEGED), BPROP("Percentage", "y"), SD_BUS_VTABLE_END};
 
 /* objects numbered from 0: those there are */
@@ -430,6 +468,28 @@ static void told(char *l)
 		snprintf(aps[i].name, sizeof aps[i].name, "%s", f[1]);
 		snprintf(aps[i].path, sizeof aps[i].path, P "/AccessPoint/%d", i);
 		aps[i].strength = atoi(f[2]), aps[i].secure = !strcmp(f[3], "KEY");
+	} else if (!strcmp(f[0], "up") || !strcmp(f[0], "level")) {
+		for (int i = 0; i < nbts; i++)
+			if (strcmp(bts[i].name, f[1]))
+				;
+			else if (*f[0] == 'u') {
+				bts[i].up = 1;
+				sd_bus_emit_properties_changed(bus, bts[i].path, "org.bluez.Device1", "Connected", NULL);
+			} else if (bts[i].level) {
+				bts[i].level = atoi(f[2]);
+				sd_bus_emit_properties_changed(bus, bts[i].cell, "org.freedesktop.UPower.Device", "Percentage", NULL);
+			} else {
+				bts[i].level = atoi(f[2]);
+				sd_bus_add_object_vtable(bus, NULL, bts[i].cell, "org.freedesktop.UPower.Device", cell_vt, &bts[i]);
+				sd_bus_emit_signal(bus, UPP, "org.freedesktop.UPower", "DeviceAdded", "o", bts[i].cell);
+			}
+		return;
+	} else if (!strcmp(f[0], "upower")) {
+		if (atoi(f[1]))
+			sd_bus_request_name(bus, "org.freedesktop.UPower", 0);
+		else
+			sd_bus_release_name(bus, "org.freedesktop.UPower");
+		return;
 	} else if (!strcmp(f[0], "gone")) {
 		for (int i = 0; i < naps; i++)
 			if (!strcmp(aps[i].name, f[1]))
@@ -446,6 +506,8 @@ static void told(char *l)
 		Bt *d = &bts[nbts];
 		snprintf(d->name, sizeof d->name, "%s", f[1]), snprintf(d->icon, sizeof d->icon, "%s", f[2]);
 		snprintf(d->path, sizeof d->path, "/org/bluez/hci0/dev_%d", nbts++);
+		snprintf(d->address, sizeof d->address, "02:00:00:00:AB:%02X", nbts);
+		snprintf(d->cell, sizeof d->cell, UPP "/devices/battery_%d", nbts);
 		d->battery = atoi(f[3]);
 		sd_bus_add_object_vtable(bus, NULL, d->path, "org.bluez.Device1", bt_vt, d);
 		if (d->battery >= 0)
@@ -487,7 +549,8 @@ int main(void)
 	          sd_bus_add_fallback_vtable(bus, NULL, P "/IP4Config", NM ".IP4Config", ip_vt, f_ip, NULL) < 0 ||
 	          sd_bus_add_object_manager(bus, NULL, "/") < 0 || sd_bus_add_object_vtable(bus, NULL, "/org/bluez", "org.bluez.AgentManager1", agents_vt, NULL) < 0 ||
 	          sd_bus_add_object_vtable(bus, NULL, "/org/bluez/hci0", "org.bluez.Adapter1", adapter_vt, bts) < 0 ||
-	          sd_bus_request_name(bus, NM, 0) < 0 || sd_bus_request_name(bus, "org.bluez", 0) < 0;
+	          sd_bus_add_object_vtable(bus, NULL, UPP, "org.freedesktop.UPower", up_vt, NULL) < 0 ||
+	          sd_bus_request_name(bus, "org.freedesktop.UPower", 0) < 0 || sd_bus_request_name(bus, NM, 0) < 0 || sd_bus_request_name(bus, "org.bluez", 0) < 0;
 	if (bad)
 		return 2;
 	puts("ready");

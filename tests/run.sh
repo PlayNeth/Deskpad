@@ -408,7 +408,7 @@ step() {
 		simple systest problems sess env LD_LIBRARY_PATH="$WORK/plain" python3 "$T/systest/systest.py" "$WORK/plain" "$WORK/systest" "$XSERVER";;
 	# (the network's icon and Bluetooth's, with a NetworkManager and a BlueZ that are pretended)
 	nettest)
-		m=$(missing $XSERVER xdotool xprop xwininfo dbus-daemon) || m=$(pcmissing libsystemd) && { skip nettest "$m"; return; }
+		m=$(missing $XSERVER xdotool xprop xwininfo dbus-daemon) || m=$(pcmissing libsystemd) || m=$(pymissing PIL) && { skip nettest "$m"; return; }
 		need_fix || { skip nettest "the plain build and what's made from it (see $LOG/install.log)"; return; }
 		rm -rf "$WORK/nettest"; mkdir -p "$WORK/nettest"
 		cc -O1 -o "$WORK/nettest/netd" "$T/nettest/netd.c" $(pkg-config --cflags --libs libsystemd) > "$LOG/nettest.txt" 2>&1 ||

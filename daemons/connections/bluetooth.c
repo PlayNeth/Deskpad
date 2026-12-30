@@ -6,6 +6,7 @@
  * What BlueZ has (its ObjectManager's objects) is read again a moment after it says something changed. */
 #define _GNU_SOURCE
 #include "conn.h"
+#include "icons.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -203,9 +204,25 @@ static const char *kind_of(const BtDev *d)
 	return _("Device");
 }
 
-static void draw_bt_icon(Widget *wd, Surface *s)
+/* the picture of its kind, as the pop-up has it too (Bluetooth's own, when it has none) */
+const char *bt_icon(const char *icon)
 {
-	icon_bluetooth(s, wd->x, wd->y, wd->icon_size, 1);
+	return *icon && icons_lookup(icon, 16) ? icon : "bluetooth";
+}
+
+static int battery_of(const BtDev *d)   /* (%, -1 when nothing says; BlueZ doesn't know a controller's) */
+{
+	return !d->connected ? -1 : d->battery >= 0 ? d->battery : btbattery_of(d->address);
+}
+
+static const char *status_of(const BtDev *d)
+{
+	static char t[80];
+	int battery = battery_of(d);
+	snprintf(t, sizeof t, "%s", d->connected ? _("Connected") : _("Paired"));
+	if (battery >= 0)
+		snprintf(t + strlen(t), sizeof t - strlen(t), " (%d%%)", battery);
+	return t;
 }
 
 static BtDev *by_path(const char *path)
@@ -228,7 +245,7 @@ static void fill_devs(void)
 	if (!win)
 		return;
 	static char rows[MAX_BT][300];
-	const char *items[MAX_BT] = {0};
+	const char *items[MAX_BT] = {0}, *icons[MAX_BT];
 	int n = 0;
 	char keep[128] = "";
 	if (dev_list->value >= 0 && dev_list->value < ndev_rows)
@@ -238,7 +255,8 @@ static void fill_devs(void)
 		const BtDev *d = &bdevs[i];
 		if (!d->paired)
 			continue;
-		snprintf(rows[n], sizeof rows[n], "%s\t%s\t%s", d->name, kind_of(d), d->connected ? _("Connected") : _("Paired"));
+		snprintf(rows[n], sizeof rows[n], "%s\t%s\t%s", d->name, kind_of(d), status_of(d));
+		icons[n] = bt_icon(d->icon);
 		if (!strcmp(d->path, keep))
 			sel = n;
 		snprintf(dev_rows[n], sizeof dev_rows[n], "%.127s", d->path);
@@ -247,6 +265,7 @@ static void fill_devs(void)
 	}
 	ndev_rows = n;
 	ui_list_refill(dev_list, items, n);
+	ui_set_item_icons(dev_list, icons, n);
 	dev_list->value = sel >= 0 ? sel : n ? 0 : -1;
 	BtDev *d = chosen();
 	ui_set_text(conn_b, d && d->connected ? _("Disconnect") : _("Connect"));
@@ -265,7 +284,7 @@ static void fill_add(void)
 	if (!add_w)
 		return;
 	static char rows[MAX_BT][300];
-	const char *items[MAX_BT] = {0};
+	const char *items[MAX_BT] = {0}, *icons[MAX_BT];
 	char keep[128] = "";
 	if (add_list->value >= 0 && add_list->value < nadd)
 		snprintf(keep, sizeof keep, "%s", add_rows[add_list->value]);
@@ -279,6 +298,7 @@ static void fill_add(void)
 		if (d->has_rssi)
 			snprintf(sig, sizeof sig, "%d dBm", d->rssi);
 		snprintf(rows[nadd], sizeof rows[nadd], "%s\t%s\t%s", d->name, kind_of(d), sig);
+		icons[nadd] = bt_icon(d->icon);
 		if (!strcmp(d->path, keep))
 			sel = nadd;
 		snprintf(add_rows[nadd], sizeof add_rows[nadd], "%.127s", d->path);
@@ -286,10 +306,17 @@ static void fill_add(void)
 		nadd++;
 	}
 	ui_list_refill(add_list, items, nadd);
+	ui_set_item_icons(add_list, icons, nadd);
 	add_list->value = sel >= 0 ? sel : nadd ? 0 : -1;
 	pair_b->disabled = add_list->value < 0 || pairing;
 	ui_set_text(add_status, pairing ? _("Pairing...") : discovering ? _("Looking for devices...") : "");
 	ui_redraw(add_w);
+}
+
+static void battery_changed(void)
+{
+	fill_devs();
+	popup_fill(TRAY_BT);
 }
 
 static int refresh_due;
@@ -300,6 +327,8 @@ static void refreshed(void *arg)
 	refresh_due = 0;
 	read_all();
 	summarize();
+	if (*adapter)   /* (it may have been plugged in now) */
+		btbattery_start(battery_changed);
 	fill_devs();
 	fill_add();
 	popup_fill(TRAY_BT);
@@ -344,7 +373,7 @@ int bt_paired(BtShown *out, int max)
 		const BtDev *d = &bdevs[i];
 		if (!d->paired)
 			continue;
-		out[n] = (BtShown){.connected = d->connected, .battery = d->battery};
+		out[n] = (BtShown){.connected = d->connected, .battery = battery_of(d)};
 		snprintf(out[n].path, sizeof out[n].path, "%.127s", d->path);
 		snprintf(out[n].name, sizeof out[n].name, "%.127s", d->name);
 		snprintf(out[n++].icon, sizeof out->icon, "%.47s", d->icon);
@@ -659,6 +688,8 @@ void bt_start(void)
 	bus_on_changed(BLUEZ, NULL, BATTERY, props_changed, NULL);
 	read_all();
 	summarize();
+	if (*adapter)
+		btbattery_start(battery_changed);
 }
 
 /* ---------- Bluetooth Devices ---------- */
@@ -712,7 +743,7 @@ static void props_clicked(Widget *w)
 		return;
 	char t[600];
 	snprintf(t, sizeof t, _("%s\n\nType: %s\nAddress: %s\nStatus: %s\nTrusted: %s"), d->name, kind_of(d), d->address,
-	         d->connected ? _("Connected") : _("Paired"), d->trusted ? _("Yes") : _("No"));
+	         status_of(d), d->trusted ? _("Yes") : _("No"));
 	ui_message(_("Bluetooth Devices"), t);
 }
 
@@ -756,9 +787,8 @@ void bt_window_open(void)
 	dev_list->view = UI_VIEW_DETAILS;
 	dev_list->full_row = 1;
 	dev_list->sort_col = -1;
-	dev_list->draw = draw_bt_icon;
 	const char *const cols[] = {_("Name"), _("Type"), _("Status")};
-	const int widths[] = {200, 110, W - 24 - 20 - 310}, right[] = {0, 0, 0};
+	const int widths[] = {156, 124, W - 24 - 20 - 280}, right[] = {0, 0, 0};
 	ui_list_columns(dev_list, cols, widths, right, 3);
 	dev_list->on_change = picked;
 	dev_list->on_activate = conn_clicked;
@@ -862,7 +892,6 @@ void bt_add_open(void)
 	add_list->view = UI_VIEW_DETAILS;
 	add_list->full_row = 1;
 	add_list->sort_col = -1;
-	add_list->draw = draw_bt_icon;
 	const char *const cols[] = {_("Name"), _("Type"), _("Signal")};
 	const int widths[] = {190, 110, W - 24 - 20 - 300}, right[] = {0, 0, 1};
 	ui_list_columns(add_list, cols, widths, right, 3);
