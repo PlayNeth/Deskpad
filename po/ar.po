@@ -5407,6 +5407,9 @@ msgstr "يعمل منذ"
 msgid "%s free of %s"
 msgstr "%s متاحة من %s"
 
+msgid "%s of %s"
+msgstr "‏‎%s‎ من ‎%s‎"
+
 #: apps/cpl/system.c:280
 msgid "For another desktop"
 msgstr "لسطح مكتب آخر"

@@ -2,6 +2,7 @@
  * Explorer's windows and the desktop: shown when a copy takes more than a moment. */
 #define _GNU_SOURCE
 #include "explorer.h"
+#include "transfer.h"
 #include "util.h"
 #include "i18n.h"
 
@@ -21,15 +22,9 @@ static unsigned long prog_clip;   /* (what was on the clipboard then) */
 static char prog_title[64];
 static void (*prog_after)(int ok);
 
-/* the animation: a page flying from one folder to the other, as Windows' did */
 static void draw_prog_anim(Widget *wd, Surface *s)
 {
-	fill(s->pm, wd->x, wd->y, wd->w, wd->h, C_FACE);
-	icons_show(s, "folder", wd->x, wd->y + 4, 32);
-	icons_show(s, "folder", wd->x + wd->w - 32, wd->y + 4, 32);
-	int span = wd->w - 64, t = prog_anim % 12, px = wd->x + 24 + span * t / 11;
-	int arc = (t - 6) * (t - 6) - 36, py = wd->y + 12 + arc / 3;   /* (up and over) */
-	icons_show(s, prog_move ? "application-octet-stream" : "text-x-generic", px, py, 16);
+	transfer_fly(wd, s, prog_anim, "folder", "folder", prog_move ? "application-octet-stream" : "text-x-generic");
 }
 
 static void draw_prog_bar(Widget *wd, Surface *s)
@@ -113,15 +108,8 @@ static void transfer_progress(void *arg, long long done, long long total, const 
 		return;
 	ui_set_text(prog_name, name);
 	ui_set_text(prog_from, prog_from_text);
-	long el = now_ms() - prog_started;
-	char t[96] = "";
-	if (done > 0 && total > done && el > 1500) {
-		long long left = (long long)((double)(total - done) * el / (double)done / 1000.0) + 1;
-		if (left >= 120)
-			snprintf(t, sizeof t, P_("%lld Minute Remaining", "%lld Minutes Remaining", (left + 59) / 60), (left + 59) / 60);
-		else
-			snprintf(t, sizeof t, P_("%lld Second Remaining", "%lld Seconds Remaining", left), left);
-	}
+	char t[96];
+	transfer_left(t, sizeof t, done, total, now_ms() - prog_started);
 	ui_set_text(prog_left, t);
 	ui_damage(prog_name);
 	ui_damage(prog_from);

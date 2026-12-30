@@ -14,6 +14,7 @@ typedef void (*JobDone)(int ok, const char *out, void *arg);
 Job *job_run(char **argv, const char *cwd, const char *out_path, int capture,
              void (*on_line)(const char *line, void *arg), JobDone done, void *arg);
 void job_cancel(Job *j);
+int job_pid(const Job *j);            /* (0: none) */
 int job_cancelled(const Job *j);
 int job_status(const Job *j);         /* (in done(): what it exited with; -1: killed) */
 void job_wait(Job **pj, int ms);      /* blocks until *pj is no longer this job (its done() clears it), or ms pass */

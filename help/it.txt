@@ -157,6 +157,7 @@ Fare clic con il pulsante destro su un file e scegliere Proprietà per visualizz
 Un archivio contiene più file compressi in uno solo. Fare doppio clic su un archivio per aprirlo nel programma Archivi, dove è possibile visualizzarne i file, estrarli o aggiungerne altri.
 - Per estrarre, aprire l'archivio e scegliere Estrai, quindi la cartella in cui inserire i file.
 - Per crearne uno, aprire il programma Archivi e scegliere di creare un nuovo archivio, quindi aggiungervi i file.
+- Durante l'operazione, una finestra mostra il file in corso, quanto è stato fatto e il tempo rimanente. Annulla non lascia nulla a metà.
 
 @ disks | Dischi e unità rimovibili | disco; unità; USB; monta; espelli; formatta; partizione
 Risorse del computer elenca i dischi. Un'unità USB o un CD vi compare quando viene inserito.

@@ -157,6 +157,7 @@ Right-click a file and choose Properties to see its size, its dates, and which p
 An archive holds several files packed into one. Double-click one to open it in the archive program, where its files can be seen, extracted or added to.
 - To extract, open the archive and choose Extract, then the folder to put the files in.
 - To make one, open the archive program and choose to make a new archive, then add the files to it.
+- While it goes on, a window shows the file it is at, how much is done and the time left. Cancel leaves nothing behind.
 
 @ disks | Disks and removable drives | disk; drive; USB; mount; eject; format; partition
 My Computer lists the disks. A USB drive or a CD appears there when it is put in.

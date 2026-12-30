@@ -35,7 +35,7 @@ BUS_PKG ?= $(shell for p in libsystemd libelogind basu; do pkg-config --exists $
 BUS_CFLAGS = $(shell pkg-config --cflags $(BUS_PKG))
 BUS_LIBS = $(shell pkg-config --libs $(BUS_PKG))
 
-COMMON = common/draw.c common/font.c common/icons.c common/config.c common/sys.c common/qtlook.c common/deskfile.c common/winrules.c common/trash.c common/ui.c common/ui_draw.c common/ui_list.c common/ui_edit.c common/ui_scroll.c common/ui_drop.c common/ui_menu.c common/ui_keys.c common/ui_input.c common/ui_dialog.c common/i18n.c common/mime.c common/folderopts.c common/openwith.c common/input.c common/autostart.c common/pads.c common/hotkeys.c common/image.c common/monitors.c common/evsound.c common/browse.c common/browse_bars.c common/browse_list.c common/browse_ops.c common/browse_tree.c common/toolband.c common/effects.c common/clip.c common/recent.c common/fontpref.c common/clockface.c common/zone.c common/colorfield.c common/slides.c common/inputmethod.c common/trayicon.c common/traypop.c common/rows.c common/one.c common/idle.c
+COMMON = common/draw.c common/font.c common/icons.c common/config.c common/sys.c common/qtlook.c common/deskfile.c common/winrules.c common/trash.c common/ui.c common/ui_draw.c common/ui_list.c common/ui_edit.c common/ui_scroll.c common/ui_drop.c common/ui_menu.c common/ui_keys.c common/ui_input.c common/ui_dialog.c common/i18n.c common/mime.c common/folderopts.c common/openwith.c common/input.c common/autostart.c common/pads.c common/hotkeys.c common/image.c common/monitors.c common/evsound.c common/browse.c common/browse_bars.c common/browse_list.c common/browse_ops.c common/browse_tree.c common/toolband.c common/effects.c common/clip.c common/recent.c common/fontpref.c common/clockface.c common/zone.c common/colorfield.c common/slides.c common/inputmethod.c common/trayicon.c common/traypop.c common/rows.c common/transfer.c common/one.c common/idle.c
 COMMON_OBJ = $(COMMON:.c=.o)
 # the common code is one library, for every program but the few that have to come up whatever's become of it (they have a
 # copy of their own: Deskpad itself, the locked screen, the login screen, the Command Prompt). It's for Deskpad's programs
@@ -429,6 +429,7 @@ common/thumbs.o: common/thumbs.h common/checksum.h common/icons.h common/ui.h co
 $(OBJ): src/deskpad.h common/draw.h common/font.h common/icons.h common/config.h common/i18n.h
 src/taskbar.o src/taskbar_groups.o src/taskbar_menus.o src/taskbar_draw.o src/taskbar_input.o: src/taskbar_internal.h
 $(COMMON_OBJ) src/calendar.o apps/cpl/datetime.o: common/clockface.h
+common/transfer.o apps/explorer/progress.o apps/archive/progress.o: common/transfer.h common/icons.h
 common/zone.o src/calendar.o apps/cpl/datetime.o: common/zone.h common/isoweek.h
 common/ratbag.o apps/cpl/mouse.o apps/cpl/mousedev.o: common/ratbag.h common/bus.h common/sdbus.h
 common/sys.o: common/sys.h common/qtlook.h

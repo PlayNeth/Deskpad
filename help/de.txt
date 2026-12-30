@@ -157,6 +157,7 @@ Klicken Sie mit der rechten Maustaste auf eine Datei, und wählen Sie "Eigenscha
 Ein Archiv enthält mehrere in eine Datei gepackte Dateien. Doppelklicken Sie auf ein Archiv, um es im Archivprogramm zu öffnen, wo seine Dateien angezeigt, extrahiert oder ergänzt werden können.
 - Zum Extrahieren öffnen Sie das Archiv, wählen "Extrahieren" und dann den Zielordner für die Dateien.
 - Um ein Archiv zu erstellen, öffnen Sie das Archivprogramm, wählen das Erstellen eines neuen Archivs und fügen die Dateien hinzu.
+- Währenddessen zeigt ein Fenster die aktuelle Datei, den Fortschritt und die verbleibende Zeit. "Abbrechen" lässt nichts zurück.
 
 @ disks | Datenträger und Wechseldatenträger | Datenträger; Laufwerk; USB; einhängen; auswerfen; formatieren; Partition
 Der Arbeitsplatz listet die Datenträger auf. Ein USB-Laufwerk oder eine CD erscheint dort, sobald sie eingelegt wird.

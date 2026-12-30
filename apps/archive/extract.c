@@ -18,6 +18,7 @@
 static struct {
 	char dest[PATH_MAX], tmp[PATH_MAX], base[PATH_MAX], list[PATH_MAX];
 	int use_list, total, show, quiet;
+	long long bytes;   /* (of all that comes out; -1: not known) */
 	void (*after)(int ok);
 	int replace, conflicts, failed;
 } ex;
@@ -145,6 +146,7 @@ static void ex_done(int ok, const char *out, void *arg)
 	(void)arg;
 	int cancelled = job_cancelled(job);
 	job = NULL;
+	progress_ended();
 	if (!batch)
 		progress_close();
 	if (cancelled) {
@@ -205,7 +207,12 @@ static void ex_run(void)
 		return;
 	}
 	if (!ex.quiet) {
-		progress_open(win, _("Extract"), text, arc.kind == K_SINGLE ? 0 : ex.total, ex_cancel);
+		struct stat st;
+		progress_open(win, _("Extract"), text, WAY_OUT, arc.kind == K_SINGLE ? 0 : ex.total, ex_cancel);
+		if (ex.bytes > 0)
+			progress_measure(job, BY_WRITTEN, ex.bytes, ex.tmp, NULL);
+		else if (arc.kind == K_SINGLE && stat(arc.file, &st) == 0)   /* (what's in it isn't known: what's been read of it, then) */
+			progress_measure(job, BY_READ, st.st_size, ex.tmp, NULL);
 		if (win)
 			update_ui();
 	}
@@ -226,6 +233,12 @@ static const char *after_dots(const char *path)
 	return from;
 }
 
+static void add_bytes(const AEntry *e)
+{
+	if (!e->dir && ex.bytes >= 0)
+		ex.bytes = e->size < 0 ? -1 : ex.bytes + e->size;
+}
+
 /* the rows chosen (n of them; n 0: everything in the archive) to dest */
 void extract(const int *sel, int n, const char *dest, int show, void (*after)(int ok))
 {
@@ -235,6 +248,8 @@ void extract(const int *sel, int n, const char *dest, int show, void (*after)(in
 	snprintf(ex.dest, sizeof ex.dest, "%s", dest);
 	ex.after = after, ex.show = show, ex.total = arc.n, ex.quiet = ex_quiet;
 	int need_pw = arc.has_enc;
+	for (int i = 0; n <= 0 && i < arc.n; i++)
+		add_bytes(&arc.e[i]);
 	if (n > 0) {   /* (the names chosen and everything under them, as the tool lists them) */
 		snprintf(ex.base, sizeof ex.base, "%s", after_dots(cur));
 		snprintf(ex.list, sizeof ex.list, "%s/list-%d", cache_dir(), serial++);
@@ -260,6 +275,7 @@ void extract(const int *sel, int n, const char *dest, int show, void (*after)(in
 				if (!strncmp(rest, rows[sel[k]].name, nl) && (!rest[nl] || rest[nl] == '/')) {
 					bad |= arc_list_name(f, &arc, e->raw ? e->raw : e->path) != 0;
 					ex.total++;
+					add_bytes(e);
 					need_pw |= e->enc;
 					break;
 				}

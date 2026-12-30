@@ -209,6 +209,11 @@ int job_cancelled(const Job *j)
 	return j && j->cancelled;
 }
 
+int job_pid(const Job *j)
+{
+	return j ? (int)j->pid : 0;
+}
+
 int job_status(const Job *j)
 {
 	return j ? j->status : -1;

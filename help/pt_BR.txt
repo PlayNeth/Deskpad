@@ -157,6 +157,7 @@ Clique com o botão direito em um arquivo e escolha Propriedades para ver o tama
 Um arquivo compactado guarda vários arquivos em um só. Clique duas vezes em um deles para abri-lo no programa de arquivos compactados, onde o conteúdo pode ser visto, extraído ou ampliado.
 - Para extrair, abra o arquivo compactado e escolha Extrair, e depois a pasta onde colocar os arquivos.
 - Para criar um, abra o programa de arquivos compactados, escolha criar um novo e adicione os arquivos.
+- Enquanto isso, uma janela mostra o arquivo atual, quanto já foi feito e o tempo restante. Cancelar não deixa nada pela metade.
 
 @ disks | Discos e unidades removíveis | disco; unidade; USB; montar; ejetar; formatar; partição
 Meu computador lista os discos. Um pen drive ou um CD aparece ali quando é colocado.

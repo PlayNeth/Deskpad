@@ -157,6 +157,7 @@ Haga clic con el botón secundario en un archivo y elija Propiedades para ver su
 Un archivo comprimido contiene varios archivos empaquetados en uno. Haga doble clic en uno para abrirlo en el programa de archivos comprimidos, donde se pueden ver sus archivos, extraerlos o agregar otros.
 - Para extraer, abra el archivo comprimido y elija Extraer, y luego la carpeta en la que poner los archivos.
 - Para crear uno, abra el programa de archivos comprimidos, elija crear un archivo comprimido nuevo y agréguele los archivos.
+- Mientras tanto, una ventana muestra el archivo actual, cuánto se ha hecho y el tiempo restante. Cancelar no deja nada a medias.
 
 @ disks | Discos y unidades extraíbles | disco; unidad; USB; montar; expulsar; formatear; partición
 Mi PC muestra los discos. Una unidad USB o un CD aparece ahí al insertarlo.

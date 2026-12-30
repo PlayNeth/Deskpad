@@ -5352,6 +5352,9 @@ msgstr "起動日時"
 msgid "%s free of %s"
 msgstr "空き %s / %s"
 
+msgid "%s of %s"
+msgstr "%s / %s"
+
 #: apps/cpl/system.c:280
 msgid "For another desktop"
 msgstr "別のデスクトップ用"

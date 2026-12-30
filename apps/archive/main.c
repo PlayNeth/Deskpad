@@ -862,7 +862,7 @@ static void batch_next(void)
 	}
 	char text[PATH_MAX + 100];
 	snprintf(text, sizeof text, _("Reading %s..."), path_name(b_files[b_at]));
-	progress_open(NULL, _("Extract"), text, 0, ex_cancel);
+	progress_open(NULL, _("Extract"), text, WAY_OUT, 0, ex_cancel);
 	load(b_files[b_at], batch_loaded);
 }
 

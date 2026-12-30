@@ -157,6 +157,7 @@ Clique com o botão direito do rato num ficheiro e escolha Propriedades para ver
 Um arquivo contém vários ficheiros comprimidos num só. Faça duplo clique num para o abrir no programa Arquivos, onde é possível ver, extrair ou adicionar ficheiros.
 - Para extrair, abra o arquivo e escolha Extrair e depois a pasta onde colocar os ficheiros.
 - Para criar um, abra o programa Arquivos e escolha criar um novo arquivo e, em seguida, adicione-lhe os ficheiros.
+- Entretanto, uma janela mostra o ficheiro atual, quanto já foi feito e o tempo restante. Cancelar não deixa nada a meio.
 
 @ disks | Discos e unidades amovíveis | disco; unidade; USB; montar; ejetar; formatar; partição
 O meu computador lista os discos. Uma pen USB ou um CD aparece aí quando é inserido.

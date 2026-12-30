@@ -5363,6 +5363,9 @@ msgstr "Läuft seit"
 msgid "%s free of %s"
 msgstr "%s von %s frei"
 
+msgid "%s of %s"
+msgstr "%s von %s"
+
 #: apps/cpl/system.c:280
 msgid "For another desktop"
 msgstr "Für anderen Desktop"

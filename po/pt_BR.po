@@ -3588,6 +3588,9 @@ msgstr "Ligado desde"
 msgid "%s free of %s"
 msgstr "%s livres de %s"
 
+msgid "%s of %s"
+msgstr "%s de %s"
+
 #: cpl/system.c:424
 msgid "For another desktop"
 msgstr "Para outro ambiente"

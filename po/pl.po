@@ -5374,6 +5374,9 @@ msgstr "Włączony od"
 msgid "%s free of %s"
 msgstr "wolne %s z %s"
 
+msgid "%s of %s"
+msgstr "%s z %s"
+
 #: apps/cpl/system.c:280
 msgid "For another desktop"
 msgstr "Dla innego środowiska"

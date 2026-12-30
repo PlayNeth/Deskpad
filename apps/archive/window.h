@@ -67,5 +67,6 @@ void cmd_add(int folder);
 
 /* newarc.c */
 void new_dialog(char *const *paths, int n);
+long long tree_bytes(char *const *paths, int n, int *count);   /* of all the files in them (-1: too many to go through) */
 
 #endif

@@ -5363,6 +5363,9 @@ msgstr "Acceso dal"
 msgid "%s free of %s"
 msgstr "%s liberi su %s"
 
+msgid "%s of %s"
+msgstr "%s di %s"
+
 #: apps/cpl/system.c:280
 msgid "For another desktop"
 msgstr "Per un altro desktop"

@@ -5352,6 +5352,9 @@ msgstr "开机时间"
 msgid "%s free of %s"
 msgstr "可用 %s，共 %s"
 
+msgid "%s of %s"
+msgstr "%s / %s"
+
 #: apps/cpl/system.c:280
 msgid "For another desktop"
 msgstr "用于其他桌面"

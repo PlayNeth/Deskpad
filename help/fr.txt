@@ -157,6 +157,7 @@ Cliquez avec le bouton droit sur un fichier et choisissez Propriétés pour voir
 Une archive contient plusieurs fichiers réunis en un seul. Double-cliquez sur une archive pour l'ouvrir dans le programme Archives, où ses fichiers peuvent être affichés, extraits ou complétés.
 - Pour extraire, ouvrez l'archive et choisissez Extraire, puis le dossier où placer les fichiers.
 - Pour en créer une, ouvrez le programme Archives et choisissez de créer une nouvelle archive, puis ajoutez-y les fichiers.
+- Pendant ce temps, une fenêtre montre le fichier en cours, la quantité traitée et le temps restant. Annuler ne laisse rien derrière.
 
 @ disks | Disques et lecteurs amovibles | disque; lecteur; USB; monter; éjecter; formater; partition
 Le Poste de travail affiche la liste des disques. Une clé USB ou un CD y apparaît dès qu'il est inséré.

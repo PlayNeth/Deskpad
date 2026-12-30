@@ -157,6 +157,7 @@ Kliknij plik prawym przyciskiem myszy i wybierz polecenie Właściwości, aby zo
 Archiwum zawiera kilka plików spakowanych w jeden. Kliknij je dwukrotnie, aby otworzyć je w programie Archiwa, gdzie można przeglądać jego pliki, wyodrębniać je lub dodawać nowe.
 - Aby wyodrębnić, otwórz archiwum i wybierz polecenie Wyodrębnij, a następnie folder docelowy.
 - Aby utworzyć archiwum, otwórz program Archiwa i wybierz utworzenie nowego archiwum, a następnie dodaj do niego pliki.
+- W trakcie pracy okno pokazuje bieżący plik, ilość wykonanej pracy i pozostały czas. Anuluj nie pozostawia niczego po sobie.
 
 @ disks | Dyski i dyski wymienne | dysk; stacja; USB; zainstaluj; wysuń; formatuj; partycja
 Mój komputer wyświetla listę dysków. Dysk USB lub płyta CD pojawia się tam po włożeniu.

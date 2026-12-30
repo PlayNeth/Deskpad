@@ -5374,6 +5374,9 @@ msgstr "Включён с"
 msgid "%s free of %s"
 msgstr "свободно %s из %s"
 
+msgid "%s of %s"
+msgstr "%s из %s"
+
 #: apps/cpl/system.c:280
 msgid "For another desktop"
 msgstr "Для другой среды"

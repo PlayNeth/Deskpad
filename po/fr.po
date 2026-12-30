@@ -5363,6 +5363,9 @@ msgstr "Allumé depuis"
 msgid "%s free of %s"
 msgstr "%s libres sur %s"
 
+msgid "%s of %s"
+msgstr "%s sur %s"
+
 #: apps/cpl/system.c:280
 msgid "For another desktop"
 msgstr "Pour un autre environnement"

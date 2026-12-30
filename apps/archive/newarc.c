@@ -23,6 +23,7 @@ UiWindow *nd;
 static Widget *nd_path, *nd_format, *nd_level, *nd_pass, *nd_pass2, *nd_names, *nd_list, *nd_remove;
 static char **nd_in;
 static int nd_n, nd_fmt[NFORMATS], nd_nfmt, nd_count;
+static long long nd_bytes;
 static char nd_out[PATH_MAX], nd_tmp[PATH_MAX + 16];
 
 static int format_usable(int i)
@@ -170,9 +171,21 @@ static void create_done(int ok, const char *out, void *arg)
 
 static int count_one(const char *p, const struct stat *st, int flag, struct FTW *f)
 {
-	(void)p, (void)st, (void)flag, (void)f;
+	(void)p, (void)f;
 	nd_count++;
+	nd_bytes += flag == FTW_F ? st->st_size : 0;
 	return nd_count > 200000;   /* (enough to show a bar by) */
+}
+
+long long tree_bytes(char *const *paths, int n, int *count)
+{
+	nd_count = 0, nd_bytes = 0;
+	int all = 1;
+	for (int i = 0; i < n && all; i++)
+		all = nftw(paths[i], count_one, 32, FTW_PHYS) <= 0;
+	if (count)
+		*count = nd_count;
+	return all ? nd_bytes : -1;
 }
 
 static struct { int f, level, names; char pw[256]; } nd_opt;
@@ -189,9 +202,8 @@ static void create_run(int yes, void *arg)
 		snprintf(nd_tmp, sizeof nd_tmp, "%s.%d.part", nd_out, k);
 	char **argv = arc_create_cmd(nd_tmp, formats[f].kind, formats[f].comp, nd_opt.level, nd_opt.pw, nd_opt.names, nd_in,
 	                             nd_n);
-	nd_count = 0;
-	for (int i = 0; i < nd_n; i++)
-		nftw(nd_in[i], count_one, 32, FTW_PHYS);
+	int count;
+	long long bytes = tree_bytes(nd_in, nd_n, &count);
 	job = job_run(argv, NULL, NULL, 0, ex_line, create_done, NULL);
 	if (!job) {
 		ui_message(_("New Archive"), _("The program that makes this kind of archive couldn't be started."));
@@ -201,7 +213,8 @@ static void create_run(int yes, void *arg)
 		ui_close(nd);   /* (after the job's begun: started from Explorer, closing it with nothing going on ends here) */
 	char text[PATH_MAX + 100];
 	snprintf(text, sizeof text, _("Making %s..."), path_name(nd_out));
-	progress_open(win, _("New Archive"), text, nd_count, simple_cancel);
+	progress_open(win, _("New Archive"), text, WAY_IN, count, simple_cancel);
+	progress_measure(job, BY_READ, bytes, NULL, nd_out);
 	if (win)
 		update_ui();
 }

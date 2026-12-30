@@ -8,9 +8,16 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 /* ---------- test, delete, add ---------- */
+
+static long long file_bytes(const char *path)
+{
+	struct stat st;
+	return stat(path, &st) == 0 ? (long long)st.st_size : 0;
+}
 
 void simple_cancel(void)
 {
@@ -48,8 +55,14 @@ static void test_run(void)
 		ui_message(_("Test"), _("The program that tests this kind of archive couldn't be started."));
 		return;
 	}
-	progress_open(win, _("Test"), text, arc.backend == B_7Z || arc.backend == B_UNRAR || arc.backend == B_TAR ? arc.n : 0,
+	progress_open(win, _("Test"), text, WAY_NONE, arc.backend == B_7Z || arc.backend == B_UNRAR || arc.backend == B_TAR ? arc.n : 0,
 	              simple_cancel);
+	/* (tar reads what the compressor gives it, bsdtar writes it all out; the others read the archive) */
+	long long bytes = 0;
+	for (int i = 0; i < arc.n; i++)
+		bytes += arc.e[i].size > 0 ? arc.e[i].size : 0;
+	int unpacked = arc.backend == B_BSDTAR || (arc.backend == B_TAR && arc.comp);
+	progress_measure(job, arc.backend == B_BSDTAR ? BY_WRITTEN : BY_READ, unpacked ? bytes : file_bytes(arc.file), NULL, arc.file);
 	update_ui();
 }
 
@@ -117,7 +130,8 @@ static void delete_answered(int yes, void *arg)
 		ui_message(_("Delete"), _("The program that changes this kind of archive couldn't be started."));
 		return;
 	}
-	progress_open(win, _("Delete"), _("Deleting from the archive..."), 0, simple_cancel);
+	progress_open(win, _("Delete"), _("Deleting from the archive..."), WAY_NONE, 0, simple_cancel);
+	progress_measure(job, BY_READ, file_bytes(arc.file), NULL, arc.file);
 	update_ui();
 }
 
@@ -175,7 +189,10 @@ static void add_run(char **paths, int n)
 		ui_message(_("Add"), _("The program that changes this kind of archive couldn't be started."));
 		return;
 	}
-	progress_open(win, _("Add"), _("Adding to the archive..."), 0, simple_cancel);
+	progress_open(win, _("Add"), _("Adding to the archive..."), WAY_IN, 0, simple_cancel);
+	long long in = tree_bytes(paths, n, NULL);
+	if (in >= 0)   /* (and the archive itself: it's written anew) */
+		progress_measure(job, BY_READ, in + file_bytes(arc.file), NULL, arc.file);
 	update_ui();
 }
 

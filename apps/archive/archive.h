@@ -80,8 +80,14 @@ int zip_guess_charset(const char *file, char *cs, size_t csn);
 int utf8_valid(const unsigned char *s, size_t n);
 
 /* ---------- progress.c ---------- */
-/* the progress window: what's being done, to what; total lines expected (0: unknown, a moving bar) */
-void progress_open(UiWindow *owner, const char *title, const char *text, int total, void (*cancel)(void));
+/* the progress window: what's being done, to what, which way the files go; total lines expected (0: unknown, a moving bar) */
+enum { WAY_NONE, WAY_OUT, WAY_IN };   /* (out of the archive, into it) */
+void progress_open(UiWindow *owner, const char *title, const char *text, int way, int total, void (*cancel)(void));
+/* how far it is known by the bytes the job has read or written, of so many (0: they aren't known, and nothing changes); its
+   file is one inside the folder `in`, or with none, one whose path doesn't begin with `not` */
+enum { BY_READ, BY_WRITTEN };
+void progress_measure(const Job *j, int by, long long total, const char *in, const char *not);
+void progress_ended(void);   /* (the job's gone; the window goes on to the next) */
 void progress_step(const char *line);
 void progress_close(void);
 
