@@ -969,48 +969,28 @@ static int pick_dialog_main(int mode, const char *start, const char *name, const
 	return pick_result;
 }
 
-int main(int argc, char **argv)
+/* a file or a folder chosen for another program: "--pick-file", "--pick-folder" or "--save-file" [START [NAME]] */
+static int pick_main(int argc, char **argv)
 {
-	signal(SIGPIPE, SIG_IGN);
-	int again = argc > 1 && !strcmp(argv[1], "--restore");
-	if (again) {   /* (a window of the last session's, from here on) */
-		if (!restore_main())
-			return 0;
-		argc = 1;
+	int mode = !strcmp(argv[1], "--pick-file") ? 0 : !strcmp(argv[1], "--pick-folder") ? 1 : 2;
+	const char *title = NULL, *pos[2] = {NULL, NULL};
+	unsigned long parent = 0;
+	int np = 0, opts = 1;
+	for (int i = 2; i < argc; i++) {
+		if (opts && !strcmp(argv[i], "--"))
+			opts = 0;
+		else if (opts && !strcmp(argv[i], "--title") && i + 1 < argc)
+			title = argv[++i];
+		else if (opts && !strcmp(argv[i], "--parent") && i + 1 < argc)
+			parent = strtoul(argv[++i], NULL, 16);
+		else if (np < 2)
+			pos[np++] = argv[i];
 	}
-	ui_set_class("deskpad-explorer");
-	if (ui_init()) {
-		fprintf(stderr, "deskpad-explorer: can't open the display\n");
-		return 1;
-	}
-	if (argc > 1 && !strcmp(argv[1], "--desktop"))
-		return desktop_main();
-	if (argc > 1 && (!strcmp(argv[1], "--pick-file") || !strcmp(argv[1], "--pick-folder") || !strcmp(argv[1], "--save-file"))) {
-		int mode = !strcmp(argv[1], "--pick-file") ? 0 : !strcmp(argv[1], "--pick-folder") ? 1 : 2;
-		const char *title = NULL, *pos[2] = {NULL, NULL};
-		unsigned long parent = 0;
-		int np = 0, opts = 1;
-		for (int i = 2; i < argc; i++) {
-			if (opts && !strcmp(argv[i], "--"))
-				opts = 0;
-			else if (opts && !strcmp(argv[i], "--title") && i + 1 < argc)
-				title = argv[++i];
-			else if (opts && !strcmp(argv[i], "--parent") && i + 1 < argc)
-				parent = strtoul(argv[++i], NULL, 16);
-			else if (np < 2)
-				pos[np++] = argv[i];
-		}
-		return pick_dialog_main(mode, pos[0], pos[1], title, parent);
-	}
-	if (argc > 2 && !strcmp(argv[1], "--properties"))   /* (files of one folder: their Properties alone) */
-		props_only = 1, argv++, argc--;
-	load_prefs();
-	options_load();
-	exeicon_init(exe_icons_arrived);
-	thumbs_init(thumb_icons);
-	title_font = font_open(ui_display(), "Tahoma,Liberation Sans,DejaVu Sans:pixelsize=17:bold");
-	if (!title_font)
-		title_font = ui_font(1);
+	return pick_dialog_main(mode, pos[0], pos[1], title, parent);
+}
+
+static void window_make(void)
+{
 	win = ui_window(_("Explorer"), 640, 460, 0);
 	ui_window_icon_named(win, "folder");
 	win->on_resize = layout;
@@ -1067,15 +1047,11 @@ int main(int argc, char **argv)
 	rename_edit->on_blur = rename_blur;
 	rename_edit->on_change = rename_typed;
 	layout(win);
+}
 
-	tree_set_hidden(show_hidden);
-	if (disks_init(disks_changed) == 0)
-		disks_changed();
-	xsel_init(win->xwin, &xsel_hooks, more_events);
-	ino = inotify_init1(IN_NONBLOCK | IN_CLOEXEC);
-	if (ino >= 0)
-		ui_watch(ino, dir_changed, NULL);
-	const char *start = again ? restore_first() : argc > 1 ? argv[1] : getenv("HOME");
+/* where it begins: a folder, or a file's, with that selected and those after it */
+static void begin_at(const char *start, int argc, char **argv)
+{
 	char first[PATH_MAX], select_name[NAME_MAX + 1] = "";
 	snprintf(first, sizeof first, "%s", start && *start ? start : "/");
 	struct stat st;
@@ -1102,6 +1078,44 @@ int main(int argc, char **argv)
 			if (!strcmp(ents[k].name, b ? b + 1 : argv[i]))
 				ui_list_select(list, k, 1);
 	}
+}
+
+int main(int argc, char **argv)
+{
+	signal(SIGPIPE, SIG_IGN);
+	int again = argc > 1 && !strcmp(argv[1], "--restore");
+	if (again) {   /* (a window of the last session's, from here on) */
+		if (!restore_main())
+			return 0;
+		argc = 1;
+	}
+	ui_set_class("deskpad-explorer");
+	if (ui_init()) {
+		fprintf(stderr, "deskpad-explorer: can't open the display\n");
+		return 1;
+	}
+	if (argc > 1 && !strcmp(argv[1], "--desktop"))
+		return desktop_main();
+	if (argc > 1 && (!strcmp(argv[1], "--pick-file") || !strcmp(argv[1], "--pick-folder") || !strcmp(argv[1], "--save-file")))
+		return pick_main(argc, argv);
+	if (argc > 2 && !strcmp(argv[1], "--properties"))   /* (files of one folder: their Properties alone) */
+		props_only = 1, argv++, argc--;
+	load_prefs();
+	options_load();
+	exeicon_init(exe_icons_arrived);
+	thumbs_init(thumb_icons);
+	title_font = font_open(ui_display(), "Tahoma,Liberation Sans,DejaVu Sans:pixelsize=17:bold");
+	if (!title_font)
+		title_font = ui_font(1);
+	window_make();
+	tree_set_hidden(show_hidden);
+	if (disks_init(disks_changed) == 0)
+		disks_changed();
+	xsel_init(win->xwin, &xsel_hooks, more_events);
+	ino = inotify_init1(IN_NONBLOCK | IN_CLOEXEC);
+	if (ino >= 0)
+		ui_watch(ino, dir_changed, NULL);
+	begin_at(again ? restore_first() : argc > 1 ? argv[1] : getenv("HOME"), argc, argv);
 	update_status();
 	if (props_only) {
 		show_properties();

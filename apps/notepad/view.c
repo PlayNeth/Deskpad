@@ -611,16 +611,138 @@ void view_proof(View *v, ProofHost *h)
 	                 .replace = host_replace, .caret = host_caret};
 }
 
+/* what's being drawn: where its text goes (the numbers' margin is at its left), what's selected of it, and in what colours */
+typedef struct { View *v; Surface *s; const RGB *tc; RGB away; int dark, focused, caret_line, ix, iy, iw, ih; size_t s0, s1; } Drawing;
+
+/* a row's text, from a to b, its selected part (from sa to sb) over what's behind that */
+static void row_text(const Drawing *g, int line, size_t a, size_t b, size_t sa, size_t sb, int x0, int ty)
+{
+	View *v = g->v;
+	const RGB *tc = g->tc;
+	int v0 = v->doc->hscroll - MARGIN, v1 = v->doc->hscroll + g->iw;   /* (the part of the row in view) */
+	if (coloured(v)) {   /* (each run of a style in its colour) */
+		const SynRun *runs;
+		int nr = line_runs(v, line, &runs), k = 0, x = 0;
+		size_t ls = text_line_start(v->doc->text, line), p = a;
+		while (p < b && x >= 0) {
+			while (k + 1 < nr && ls + (size_t)runs[k + 1].at <= p)
+				k++;
+			size_t q = k + 1 < nr && ls + (size_t)runs[k + 1].at < b ? ls + (size_t)runs[k + 1].at : b;
+			int in_sel = p >= sa && p < sb;
+			if (!in_sel && sa < sb && sa > p && sa < q)
+				q = sa;
+			if (in_sel && sb < q)
+				q = sb;
+			RGB c;
+			int bold, italic;
+			syn_style(tc, runs[k].style, &c, &bold, &italic);
+			if (in_sel && g->focused)
+				c = tc[TC_SELTEXT];
+			x = draw_run(v, g->s, style_font(v, bold, italic), p, q, x0, x, ty, c, v0, v1);
+			p = q;
+		}
+	} else if (sa < sb) {
+		draw_run(v, g->s, v->f, a, sa, x0, 0, ty, tc[TC_TEXT], v0, v1);
+		draw_run(v, g->s, v->f, sa, sb, x0, x_in_row(v, a, sa), ty, g->focused ? tc[TC_SELTEXT] : tc[TC_TEXT], v0, v1);
+		draw_run(v, g->s, v->f, sb, b, x0, x_in_row(v, a, sb), ty, tc[TC_TEXT], v0, v1);
+	} else
+		draw_run(v, g->s, v->f, a, b, x0, 0, ty, tc[TC_TEXT], v0, v1);
+}
+
+/* the compiler's marks: a wavy line under the word it pointed at */
+static void row_marks(const Drawing *g, int line, size_t a, size_t b, int x0, int y)
+{
+	View *v = g->v;
+	const Doc *d = v->doc;
+	Text *t = d->text;
+	for (int m = 0; m < d->nmarks; m++) {
+		if (d->marks[m].line != line || d->marks[m].col <= 0 || d->marks[m].kind == MARK_NOTE)
+			continue;
+		size_t ma = col_pos(v, line, d->marks[m].col), mb = ma, np;
+		unsigned cp = mb < text_line_end(t, line) ? text_char(t, mb, &np) : 0;
+		if (cp == '_' || (cp < 0x80 && isalnum((int)cp)) || cp >= 0x80) {
+			while (mb < text_line_end(t, line)) {
+				cp = text_char(t, mb, &np);
+				if (!(cp == '_' || (cp < 0x80 && isalnum((int)cp)) || cp >= 0x80))
+					break;
+				mb = np;
+			}
+		} else if (cp)
+			mb = np;
+		if (ma >= b || mb <= a)
+			continue;
+		if (ma < a)
+			ma = a;
+		if (mb > b)
+			mb = b;
+		int xa = x_in_row(v, a, ma), xb = x_in_row(v, a, mb);
+		proof_wave(g->s->pm, x0 + xa, x0 + (xb > xa ? xb : xa + char_w(v, ' ')), y + v->lh - 2, mark_colour(d->marks[m].kind, g->dark));
+	}
+}
+
+static void row_draw(const Drawing *g, int row, int y, int first)   /* (first: of those that may have something misspelt) */
+{
+	View *v = g->v;
+	const Doc *d = v->doc;
+	int sub, line = row_line(v, row, &sub), x0 = g->ix + LEFT(v) - d->hscroll;
+	size_t a, b;
+	row_span(v, line, sub, &a, &b);
+	if (v->dev && line == g->caret_line)   /* (the caret's line, lit) */
+		fill(g->s->pm, g->ix + v->gw, y, g->iw - v->gw, v->lh, g->tc[TC_CURLINE]);
+	/* the selection's part of this row: drawn behind */
+	size_t sa = g->s0 > a ? g->s0 : a, sb = g->s1 < b ? g->s1 : b;
+	int row_end_selected = g->s0 <= b && g->s1 > b;   /* (its line break selected: a little more) */
+	if (sa < sb || (row_end_selected && sa <= b)) {
+		int xa = x_in_row(v, a, sa < sb ? sa : b), xb = x_in_row(v, a, sa < sb ? sb : b);
+		if (row_end_selected && b == text_line_end(d->text, line))
+			xb += char_w(v, ' ') / 2 + 2;
+		fill(g->s->pm, x0 + xa, y, xb - xa, v->lh, g->focused ? g->tc[TC_SELECT] : g->away);
+	}
+	row_text(g, line, a, b, sa, sb, x0, y + font_ascent(v->f));
+	if (v->dev)
+		row_marks(g, line, a, b, x0, y);
+	if (proof_kinds())
+		draw_proof(v, g->s->pm, line, a, b, x0, y, g->dark, g->focused, first);
+	if (!v->wrap) {   /* (the widest line seen: the sideways bar's range) */
+		int lw = x_in_row(v, a, b);
+		if (lw > v->max_w)
+			v->max_w = lw;
+	}
+}
+
+static void numbers_draw(const Drawing *g, int vis)   /* (and the marks beside them) */
+{
+	View *v = g->v;
+	const Doc *d = v->doc;
+	draw_clip(g->s, g->ix, g->iy, v->gw, g->ih);
+	for (int r = 0; r < vis; r++) {
+		int row = d->top + r, sub;
+		if (row >= v->total_rows)
+			break;
+		int line = row_line(v, row, &sub);
+		if (sub)
+			continue;
+		int y = g->iy + r * v->lh;
+		char num[16];
+		int n = snprintf(num, sizeof num, "%d", line + 1), nw = font_width(v->f, num, n);
+		font_draw(v->f, g->s, g->ix + v->gw - 7 - nw, y + font_ascent(v->f), line == g->caret_line ? g->tc[TC_TEXT] : g->tc[TC_LINENO], num, n);
+		int worst = -1;
+		for (int m = 0; m < d->nmarks; m++)
+			if (d->marks[m].line == line && (worst < 0 || d->marks[m].kind < worst))
+				worst = d->marks[m].kind;
+		if (worst >= 0)
+			mark_dot(g->s->pm, g->ix + 3, y + (v->lh - 7) / 2, mark_colour(worst, g->dark));
+	}
+	draw_unclip(g->s);
+}
+
 static void draw(Widget *w, Surface *s)
 {
 	View *v = w->data;
 	Doc *d = v->doc;
 	Pixmap pm = s->pm;
-	RGB colours[NTC];   /* (the scheme's; a sticky note's, the desktop's on its own paper) */
-	theme_get(v->flat ? THEME_DEFAULT : theme_current(), colours);
-	const RGB *tc = colours;
-	RGB away = v->flat ? C_FACE : theme_select_away(tc);
-	int dark = theme_dark(tc);
+	RGB tc[NTC];   /* (the scheme's; a sticky note's, the desktop's on its own paper) */
+	theme_get(v->flat ? THEME_DEFAULT : theme_current(), tc);
 	fill(pm, w->x, w->y, w->w, w->h, v->flat ? v->paper : tc[TC_BACK]);
 	if (!v->flat)
 		bevel(pm, w->x, w->y, w->w, w->h, BEVEL_SUNKEN);
@@ -628,133 +750,29 @@ static void draw(Widget *w, Surface *s)
 		return;
 	gutter(v);
 	bars(v);
-	Text *t = d->text;
-	int ix = w->x + 2, iy = w->y + 2, iw = w->w - 4 - VSB(v), ih = w->h - 4 - (v->hbar_on ? SB : 0);
-	size_t s0, s1;
-	doc_selected(d, &s0, &s1);
-	int vis = vis_rows(v) + 1, focused = w->win->focus == w;
-	int asc = font_ascent(v->f), col = coloured(v);
-	int caret_line = text_line_of(t, d->caret);
+	Drawing g = {.v = v, .s = s, .tc = tc, .away = v->flat ? C_FACE : theme_select_away(tc), .dark = theme_dark(tc), .focused = w->win->focus == w,
+	             .caret_line = text_line_of(d->text, d->caret), .ix = w->x + 2, .iy = w->y + 2, .iw = w->w - 4 - VSB(v), .ih = w->h - 4 - (v->hbar_on ? SB : 0)};
+	doc_selected(d, &g.s0, &g.s1);
+	int vis = vis_rows(v) + 1;
 	if (v->gw) {   /* the numbers' margin: not scrolled sideways */
-		fill(pm, ix, iy, v->gw - 1, ih, tc[TC_MARGIN]);
-		fill(pm, ix + v->gw - 1, iy, 1, ih, theme_edge(tc));
+		fill(pm, g.ix, g.iy, v->gw - 1, g.ih, tc[TC_MARGIN]);
+		fill(pm, g.ix + v->gw - 1, g.iy, 1, g.ih, theme_edge(tc));
 	}
-	int proofed = 0;
-	draw_clip(s, ix + v->gw, iy, iw - v->gw, ih);
-	for (int r = 0; r < vis; r++) {
-		int row = d->top + r;
-		if (row >= v->total_rows)
-			break;
-		int sub, line = row_line(v, row, &sub);
-		size_t a, b;
-		row_span(v, line, sub, &a, &b);
-		int x0 = ix + LEFT(v) - d->hscroll, y = iy + r * v->lh;
-		if (v->dev && line == caret_line)   /* (the caret's line, lit) */
-			fill(pm, ix + v->gw, y, iw - v->gw, v->lh, tc[TC_CURLINE]);
-		/* the selection's part of this row: drawn behind */
-		size_t sa = s0 > a ? s0 : a, sb = s1 < b ? s1 : b;
-		int row_end_selected = s0 <= b && s1 > b;   /* (its line break selected: a little more) */
-		if (sa < sb || (row_end_selected && sa <= b)) {
-			int xa = x_in_row(v, a, sa < sb ? sa : b), xb = x_in_row(v, a, sa < sb ? sb : b);
-			if (row_end_selected && b == text_line_end(t, line))
-				xb += char_w(v, ' ') / 2 + 2;
-			fill(pm, x0 + xa, y, xb - xa, v->lh, focused ? tc[TC_SELECT] : away);
-		}
-		/* the text: before, in, after the selection, each run of a style in its colour */
-		int ty = y + asc;
-		int v0 = d->hscroll - MARGIN, v1 = d->hscroll + iw;   /* (the part of the row in view) */
-		if (col) {
-			const SynRun *runs;
-			int nr = line_runs(v, line, &runs), k = 0, x = 0;
-			size_t ls = text_line_start(t, line), p = a;
-			while (p < b && x >= 0) {
-				while (k + 1 < nr && ls + (size_t)runs[k + 1].at <= p)
-					k++;
-				size_t q = k + 1 < nr && ls + (size_t)runs[k + 1].at < b ? ls + (size_t)runs[k + 1].at : b;
-				int in_sel = p >= sa && p < sb;
-				if (!in_sel && sa < sb && sa > p && sa < q)
-					q = sa;
-				if (in_sel && sb < q)
-					q = sb;
-				RGB c;
-				int bold, italic;
-				syn_style(tc, runs[k].style, &c, &bold, &italic);
-				if (in_sel && focused)
-					c = tc[TC_SELTEXT];
-				x = draw_run(v, s, style_font(v, bold, italic), p, q, x0, x, ty, c, v0, v1);
-				p = q;
-			}
-		} else if (sa < sb) {
-			draw_run(v, s, v->f, a, sa, x0, 0, ty, tc[TC_TEXT], v0, v1);
-			draw_run(v, s, v->f, sa, sb, x0, x_in_row(v, a, sa), ty, focused ? tc[TC_SELTEXT] : tc[TC_TEXT], v0, v1);
-			draw_run(v, s, v->f, sb, b, x0, x_in_row(v, a, sb), ty, tc[TC_TEXT], v0, v1);
-		} else
-			draw_run(v, s, v->f, a, b, x0, 0, ty, tc[TC_TEXT], v0, v1);
-		/* the compiler's marks: a wavy line under the word it pointed at */
-		for (int m = 0; v->dev && m < d->nmarks; m++) {
-			if (d->marks[m].line != line || d->marks[m].col <= 0 || d->marks[m].kind == MARK_NOTE)
-				continue;
-			size_t ma = col_pos(v, line, d->marks[m].col), mb = ma, np;
-			unsigned cp = mb < text_line_end(t, line) ? text_char(t, mb, &np) : 0;
-			if (cp == '_' || (cp < 0x80 && isalnum((int)cp)) || cp >= 0x80) {
-				while (mb < text_line_end(t, line)) {
-					cp = text_char(t, mb, &np);
-					if (!(cp == '_' || (cp < 0x80 && isalnum((int)cp)) || cp >= 0x80))
-						break;
-					mb = np;
-				}
-			} else if (cp)
-				mb = np;
-			if (ma >= b || mb <= a)
-				continue;
-			if (ma < a)
-				ma = a;
-			if (mb > b)
-				mb = b;
-			int xa = x_in_row(v, a, ma), xb = x_in_row(v, a, mb);
-			proof_wave(pm, x0 + xa, x0 + (xb > xa ? xb : xa + char_w(v, ' ')), y + v->lh - 2, mark_colour(d->marks[m].kind, dark));
-		}
-		if (proof_kinds())
-			draw_proof(v, pm, line, a, b, x0, y, dark, focused, !proofed++);
-		if (!v->wrap) {   /* (the widest line seen: the sideways bar's range) */
-			int lw = x_in_row(v, a, b);
-			if (lw > v->max_w)
-				v->max_w = lw;
-		}
-	}
-	if (s0 == s1) {
+	draw_clip(s, g.ix + v->gw, g.iy, g.iw - v->gw, g.ih);
+	for (int r = 0; r < vis && d->top + r < v->total_rows; r++)
+		row_draw(&g, d->top + r, g.iy + r * v->lh, !r);
+	if (g.s0 == g.s1) {
 		int cx, crow = pos_row(v, d->caret, &cx);
 		if (crow >= d->top && crow < d->top + vis) {
-			int at = ix + LEFT(v) - d->hscroll + cx, top = iy + (crow - d->top) * v->lh;
+			int at = g.ix + LEFT(v) - d->hscroll + cx, top = g.iy + (crow - d->top) * v->lh;
 			ui_caret_is(w, at, top, 1, v->lh);
 			if (ui_caret_shown(w))
 				fill(pm, at, top, 1, v->lh, tc[TC_TEXT]);
 		}
 	}
 	draw_unclip(s);
-	if (v->gw) {   /* the numbers, and the marks beside them */
-		BFont *f = v->f;
-		draw_clip(s, ix, iy, v->gw, ih);
-		for (int r = 0; r < vis; r++) {
-			int row = d->top + r, sub;
-			if (row >= v->total_rows)
-				break;
-			int line = row_line(v, row, &sub);
-			if (sub)
-				continue;
-			int y = iy + r * v->lh;
-			char num[16];
-			int n = snprintf(num, sizeof num, "%d", line + 1), nw = font_width(f, num, n);
-			font_draw(f, s, ix + v->gw - 7 - nw, y + asc, line == caret_line ? tc[TC_TEXT] : tc[TC_LINENO], num, n);
-			int worst = -1;
-			for (int m = 0; m < d->nmarks; m++)
-				if (d->marks[m].line == line && (worst < 0 || d->marks[m].kind < worst))
-					worst = d->marks[m].kind;
-			if (worst >= 0)
-				mark_dot(pm, ix + 3, y + (v->lh - 7) / 2, mark_colour(worst, dark));
-		}
-		draw_unclip(s);
-	}
+	if (v->gw)
+		numbers_draw(&g, vis);
 	if (!v->flat)
 		ui_scrollbar(pm, w->x + w->w - 2 - SB, w->y + 2, w->h - 4 - (v->hbar_on ? SB : 0), v->vbar.first, v->vbar.vis,
 		             v->vbar.total);

@@ -1103,6 +1103,66 @@ static int shot_through_grab(XEvent *e)
 	return 1;
 }
 
+static void on_unmap(const XUnmapEvent *e)
+{
+	Client *c = find_client(e->window);
+	/* the real unmap comes through the frame; a synthetic one (to the root) is the app
+	 * withdrawing its window (ICCCM 4.1.4) */
+	if (c && c->win == e->window && (e->event == c->frame || e->send_event)) {
+		if (c->ignore_unmaps > 0 && !e->send_event)
+			c->ignore_unmaps--;
+		else
+			unmanage(c, UNMANAGE_RELEASE);   /* the app hid its window: let it go */
+	}
+}
+
+static void on_property(const XPropertyEvent *e)
+{
+	if (e->window == root && e->atom == atoms[DESKPAD_COMMAND] && e->state == PropertyNewValue) {
+		read_command();
+		return;
+	}
+	Client *c = find_client(e->window);
+	if (!c)
+		return;
+	if (e->atom == XA_WM_NAME || e->atom == atoms[NET_WM_NAME]) {
+		client_update_title(c);
+		frame_draw(c);
+		taskbar_draw();
+	} else if (e->atom == XA_WM_HINTS) {   /* (the urgency hint: it wants to be looked at) */
+		XWMHints *wh = XGetWMHints(dpy, c->win);
+		if (wh && c != active)
+			client_wants_attention(c, (wh->flags & XUrgencyHint) != 0);
+		if (wh)
+			XFree(wh);
+		client_update_hints(c);   /* (whether it takes the keyboard) */
+	} else if (e->atom == atoms[MOTIF_WM_HINTS]) {
+		client_update_motif(c);
+	} else if (e->atom == atoms[NET_WM_ICON]) {
+		client_update_icon(c);
+		frame_draw(c);
+		taskbar_draw();
+	} else if (e->atom == XA_WM_NORMAL_HINTS || e->atom == atoms[WM_PROTOCOLS]) {
+		client_update_hints(c);
+	} else if (e->atom == atoms[DESKPAD_OWN_ALT])
+		frame_alt_grab(c);
+	else
+		folders_property(c, e->atom);
+}
+
+static void on_press(XButtonEvent *e)
+{
+	Client *c;
+	if (taskbar_is_window(e->window)) {
+		taskbar_press(e);
+	} else if ((c = find_client(e->window))) {
+		if (c->win == e->window)
+			client_click(c, e);
+		else
+			frame_button_press(c, e);
+	}
+}
+
 static void handle(XEvent *e)
 {
 	if (e->type == ButtonPress && winmenu_double_click(&e->xbutton))
@@ -1139,15 +1199,7 @@ static void handle(XEvent *e)
 			screen_resized(e->xconfigure.width, e->xconfigure.height);
 		break;
 	case UnmapNotify:
-		c = find_client(e->xunmap.window);
-		/* the real unmap comes through the frame; a synthetic one (to the root) is the app
-		 * withdrawing its window (ICCCM 4.1.4) */
-		if (c && c->win == e->xunmap.window && (e->xunmap.event == c->frame || e->xunmap.send_event)) {
-			if (c->ignore_unmaps > 0 && !e->xunmap.send_event)
-				c->ignore_unmaps--;
-			else
-				unmanage(c, UNMANAGE_RELEASE);   /* the app hid its window: let it go */
-		}
+		on_unmap(&e->xunmap);
 		break;
 	case DestroyNotify:
 		if (e->xdestroywindow.window == desktop_win)
@@ -1165,37 +1217,7 @@ static void handle(XEvent *e)
 			unmanage(c, UNMANAGE_TAKEN);
 		break;
 	case PropertyNotify:
-		if (e->xproperty.window == root && e->xproperty.atom == atoms[DESKPAD_COMMAND] &&
-		    e->xproperty.state == PropertyNewValue) {
-			read_command();
-			break;
-		}
-		c = find_client(e->xproperty.window);
-		if (!c)
-			break;
-		if (e->xproperty.atom == XA_WM_NAME || e->xproperty.atom == atoms[NET_WM_NAME]) {
-			client_update_title(c);
-			frame_draw(c);
-			taskbar_draw();
-		} else if (e->xproperty.atom == XA_WM_HINTS) {   /* (the urgency hint: it wants to be looked at) */
-			XWMHints *wh = XGetWMHints(dpy, c->win);
-			if (wh && c != active)
-				client_wants_attention(c, (wh->flags & XUrgencyHint) != 0);
-			if (wh)
-				XFree(wh);
-			client_update_hints(c);   /* (whether it takes the keyboard) */
-		} else if (e->xproperty.atom == atoms[MOTIF_WM_HINTS]) {
-			client_update_motif(c);
-		} else if (e->xproperty.atom == atoms[NET_WM_ICON]) {
-			client_update_icon(c);
-			frame_draw(c);
-			taskbar_draw();
-		} else if (e->xproperty.atom == XA_WM_NORMAL_HINTS || e->xproperty.atom == atoms[WM_PROTOCOLS]) {
-			client_update_hints(c);
-		} else if (e->xproperty.atom == atoms[DESKPAD_OWN_ALT])
-			frame_alt_grab(c);
-		else
-			folders_property(c, e->xproperty.atom);
+		on_property(&e->xproperty);
 		break;
 	case ClientMessage:
 		on_client_message(&e->xclient);
@@ -1209,14 +1231,7 @@ static void handle(XEvent *e)
 			frame_draw(c);
 		break;
 	case ButtonPress:
-		if (taskbar_is_window(e->xbutton.window)) {
-			taskbar_press(&e->xbutton);
-		} else if ((c = find_client(e->xbutton.window))) {
-			if (c->win == e->xbutton.window)
-				client_click(c, &e->xbutton);
-			else
-				frame_button_press(c, &e->xbutton);
-		}
+		on_press(&e->xbutton);
 		break;
 	case ButtonRelease:
 		if (taskbar_is_window(e->xbutton.window))

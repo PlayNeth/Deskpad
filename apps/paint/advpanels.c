@@ -461,6 +461,72 @@ int can_merge_down(void)
 	return l && adv_doc->active > 0 && l->visible && comp_layer(adv_doc->ci, adv_doc->active - 1)->visible;
 }
 
+static void mask_add(CompImage *ci, CompLayer *l)   /* (with a selection: the mask shows what's selected, as Photoshop does) */
+{
+	hist_begin(adv_doc, _("Add Layer Mask"));
+	hist_layers(adv_doc);
+	mask_empty(l);   /* (one turned off before: started afresh) */
+	if (comp_mask_add(ci, l, 0) >= 0 && adv_doc->sel) {
+		l->mask_default = 0;
+		int W = comp_width(ci), H = comp_height(ci);
+		for (int y = 0; y < H; y++)
+			for (int x = 0; x < W; x++) {
+				uint8_t v = adv_doc->sel[(size_t)y * (size_t)W + (size_t)x];
+				if (v) {
+					hist_mask_tile(adv_doc, l, x / COMP_TILE, y / COMP_TILE);   /* (once a tile: the history keeps its first) */
+					uint8_t *mt = comp_mask_tile(ci, l, x / COMP_TILE, y / COMP_TILE, 1);
+					if (mt)
+						mt[(y % COMP_TILE) * COMP_TILE + x % COMP_TILE] = v;
+				}
+			}
+	}
+	hist_end(adv_doc);
+}
+
+/* the layers concerned composited into one: this and the one below; the visible ones; all, on white. 0: nothing's changed */
+static int layers_merge(CompImage *ci, int id)
+{
+	int W = comp_width(ci), H = comp_height(ci), n = comp_count(ci);
+	if (id == LC_MERGE && !can_merge_down())   /* (a hidden one's pixels would be lost) */
+		return 0;
+	CompImage *tmp = comp_new(W, H);
+	if (!tmp)
+		return 0;
+	int lo = id == LC_MERGE ? adv_doc->active - 1 : 0, hi = id == LC_MERGE ? adv_doc->active : n - 1;
+	for (int i = lo; i <= hi; i++) {
+		CompLayer *s = comp_layer(ci, i);
+		if (id != LC_MERGE && !s->visible)
+			continue;
+		CompLayer *c = comp_layer_dup(ci, s);
+		if (!c) {   /* (none of them merged, rather than one left out) */
+			comp_free(tmp);
+			return 0;
+		}
+		comp_attach(tmp, comp_count(tmp), c);
+	}
+	uint32_t *px = malloc(sizeof *px * (size_t)W * (size_t)H);
+	if (!px) {
+		comp_free(tmp);
+		return 0;
+	}
+	comp_flatten(tmp, 0, 0, W, H, px, W, id == LC_FLATTEN ? 0xffffff : -1);
+	comp_free(tmp);
+	hist_begin(adv_doc, id == LC_MERGE ? _("Merge Down") : id == LC_FLATTEN ? _("Flatten Image") : _("Merge Visible"));
+	hist_layers(adv_doc);
+	char name[128];
+	snprintf(name, sizeof name, "%s", id == LC_FLATTEN ? _("Background") : comp_layer(ci, lo)->name);
+	for (int i = hi; i >= lo; i--)
+		if (id != LC_MERGE_VIS || comp_layer(ci, i)->visible)
+			comp_detach(ci, i);
+	CompLayer *m = comp_insert(ci, lo, CL_PIXELS, name);
+	if (m)
+		comp_put(ci, m, px, W, H, W, 0, 0);
+	free(px);
+	adv_doc->active = lo;
+	hist_end(adv_doc);
+	return 1;
+}
+
 void layer_cmd(int id)
 {
 	if (!adv_doc)
@@ -510,28 +576,7 @@ void layer_cmd(int id)
 	case LC_MASK:
 		if (!l || (l->mask && l->mask_on))
 			return;
-		hist_begin(adv_doc, _("Add Layer Mask"));
-		hist_layers(adv_doc);
-		mask_empty(l);   /* (one turned off before: started afresh) */
-		if (comp_mask_add(ci, l, 0) < 0) {
-			hist_end(adv_doc);
-			break;
-		}
-		if (adv_doc->sel) {   /* (with a selection: the mask shows what's selected, as Photoshop does) */
-			l->mask_default = 0;
-			int W = comp_width(ci), H = comp_height(ci);
-			for (int y = 0; y < H; y++)
-				for (int x = 0; x < W; x++) {
-					uint8_t v = adv_doc->sel[(size_t)y * (size_t)W + (size_t)x];
-					if (v) {
-						hist_mask_tile(adv_doc, l, x / COMP_TILE, y / COMP_TILE);   /* (once a tile: the history keeps its first) */
-						uint8_t *mt = comp_mask_tile(ci, l, x / COMP_TILE, y / COMP_TILE, 1);
-						if (mt)
-							mt[(y % COMP_TILE) * COMP_TILE + x % COMP_TILE] = v;
-					}
-				}
-		}
-		hist_end(adv_doc);
+		mask_add(ci, l);
 		break;
 	case LC_MASK_DELETE:
 		if (!l || !l->mask || !l->mask_on)
@@ -561,53 +606,10 @@ void layer_cmd(int id)
 		hist_end(adv_doc);
 		break;
 	}
-	case LC_MERGE: case LC_MERGE_VIS: case LC_FLATTEN: {
-		/* (the layers concerned composited into one: below and this; the visible ones; all, on white) */
-		int W = comp_width(ci), H = comp_height(ci);
-		if (id == LC_MERGE && !can_merge_down())   /* (a hidden one's pixels would be lost) */
+	case LC_MERGE: case LC_MERGE_VIS: case LC_FLATTEN:
+		if (!layers_merge(ci, id))
 			return;
-		CompImage *tmp = comp_new(W, H);
-		if (!tmp)
-			return;
-		int lo = id == LC_MERGE ? adv_doc->active - 1 : 0, hi = id == LC_MERGE ? adv_doc->active : n - 1;
-		for (int i = lo; i <= hi; i++) {
-			CompLayer *s = comp_layer(ci, i);
-			if (id != LC_MERGE && !s->visible)
-				continue;
-			CompLayer *c = comp_layer_dup(ci, s);
-			if (!c) {   /* (none of them merged, rather than one left out) */
-				comp_free(tmp);
-				return;
-			}
-			comp_attach(tmp, comp_count(tmp), c);
-		}
-		uint32_t *px = malloc(sizeof *px * (size_t)W * (size_t)H);
-		if (!px) {
-			comp_free(tmp);
-			return;
-		}
-		if (id == LC_FLATTEN)
-			comp_flatten(tmp, 0, 0, W, H, px, W, 0xffffff);
-		else
-			comp_flatten(tmp, 0, 0, W, H, px, W, -1);
-		comp_free(tmp);
-		hist_begin(adv_doc, id == LC_MERGE ? _("Merge Down") : id == LC_FLATTEN ? _("Flatten Image") : _("Merge Visible"));
-		hist_layers(adv_doc);
-		const char *keep_name = comp_layer(ci, lo)->name;
-		char name[128];
-		snprintf(name, sizeof name, "%s", id == LC_FLATTEN ? _("Background") : keep_name);
-		int at = lo;
-		for (int i = hi; i >= lo; i--)
-			if (id != LC_MERGE_VIS || comp_layer(ci, i)->visible)
-				comp_detach(ci, i);
-		CompLayer *m = comp_insert(ci, at, CL_PIXELS, name);
-		if (m)
-			comp_put(ci, m, px, W, H, W, 0, 0);
-		free(px);
-		adv_doc->active = at;
-		hist_end(adv_doc);
 		break;
-	}
 	case LC_PROPS: layer_props_dialog(); return;
 	}
 	adv_damage_all();

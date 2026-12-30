@@ -1214,18 +1214,23 @@ static void scan(void)
 	}
 }
 
-int main(int argc, char **argv)
+/* when each is due (as now_s has it) */
+static double scan_at, state_at, xcontrol_at;
+/* what tells of devices, and of XControl's state file, coming and going */
+static int ino = -1, run_wd = -1, dev_wd = -1;
+static char xc_path[1100];
+
+static int only_one(void)   /* (one a user) */
 {
-	if (argc > 1 && !strcmp(argv[1], "--give-back"))
-		return give_back();
-	debug = (argc > 1 && !strcmp(argv[1], "--debug")) || getenv("DESKPAD_DEBUG");
-	/* one a user */
 	char lock[1100];
 	padcfg_state_path(lock, sizeof lock - 8);
 	strcat(lock, ".lock");
-	int lfd = open(lock, O_RDWR | O_CREAT | O_CLOEXEC, 0600);
-	if (lfd < 0 || flock(lfd, LOCK_EX | LOCK_NB) < 0)
-		return 0;
+	int fd = open(lock, O_RDWR | O_CREAT | O_CLOEXEC, 0600);
+	return fd >= 0 && flock(fd, LOCK_EX | LOCK_NB) == 0;
+}
+
+static void signals_set(void)
+{
 	struct sigaction sa = {.sa_handler = on_signal};
 	sigset_t ours;
 	sigemptyset(&ours);
@@ -1236,156 +1241,200 @@ int main(int argc, char **argv)
 	sigaction(SIGTERM, &sa, NULL);
 	sigaction(SIGINT, &sa, NULL);
 	signal(SIGPIPE, SIG_IGN);
-	if ((dpy = XOpenDisplay(NULL))) {
-		XSetErrorHandler(xerror);
-		XSetIOErrorHandler(xio);
-		XSetIOErrorExitHandler(dpy, xgone, NULL);
-		a_active = XInternAtom(dpy, "_NET_ACTIVE_WINDOW", False);
-		XSelectInput(dpy, DefaultRootWindow(dpy), PropertyChangeMask);
-	}
-	int ino = inotify_init1(IN_NONBLOCK | IN_CLOEXEC), run_wd = -1, dev_wd = -1;
-	char xc_path[1100];
+}
+
+static void display_open(void)
+{
+	if (!(dpy = XOpenDisplay(NULL)))
+		return;
+	XSetErrorHandler(xerror);
+	XSetIOErrorHandler(xio);
+	XSetIOErrorExitHandler(dpy, xgone, NULL);
+	a_active = XInternAtom(dpy, "_NET_ACTIVE_WINDOW", False);
+	XSelectInput(dpy, DefaultRootWindow(dpy), PropertyChangeMask);
+}
+
+static void files_watch(void)
+{
+	ino = inotify_init1(IN_NONBLOCK | IN_CLOEXEC);
 	padcfg_xcontrol_path(xc_path, sizeof xc_path);
-	const char *xc_name = strrchr(xc_path, '/') + 1;
-	if (ino >= 0) {
-		dev_wd = inotify_add_watch(ino, "/dev/input", IN_CREATE | IN_DELETE | IN_ATTRIB);
-		char dir[1100];   /* (XControl's state file coming or going: written anew, so moved in, each time) */
-		snprintf(dir, sizeof dir, "%.*s", (int)(xc_name - 1 - xc_path), xc_path);
-		run_wd = inotify_add_watch(ino, dir, IN_CREATE | IN_MOVED_TO | IN_DELETE | IN_MOVED_FROM);
+	if (ino < 0)
+		return;
+	dev_wd = inotify_add_watch(ino, "/dev/input", IN_CREATE | IN_DELETE | IN_ATTRIB);
+	char dir[1100];   /* (XControl's state file coming or going: written anew, so moved in, each time) */
+	snprintf(dir, sizeof dir, "%.*s", (int)(strrchr(xc_path, '/') - xc_path), xc_path);
+	run_wd = inotify_add_watch(ino, dir, IN_CREATE | IN_MOVED_TO | IN_DELETE | IN_MOVED_FROM);
+}
+
+static int settings_read(void)   /* (0: it's been turned off) */
+{
+	static int emulate = -1, hide = -1, tmouse = -1;
+	reload = 0;
+	char was[sizeof cfg.def.name] = "";   /* (the layout in use, to go on with it: its place may have changed) */
+	if (active >= 0)
+		snprintf(was, sizeof was, "%s", cfg.layouts[active].name);
+	padcfg_load(&cfg);
+	if (!cfg.enabled)
+		return 0;
+	if (emulate != cfg.emulate || hide != cfg.hide_real || tmouse != cfg.touchpad_mouse) {
+		close_all();   /* (what's opened, and how: everything again) */
+		emulate = cfg.emulate, hide = cfg.hide_real, tmouse = cfg.touchpad_mouse;
+		scan_at = 0;
 	}
+	nfront = -1;
+	active = -1;
+	for (int i = 0; *was && i < cfg.nlayouts && active < 0; i++)
+		if (!strcmp(cfg.layouts[i].name, was))
+			active = i;
+	if (dpy)
+		front_changed();
+	apply_all();
+	state_at = 0;
+	return 1;
+}
+
+/* what's due by now. sensors_at: when their sensors have something to do next (0: nothing). Whether any of them's listened to */
+static int do_due(double *sensors_at)
+{
+	static int was_listening;
+	int listening = 0;
+	double t = now_s();
+	if (t >= xcontrol_at) {   /* (every few seconds while it has them: a crash leaves its file, and the wait ends) */
+		int was = xcontrol;
+		xcontrol_check();
+		xcontrol_at = t + (xcontrol || run_wd < 0 ? 3 : 60);
+		if (was != xcontrol)
+			scan_at = state_at = 0;
+	}
+	if (t >= scan_at && !xcontrol) {
+		scan();
+		t = now_s();   /* (a password may have been waited for) */
+		int refused = 0;
+		for (Ctl *c = ctls; c; c = c->next)
+			refused |= c->refused || (c->hiding && c->rehide && access(c->hidden[0], R_OK) == 0);
+		scan_at = t + (refused || dev_wd < 0 ? 5 : 60);   /* (nothing to try again: /dev/input says when) */
+		state_at = 0;
+	}
+	*sensors_at = 0;
+	for (Ctl *c = ctls; c; c = c->next) {
+		double due = sensors_tick(c, t);
+		if (due && (!*sensors_at || due < *sensors_at))
+			*sensors_at = due;
+		listening |= c->fd[R_SENSORS] >= 0 && !c->deaf;
+	}
+	if (t >= state_at || (was_listening && !listening)) {
+		write_state(0);
+		state_at = t + (listening ? 1 : 60);   /* (else only what's in front changes: written then) */
+	}
+	return was_listening = listening;
+}
+
+typedef struct { struct pollfd fd[MAX_FDS]; Ctl *owner[MAX_FDS]; int role[MAX_FDS], n; } Waited;   /* (owner: NULL for the display's and inotify's) */
+
+static int wait_all(Waited *q, double sensors_at)   /* (for any of their files, or till something's due. As poll says) */
+{
+	int n = 0;
+	if (dpy)
+		q->fd[n] = (struct pollfd){ConnectionNumber(dpy), POLLIN, 0}, q->owner[n] = NULL, q->role[n++] = -1;
+	if (ino >= 0)
+		q->fd[n] = (struct pollfd){ino, POLLIN, 0}, q->owner[n] = NULL, q->role[n++] = -1;
+	double wait = fmin(state_at, xcontrol_at);
+	if (!xcontrol)
+		wait = fmin(wait, scan_at);
+	if (sensors_at)
+		wait = fmin(wait, sensors_at);
+	wait = fmax(0, wait - now_s());
+	for (Ctl *c = ctls; c; c = c->next) {
+		for (int r = 0; r < 4 && n < MAX_FDS; r++)
+			if (c->fd[r] >= 0)
+				q->fd[n] = (struct pollfd){c->fd[r], POLLIN, 0}, q->owner[n] = c, q->role[n++] = r;
+		double due = gestures_next_due(&c->gest);
+		if (due >= 0 && due < wait)
+			wait = due;
+	}
+	if ((dpy && XPending(dpy)) || quit || reload || calibrate)
+		wait = 0;
+	q->n = n;
+	int ms = (int)ceil(wait * 1000);
+	struct timespec ts = {ms / 1000, ms % 1000 * 1000000L};
+	return ppoll(q->fd, (nfds_t)n, &ts, &signals_as_usual);
+}
+
+static void display_read(int listening)
+{
+	while (!x_lost && XPending(dpy)) {
+		XEvent e;
+		XNextEvent(dpy, &e);
+		if (e.type == PropertyNotify && e.xproperty.atom == a_active) {
+			front_changed();
+			state_at = listening ? state_at : 0;
+		}
+	}
+}
+
+static void files_changed(void)   /* (a device's file came or went: looked at in a moment, once udev's done) */
+{
+	char buf[4096] __attribute__((aligned(__alignof__(struct inotify_event))));
+	ssize_t len;
+	while ((len = read(ino, buf, sizeof buf)) > 0)
+		for (char *q = buf; q < buf + len;) {
+			const struct inotify_event *ev = (const struct inotify_event *)q;
+			if (ev->wd != run_wd) {
+				if (scan_at > now_s() + 0.4)
+					scan_at = now_s() + 0.4;
+			} else if (ev->len && !strcmp(ev->name, strrchr(xc_path, '/') + 1))
+				xcontrol_at = 0;
+			q += sizeof *ev + ev->len;
+		}
+}
+
+static void unplugged(Waited *q, int i)   /* (the one whose file couldn't be read) */
+{
+	Ctl *c = q->owner[i];
+	for (Ctl **p = &ctls; *p; p = &(*p)->next)
+		if (*p == c) {
+			*p = c->next;
+			break;
+		}
+	for (int j = i + 1; j < q->n; j++)   /* (its other files: not read after it's gone) */
+		if (q->owner[j] == c)
+			q->fd[j].revents = 0;
+	LOG("gone: %s", c->pad.key);
+	ctl_free(c);
+	state_at = 0;
+}
+
+int main(int argc, char **argv)
+{
+	if (argc > 1 && !strcmp(argv[1], "--give-back"))
+		return give_back();
+	debug = (argc > 1 && !strcmp(argv[1], "--debug")) || getenv("DESKPAD_DEBUG");
+	if (!only_one())
+		return 0;
+	signals_set(), display_open(), files_watch();
 	if (padcfg_xcontrol_wanted())
 		xcontrol_until = now_s() + XCONTROL_GRACE;
-	double scan_at = 0, state_at = 0, xcontrol_at = 0;
-	int emulate = -1, hide = -1, tmouse = -1, was_listening = 0;
 	while (!quit && !x_lost) {
-		if (reload) {
-			reload = 0;
-			char was[sizeof cfg.def.name] = "";   /* (the layout in use, to go on with it: its place may have changed) */
-			if (active >= 0)
-				snprintf(was, sizeof was, "%s", cfg.layouts[active].name);
-			padcfg_load(&cfg);
-			if (!cfg.enabled)
-				break;   /* (turned off) */
-			if (emulate != cfg.emulate || hide != cfg.hide_real || tmouse != cfg.touchpad_mouse) {
-				close_all();   /* (what's opened, and how: everything again) */
-				emulate = cfg.emulate, hide = cfg.hide_real, tmouse = cfg.touchpad_mouse;
-				scan_at = 0;
-			}
-			nfront = -1;
-			active = -1;
-			for (int i = 0; *was && i < cfg.nlayouts && active < 0; i++)
-				if (!strcmp(cfg.layouts[i].name, was))
-					active = i;
-			if (dpy)
-				front_changed();
-			apply_all();
-			state_at = 0;
-		}
+		if (reload && !settings_read())
+			break;
 		if (calibrate) {
 			calibrate = 0;
 			for (Ctl *c = ctls; c; c = c->next)
 				gyro_calibrate(&c->gyro);
 		}
-		double t = now_s();
-		if (t >= xcontrol_at) {   /* (every few seconds while it has them: a crash leaves its file, and the wait ends) */
-			int was = xcontrol;
-			xcontrol_check();
-			xcontrol_at = t + (xcontrol || run_wd < 0 ? 3 : 60);
-			if (was != xcontrol)
-				scan_at = state_at = 0;
-		}
-		if (t >= scan_at && !xcontrol) {
-			scan();
-			t = now_s();   /* (a password may have been waited for) */
-			int refused = 0;
-			for (Ctl *c = ctls; c; c = c->next)
-				refused |= c->refused || (c->hiding && c->rehide && access(c->hidden[0], R_OK) == 0);
-			scan_at = t + (refused || dev_wd < 0 ? 5 : 60);   /* (nothing to try again: /dev/input says when) */
-			state_at = 0;
-		}
-		double sensors_at = 0;
-		int listening = 0;
-		for (Ctl *c = ctls; c; c = c->next) {
-			double due = sensors_tick(c, t);
-			if (due && (!sensors_at || due < sensors_at))
-				sensors_at = due;
-			listening |= c->fd[R_SENSORS] >= 0 && !c->deaf;
-		}
-		if (t >= state_at || (was_listening && !listening)) {
-			write_state(0);
-			state_at = t + (listening ? 1 : 60);   /* (else only what's in front changes: written then) */
-		}
-		was_listening = listening;
-		struct pollfd pfd[MAX_FDS];
-		Ctl *owner[MAX_FDS];
-		int role[MAX_FDS], n = 0;
+		double sensors_at;
+		int listening = do_due(&sensors_at);
+		Waited q;
+		int ready = wait_all(&q, sensors_at);
 		if (dpy)
-			pfd[n] = (struct pollfd){ConnectionNumber(dpy), POLLIN, 0}, owner[n++] = NULL;
-		if (ino >= 0)
-			pfd[n] = (struct pollfd){ino, POLLIN, 0}, owner[n] = NULL, role[n++] = -1;
-		double wait = fmin(state_at, xcontrol_at);   /* (till something's due) */
-		if (!xcontrol)
-			wait = fmin(wait, scan_at);
-		if (sensors_at)
-			wait = fmin(wait, sensors_at);
-		wait = fmax(0, wait - now_s());
-		for (Ctl *c = ctls; c; c = c->next) {
-			for (int r = 0; r < 4 && n < MAX_FDS; r++)
-				if (c->fd[r] >= 0)
-					pfd[n] = (struct pollfd){c->fd[r], POLLIN, 0}, owner[n] = c, role[n++] = r;
-			double due = gestures_next_due(&c->gest);
-			if (due >= 0 && due < wait)
-				wait = due;
-		}
-		if (dpy && XPending(dpy))
-			wait = 0;
-		if (quit || reload || calibrate)
-			wait = 0;
-		int ms = (int)ceil(wait * 1000);
-		struct timespec ts = {ms / 1000, ms % 1000 * 1000000L};
-		int ready = ppoll(pfd, (nfds_t)n, &ts, &signals_as_usual);
-		if (dpy) {
-			while (!x_lost && XPending(dpy)) {
-				XEvent e;
-				XNextEvent(dpy, &e);
-				if (e.type == PropertyNotify && e.xproperty.atom == a_active) {
-					front_changed();
-					state_at = listening ? state_at : 0;
-				}
-			}
-		}
-		for (int i = 0; ready > 0 && i < n; i++) {
-			if (!pfd[i].revents || (dpy && i == 0))
+			display_read(listening);
+		for (int i = 0; ready > 0 && i < q.n; i++) {
+			if (!q.fd[i].revents || (dpy && i == 0))
 				continue;
-			if (!owner[i]) {   /* (a device file came or went: looked at in a moment, once udev's done) */
-				char buf[4096] __attribute__((aligned(__alignof__(struct inotify_event))));
-				ssize_t len;
-				while ((len = read(ino, buf, sizeof buf)) > 0)
-					for (char *q = buf; q < buf + len;) {
-						const struct inotify_event *ev = (const struct inotify_event *)q;
-						if (ev->wd != run_wd) {
-							if (scan_at > now_s() + 0.4)
-								scan_at = now_s() + 0.4;
-						} else if (ev->len && !strcmp(ev->name, xc_name))
-							xcontrol_at = 0;
-						q += sizeof *ev + ev->len;
-					}
-				continue;
-			}
-			Ctl *c = owner[i];
-			if (!ctl_read(c, role[i])) {   /* (unplugged) */
-				for (Ctl **p = &ctls; *p; p = &(*p)->next)
-					if (*p == c) {
-						*p = c->next;
-						break;
-					}
-				for (int j = i + 1; j < n; j++)   /* (its other files: not read after it's gone) */
-					if (owner[j] == c)
-						pfd[j].revents = 0;
-				LOG("gone: %s", c->pad.key);
-				ctl_free(c);
-				state_at = 0;
-			}
+			if (!q.owner[i])
+				files_changed();
+			else if (!ctl_read(q.owner[i], q.role[i]))
+				unplugged(&q, i);
 		}
 		for (Ctl *c = ctls; c; c = c->next)
 			ctl_tick(c);
