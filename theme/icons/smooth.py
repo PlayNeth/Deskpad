@@ -696,25 +696,64 @@ def pencil(p, x, y, angle, length=40, c=("ffd27a", "f59a1c", "b86408")):
         p.poly([(-1.5, -3.6), (1.5, -3.6), (0, 0)], flat("2c2c30"), None)
 
 
-def key(p, x, y, w, h):
-    p.box(x, y, w, h, D("ffffff", "eceff3", "bcc3cc"), "7a828c", 1.2, 0.9)
+# (a keyboard's sizes in whole pixels, by the picture's: a key's width and height and what's between two, how many across, how
+# many of the number pad's, how far that is from the rest, how many rows, what's about them. Its edge is a pixel more)
+KEYBOARDS = {16: (1, 1, 1, 5, 1, 2, 3, 1), 20: (1, 1, 1, 6, 2, 2, 4, 1), 22: (1, 1, 1, 7, 2, 2, 4, 1), 24: (1, 1, 1, 8, 2, 2, 4, 1),
+             32: (2, 2, 1, 7, 2, 3, 4, 1), 48: (3, 3, 1, 7, 3, 4, 5, 2), 64: (4, 4, 1, 8, 3, 5, 5, 2)}
+
+
+def keys(size):
+    """a keyboard for a picture so big: its case's width and height, its keys (x, y, width, height), and how many pixels make one
+    of its own (twice 48, 64: the same, each pixel two)"""
+    n = next((s for s in (64, 48) if size > s and size % s == 0), max((s for s in KEYBOARDS if s <= size), default=16))
+    f = size // n if size % n == 0 else 1
+    w, h, gap, across, pad, apart, rows, about = KEYBOARDS[n]
+    edge, wide, out = about + 1, across * (w + gap) - gap, []
+    y = edge
+    for r in range(rows):
+        if r == rows - 1:   # (the space bar, between two or three others)
+            row = [1, wide - 4, 1] if w == 1 else [2, 2, wide - 9, 2] if w == 2 else [w + (w + 1) // 2] * 2
+            if len(row) == 2:
+                row.insert(1, wide - sum(row) - 2 * gap)
+        else:   # (each row a little to the right of the one above, a wide key at its end)
+            by = 0 if not r or w == 1 else r % 2 if w == 2 else min(r, w - 1)
+            row = [w + by] + [w] * (across - 3) + [2 * w + gap - by] if by else [w] * across
+        x = edge
+        for k in row:
+            out.append((x, y, k, h))
+            x += k + gap
+        x = edge + wide + apart
+        for i in range(pad):   # (a wide 0, a tall Enter, where there's room)
+            if w < 3 or r < rows - 2 or (r == rows - 2 and i < pad - 1):
+                out.append((x, y, w, h))
+            elif r == rows - 2:
+                out.append((x, y, w, 2 * h + gap))
+            elif i == 0:
+                out.append((x, y, (pad - 1) * (w + gap) - gap, h))
+            x += w + gap
+        y += h + gap + (rows > 4 and not r)   # (the function keys a little apart)
+    case = 2 * edge + wide + apart + pad * (w + gap) - gap, y - gap + edge
+    return *(f * v for v in case), [tuple(f * v for v in k) for k in out], f
 
 
 def keyboard(p):
-    p.shadow(32, 49, 30, 4)
-    p.box(2, 17, 60, 31, D("f6f2e6", "ddd5c0", "aea58a"), OUT, 3)
-    if p.px < 20:   # (two rows and the space bar)
-        p.cells(32, 33, ("k kk kk kk k", "            ", "k kk kk kk k", "            ", "  kkkkkkkk  "), {"k": "6c727c"})
-        return
-    if p.tiny:
-        for r in range(3):   # (a pixel or two each, a pixel between them)
-            for i in range(9):
-                p.box(6 + i * 6, 22 + r * 8, 4, 4, flat("8a8f98"), None)
-        return
-    for r in range(3):
-        for i in range(8):
-            key(p, 6.2 + i * 6.6, 21 + r * 6, 5.4, 4.8)
-    key(p, 6.2, 39, 5.4, 4.8), key(p, 12.8, 39, 38.4, 4.8), key(p, 52.4, 39, 5.4, 4.8)
+    n = round(p.px)
+    w, h, places, f = keys(n)
+    cable = max(3, round(9 * p.k))
+    left, top = (n - w) // 2, round((n - h - cable) / 2) + cable
+    p.shadow(32, (top + h) / p.k + 0.5, 30, 3.2)
+    y = top / p.k + 1
+    p.curve([(30, y), (30, y - 7, 33, y - 6.5, 40, y - 6.5), (47, y - 6.5, 48, y - 6.5, 49.5, y - 9.5)], "4a4d55", 3 if n < 32 else 2.4)
+    p.box(left / p.k, top / p.k, w / p.k, h / p.k, D("fdfbf4", "e6dfcd", "bdb399"), OUT, 4 if n < 32 else 3.2)
+    x0, y0 = round(p.ox) + left, round(p.oy) + top
+    for x, y, kw, kh in places:
+        p.ink("33363f")
+        p.c.rectangle(x0 + x, y0 + y, kw, kh)
+        p.c.fill()
+        if kh > 2 * f:   # (the light on its upper edge)
+            p.ink("6d7280")
+            p.c.rectangle(x0 + x, y0 + y, kw, f)
+            p.c.fill()
 
 
 def mouse(p):
@@ -1525,7 +1564,23 @@ def pointer(p):
 
 @pic("deskpad-osk")
 def on_screen_keyboard(p):
-    put(p, keyboard, 0, -8, 64), put(p, pointer, 32, 26, 38)
+    put(p, keyboard, 0, -7, 64), put(p, pointer, 32, 26, 38)
+
+
+def figure(p, c="ffffff"):
+    """someone with their arms out"""
+    if p.px < 30:
+        p.cells(32, 32, ("   ff   ", "   ff   ", "ffffffff", "  ffff  ", "   ff   ", "  ffff  ", " ff  ff ", " f    f ") if p.px < 20 else
+                ("    ff    ", "   ffff   ", "    ff    ", "ffffffffff", "ffffffffff", "   ffff   ", "   ffff   ", "   ffff   ", "  ff  ff  ", "  ff  ff  ", " ff    ff "), {"f": c})
+        return
+    p.oval(32, 14.5, 4.6, 4.6, flat(c), None)
+    half = [(36, 22.6), (47.5, 19.6), (49.5, 22.5), (48.6, 25), (38, 28.2), (38, 34.5), (42.6, 49.5), (41, 52.3), (38, 51.4), (33, 38.5)]
+    p.poly(half + [(64 - x, y) for x, y in reversed(half)], flat(c), None)
+
+
+@pic("preferences-desktop-accessibility")
+def accessibility(p):
+    badge(p, "2f6fd8", "0f2f78"), figure(p)
 
 
 @pic("deskpad-admin")

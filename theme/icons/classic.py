@@ -495,8 +495,20 @@ def keys(pen, x, y, w, h):
 
 @icon("devices", "input-keyboard")
 def _kbd(pen):
-    pen.bevel(1, 9, 30, 15, BEIGE)
-    keys(pen, 3, 11.5, 26, 10)
+    w, h, places, f = smooth.keys(pen.n)
+    cable = max(3, round(9 * pen.n / 64))
+    x, y = (pen.n - w) // 2, round((pen.n - h - cable) / 2) + cable
+    a, b, up = x + w * 45 // 100, x + w * 3 // 4, y - max(2, cable * 2 // 3)
+    pen.d.line([(a, y), (a, up), (b, up), (b, y - cable)], fill=OUTLINE, width=f)
+    for i in range(f):
+        pen.d.rectangle((x + i, y + i, x + w - 1 - i, y + h - 1 - i), fill=BEIGE, outline=OUTLINE)
+    if pen.n >= 32:   # (its light and its shade)
+        l, t, r, u = x + f, y + f, x + w - 1 - f, y + h - 1 - f
+        pen.d.line([(l, u), (r, u), (r, t)], fill=BEIGE_LO)
+        pen.d.line([(l, u), (l, t), (r, t)], fill=WHITE)
+    for kx, ky, kw, kh in places:
+        edge = kh > 2 * f
+        pen.d.rectangle((x + kx, y + ky, x + kx + kw - 1, y + ky + kh - 1), fill=WHITE if edge else (96, 96, 96, 255), outline=GRAY if edge else None)
 
 
 @icon("devices", "input-mouse")
@@ -1354,7 +1366,18 @@ def _magnify(pen):
     magnifier(pen, 2, 2, 28)
 
 
-@icon("apps", "deskpad-osk", "onboard", "preferences-desktop-accessibility")
+@icon("apps", "preferences-desktop-accessibility")
+def _access(pen):
+    pen.ellipse(1, 1, 30, 30, (0, 0, 168, 255), OUTLINE)
+    one = smooth.Pen(pen.n)
+    smooth.figure(one)
+    who = one.image().getchannel("A").point(lambda a: 255 if a > 127 else 0)
+    if pen.n >= 30:   # (both sides alike)
+        who.paste(ImageOps.mirror(who.crop((0, 0, pen.n // 2, pen.n))), (pen.n - pen.n // 2, 0))
+    pen.img.paste(WHITE, (0, 0), who)
+
+
+@icon("apps", "deskpad-osk", "onboard")
 def _osk(pen):
     window_shape(pen, 1, 3, 30, 22, body=FACE)
     keys(pen, 3, 10, 26, 11)
