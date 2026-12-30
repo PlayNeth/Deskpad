@@ -150,10 +150,11 @@ EXTRA_sheet = $(WORKS_OBJ) $(PLOT_OBJ)
 ART_OBJ = apps/show/geom.o apps/show/paint.o apps/show/node.o apps/show/art.o apps/show/odg.o
 EXTRA_write = $(WORKS_OBJ) $(PLOT_OBJ) apps/sheet/numfmt.o $(PROOF_OBJ) $(ART_OBJ)
 # (Show's text is Write's: its paragraphs, its lines, its rich text)
-EXTRA_show = $(WORKS_OBJ) $(PLOT_OBJ) apps/sheet/numfmt.o $(PROOF_OBJ) apps/write/text.o apps/write/lay.o apps/write/files.o apps/write/kept.o apps/write/docx.o apps/write/odt.o apps/write/rtf.o apps/write/shape.o apps/write/track.o apps/write/pics.o
+TEXT_OBJ = $(addprefix apps/write/,text.o lay.o layline.o layblock.o laydraw.o files.o kept.o docx.o docxstyle.o docxdraw.o docxout.o odt.o rtf.o shape.o track.o pics.o)
+EXTRA_show = $(WORKS_OBJ) $(PLOT_OBJ) apps/sheet/numfmt.o $(PROOF_OBJ) $(TEXT_OBJ)
 LIBS_show = $(LIBS_write)
 # (Folio's books are laid out as Write's documents are; its pictures are FFmpeg's to read)
-EXTRA_folio = $(WORKS_OBJ) $(PLOT_OBJ) apps/sheet/numfmt.o apps/write/text.o apps/write/lay.o apps/write/files.o apps/write/kept.o apps/write/docx.o apps/write/odt.o apps/write/rtf.o apps/write/shape.o apps/write/track.o apps/write/pics.o $(ART_OBJ) common/raster.o common/imgio.o common/thumbs.o common/checksum.o
+EXTRA_folio = $(WORKS_OBJ) $(PLOT_OBJ) apps/sheet/numfmt.o $(TEXT_OBJ) $(ART_OBJ) common/raster.o common/imgio.o common/thumbs.o common/checksum.o
 LIBS_folio = $(LIBS_write) $(shell pkg-config --libs libavformat libavcodec libavutil libswscale)
 LIBS_write = -lz -pthread -ldl $(shell pkg-config --libs harfbuzz-subset)
 LIBS_sheet = -lz $(shell pkg-config --libs harfbuzz-subset)
@@ -410,7 +411,7 @@ check:
 
 # the message template, pulled out of the sources again (then merge it into each po/<language>.po)
 pot:
-	python3 tools/xgettext.py po/deskpad.pot src/*.c apps/cpl/*.c apps/explorer/*.c daemons/volume/*.c daemons/notify/*.c daemons/polkit/*.c daemons/padsvc/*.c daemons/lock/*.c daemons/connections/*.c apps/taskmgr/*.c apps/media/*.c apps/moviemaker/*.c apps/calc/*.c apps/shot/*.c apps/notepad/*.c apps/paint/*.c apps/archive/*.c apps/disks/*.c apps/security/*.c apps/defrag/main.c apps/firewall/*.c apps/clipboard/*.c daemons/greeter/*.c $(SMALL:%=apps/%/*.c) apps/works/*.c common/*.c common/applets.h data/org.deskpad.policy.in
+	python3 tools/xgettext.py po/deskpad.pot src/*.c apps/cpl/*.c apps/explorer/*.c daemons/volume/*.c daemons/notify/*.c daemons/polkit/*.c daemons/padsvc/*.c daemons/lock/*.c daemons/connections/*.c apps/taskmgr/*.c apps/media/*.c apps/moviemaker/*.c apps/calc/*.c apps/shot/*.c apps/notepad/*.c apps/paint/*.c apps/archive/*.c apps/disks/*.c apps/security/*.c apps/defrag/main.c apps/firewall/*.c apps/clipboard/*.c daemons/greeter/*.c $(SMALL:%=apps/%/*.c) apps/works/*.c common/*.c common/applets.h apps/sheet/pivotjob.h data/org.deskpad.policy.in
 
 # (and all it includes, as the compiler tells it: the lists below are for what was compiled before that was kept. Made with
 # another idea of a window than the rest of a program has, an object would bring it down)

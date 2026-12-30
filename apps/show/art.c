@@ -8,7 +8,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define EMU 12700.0
 #define E(v) lround((v) * EMU)
 
 /* ---------- colours ---------- */

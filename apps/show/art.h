@@ -37,6 +37,7 @@ int is(const Node *n, const char *name);
 const char *tree_type(const Node *types, const char *part);   /* (what [Content_Types].xml, read, says a part is) */
 
 /* ---- art.c ---- */
+#define EMU 12700.0                       /* (a point, as Office's drawings count) */
 typedef struct {                          /* (whose: what a theme's colour is, by its name; a picture's number, by its relation) */
 	void *arg;
 	uint32_t (*named)(void *arg, const char *name, uint32_t ph);

@@ -8,8 +8,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define EMU 12700.0
-
 typedef struct { char part[160]; Node *root, *rels; } Part;
 enum { MOST_PARTS = 4000 };
 typedef struct {

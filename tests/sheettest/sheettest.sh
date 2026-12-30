@@ -6,7 +6,7 @@ R=$(realpath "${1:-$D/../..}")
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 S=$R/apps/sheet W=$R/apps/works C=$R/common
 r=0
-for f in $S/{book,eval,formula,numfmt,files,xlsx,ods,tables,looks,cond,condfile,chartfile,picfile,pivotfile,pivot}.c \
+for f in $S/{book,eval,formula,numfmt,files,xlsx,ods,tables,looks,cond,condfile,chartfile,picfile,pivotfile,pivot,pivottree,pivotin,pivotsum,pivotcells,pivotout}.c \
          $W/{put,plotfile,color}.c $C/{zip,xml,i18n,config}.c $D/sheettest.c; do
 	echo "$T/$(basename "${f%.c}").o $f"
 done | xargs -P "$(nproc)" -n 2 gcc -std=c11 -D_DEFAULT_SOURCE -Wall -Wextra -Wno-unused-parameter -O1 -g1 \
