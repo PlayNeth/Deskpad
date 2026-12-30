@@ -157,6 +157,7 @@ void progress_open(UiWindow *owner, const char *title, const char *text, int way
 		p_fly->draw = draw_fly;
 		p_text = ui_add(pw, UI_LABEL, 20, 58, 340, 16, "");
 		p_file = ui_add(pw, UI_LABEL, 20, 76, 340, 16, "");
+		p_text->clip = p_file->clip = 1;   /* (a long name ends in "...": there's one line for each) */
 		p_bar = ui_add(pw, UI_PROGRESS, 20, 98, 340, 16, "");
 		p_size = ui_add(pw, UI_LABEL, 20, 121, 258, 16, "");
 		p_left = ui_add(pw, UI_LABEL, 20, 139, 258, 16, "");

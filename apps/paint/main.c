@@ -620,17 +620,19 @@ static void ask_save_then(void (*then)(void))
 	char t[600];
 	snprintf(t, sizeof t, _("Save changes to %.400s?"), *P.path ? path_name(P.path) : _("untitled"));   /* (its name alone, as Windows asks) */
 	ask_then = then;
-	ask_win = ui_window(_("Paint"), 340, 100, 1);
+	int th = ui_label_h(t, 308);   /* (a long name takes more lines) */
+	th = th < 30 ? 30 : th;
+	ask_win = ui_window(_("Paint"), 340, 70 + th, 1);
 	if (!ask_win)
 		return;
 	ask_win->on_destroy = ask_gone;
-	ui_add(ask_win, UI_LABEL, 16, 18, 308, 30, t);
-	Widget *y = ui_add(ask_win, UI_BUTTON, 340 - 3 * 81 - 10, 62, 75, 23, _("Yes"));
+	ui_add(ask_win, UI_LABEL, 16, 18, 308, th, t);
+	Widget *y = ui_add(ask_win, UI_BUTTON, 340 - 3 * 81 - 10, 32 + th, 75, 23, _("Yes"));
 	y->is_default = 1;
 	y->on_change = ask_yes;
-	Widget *n = ui_add(ask_win, UI_BUTTON, 340 - 2 * 81 - 10, 62, 75, 23, _("No"));
+	Widget *n = ui_add(ask_win, UI_BUTTON, 340 - 2 * 81 - 10, 32 + th, 75, 23, _("No"));
 	n->on_change = ask_no;
-	Widget *c = ui_add(ask_win, UI_BUTTON, 340 - 81 - 10, 62, 75, 23, _("Cancel"));
+	Widget *c = ui_add(ask_win, UI_BUTTON, 340 - 81 - 10, 32 + th, 75, 23, _("Cancel"));
 	c->is_cancel = 1;
 	c->on_change = ask_cancel;
 	XSetTransientForHint(ui_display(), ask_win->xwin, win->xwin);

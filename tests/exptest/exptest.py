@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """exptest.py PROGRAMS FOLDER XSERVER [PART...]: Explorer's windows and the desktop's icons, driven as they're used, on an X server
 of its own: pictures put on the desktop and into its slide show; several files renamed at once; a file's checksums
-in its Properties; tabs that were closed, back; the Preview Pane. Prints problems only."""
+in its Properties; tabs that were closed, back; the Preview Pane; the boxes about files of long names. Prints problems only."""
 import os, re, subprocess, sys, time
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'harness'))
 sys.dont_write_bytecode = True   # (nothing left in the source)
 from place import place
 
 PROGS, DIR, XSERVER = sys.argv[1:4]
-PARTS = sys.argv[4:] or ['pictures', 'rename', 'checksums', 'tabs', 'preview']
+PARTS = sys.argv[4:] or ['pictures', 'rename', 'checksums', 'tabs', 'preview', 'longnames']
 HOME = DIR + '/home'
 CONF = HOME + '/c/deskpad'
 DESK = HOME + '/Desktop'
@@ -615,6 +615,39 @@ def preview():
     if setting('preview') != 'false':
         say('preview: put away, and it is remembered as', setting('preview'))
     e.close()
+
+
+# ---------- a name as long as they get, in the copying box and in the one that asks: on its own lines ----------
+def longnames():
+    A, B = FILES + '/' + 'a long name of a folder, ' * 6, FILES + '/' + 'another long name of a folder ' * 6
+    name = 'ror2-base-bossdamagebonus_assets_all_' + '453ca9c85f65ddd29987ef30d069258e' * 6 + '.bundle'
+    write(f'{A}/{name}', bytes(60 << 20)), write(f'{A}/{name}s/x'), os.makedirs(f'{B}/{name}s')
+    log = DIR + '/names.log'
+    os.environ.update(DESKPAD_UI_CHECK='1', SLOW_COPY='1', LD_PRELOAD=DIR + '/slow.so')   # (the toolkit says what doesn't fit)
+    p = [subprocess.Popen([PROGS + '/deskpad-explorer', d], stdout=subprocess.DEVNULL, stderr=open(log, 'a')) for d in (A, B)]
+    for k in 'DESKPAD_UI_CHECK', 'SLOW_COPY', 'LD_PRELOAD':
+        os.environ.pop(k)
+    there = lambda title: run('xdotool', 'search', '--onlyvisible', '--name', title).split()
+    until(lambda: there('^another long') and there('^a long'), 15), time.sleep(0.5)
+
+    def to(title, *keys):
+        run('xdotool', 'windowactivate', '--sync', there(title)[0]), time.sleep(0.4)
+        key(*keys)
+    for what, title in ('File', '^Copying'), ('File', 'File Replace$'), ('Folder', 'Folder Replace$'):
+        to('^a long', 'End' if what == 'File' else 'Home', 'ctrl+c')   # (folders come first)
+        to('^another long', 'ctrl+v')
+        if not until(lambda: there(title), 6):
+            say('long names: there is no window', title)
+        time.sleep(1.2)
+        if 'Copy' in title:
+            until(lambda: not there(title), 8)
+        else:
+            key('Escape')
+    for q in p:
+        q.terminate(), q.wait()
+    for l in open(log, errors='replace'):
+        if 'label' in l or 'on top' in l or 'Sanitizer' in l:
+            say('long names:', l.strip()[:160])
 
 
 for part in PARTS:

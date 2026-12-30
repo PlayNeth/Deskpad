@@ -176,7 +176,9 @@ void drive_properties(const char *where)
 	Widget *w = ui_add(uw, UI_CUSTOM, px, py, 32, 32, "");
 	w->draw = draw_icon;
 	ui_on_page(w, t, 0);
-	ui_on_page(ui_add(uw, UI_LABEL, px + 48, py + 8, pw - 48, 16, name), t, 0);
+	w = ui_add(uw, UI_LABEL, px + 48, py + 8, pw - 48, 16, name);
+	w->clip = 1;
+	ui_on_page(w, t, 0);
 	int y = py + 44;
 	w = ui_add(uw, UI_CUSTOM, px, y, pw, 2, "");
 	w->draw = ui_draw_etched;
@@ -228,7 +230,9 @@ void drive_properties(const char *where)
 	else
 		snprintf(drv, sizeof drv, _("Drive %s"), *d_dev ? d_dev : d_mount);
 	int dw = font_width(ui_font(0), drv, -1);
-	ui_on_page(ui_add(uw, UI_LABEL, px + (dw < pw2 ? (pw2 - dw) / 2 : 0), y, pw2, 16, drv), t, 0);
+	w = ui_add(uw, UI_LABEL, px + (dw < pw2 ? (pw2 - dw) / 2 : 0), y, pw2, 16, drv);
+	w->clip = 1;
+	ui_on_page(w, t, 0);
 	/* Tools */
 	y = py;
 	ui_on_page(ui_add(uw, UI_GROUP, px, y, pw, 92, _("Error-checking")), t, 1);

@@ -1054,7 +1054,9 @@ static void props_gone(UiWindow *uw)
 static void row_label(UiWindow *uw, Widget *tabs, int page, int x, int y, int w, const char *k, const char *v)
 {
 	ui_on_page(ui_add(uw, UI_LABEL, x, y, 110, 16, k), tabs, page);
-	ui_on_page(ui_add(uw, UI_LABEL, x + 114, y, w - 114, 16, *v ? v : _("Unknown")), tabs, page);
+	Widget *l = ui_add(uw, UI_LABEL, x + 114, y, w - 114, 16, *v ? v : _("Unknown"));
+	l->clip = 1;
+	ui_on_page(l, tabs, page);
 }
 
 static void properties(const Dev *dev)
@@ -1085,7 +1087,9 @@ static void properties(const Dev *dev)
 		setf(ic->icon_name, sizeof ic->icon_name, "%s", icon_of(d));
 		ic->icon_size = 32;
 		ui_on_page(ic, t, page);
-		ui_on_page(ui_add(uw, UI_LABEL, px + 48, py + 8, pw - 48, 16, d->name), t, page);
+		Widget *name = ui_add(uw, UI_LABEL, px + 48, py + 8, pw - 48, 16, d->name);
+		name->clip = 1;
+		ui_on_page(name, t, page);
 	}
 	int y = py + 48;
 	/* General */

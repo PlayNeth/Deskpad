@@ -553,6 +553,7 @@ static void open_props(int at)
 	for (int i = 0; i < 8; i++) {
 		ui_add(props_w, UI_LABEL, 12, 14 + i * 20, 84, 16, k[i]);
 		props.f[i] = ui_add(props_w, UI_LABEL, 100, 14 + i * 20, W - 12 - 80 - 8 - 100, 16, "");
+		props.f[i]->clip = 1;
 	}
 	const char *const bl[3] = {_("Previous"), _("Next"), _("Copy")};   /* (Windows' arrows, and its Copy) */
 	for (int i = 0; i < 3; i++) {

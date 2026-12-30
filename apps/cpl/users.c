@@ -730,7 +730,9 @@ static void general_page(const User *u, int px, int py, int pw)
 	ui_set_items(p_shell, names, nshells);
 	p_shell->value = cur;
 	ui_on_page(ui_add(w, UI_LABEL, px, py + 98, 90, 16, _("Home folder:")), props->tabs, 0);
-	ui_on_page(ui_add(w, UI_LABEL, px + 94, py + 98, pw - 94, 30, u->home), props->tabs, 0);
+	Widget *home = ui_add(w, UI_LABEL, px + 94, py + 98, pw - 94, 30, u->home);
+	home->clip = 1;
+	ui_on_page(home, props->tabs, 0);
 	ui_on_page(p_name, props->tabs, 0);
 	ui_on_page(p_full, props->tabs, 0);
 	ui_on_page(p_shell, props->tabs, 0);

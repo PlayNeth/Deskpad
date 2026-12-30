@@ -147,8 +147,8 @@ static void ring(int alarm, const char *title, const char *text)
 	snprintf(ic->icon_name, sizeof ic->icon_name, "deskpad-clock");
 	ic->icon_size = 48;
 	Widget *t = ui_add(r->uw, UI_LABEL, 76, 18, w - 90, 18, title);
-	t->value = 1;
-	ui_add(r->uw, UI_LABEL, 76, 40, w - 90, 40, text);
+	t->value = t->clip = 1;
+	ui_add(r->uw, UI_LABEL, 76, 40, w - 90, 40, text)->clip = 1;
 	int bx = w - 12 - 90;
 	Widget *d = ui_add(r->uw, UI_BUTTON, bx, h - 35, 90, 23, _("Dismiss"));
 	d->on_change = dismiss_clicked;

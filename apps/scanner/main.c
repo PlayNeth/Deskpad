@@ -380,6 +380,7 @@ static void name_page(void)
 	n_browse = ui_add(win, UI_BUTTON, WIN_W - 22 - bw, y + 127, bw, 23, _("Browse..."));
 	n_browse->on_change = browse_clicked;
 	n_example = ui_add(win, UI_LABEL, ix, y + 162, WIN_W - ix - 22, 32, "");
+	n_example->clip = 1;
 	n_delete = ui_add(win, UI_CHECK, ix, y + 206, WIN_W - ix - 22, 18,
 	                  _("Delete the pictures from the camera after copying them"));
 	Widget *ws[] = {n_name_l, n_name, n_type_l, n_type, n_dir_l, n_dir, n_browse, n_example, n_delete};
@@ -476,7 +477,7 @@ static void finish_page(void)
 	int x = BANNER_W + 20, w = WIN_W - x - 20;
 	f_body = ui_add(win, UI_LABEL, x, 96, w, 32, "");
 	f_dir = ui_add(win, UI_LABEL, x, 146, w, 32, "");
-	f_dir->value = 1;
+	f_dir->value = f_dir->clip = 1;
 	f_more = ui_add(win, UI_LABEL, x, 186, w, 80, "");
 	f_open = ui_add(win, UI_CHECK, x, WIN_H - FOOTER_H - 66, w, 18, _("Open the folder"));
 	f_open->value = 1;

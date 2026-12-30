@@ -338,10 +338,13 @@ static void draw_label(UiWindow *uw, Widget *wd, Surface *s)
 		char line[600];
 		const char *t = p;
 		int len = take;
-		if (cut && k == n - 1) {   /* (whole characters dropped until it fits with the dots) */
-			int dots = font_width(f, "...", 3);
+		if (cut && k == n - 1) {   /* (as many whole characters as fit with the dots, not only its whole words) */
+			int dots = font_width(f, "...", 3), all = (int)strcspn(p, "\n");
 			if (len > 590)
 				len = 590;
+			for (int more = len; more < all && more < 590 && font_width(f, p, more) + dots <= wd->w; len = more)
+				while (++more < all && ((unsigned char)p[more] & 0xc0) == 0x80)
+					;
 			while (len > 0 && font_width(f, p, len) + dots > wd->w)
 				while (--len > 0 && ((unsigned char)p[len] & 0xc0) == 0x80)
 					;
@@ -772,6 +775,8 @@ void ui_redraw_rects(UiWindow *uw, XRectangle *r, int n)
 		draw_unclip(&uw->buf);
 		ui_present(uw, r[k].x, r[k].y, r[k].width, r[k].height);
 	}
+	if (ui_checking)   /* (what's come to be shown since: a progress window's file) */
+		ui_check_window(uw);
 }
 
 void ui_refresh(UiWindow *uw)

@@ -356,23 +356,25 @@ void ask_password(int wrong, void (*then)(void), void (*cancelled)(void))
 {
 	if (pass_win)
 		return;
-	pass_win = ui_window(_("Enter Password"), 340, 132, 1);
+	char t[400];
+	snprintf(t, sizeof t, wrong ? _("That password isn't right. Enter the password for %s:") : _("Enter the password for %s:"),
+	         path_name(arc.file));
+	int th = ui_label_h(t, 274);   /* (a long name takes more lines) */
+	th = th < 32 ? 32 : th;
+	pass_win = ui_window(_("Enter Password"), 340, 100 + th, 1);
 	if (!pass_win)
 		return;
 	pass_then = then, pass_cancelled = cancelled;
 	pass_win->on_destroy = pass_gone;
 	Widget *ic = ui_add(pass_win, UI_ICON, 12, 12, 32, 32, "");
 	snprintf(ic->icon_name, sizeof ic->icon_name, "dialog-password");
-	char t[400];
-	snprintf(t, sizeof t, wrong ? _("That password isn't right. Enter the password for %s:") : _("Enter the password for %s:"),
-	         path_name(arc.file));
-	ui_add(pass_win, UI_LABEL, 54, 12, 274, 32, t);
-	pass_edit = ui_add(pass_win, UI_EDIT, 54, 52, 274, 21, "");
+	ui_add(pass_win, UI_LABEL, 54, 12, 274, th, t);
+	pass_edit = ui_add(pass_win, UI_EDIT, 54, 20 + th, 274, 21, "");
 	pass_edit->password = 1;
 	pass_edit->on_activate = pass_ok;
-	Widget *o = ui_add(pass_win, UI_BUTTON, 340 - 12 - 75 - 6 - 75, 132 - 35, 75, 23, _("OK"));
+	Widget *o = ui_add(pass_win, UI_BUTTON, 340 - 12 - 75 - 6 - 75, 65 + th, 75, 23, _("OK"));
 	o->is_default = 1, o->on_change = pass_ok;
-	Widget *c = ui_add(pass_win, UI_BUTTON, 340 - 12 - 75, 132 - 35, 75, 23, _("Cancel"));
+	Widget *c = ui_add(pass_win, UI_BUTTON, 340 - 12 - 75, 65 + th, 75, 23, _("Cancel"));
 	c->is_cancel = 1, c->on_change = pass_no;
 	pass_win->focus = pass_edit;
 	if (win)

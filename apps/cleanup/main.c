@@ -390,6 +390,7 @@ static void busy_window(const char *title, const char *text)
 	ui_add(busy, UI_LABEL, 56, 12, W - 68, 44, text);
 	bar = ui_add(busy, UI_PROGRESS, 12, 66, W - 24, 18, "");
 	busy_cur = ui_add(busy, UI_LABEL, 12, 92, W - 24, 30, "");
+	busy_cur->clip = 1;
 	Widget *c = ui_add(busy, UI_BUTTON, W - 12 - 75, H - 35, 75, 23, _("Cancel"));
 	c->is_cancel = 1;
 	c->on_change = cancel_clicked;

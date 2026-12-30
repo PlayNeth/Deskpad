@@ -863,7 +863,9 @@ static void properties(void)
 	snprintf(rows[n++].value, sizeof rows[0].value, "%s", *when ? when : _("Unknown"));
 	int own = n;
 	n += exif_read(p->path, rows + n, 25 - n);
-	int h = 14 + 24, lines[25];
+	int named = ui_text_lines(path_name(p->path), W - 28, 0) * 14;   /* (a long name, as many lines as it takes) */
+	named = named < 16 ? 16 : named;
+	int h = 14 + named + 8, lines[25];
 	for (int i = 0; i < n; i++) {   /* (a long folder, or a lens's whole name: on as many lines as it takes) */
 		lines[i] = ui_text_lines(rows[i].value, W - 28 - LW - 4, 0);
 		h += (lines[i] > 1 ? lines[i] * 14 + 3 : 17) + (i == own ? 14 : 0);
@@ -873,8 +875,8 @@ static void properties(void)
 	if (!uw)
 		return;
 	uw->on_key = props_key;
-	ui_add(uw, UI_LABEL, 14, 14, W - 28, 16, path_name(p->path));
-	int y = 14 + 24;
+	ui_add(uw, UI_LABEL, 14, 14, W - 28, named, path_name(p->path));
+	int y = 14 + named + 8;
 	for (int i = 0; i < n; i++) {
 		char label[64];
 		if (i == own) {

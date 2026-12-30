@@ -86,6 +86,7 @@ static void prog_open(void *arg)   /* (only for copies that take a while: after 
 	prog->data = anim;
 	prog_name = ui_add(prog, UI_LABEL, 20, 58, 340, 16, "");
 	prog_from = ui_add(prog, UI_LABEL, 20, 76, 340, 16, "");
+	prog_name->clip = prog_from->clip = 1;   /* (a long name ends in "...": there's one line for each) */
 	prog_bar = ui_add(prog, UI_CUSTOM, 20, 98, 340, 16, "");
 	prog_bar->draw = draw_prog_bar;
 	prog_left = ui_add(prog, UI_LABEL, 20, 120, 250, 16, "");
@@ -269,28 +270,38 @@ static void ask_next(void)
 		return;
 	}
 	int folder = S_ISDIR(ask_old.st_mode) && S_ISDIR(ask_new.st_mode), rest = ask.nconf - ask.at - 1;
-	int bottom = (folder ? 102 : 184) + (rest > 0 ? 28 : 4);   /* (where the buttons go) */
+	char t[NAME_MAX + 512], o[160], w[160], *more = NULL;
+	if (folder) {
+		snprintf(t, sizeof t, _("This folder already contains a folder named '%s'.\n\nIf the files in the existing folder "
+		                        "have the same names as files in the folder you are moving or copying, they will be "
+		                        "replaced. Do you still want to move or copy the folder?"), base);
+		if ((more = strstr(t, "\n\n")))   /* (in two: a label holds only so much) */
+			*more = 0, more += 2;
+	} else
+		snprintf(t, sizeof t, S_ISDIR(ask_old.st_mode) ? _("This folder already contains a folder named '%s'.")
+		                                               : _("This folder already contains a file named '%s'."), base);
+	int tw = folder ? 366 : 412, lh = font_height(ui_font(0)) + 1;
+	int th = ui_text_lines(t, tw, 0) * lh, mh = more ? ui_text_lines(more, tw, 0) * lh : 0;
+	int top = folder ? th + lh + mh : th;   /* (the height of the words: a long name takes more lines) */
+	top = top < (folder ? 80 : 32) ? folder ? 80 : 32 : top;
+	int bottom = top + (folder ? 22 : 152) + (rest > 0 ? 28 : 4);   /* (where the buttons go) */
 	ask_win = ui_window(folder ? _("Confirm Folder Replace") : _("Confirm File Replace"), 440, bottom + 23 + 12, 1);
 	if (!ask_win) {
 		ask_cancel(NULL);
 		return;
 	}
 	ask_win->on_close = ask_closed;
-	char t[NAME_MAX + 512], o[160], w[160];
 	int y = 14;
 	if (folder) {
-		snprintf(t, sizeof t, _("This folder already contains a folder named '%s'.\n\nIf the files in the existing folder "
-		                        "have the same names as files in the folder you are moving or copying, they will be "
-		                        "replaced. Do you still want to move or copy the folder?"), base);
 		Widget *pic = ui_add(ask_win, UI_CUSTOM, 14, y, 32, 32, "");
 		pic->draw = draw_old;
-		ui_add(ask_win, UI_LABEL, 60, y, 366, 80, t);
-		y += 88;
+		ui_add(ask_win, UI_LABEL, 60, y, tw, th, t);
+		if (more)
+			ui_add(ask_win, UI_LABEL, 60, y + th + lh, tw, mh, more);
+		y += top + 8;
 	} else {
-		snprintf(t, sizeof t, S_ISDIR(ask_old.st_mode) ? _("This folder already contains a folder named '%s'.")
-		                                               : _("This folder already contains a file named '%s'."), base);
-		ui_add(ask_win, UI_LABEL, 14, y, 412, 32, t);
-		y += 40;
+		ui_add(ask_win, UI_LABEL, 14, y, tw, top, t);
+		y += top + 8;
 		ui_add(ask_win, UI_LABEL, 14, y, 412, 16, _("Would you like to replace the existing one"));
 		y += 22;
 		Widget *pic = ui_add(ask_win, UI_CUSTOM, 40, y, 32, 32, "");
@@ -316,8 +327,12 @@ static void ask_next(void)
 	static const char *const labels[4] = {N_("Replace"), N_("Rename"), N_("Skip"), N_("Cancel")};
 	void (*const fns[4])(Widget *) = {ask_replace, ask_rename, ask_skip, ask_cancel};
 	Widget *b[4];
+	int bw = 75;   /* (all as wide as the longest caption needs, while there's room) */
+	for (int i = 0; i < 4; i++)
+		bw = ui_text_w(_(labels[i]), 0) + 18 > bw ? ui_text_w(_(labels[i]), 0) + 18 : bw;
+	bw = bw > 98 ? 98 : bw;
 	for (int i = 0; i < 4; i++) {
-		b[i] = ui_add(ask_win, UI_BUTTON, 440 - 14 - (4 - i) * 81 + 6, y, 75, 23, _(labels[i]));
+		b[i] = ui_add(ask_win, UI_BUTTON, 440 - 14 - (4 - i) * (bw + 6) + 6, y, bw, 23, _(labels[i]));
 		b[i]->on_change = fns[i];
 	}
 	b[0]->is_default = 1;
