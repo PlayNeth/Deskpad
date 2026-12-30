@@ -83,6 +83,16 @@ To try Deskpad nested inside an existing desktop session using Xephyr:
 make run
 ```
 
+### Screen tearing
+
+Deskpad doesn't use a compositor, so it's the X server that keeps the screen from tearing, with its driver's `TearFree` option. The recommended setup is **XLibre with the `modesetting` driver**, where it's on by default.
+
+- **XLibre:** nothing to set up.
+- **X.Org 26.1 and newer:** on by default too, with `modesetting`.
+- **X.Org 21.1**, which many distributions still have: its `modesetting` driver has no such option. Use XLibre, or a driver of your card's own that has it, such as `amdgpu` or `intel`.
+
+Other drivers may have it off. To turn it on, go to **Control Panel > Display > Settings > Advanced > Adapter**, or put `Option "TearFree" "on"` in the card's `Device` section.
+
 ## Uninstalling
 
 - **Arch Linux:** `sudo pacman -R deskpad`.
