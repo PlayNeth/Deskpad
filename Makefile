@@ -519,6 +519,14 @@ install: libdeskpad.so $(BIN) $(GREETER_BIN) deskpad-fragscan deskpad-mediakey x
 		gtk-update-icon-cache -qtf "$(PREFIX)/share/icons/deskpad"; \
 		gtk-update-icon-cache -qtf "$(PREFIX)/share/icons/deskpad-classic"; \
 		gtk-update-icon-cache -qtf "$(PREFIX)/share/icons/hicolor"; fi
+	@[ -n "$(DESTDIR)" ] || $(MAKE) -s --no-print-directory fontcheck
+
+# (said after installing by hand: a package has it among what it needs)
+fontcheck:
+	@if command -v fc-list >/dev/null && [ -z "$$(fc-list 'Liberation Sans')" ]; then \
+		echo; echo "The Liberation fonts weren't found. Without them, some of Deskpad's text may come out in another font."; \
+		echo "They're in fonts-liberation (Debian, Ubuntu, Mint), liberation-sans-fonts (Fedora), liberation-fonts (openSUSE)"; \
+		echo "or ttf-liberation (Arch). Then log off and on."; fi
 
 # the theme's pictures and sounds, made again from their scripts (needs Python 3 and Pillow; for the sounds numpy,
 # scipy and ffmpeg; the results are shipped)
@@ -553,4 +561,4 @@ clean:
 	rm -f $(wildcard */*.d */*/*.d */*.o */*/*.o) $(BIN) deskpad-greeter deskpad-fragscan deskpad-mediakey xdg-desktop-portal-deskpad testwin xstress xglitch \
 	      $(SAN_STAMP) libdeskpad.so $(GAMES_LIBS) $(MO)
 
-.PHONY: all run install uninstall clean theme pot translations games-libs stress glitch check
+.PHONY: all run install uninstall clean theme pot translations games-libs stress glitch check fontcheck
