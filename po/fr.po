@@ -22357,8 +22357,8 @@ msgstr "Versions du micrologiciel"
 msgid "System Firmware"
 msgstr "Micrologiciel du système"
 
-msgid "Defragmenting NTFS volumes needs udefrag, which isn't installed. On Arch Linux it's in the AUR, not in the official repositories."
-msgstr "La défragmentation des volumes NTFS nécessite udefrag, qui n'est pas installé. Sous Arch Linux, il se trouve dans l'AUR et non dans les dépôts officiels."
+msgid "Defragmenting NTFS volumes needs udefrag, which isn't installed. Neither Arch Linux nor the AUR has a package of it. Windows can defragment them itself."
+msgstr "La défragmentation des volumes NTFS nécessite udefrag, qui n'est pas installé. Ni Arch Linux ni l'AUR n'en ont de paquet. Windows peut les défragmenter lui-même."
 
 msgid "Shift was held down for eight seconds. That turns on FilterKeys: a key then counts only when it's held down for a moment. Turn it on?\n\nThis shortcut can be turned off in Accessibility Options."
 msgstr "La touche Maj est restée enfoncée huit secondes. Cela active les Touches filtres : une touche ne compte alors que si elle reste enfoncée un instant. Les activer ?\n\nCe raccourci peut être désactivé dans Options d'accessibilité."

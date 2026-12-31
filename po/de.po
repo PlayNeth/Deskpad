@@ -22357,8 +22357,8 @@ msgstr "Firmwareversionen"
 msgid "System Firmware"
 msgstr "Systemfirmware"
 
-msgid "Defragmenting NTFS volumes needs udefrag, which isn't installed. On Arch Linux it's in the AUR, not in the official repositories."
-msgstr "Zum Defragmentieren von NTFS-Volumes wird udefrag benötigt, das nicht installiert ist. Unter Arch Linux ist es im AUR, nicht in den offiziellen Paketquellen."
+msgid "Defragmenting NTFS volumes needs udefrag, which isn't installed. Neither Arch Linux nor the AUR has a package of it. Windows can defragment them itself."
+msgstr "Zum Defragmentieren von NTFS-Volumes wird udefrag benötigt, das nicht installiert ist. Weder Arch Linux noch das AUR hat ein Paket dafür. Windows kann sie selbst defragmentieren."
 
 msgid "Shift was held down for eight seconds. That turns on FilterKeys: a key then counts only when it's held down for a moment. Turn it on?\n\nThis shortcut can be turned off in Accessibility Options."
 msgstr "Die Umschalttaste wurde acht Sekunden lang gedrückt. Das schaltet die Anschlagverzögerung ein: Eine Taste zählt dann nur, wenn sie einen Moment gedrückt bleibt. Einschalten?\n\nDiese Tastenkombination lässt sich in den Eingabehilfen ausschalten."

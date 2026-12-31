@@ -71,7 +71,6 @@ optdepends=("xdg-user-dirs: the user's folders (Documents, Downloads...) named i
             'dosfstools: Disk Management: FAT32 (format, label, check)'
             'exfatprogs: Disk Management: exFAT (format, label, check)'
             'ntfs-3g: Disk Management: NTFS (format, resize, label, check)'
-            'udefrag: Disk Defragmenter: defragmenting NTFS volumes that are not mounted (from the AUR)'
             'btrfs-progs: Disk Management: Btrfs; Disk Defragmenter: defragmenting Btrfs'
             'xfsprogs: Disk Management: XFS; Disk Defragmenter: defragmenting XFS (xfs_fsr)'
             'f2fs-tools: Disk Management: F2FS'

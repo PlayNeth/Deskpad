@@ -15563,7 +15563,7 @@ msgid "The program for it couldn't be started."
 msgstr ""
 
 #: apps/defrag/main.c:626
-msgid "Defragmenting NTFS volumes needs udefrag, which isn't installed. On Arch Linux it's in the AUR, not in the official repositories."
+msgid "Defragmenting NTFS volumes needs udefrag, which isn't installed. Neither Arch Linux nor the AUR has a package of it. Windows can defragment them itself."
 msgstr ""
 
 #: apps/defrag/main.c:639

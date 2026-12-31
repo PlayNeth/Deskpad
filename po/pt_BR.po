@@ -19972,8 +19972,8 @@ msgstr "Versões do firmware"
 msgid "System Firmware"
 msgstr "Firmware do sistema"
 
-msgid "Defragmenting NTFS volumes needs udefrag, which isn't installed. On Arch Linux it's in the AUR, not in the official repositories."
-msgstr "Para desfragmentar volumes NTFS é preciso o udefrag, que não está instalado. No Arch Linux ele está no AUR, não nos repositórios oficiais."
+msgid "Defragmenting NTFS volumes needs udefrag, which isn't installed. Neither Arch Linux nor the AUR has a package of it. Windows can defragment them itself."
+msgstr "Para desfragmentar volumes NTFS é preciso o udefrag, que não está instalado. Nem o Arch Linux nem o AUR têm um pacote dele. O próprio Windows pode desfragmentá-los."
 
 msgid "Shift was held down for eight seconds. That turns on FilterKeys: a key then counts only when it's held down for a moment. Turn it on?\n\nThis shortcut can be turned off in Accessibility Options."
 msgstr "A tecla Shift ficou pressionada por oito segundos. Isso ativa as Teclas de filtragem: uma tecla só conta quando fica pressionada por um momento. Ativar?\n\nEste atalho pode ser desativado em Opções de acessibilidade."

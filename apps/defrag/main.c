@@ -618,13 +618,13 @@ static void analyze(int vol, int after)
 	start(OP_ANALYZE, vol, argv_of(3, scan, v->mount, cells), _("Analyzing..."));
 }
 
-/* NTFS's own defragmenter there; if not, what it is and where it's from, before any password's asked for */
+/* NTFS's own defragmenter there; if not, what's missing, before any password's asked for */
 static int ntfs_ready(void)
 {
 	if (config_in_path("udefrag"))
 		return 1;
-	ui_message(_("Disk Defragmenter"), _("Defragmenting NTFS volumes needs udefrag, which isn't installed. On Arch Linux it's in the AUR, not in the "
-	                                     "official repositories."));
+	ui_message(_("Disk Defragmenter"), _("Defragmenting NTFS volumes needs udefrag, which isn't installed. Neither Arch Linux nor the AUR has a "
+	                                     "package of it. Windows can defragment them itself."));
 	return 0;
 }
 

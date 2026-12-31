@@ -22432,8 +22432,8 @@ msgstr "Wersje oprogramowania układowego"
 msgid "System Firmware"
 msgstr "Oprogramowanie układowe systemu"
 
-msgid "Defragmenting NTFS volumes needs udefrag, which isn't installed. On Arch Linux it's in the AUR, not in the official repositories."
-msgstr "Do defragmentacji woluminów NTFS potrzebny jest program udefrag, który nie jest zainstalowany. W Arch Linux znajduje się w AUR, a nie w oficjalnych repozytoriach."
+msgid "Defragmenting NTFS volumes needs udefrag, which isn't installed. Neither Arch Linux nor the AUR has a package of it. Windows can defragment them itself."
+msgstr "Do defragmentacji woluminów NTFS potrzebny jest program udefrag, który nie jest zainstalowany. Nie ma jego pakietu ani w Arch Linux, ani w AUR. System Windows może je zdefragmentować sam."
 
 msgid "Shift was held down for eight seconds. That turns on FilterKeys: a key then counts only when it's held down for a moment. Turn it on?\n\nThis shortcut can be turned off in Accessibility Options."
 msgstr "Klawisz Shift był przytrzymany przez osiem sekund. To włącza Klawisze filtru: klawisz liczy się wtedy dopiero po chwili przytrzymania. Włączyć?\n\nTen skrót można wyłączyć w Opcjach ułatwień dostępu."

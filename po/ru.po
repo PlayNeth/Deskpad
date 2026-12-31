@@ -22432,8 +22432,8 @@ msgstr "Версии микропрограмм"
 msgid "System Firmware"
 msgstr "Микропрограмма системы"
 
-msgid "Defragmenting NTFS volumes needs udefrag, which isn't installed. On Arch Linux it's in the AUR, not in the official repositories."
-msgstr "Для дефрагментации томов NTFS нужна программа udefrag, которая не установлена. В Arch Linux она находится в AUR, а не в официальных репозиториях."
+msgid "Defragmenting NTFS volumes needs udefrag, which isn't installed. Neither Arch Linux nor the AUR has a package of it. Windows can defragment them itself."
+msgstr "Для дефрагментации томов NTFS нужна программа udefrag, которая не установлена. Её пакета нет ни в Arch Linux, ни в AUR. Windows может дефрагментировать их самостоятельно."
 
 msgid "Shift was held down for eight seconds. That turns on FilterKeys: a key then counts only when it's held down for a moment. Turn it on?\n\nThis shortcut can be turned off in Accessibility Options."
 msgstr "Клавиша Shift удерживалась восемь секунд. Это включает фильтрацию ввода: клавиша срабатывает, только если её подержать. Включить?\n\nЭто сочетание можно отключить в окне «Специальные возможности»."

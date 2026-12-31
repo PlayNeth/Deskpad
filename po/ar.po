@@ -22657,8 +22657,8 @@ msgstr "إصدارات البرنامج الثابت"
 msgid "System Firmware"
 msgstr "البرنامج الثابت للنظام"
 
-msgid "Defragmenting NTFS volumes needs udefrag, which isn't installed. On Arch Linux it's in the AUR, not in the official repositories."
-msgstr "يتطلب إلغاء تجزئة وحدات تخزين NTFS برنامج udefrag، وهو غير مثبت. في Arch Linux يوجد في AUR وليس في المستودعات الرسمية."
+msgid "Defragmenting NTFS volumes needs udefrag, which isn't installed. Neither Arch Linux nor the AUR has a package of it. Windows can defragment them itself."
+msgstr "يتطلب إلغاء تجزئة وحدات تخزين NTFS برنامج udefrag، وهو غير مثبت. لا توجد له حزمة في Arch Linux ولا في AUR. يستطيع Windows إلغاء تجزئتها بنفسه."
 
 msgid "Shift was held down for eight seconds. That turns on FilterKeys: a key then counts only when it's held down for a moment. Turn it on?\n\nThis shortcut can be turned off in Accessibility Options."
 msgstr "ظل مفتاح Shift مضغوطًا ثماني ثوانٍ. يؤدي ذلك إلى تشغيل مفاتيح التصفية: لا يُحتسب المفتاح إلا إذا ظل مضغوطًا لحظة. هل تريد تشغيلها؟\n\nيمكن إيقاف هذا الاختصار من خيارات إمكانية الوصول."
