@@ -4,8 +4,15 @@
  *                                    sparse ones, with streams, hard and symbolic links, long names and others' letters,
  *                                    deep and very full folders, and files in so many pieces that their map takes more
  *                                    records than one
+ *   ntfsvol late IMAGE SEED          a new volume with files in pieces near the MFT's end, and free records before them
+ *   ntfsvol crowd IMAGE              a folder so full that the map of its own blocks has clusters too
+ *   ntfsvol scatter IMAGE            the MFT itself in many pieces
+ *   ntfsvol hole IMAGE CLUSTERS      a file, "/holey": something, a hole that long, and something again
+ *   ntfsvol stuff IMAGE              a file with all the free space there is
+ *   ntfsvol pieces IMAGE PATH        in how many pieces a file is, and where the last one starts
  *   ntfsvol list IMAGE               a line for every attribute of every file: whose, its name, size and checksum
- *   ntfsvol mark IMAGE dirty|asleep  as Windows leaves it when it has errors, or hibernates
+ *   ntfsvol mark IMAGE dirty|asleep|crossed  as Windows leaves it when it has errors, or hibernates; and with clusters
+ *                                    that a file has marked free, which nothing says
  *   ntfsvol check IMAGE              whether it holds together, as chkdsk looks at it: every record of the MFT in use can be
  *                                    read, its attributes' clusters are inside the volume, each cluster is in one place
  *                                    only, and the map of what's used ($Bitmap) says the same; the first records are the
@@ -24,7 +31,9 @@
 #include <time.h>
 
 #include <ntfs-3g/attrib.h>
+#include <ntfs-3g/bitmap.h>
 #include <ntfs-3g/dir.h>
+#include <ntfs-3g/index.h>
 #include <ntfs-3g/inode.h>
 #include <ntfs-3g/layout.h>
 #include <ntfs-3g/mft.h>
@@ -178,6 +187,9 @@ static ntfs_inode *make(ntfs_inode *dir, const char *name, mode_t type)
 {
 	int n;
 	ntfschar *u = utf16(name, &n);
+	for (int i = 0; i < n; i++)   /* (a letter from the private use area: half of a pair, which UTF-8 can't have) */
+		if (u[i] == const_cpu_to_le16(0xe000))
+			u[i] = const_cpu_to_le16(0xd800);
 	ntfs_inode *ni = ntfs_create(dir, const_cpu_to_le32(0), u, (u8)n, type);
 	if (!ni)
 		die(name);
@@ -200,7 +212,8 @@ static void put_at(ntfs_attr *na, long long at, int size, int words)
 		int k = size < (int)sizeof b ? size : (int)sizeof b;
 		for (int i = 0; i < k; i++)
 			b[i] = words ? "the same words over and over "[i % 29] : (char)any(256);
-		if (ntfs_attr_pwrite(na, at, k, b) != k)
+		/* (now and then ntfs-3g's library finds no room where there's plenty, and does the next time) */
+		if (ntfs_attr_pwrite(na, at, k, b) != k && ntfs_attr_pwrite(na, at, k, b) != k)
 			die("write");
 		at += k, size -= k;
 	}
@@ -241,10 +254,169 @@ static long long free_share(ntfs_volume *v)
 	return ntfs_attr_get_free_bits(v->lcnbmp_na) * 100 / v->nr_clusters;
 }
 
+static void delete(ntfs_volume *v, const char *folder, const char *name)
+{
+	int un;
+	char path[60];
+	snprintf(path, sizeof path, "%s/%s", folder, name);
+	ntfschar *u = utf16(name, &un);
+	/* (the folder last: open twice, it's an old copy of it that the library would go on with) */
+	ntfs_inode *ni = ntfs_pathname_to_inode(v, NULL, path), *d = ntfs_pathname_to_inode(v, NULL, folder);
+	if (!d || !ni || ntfs_delete(v, path, ni, d, u, (u8)un))   /* (which closes them both) */
+		die(path);
+	free(u);
+}
+
+/* files grown in turns: in as many pieces as there are turns */
+static void turns(ntfs_inode *dir, const char *const *names, int n, int pieces)
+{
+	ntfs_inode *t[8];
+	ntfs_attr *na[8];
+	for (int i = 0; i < n; i++)
+		if (!(na[i] = ntfs_attr_open(t[i] = make(dir, names[i], S_IFREG), AT_DATA, AT_UNNAMED, 0)))
+			die(names[i]);
+	for (int k = 0; k < pieces; k++)
+		for (int i = 0; i < n; i++)
+			put_at(na[i], k * 4096LL, 4096, 0);
+	for (int i = 0; i < n; i++)
+		ntfs_attr_close(na[i]), done(t[i], dir);
+}
+
+/* names that lead to another file, when they're taken for less than they are */
+static void look_alikes(ntfs_volume *v, ntfs_inode *root)
+{
+	ntfs_inode *one = make(root, "one", S_IFDIR), *two = make(root, "two", S_IFDIR), *ni;
+	turns(one, (const char *const[]){"a", "c"}, 2, 20);
+	turns(two, (const char *const[]){"a", "c"}, 2, 20);
+	int un;
+	ntfschar *b = utf16("b", &un);
+	if (!(ni = ntfs_pathname_to_inode(v, one, "a")) || ntfs_link(ni, two, b, 1))   /* (one/a is two/b, and two/a isn't) */
+		die("a link in another folder");
+	done(ni, one), free(b);
+	turns(two, (const char *const[]){"half", "half\356\200\200a pair"}, 2, 20);
+	done(one, root), done(two, root);
+}
+
+/* streams and files with holes of every length between what's in them, made in two goes: a hole's as long as a place on
+   the volume is far, now and then. (A stream's in a file that isn't said to have any) */
+static void holes(ntfs_volume *v, ntfs_inode *root)
+{
+	enum { N = 40 };
+	ntfs_inode *d = make(root, "holes", S_IFDIR), *ni[N];
+	ntfs_attr *na[N];
+	long long cl = v->cluster_size, hole[N];
+	char name[20];
+	for (int i = 0; i < N; i++) {
+		snprintf(name, sizeof name, "%d", i);
+		ni[i] = make(d, name, S_IFREG);
+		int un = 0;
+		ntfschar *u = i % 2 ? utf16("s", &un) : AT_UNNAMED;
+		if (i % 2 && ntfs_attr_add(ni[i], AT_DATA, u, (u8)un, NULL, 0))
+			die("a stream with holes");
+		if (!i || i % 3)
+			hole[i] = 1 + any((unsigned)v->nr_clusters);
+		else
+			hole[i] = 1 + any(200);
+		if (!(na[i] = ntfs_attr_open(ni[i], AT_DATA, u, (u32)un)))
+			die("holes");
+		put_at(na[i], 0, (int)(cl < 8192 ? 5 * cl : cl), 0);
+	}
+	for (int k = 0; k < 2; k++)
+		for (int i = 0; i < N; i++)
+			put_at(na[i], (5 + hole[i] + k) * cl, (int)cl, 0);
+	for (int i = 0; i < N; i++)
+		ntfs_attr_close(na[i]), done(ni[i], d);
+	done(d, root);
+}
+
+static void hole(ntfs_volume *v, long long length)
+{
+	ntfs_inode *root = ntfs_inode_open(v, FILE_root), *ni = root ? make(root, "holey", S_IFREG) : NULL;
+	ntfs_attr *na = ni ? ntfs_attr_open(ni, AT_DATA, AT_UNNAMED, 0) : NULL;
+	int cl = (int)v->cluster_size;
+	if (!na)
+		die("holey");
+	put_at(na, 0, 10 * cl, 0);
+	file(root, "between", 3 * cl);
+	put_at(na, (10 + length) * cl, 10 * cl, 0);
+	ntfs_attr_close(na), done(ni, root), ntfs_inode_close(root);
+}
+
+static void stuff(ntfs_volume *v)
+{
+	ntfs_inode *root = ntfs_inode_open(v, FILE_root), *ni = root ? make(root, "stuff", S_IFREG) : NULL;
+	ntfs_attr *na = ni ? ntfs_attr_open(ni, AT_DATA, AT_UNNAMED, 0) : NULL;
+	char *b = calloc(1, v->cluster_size);
+	if (!na || !b)
+		die("stuff");
+	for (long long k = 0; ntfs_attr_pwrite(na, k * v->cluster_size, v->cluster_size, b) == (s64)v->cluster_size; k++)
+		;
+	free(b);
+	ntfs_attr_close(na), done(ni, root), ntfs_inode_close(root);
+}
+
+static void late(ntfs_volume *v)
+{
+	char name[40];
+	int before = 20 + (int)any(300), after = (int)any(40);
+	ntfs_inode *root = ntfs_inode_open(v, FILE_root), *d = root ? make(root, "before", S_IFDIR) : NULL;
+	if (!d)
+		die("the root folder");
+	for (int i = 0; i < before; i++)
+		snprintf(name, sizeof name, "%d", i), file(d, name, 10);
+	done(d, root);
+	turns(root, (const char *const[]){"late 1", "late 2", "late 3"}, 3, 30 + (int)any(500));
+	for (int i = 0; i < after; i++)
+		snprintf(name, sizeof name, "after %d", i), file(root, name, 10);
+	ntfs_inode_close(root);
+	for (int i = 0; i < before; i++)
+		snprintf(name, sizeof name, "%d", i), delete(v, "/before", name);
+}
+
+static void scatter(ntfs_volume *v)
+{
+	char name[40];
+	int n = 0;
+	ntfs_inode *root = ntfs_inode_open(v, FILE_root), *d = root ? make(root, "full", S_IFDIR) : NULL;
+	if (!d)
+		die("the root folder");
+	for (; ntfs_attr_get_free_bits(v->lcnbmp_na) > 100; n++)
+		snprintf(name, sizeof name, "%d", n), file(d, name, 5 * (int)v->cluster_size);
+	done(d, root), ntfs_inode_close(root);
+	for (int i = 0; i < n; i += 2)
+		snprintf(name, sizeof name, "%d", i), delete(v, "/full", name);
+	if (!(root = ntfs_inode_open(v, FILE_root)))
+		die("the root folder");
+	d = make(root, "many", S_IFDIR);
+	for (int i = 0; i < n / 2 + 1000; i++)
+		snprintf(name, sizeof name, "%d", i), file(d, name, 10);
+	done(d, root), ntfs_inode_close(root);
+}
+
+static void crowd(ntfs_volume *v)
+{
+	char name[260];
+	ntfs_inode *root = ntfs_inode_open(v, FILE_root), *d = root ? make(root, "crowd", S_IFDIR) : NULL;
+	if (!d)
+		die("the root folder");
+	for (int i = 0;; i++) {
+		memset(name, 'x', 240), snprintf(name + 240, 20, "%d", i);
+		file(d, name, 10);
+		if (i % 1000 == 0) {
+			ntfs_attr *na = ntfs_attr_open(d, AT_BITMAP, NTFS_INDEX_I30, 4);
+			int out = na && NAttrNonResident(na);
+			ntfs_attr_close(na);
+			if (out)
+				break;
+		}
+	}
+	done(d, root), ntfs_inode_close(root);
+}
+
 static void fill(ntfs_volume *v, int left)
 {
 	enum { TURNS = 6, FULL = 1500 };
-	char name[400], path[60];
+	char name[400];
 	NVolSetCompression(v);
 	ntfs_inode *root = ntfs_inode_open(v, FILE_root), *d, *ni;
 	if (!root)
@@ -258,14 +430,9 @@ static void fill(ntfs_volume *v, int left)
 		file(d, name, sizes[any(5)]);
 	}
 	done(d, root), ntfs_inode_close(root);
-	for (int i = v->sector_size > 512 ? n : 0; i < n; i += 2) {   /* (with sectors of 4096, ntfs-3g's library loses some doing it) */
-		int un;
-		snprintf(name, sizeof name, "%d", i), snprintf(path, sizeof path, "/fill/%d", i);
-		ntfschar *u = utf16(name, &un);
-		if (!(d = ntfs_pathname_to_inode(v, NULL, "/fill")) || !(ni = ntfs_pathname_to_inode(v, NULL, path)) ||
-		    ntfs_delete(v, path, ni, d, u, (u8)un))   /* (which closes them both) */
-			die(path);
-		free(u);
+	for (int i = 0; i < n; i += 2) {
+		snprintf(name, sizeof name, "%d", i);
+		delete(v, "/fill", name);
 	}
 	if (!(root = ntfs_inode_open(v, FILE_root)))
 		die("the root folder");
@@ -303,6 +470,10 @@ static void fill(ntfs_volume *v, int left)
 	for (int i = 0; i < TURNS; i++) {
 		ntfs_attr_close(na[i]);
 		stream(t[i], "stream", 60000, 0), stream(t[i], "second one", 50000, 0);
+		if (i == 2)
+			stream(t[i], "\346\227\245\346\234\254\350\252\236 \346\227\245\346\234\254\350\252\236 \346\227\245\346\234\254\350\252\236 \346\227\245\346\234\254\350\252\236 "
+			       "\346\227\245\346\234\254\350\252\236 \346\227\245\346\234\254\350\252\236 \346\227\245\346\234\254\350\252\236", 70000, 0),
+			stream(t[i], "\360\237\216\211\360\237\216\211", 70000, 0);
 		if (i == 1) {
 			int un;
 			ntfschar *u = utf16("hard link", &un);
@@ -341,6 +512,8 @@ static void fill(ntfs_volume *v, int left)
 	file(d, "bottom.bin", 300000);
 	for (int i = 17; i >= 0; d = above[i--])
 		done(d, above[i]);
+	look_alikes(v, root);
+	holes(v, root);
 	/* and as full as it's to be */
 	d = make(root, "rest", S_IFDIR);
 	for (n = 0; free_share(v) > left; n++) {
@@ -370,8 +543,11 @@ static int entry(void *arg, const ntfschar *u, const int n, const int type, cons
 	(void)pos, (void)dt;
 	if (type == FILE_NAME_DOS || MREF(ref) < FILE_first_user)
 		return 0;
-	if (ntfs_ucstombs(u, n, &name, 0) < 0)
-		die("a name");
+	if (ntfs_ucstombs(u, n, &name, 0) < 0) {   /* (one that UTF-8 can't have) */
+		if (!(name = malloc(40)))
+			die("a name");
+		snprintf(name, 40, "(file %lld)", (long long)MREF(ref));
+	}
 	char *p = malloc(strlen(in) + strlen(name) + 2);
 	if (!p)
 		die("a path");
@@ -412,7 +588,11 @@ static void list(MFT_REF ref, const char *path)
 					printf("%s: it can't be read at %lld: %s\n", path, at, strerror(errno));
 					break;
 				}
-				h = sum(h, b, k), at += k;
+				if (!*b && !memcmp(b, b + 1, (size_t)k - 1))   /* (holes: there are gigabytes of them) */
+					h = (h ^ (unsigned long long)k) * 0x100000001b3ull;
+				else
+					h = sum(h, b, k);
+				at += k;
 			}
 			ntfs_attr_close(na);
 		} else {
@@ -429,10 +609,33 @@ static void list(MFT_REF ref, const char *path)
 	ntfs_inode_close(ni);
 }
 
+static void pieces(ntfs_volume *v, const char *path)
+{
+	ntfs_inode *ni = ntfs_pathname_to_inode(v, NULL, path);
+	ntfs_attr *na = ni ? ntfs_attr_open(ni, AT_DATA, AT_UNNAMED, 0) : NULL;
+	int n = 0;
+	long long last = 0;
+	if (!na || ntfs_attr_map_whole_runlist(na))
+		die(path);
+	for (const runlist_element *r = na->rl; r && r->length; r++)
+		if (r->lcn >= 0)
+			n++, last = r->lcn;
+	printf("%d %lld\n", n, last);
+	ntfs_attr_close(na), ntfs_inode_close(ni);
+}
+
 /* ----- mark ----- */
 
 static void mark(ntfs_volume *v, const char *how)
 {
+	if (!strcmp(how, "crossed")) {
+		ntfs_inode *ni = ntfs_pathname_to_inode(v, NULL, "/turns3");
+		ntfs_attr *na = ni ? ntfs_attr_open(ni, AT_DATA, AT_UNNAMED, 0) : NULL;
+		if (!na || ntfs_attr_map_whole_runlist(na) || ntfs_bitmap_clear_run(v->lcnbmp_na, na->rl[2].lcn, 1))
+			die("a file's clusters");
+		ntfs_attr_close(na), ntfs_inode_close(ni);
+		return;
+	}
 	if (!strcmp(how, "dirty")) {
 		if (ntfs_volume_write_flags(v, v->flags | VOLUME_IS_DIRTY))
 			die("the volume's flags");
@@ -451,22 +654,37 @@ static void mark(ntfs_volume *v, const char *how)
 int main(int argc, char **argv)
 {
 	const char *what = argc > 2 ? argv[1] : "";
-	int writes = !strcmp(what, "fill") || !strcmp(what, "mark");
-	if (!(argc == 5 && !strcmp(what, "fill")) && !(argc == 4 && !strcmp(what, "mark")) &&
-	    !(argc == 3 && (!strcmp(what, "check") || !strcmp(what, "list"))))
-		return puts("usage: ntfsvol fill IMAGE SEED FREE | list IMAGE | mark IMAGE dirty|asleep | check IMAGE"), 2;
-	ntfs_volume *v = vol = ntfs_mount(argv[2], writes ? 0 : NTFS_MNT_RDONLY);
+	int looks = !strcmp(what, "check") || !strcmp(what, "list") || !strcmp(what, "pieces");
+	if (!(argc == 5 && !strcmp(what, "fill")) && !(argc == 4 && (!strcmp(what, "mark") || !strcmp(what, "late") || !strcmp(what, "hole") || !strcmp(what, "pieces"))) &&
+	    !(argc == 3 && ((looks && strcmp(what, "pieces")) || !strcmp(what, "crowd") || !strcmp(what, "scatter") || !strcmp(what, "stuff"))))
+		return puts("usage: ntfsvol fill IMAGE SEED FREE | late IMAGE SEED | crowd IMAGE | scatter IMAGE | hole IMAGE CLUSTERS | stuff IMAGE | pieces IMAGE PATH | list IMAGE | "
+		            "mark IMAGE dirty|asleep|crossed | check IMAGE"), 2;
+	ntfs_volume *v = vol = ntfs_mount(argv[2], looks ? NTFS_MNT_RDONLY : 0);
 	if (!v)
 		return printf("it can't be opened: %s\n", strerror(errno)), 1;
 	int rc = 0;
+	if (argc > 3)
+		rnd = strtoull(argv[3], NULL, 10) * 2654435761u + 1;
 	if (!strcmp(what, "check"))
 		rc = check(v);
 	else if (!strcmp(what, "list"))
 		list(FILE_root, "");
 	else if (!strcmp(what, "mark"))
 		mark(v, argv[3]);
+	else if (!strcmp(what, "late"))
+		late(v);
+	else if (!strcmp(what, "stuff"))
+		stuff(v);
+	else if (!strcmp(what, "scatter"))
+		scatter(v);
+	else if (!strcmp(what, "hole"))
+		hole(v, atoll(argv[3]));
+	else if (!strcmp(what, "pieces"))
+		pieces(v, argv[3]);
+	else if (!strcmp(what, "crowd"))
+		crowd(v);
 	else
-		rnd = strtoull(argv[3], NULL, 10) * 2654435761u + 1, fill(v, atoi(argv[4]));
+		fill(v, atoi(argv[4]));
 	if (ntfs_umount(v, FALSE))
 		die("closing it");
 	return rc;

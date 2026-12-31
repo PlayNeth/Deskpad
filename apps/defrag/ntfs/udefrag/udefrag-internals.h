@@ -206,6 +206,7 @@ typedef struct _udefrag_job_parameters {
     void *p;                                    /* pointer to user defined data to be passed to both callbacks */
     udefrag_progress_router progress_router;        /* address of procedure delivering progress info to the caller */
     udefrag_termination_router termination_router;  /* address of procedure triggering job termination */
+    int moved;                                  /* whether anything has been moved */
     ULONGLONG start_time;                       /* time of the job launch */
     ULONGLONG progress_refresh_time;            /* time of the last progress refresh */
     udefrag_options udo;                        /* job options */

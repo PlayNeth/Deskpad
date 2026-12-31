@@ -384,6 +384,11 @@ NTSTATUS winx_defrag_fopen(winx_file_info *f,int action,HANDLE *phandle)
                 FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
                 FILE_OPEN,flags,NULL,0);
     DebugPrint("winx_defrag_fopen: %" WSTR " status 0x%lx",printablepath(path,0),(long)status);
+    /* (a name that can't be written in UTF-8 leads nowhere, or to another file) */
+    if(status == STATUS_SUCCESS && ntfs_handle_inode(*phandle) != f->internal.BaseMftId){
+        NtClose(*phandle);
+        status = STATUS_UNSUCCESSFUL;
+    }
     if(status != STATUS_SUCCESS)
         *phandle = NULL;
     return status;

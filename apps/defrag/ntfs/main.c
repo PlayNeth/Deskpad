@@ -22,6 +22,7 @@
 #include "compiler.h"
 #include "zenwinx.h"
 #include "udefrag.h"
+#include "sound.h"
 
 #define LETTER 'V'   /* (the engine knows volumes by a letter; which one doesn't matter) */
 
@@ -135,17 +136,21 @@ int main(int argc, char **argv)
 	/* (looked at first, for reading only: opened for writing, a volume has its log emptied, even one that's refused after) */
 	do_nothing = 1;
 	HANDLE v = open_volume(LETTER);
-	int code = 3, good = v && udefrag_validate_volume(LETTER, FALSE) >= 0;
+	int code = 3, good = v && udefrag_validate_volume(LETTER, FALSE) >= 0 ? volume_sound(v, stopped) : 0;
+	if (good < 0)
+		code = good == -1 ? 1 : 4, good = 0;
 	if (good && modes[m].job != ANALYSIS_JOB) {
 		close_volume(v);
 		do_nothing = 0;
 		v = open_volume(LETTER);
 	}
-	if (!good)
+	if (code == 1)
+		fprintf(stderr, "deskpad-udefrag: no memory\n");
+	else if (!good && code == 3)
 		fprintf(stderr, "deskpad-udefrag: %s: it can't be used as it is: it has errors, or it can't be read\n", argv[2]);
-	else if (!v)
+	else if (good && !v)
 		fprintf(stderr, "deskpad-udefrag: %s: it can't be used as it is: Windows left it hibernated, or it has errors\n", argv[2]);
-	else {
+	else if (good) {
 		/* (Full Optimize goes on till there's nothing left to put together: once over, some files are left in pieces) */
 		int flags = modes[m].job == FULL_OPTIMIZATION_JOB ? UD_JOB_REPEAT : 0;
 		int r = udefrag_start_job(LETTER, modes[m].job, flags, 0, progress_and_end, NULL, stopped, NULL);

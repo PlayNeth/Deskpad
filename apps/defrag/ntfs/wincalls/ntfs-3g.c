@@ -110,6 +110,11 @@ static int moved_room;
 static u64 *left_alone;
 static int left_count;
 
+	/* the MFT's own record is half written, and is to be written
+	 * again as it is in memory (never when nothing of it was : the
+	 * one in memory may be one that was given up) */
+static int mft_half;
+
 extern int ntfs_toutf16(utf16_t*, const char*, int);
 extern int ntfs_toutf8(char*, const utf_t*, int);
 
@@ -149,12 +154,13 @@ int ntfs_close(HANDLE h)
 		 * to sync it, which implies modifications to the parent
 		 * directory, which in turn implies a modification to
 		 * the MFT, and so on.
-		 * So we first try a sync, then clear the dirty flags
-		 * caused by the updating of parent directory, so that
-		 * the volume can be closed with no error.
+		 * All that was to be written has been (move_commit), so
+		 * the dirty flags are cleared, and the volume can be
+		 * closed with no error.
 		 */
 	vol = (ntfs_volume*)h;
-	ntfs_inode_sync(vol->mft_ni);
+	if (mft_half)
+		ntfs_inode_sync(vol->mft_ni);
 	NInoFileNameClearDirty(vol->mft_ni);
 	NInoClearDirty(vol->mft_ni);
 	return (ntfs_umount(vol,FALSE));
@@ -378,6 +384,15 @@ static ntfs_attr *open_stream(ntfs_volume *vol, const char *name)
 }
 
 /*
+ *		The number of an open file (or of the one an attribute is of)
+ */
+
+ULONGLONG ntfs_handle_inode(HANDLE h)
+{
+	return (((ntfs_attr*)h)->ni->mft_no);
+}
+
+/*
  *		Open an inner file (its data or an attribute)
  */
 
@@ -469,6 +484,7 @@ static int spare_records(ntfs_attr *na)
 	s64 no;
 	int need;
 	int free_ones;
+	u64 first;
 	int cnt;
 	int r;
 
@@ -492,12 +508,25 @@ static int spare_records(ntfs_attr *na)
 		free(got);
 		return (-1);
 	}
+		/*
+		 * Those after the file's own are what the library takes
+		 * first, even when the MFT has to get longer for it and
+		 * there are free ones before
+		 */
+	first = na->ni->mft_no + 1;
+	if (first < FIRST)
+		first = FIRST;
 	free_ones = 0;
-	for (no=FIRST; (no<records) && (free_ones<need); no++)
+	for (no=first; (no<records) && (free_ones<need); no++)
 		if (!(map[no >> 3] & (1 << (no & 7))))
 			free_ones++;
 	r = 0;
-	if (free_ones < need) {
+	if ((free_ones < need) && NInoAttrList(vol->mft_ni)) {
+			/* the map of the MFT itself is in several records,
+			 * and cannot be changed in one step */
+		r = -1;
+	} else if (free_ones < need) {
+		vol->mft_data_pos = first;
 		onestep_begin(vol);
 		cnt = 0;
 		while ((cnt < need)
@@ -512,6 +541,7 @@ static int spare_records(ntfs_attr *na)
 		if (onestep_end(vol, r) <= 0) {
 				/* the MFT in memory is not the disk's now,
 				 * and is not to get there */
+			mft_half |= onestep_stepped;
 			forget_changes(vol->mft_ni);
 			r = -1;
 			ntfs_move_failed = 1;
@@ -670,7 +700,7 @@ static int move_commit(ntfs_attr *na)
 	free_mft_records = vol->free_mft_records;
 	mft_data_pos = vol->mft_data_pos;
 	done = -1;
-	onestep_mft_changed = 0;
+	onestep_mft_changed = onestep_stepped = 0;
 			/* the copies are on the disk before a map says so */
 	if (!special && spare_records(na))
 		done = 0;
@@ -731,8 +761,10 @@ static int move_commit(ntfs_attr *na)
 				ntfs_move_failed = 1;
 		}
 		forget_changes(ni);
-		if (onestep_mft_changed)
+		if (onestep_mft_changed || (ni == vol->mft_ni)) {
+			mft_half |= onestep_stepped;
 			forget_changes(vol->mft_ni);
+		}
 		r = 1;
 	}
 	moved_count = 0;
@@ -860,6 +892,7 @@ int ntfs_fill_vol_info(HANDLE h, LARGE_INTEGER *pcrtime, ULONG *pserial,
 	ULONGLONG serial;
 	ntfs_volume *vol;
 	ntfs_inode *ni;
+	size_t lth;
 	int r;
 
 	if (h) {
@@ -878,8 +911,10 @@ int ntfs_fill_vol_info(HANDLE h, LARGE_INTEGER *pcrtime, ULONG *pserial,
 		}
 
 		pcrtime->QuadPart = le64_to_cpu(ni->creation_time);
-		*plablth = strlen(vol->vol_name)*2;
-		ntfs_toutf16(plabel,vol->vol_name,strlen(vol->vol_name));
+			/* (a label is 128 letters at most, and the buffer 8192) */
+		lth = strnlen(vol->vol_name,512);
+		*plablth = lth*2;
+		ntfs_toutf16(plabel,vol->vol_name,lth);
 		/* low-order part of serial number in cpu endianness */
 		*pserial = (ULONG)serial;
 		*psupobj = 1;
@@ -948,8 +983,7 @@ struct _NTFS_DATA {
 				data1[1].QuadPart
 					= le64_to_cpu(bs->number_of_sectors);
 				data1[2].QuadPart
-					= data1[1].QuadPart
-						/ bs->bpb.sectors_per_cluster;
+					= vol->nr_clusters;
 // FreeClusters not known yet
 				data1[3].QuadPart = 0;
 					/* this is badly aligned */
@@ -957,8 +991,8 @@ struct _NTFS_DATA {
 				data1[4].QuadPart
 					= (p[0] & 255) + ((p[1] & 255) << 8);
 				data2[0] = vol->sector_size;
-				data2[1] = vol->sector_size
-						* bs->bpb.sectors_per_cluster;
+					/* (beyond 64 kB the boot sector's word is a power) */
+				data2[1] = vol->cluster_size;
 				data2[2] = vol->mft_record_size;
 				/* beware : the following may be negative */
 				data2[3] = bs->clusters_per_mft_record;
@@ -1177,6 +1211,7 @@ int ntfs_cluster_alloc_basic(ntfs_volume *vol, s64 lcn, s64 count)
 					(long long)count,(long long)lcn);
 		if (rl)
 			ntfs_cluster_free_from_rl(vol, rl);
+		free(rl);
 	}
 	return ret;
 }
@@ -1237,7 +1272,8 @@ static int merge_runs(LONGLONG svcn, LONGLONG tlcn, ULONG cnt,
 	int r;
 
 	r = 0;
-	if (svcn && ((rl[moved-1].lcn + rl[moved-1].length) == tlcn)) {
+	if (svcn && (rl[moved-1].lcn >= 0)	/* not a hole : -1 */
+	    && ((rl[moved-1].lcn + rl[moved-1].length) == tlcn)) {
 				/* merge with previous */
 		if (trace > 2)
 			safe_fprintf(stderr,"merging with previous\n");
@@ -1325,8 +1361,9 @@ static ULONG ntfs_partial_move_clusters(runlist_element *rl,
 	ULONG r;
 
 	r = 0;
-		/* have to split the run */
-	if (rl[moving].length > cnt) {
+		/* have to split the run (never a hole : it is not moved,
+		 * and its second half would be given clusters) */
+	if ((rl[moving].lcn >= 0) && (rl[moving].length > cnt)) {
 		if (trace > 2)
 			safe_fprintf(stderr,"must split, length %ld cnt %ld\n",
 					(long)rl[moving].length,(long)cnt);

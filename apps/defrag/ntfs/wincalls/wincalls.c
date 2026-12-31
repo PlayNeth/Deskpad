@@ -682,26 +682,32 @@ utf16_t *utf16ncpy(utf16_t *dst, const utf16_t *src, int size)
 int utfmixcmp(const utf16_t *left, const utf_t *right)
 {
 	unsigned int lc,rc;
+	unsigned int low; /* the second half of a pair, still to be compared */
 
-	if (trace > 2) {
-		safe_fprintf(stderr,"utfmixcmp l %s",printableutf16(left));
-		safe_fprintf(stderr," -- r %s",right);
-	}
+	low = 0;
 	do {
 		lc = *left++;
+		if (low) {
+			rc = low;
+			low = 0;
+			continue;
+		}
 		rc = *right++ & 255;
 		if (rc > 127) {
-// TODO make it safer : first 11xxxxxx next 10xxxxxx
 			if (rc < 224)
 				rc = ((rc & 31) << 6) + (*right++ & 63);
-			else {
+			else if (rc < 240) {
 				rc = ((rc & 15) << 6) + (*right++ & 63);
 				rc = (rc << 6) + (*right++ & 63);
+			} else {
+				rc = ((rc & 7) << 6) + (*right++ & 63);
+				rc = (rc << 6) + (*right++ & 63);
+				rc = (rc << 6) + (*right++ & 63);
+				low = 0xdc00 + (rc & 1023);
+				rc = 0xd7c0 + (rc >> 10);
 			}
 		}
 	} while ((rc == lc) && rc);
-	if (trace > 2)
-		safe_fprintf(stderr," -- lc 0x%x rc 0x%x : %d %s\n",lc,rc,lc-rc,calledfrom(&left));
 	return (lc - rc);
 }
 

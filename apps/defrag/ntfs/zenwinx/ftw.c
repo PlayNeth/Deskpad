@@ -104,6 +104,9 @@ void validate_blockmap(winx_file_info *f)
                 if(b1->next == f->disp.blockmap) break;
             }
             winx_list_destroy((list_entry **)(void *)&f->disp.blockmap);
+            f->disp.clusters = 0;
+            f->disp.fragments = 0;
+            f->disp.flags = 0;
         }
     }
 #endif

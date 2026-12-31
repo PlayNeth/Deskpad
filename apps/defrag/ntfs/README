@@ -6,13 +6,16 @@ Whose it is
   https://github.com/749/UltraDefrag4Linux as it was on 2026-11-30 (commit 21981b4).
   License: GNU General Public License, version 2 or later (COPYING); each file names its authors.
   zenwinx/prb.c and prb.h are GNU libavl's (Ben Pfaff): GNU Lesser General Public License, version 3 or later.
-  main.c and wincalls/onestep.c are Deskpad's own (GPL, version 3 or later, as all of Deskpad), and so is the whole program
+  main.c, wincalls/onestep.c and wincalls/sound.c are Deskpad's own (GPL, version 3 or later, as all of Deskpad), and so is the whole program
   as it's built here.
 
 What was changed for Deskpad
   - Left out: everything for Windows only, the threads (at start-up they could crash it), the console's screens, the
-    scripts, the debug log and its locks, the other file systems, the reports (it wrote files on the volume about what it had done), the settings from the environment, and
-    what nothing used after that.
+    scripts, the debug log and its locks, the other file systems, the reports (it wrote files on the volume about what it
+    had done), the settings from the environment, and what nothing used after that.
+  - A volume is looked over before anything's done to it (wincalls/sound.c, Deskpad's own): each file's clusters must be
+    inside it, no other file's, and marked used. Where the volume's map of what's used is wrong, a file would be put on top
+    of another. And what's read of a damaged volume is checked before it's used: it could crash, or never end.
   - A file is moved in one go, not in pieces of 256 KB each with the file's map changed: all of it is copied and written
     down, then the map is changed, and then the old place is given back. The map is changed in one step (wincalls/onestep.c,
     Deskpad's own): when it takes several records, new ones are made and one writing puts them in the place of the old. So
@@ -20,6 +23,13 @@ What was changed for Deskpad
     records changed one after another, and a file in hundreds of pieces could be lost in between.
   - Full Optimize goes on till nothing's left in pieces (upstream has it for the asking, --repeat).
   - A volume that's refused isn't written to (its log was emptied before it was looked at).
+  - Two mistakes that lost part of a file with holes in it (a sparse or a compressed one): a hole cut in two was given
+    clusters, others' ones; and what came after a hole as long as its new place's number was taken for a part of it.
+  - The MFT's own record, given up after a change that couldn't be made, was written all the same as the volume was closed.
+  - A file with links in two folders was looked for in one by its name in the other, and another file moved in its place. A
+    file is moved only when the one that's opened is the one that's meant.
+  - Streams with names in other letters than ASCII's wrote past the end of their memory.
+  - The MFT is put together whole: the room that its first pieces left is used for the next.
   - A copy that had no memory for its buffer was taken as done. It's a failure.
   - After anything that couldn't be read or written, nothing more is moved, and it's said.
   - A file that couldn't be moved to the end of the volume is left out for the rest of that pass. (Another was, and the

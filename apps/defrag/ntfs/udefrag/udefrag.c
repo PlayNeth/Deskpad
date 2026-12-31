@@ -262,6 +262,21 @@ static int terminator(void *p)
 * This is not a bug, this is an algorithm feature causing by iterational
 * nature of multipass processing.
 */
+/*
+* Whether there are files in pieces left which could be moved, had they a
+* place to go to (those that can't be, or couldn't, are marked).
+*/
+static int lacks_room(udefrag_job_parameters *jp)
+{
+    udefrag_fragmented_file *f;
+
+    for(f = jp->fragmented_files; f; f = f->next){
+        if(can_defragment(f->f,jp) && !is_mft(f->f,jp)) return 1;
+        if(f->next == jp->fragmented_files) break;
+    }
+    return 0;
+}
+
 static DWORD WINAPI start_job(LPVOID p)
 {
     udefrag_job_parameters *jp = (udefrag_job_parameters *)p;
@@ -304,6 +319,9 @@ static DWORD WINAPI start_job(LPVOID p)
         result = 0;
         break;
     }
+
+    if(result == 0 && jp->job_type != ANALYSIS_JOB && !jp->moved && lacks_room(jp))
+        result = UDEFRAG_NOTHING_MOVED;
 
     destroy_file_blocks_tree(jp);
     if(jp->job_type != ANALYSIS_JOB)
@@ -456,7 +474,7 @@ char *udefrag_get_error_description(int error_code)
     case UDEFRAG_NO_MFT:
         return "MFT can be optimized on NTFS disks only.";
     case UDEFRAG_UNMOVABLE_MFT:
-        return "On NT4 and Windows 2000 MFT is not movable.";
+        return "the MFT can't be moved (it's in too many pieces, it may be)";
     case UDEFRAG_DIRTY_VOLUME:
         return "Disk is dirty, run Check Disk to repair it.";
     }

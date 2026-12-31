@@ -92,6 +92,7 @@ typedef struct _WINX_FILE {
 #define winx_fileno(f) ((f)->hFile)
 
 extern int ntfs_toutf8(char*, const utf16_t*, int);
+extern ULONGLONG ntfs_handle_inode(HANDLE);
 long long _atoi64(const char*);
 
 /* zenwinx functions prototypes */

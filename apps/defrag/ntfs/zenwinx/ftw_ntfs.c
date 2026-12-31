@@ -224,6 +224,24 @@ static NTSTATUS get_file_record(ULONGLONG mft_id,
 }
 
 /**
+ * @brief Whether what an attribute points to (its name,
+ * its value, its runs) is inside it.
+ * @note Its length must be checked before.
+ */
+static int inside_attribute(const ATTRIBUTE *a)
+{
+    ULONG length = GET_LELONG(a->Length), offset;
+
+    if(a->NameLength && ((GET_LESHORT(a->NameOffset) & 1)
+      || GET_LESHORT(a->NameOffset) + 2 * (ULONG)a->NameLength > length))
+        return 0;
+    if(a->Nonresident)
+        return GET_LESHORT(((const NONRESIDENT_ATTRIBUTE *)a)->RunArrayOffset) < length;
+    offset = GET_LESHORT(((const RESIDENT_ATTRIBUTE *)a)->ValueOffset);
+    return offset <= length && GET_LELONG(((const RESIDENT_ATTRIBUTE *)a)->ValueLength) <= length - offset;
+}
+
+/**
  * @brief Enumerates attributes contained in MFT record.
  * @param[in] frh pointer to the file record header.
  * @param[in] ah pointer to the callback procedure
@@ -252,8 +270,8 @@ static void enumerate_attributes(FILE_RECORD_HEADER *frh,attribute_handler ah,mf
         if(pattr->Length == SET_LELONG(0)) break;
 
         /* is an attribute inside a record bounds? */
-        if(attr_offset + GET_LELONG(pattr->Length) > GET_LELONG(frh->BytesInUse) || \
-            attr_offset + GET_LELONG(pattr->Length) > sp->ml.file_record_size) break;
+        if((ULONGLONG)attr_offset + GET_LELONG(pattr->Length) > GET_LELONG(frh->BytesInUse) || \
+            (ULONGLONG)attr_offset + GET_LELONG(pattr->Length) > sp->ml.file_record_size) break;
         
         /* is an attribute length valid? */
         if(pattr->Nonresident){
@@ -267,6 +285,8 @@ static void enumerate_attributes(FILE_RECORD_HEADER *frh,attribute_handler ah,mf
                 break;
             }
         }
+
+        if(!inside_attribute(pattr)) break;
 
         /* call specified callback procedure */
         ah(pattr,sp);
@@ -366,10 +386,22 @@ static utf16_t * get_attribute_name(ATTRIBUTE *attr,mft_scan_parameters *sp)
             break;
         case AttributeIndexRoot :
         case AttributeIndexAllocation :
-        case AttributeBitmap :
             if(utfmixcmp(attr_name,UTF("$I30")) == 0)
                 attr_name[0] = 0;
             break;
+        case AttributeBitmap :
+            if(!attr->NameLength)
+                break;
+            if(!attr->Nonresident){
+                if(utfmixcmp(attr_name,UTF("$I30")) == 0)
+                    attr_name[0] = 0;
+                break;
+            }
+            /*
+             * A large folder's has clusters of its own, and mustn't
+             * be taken for more of the index of the same name.
+             */
+            /* fallthrough */
         case AttributeLoggedUtulityStream :
             /*
              * Windows cannot move file:$EFS:$LOGGED_UTILITY_STREAM
@@ -478,6 +510,10 @@ static int get_number_of_file_records(mft_scan_parameters *sp)
     winx_heap_free(nfrob);
     
     /* validate number of mft entries */
+    if(sp->ml.number_of_file_records > sp->ml.total_clusters * sp->ml.cluster_size / sp->ml.file_record_size){
+        DebugPrint("get_number_of_file_records: more entries than the volume has room for");
+        return (-1);
+    }
     if(sp->ml.number_of_file_records == 0){
         DebugPrint("get_number_of_file_records: cannot get number of entries");
         return (-1);
@@ -604,8 +640,8 @@ static void analyze_single_attribute(ULONGLONG mft_id,FILE_RECORD_HEADER *frh,
         if(attr->Length == SET_LELONG(0)) break;
 
         /* is an attribute inside a record bounds? */
-        if(attr_offset + GET_LELONG(attr->Length) > GET_LELONG(frh->BytesInUse) || \
-            attr_offset + GET_LELONG(attr->Length) > sp->ml.file_record_size) break;
+        if((ULONGLONG)attr_offset + GET_LELONG(attr->Length) > GET_LELONG(frh->BytesInUse) || \
+            (ULONGLONG)attr_offset + GET_LELONG(attr->Length) > sp->ml.file_record_size) break;
         
         /* is an attribute length valid? */
         if(attr->Nonresident){
@@ -619,6 +655,8 @@ static void analyze_single_attribute(ULONGLONG mft_id,FILE_RECORD_HEADER *frh,
                 break;
             }
         }
+
+        if(!inside_attribute(attr)) break;
 
         /* do we have found the specified attribute? */
         if(GET_LELONG(attr->AttributeType) == (unsigned long)attr_type){
@@ -748,8 +786,14 @@ static void analyze_attribute_from_attribute_list(ATTRIBUTE_LIST *attr_list_entr
     * by the attribute list entry.
     */
 
+    /* a list isn't in a list (it could be in itself, and never end) */
+    if(attr_list_entry->AttributeType == SET_LELONG(AttributeAttributeList))
+        return;
+
     /* 1. save the name of the attribute */
     length = attr_list_entry->NameLength;
+    if(length && attr_list_entry->NameOffset + 2 * length > GET_LESHORT(attr_list_entry->Length))
+        return;
     name_src = (utf16_t*)((char *)attr_list_entry + attr_list_entry->NameOffset);
     
     if(length == 0)
@@ -800,6 +844,8 @@ static void analyze_resident_attribute_list(PRESIDENT_ATTRIBUTE pr_attr,mft_scan
     while(!ftw_ntfs_check_for_termination(sp)){
         if( ((char *)entry + sizeof(ATTRIBUTE_LIST) - sizeof(entry->AlignmentOrReserved)) > 
             ((char *)pr_attr + GET_LESHORT(pr_attr->ValueOffset) + GET_LELONG(pr_attr->ValueLength)) ) break;
+        if( ((char *)entry + GET_LESHORT(entry->Length)) >
+            ((char *)pr_attr + GET_LESHORT(pr_attr->ValueOffset) + GET_LELONG(pr_attr->ValueLength)) ) break;
         /* is it a valid attribute */
         if(entry->AttributeType == SET_LELONG(0xffffffff)) break;
         if(entry->AttributeType == SET_LELONG(0x0)) break;
@@ -846,7 +892,8 @@ static void update_file_name(PRESIDENT_ATTRIBUTE pr_attr,mft_scan_parameters *sp
         return;
     }
     
-    if(fn->NameLength == 0){
+    if(fn->NameLength == 0
+      || offsetof(FILENAME_ATTRIBUTE,Name) + 2 * (ULONG)fn->NameLength > GET_LELONG(pr_attr->ValueLength)){
         DebugPrint("update_file_name: empty name found (1), mft index = %" LL64 "u",
             (ULONGLONG)sp->mfi.BaseMftId);
         return;
@@ -864,9 +911,6 @@ static void update_file_name(PRESIDENT_ATTRIBUTE pr_attr,mft_scan_parameters *sp
                    "as a parent, mft index = %" LL64 "u",(ULONGLONG)sp->mfi.BaseMftId);
         return;
     }
-    
-    /* update sp->mfi */
-    sp->mfi.ParentDirectoryMftId = parent_mft_id;
 
     /* check whether the name should be updated or not */
     if(sp->mfi.Name[0] == 0)
@@ -877,6 +921,8 @@ static void update_file_name(PRESIDENT_ATTRIBUTE pr_attr,mft_scan_parameters *sp
         update_name = 1; /* always update Win32 names to POSIX names */
     
     if(update_name){
+        /* (the folder and the name of the same link : a file may have several) */
+        sp->mfi.ParentDirectoryMftId = parent_mft_id;
         sp->mfi.NameType = fn->NameType;
         length = fn->NameLength;
         /* length is always less than MAX_PATH, because fn->NameLength has char type */
@@ -982,8 +1028,8 @@ static void analyze_non_resident_attribute_list(winx_file_info *f,ULONGLONG list
     USHORT length;
     
     DebugPrint("allocated size = %" LL64 "u bytes",(ULONGLONG)list_size);
-    if(list_size == 0){
-        DebugPrint("empty nonresident attribute list found");
+    if(list_size == 0 || list_size > 0x40000){ /* (no larger than 256 kB) */
+        DebugPrint("empty or invalid nonresident attribute list found");
         return;
     }
     
@@ -1039,6 +1085,7 @@ analyze_list:
     while(!ftw_ntfs_check_for_termination(sp)){
         if( ((char *)attr_list_entry + sizeof(ATTRIBUTE_LIST) - sizeof(attr_list_entry->AlignmentOrReserved)) > 
             ((char *)cluster + list_size) ) break;
+        if( ((char *)attr_list_entry + GET_LESHORT(attr_list_entry->Length)) > ((char *)cluster + list_size) ) break;
         /* is it a valid attribute */
         if(attr_list_entry->AttributeType == SET_LELONG(0xffffffff)) break;
         if(attr_list_entry->AttributeType == SET_LELONG(0x0)) break;
@@ -1093,9 +1140,9 @@ static winx_file_info * find_filelist_entry(utf16_t *attr_name,mft_scan_paramete
     }
 
     /* initialize structure */
-    f->name = (utf_t*)winx_heap_alloc((utf16len(attr_name) + 1)*sizeof(utf_t));
+    f->name = (utf_t*)winx_heap_alloc((3*utf16len(attr_name) + 1)*sizeof(utf_t));
     if (f->name)
-        ntfs_toutf8(f->name,attr_name,utf16len(attr_name) + 1);
+        f->name[ntfs_toutf8(f->name,attr_name,utf16len(attr_name))] = 0;
     if(f->name == NULL){
         DebugPrint("find_filelist_entry: cannot allocate %u bytes of memory",
             (utf16len(attr_name) + 1) * sizeof(utf_t));
@@ -1152,7 +1199,7 @@ static void process_run(winx_file_info *f,ULONGLONG vcn,ULONGLONG lcn,ULONGLONG 
 
 static int check_run(ULONGLONG lcn,ULONGLONG length,mft_scan_parameters *sp)
 {
-    if((lcn < sp->ml.total_clusters) && (lcn + length <= sp->ml.total_clusters))
+    if((lcn < sp->ml.total_clusters) && (length <= sp->ml.total_clusters - lcn))
         return 1; /* run is inside volume bounds */
     
     return 0;
@@ -1181,7 +1228,7 @@ static SLONGLONG RunLCN(PUCHAR run)
     if (lcn & 0x80)
         lcn |= -0x80;
     for(i = n1 + n2 - 1; i > n1; i--)
-        lcn = lcn * 256 + run[i];
+        lcn = (SLONGLONG)((ULONGLONG)lcn * 256 + run[i]);
     return lcn;
 }
 
@@ -1202,7 +1249,7 @@ static void process_run_list(utf16_t *attr_name,PNONRESIDENT_ATTRIBUTE pnr_attr,
                 mft_scan_parameters *sp,BOOLEAN is_attr_list)
 {
     ULONGLONG lcn, vcn, length;
-    PUCHAR run;
+    PUCHAR run, end;
     winx_file_info *f;
     
 /*  if(pnr_attr->Attribute.Flags & 0x1)
@@ -1229,7 +1276,8 @@ static void process_run_list(utf16_t *attr_name,PNONRESIDENT_ATTRIBUTE pnr_attr,
         /* loop through runs */
         lcn = 0; vcn = GET_LELONGLONG(pnr_attr->LowVcn);
         run = (PUCHAR)((char *)pnr_attr + GET_LESHORT(pnr_attr->RunArrayOffset));
-        while(*run){
+        end = (PUCHAR)pnr_attr + GET_LELONG(pnr_attr->Attribute.Length);
+        while(run < end && *run && RunLength(run) <= end - run && (*run & 15) <= 8 && (*run >> 4) <= 8){
             lcn += RunLCN(run);
             length = RunCount(run);
             
@@ -1314,7 +1362,7 @@ static int update_stream_name(winx_file_info *f,mft_scan_parameters *sp)
         new_name[l++] = '/';
         utfcpy(&new_name[l],f->name);
     } else
-        ntfs_toutf8(new_name,sp->mfi.Name,utf16len(sp->mfi.Name) + 1);
+        new_name[ntfs_toutf8(new_name,sp->mfi.Name,utf16len(sp->mfi.Name))] = 0;
     
     winx_heap_free(f->name);
     f->name = new_name;
@@ -1433,6 +1481,8 @@ static void analyze_file_record(NTFS_FILE_RECORD_OUTPUT_BUFFER *nfrob,
                     continue;
                 }
             } else {
+                /* (now : the callback notes where its blocks are) */
+                validate_blockmap(f);
                 /* call progress callback */
                 if(sp->pcb)
                     sp->pcb(f,sp->user_defined_data);
@@ -1551,16 +1601,17 @@ static void build_file_path(winx_file_info *f,file_entry *f_array,
     unsigned long n_entries,path_parts *p,mft_scan_parameters *sp)
 {
     ULONGLONG mft_id,parent_mft_id;
-    int full_path_retrieved = 0;
+    int full_path_retrieved = 0, depth = 0;
     utf_t *src;
     
     /* initialize p->child by filename */
     utfncpy(p->child,f->name,MAX_PATH - 1);
     p->child[MAX_PATH - 1] = 0;
     
-    /* loop through parent directories */
+    /* loop through parent directories (no more than there can be :
+       in a damaged volume, folders can be in each other) */
     parent_mft_id = f->internal.ParentDirectoryMftId;
-    while(parent_mft_id != FILE_root && !full_path_retrieved){
+    while(parent_mft_id != FILE_root && !full_path_retrieved && ++depth <= MAX_PATH / 2){
         if(ftw_ntfs_check_for_termination(sp))
             return;
         mft_id = parent_mft_id;

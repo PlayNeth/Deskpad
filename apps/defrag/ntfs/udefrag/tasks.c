@@ -216,7 +216,9 @@ int optimize_mft_helper(udefrag_job_parameters *jp)
     ULONGLONG clusters_to_move;    /* the number of $mft clusters intended for the current move */
     ULONGLONG start_lcn;           /* address of space not processed yet */
     ULONGLONG time, tm;
-    winx_volume_region *rlist = NULL, *rgn, *target_rgn;
+    winx_volume_region *rlist = NULL, *rgn, *target_rgn, *freed;
+    ULONGLONG from, to;
+    int unmovable = 0;
     winx_file_info *mft_file, *first_file;
     winx_blockmap *block, *first_block;
     ULONGLONG end_lcn, min_lcn, next_vcn;
@@ -380,10 +382,26 @@ move_mft:
         target = target_rgn->lcn;
         /* subtract target clusters from auxiliary list of free regions */
         rlist = winx_sub_volume_region(rlist,target,clusters_to_move);
+        /* where it was is free after : room for the next portion */
+        freed = NULL;
+        for(block = mft_file->disp.blockmap; block; block = block->next){
+            from = max(block->vcn,start_vcn);
+            to = min(block->vcn + block->length,next_vcn);
+            if(from < to)
+                freed = winx_add_volume_region(freed,block->lcn + (from - block->vcn),to - from);
+            if(block->next == mft_file->disp.blockmap) break;
+        }
         if(move_file(mft_file,start_vcn,clusters_to_move,target,0,jp) < 0){
             /* on failures exit */
+            winx_release_free_volume_regions(freed);
+            unmovable = 1;
             break;
         }
+        for(rgn = freed; rgn; rgn = rgn->next){
+            rlist = winx_add_volume_region(rlist,rgn->lcn,rgn->length);
+            if(rgn->next == freed) break;
+        }
+        winx_release_free_volume_regions(freed);
         /* $mft part moved successfully */
         clusters_to_process -= clusters_to_move;
         start_lcn = target + clusters_to_move;
@@ -404,7 +422,9 @@ done:
     if(jp->termination_router((void *)jp))
         return 0;
 
-    return (clusters_to_process > 0) ? UDEFRAG_NOTHING_MOVED : 0;
+    if(unmovable)
+        return UDEFRAG_UNMOVABLE_MFT;
+    return (clusters_to_process > 0 && !jp->moved) ? UDEFRAG_NOTHING_MOVED : 0;
 }
 
 /**

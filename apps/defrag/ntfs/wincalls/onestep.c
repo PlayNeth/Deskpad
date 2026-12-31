@@ -40,7 +40,7 @@ typedef struct { s64 at; unsigned char was[PIECE], is[PIECE]; } Piece;
 static struct ntfs_device_operations *real, held_ops;
 static Piece *held;
 static int nheld, room, failed;
-int onestep_mft_changed;
+int onestep_mft_changed, onestep_stepped;
 static struct { s64 lcn, count; } taken[64];   /* (a few at most) */
 static int ntaken;
 
@@ -259,7 +259,7 @@ int onestep_taken(long long *lcn, long long *count)
 int onestep_end(ntfs_volume *vol, int undo)
 {
 	vol->dev->d_ops = real;
-	onestep_mft_changed = 0;
+	onestep_mft_changed = onestep_stepped = 0;
 	for (int i = 0; i < nheld; i++) {
 		s64 o = inside(vol, vol->mft_na, held[i].at);
 		if (o >= 0 && o < vol->mft_record_size && memcmp(held[i].was, held[i].is, PIECE))
@@ -268,6 +268,7 @@ int onestep_end(ntfs_volume *vol, int undo)
 	if (failed || undo)
 		return failed ? -1 : 0;
 	int rs = (int)vol->mft_record_size, per = rs / PIECE, steps = 0, ok = 1;
+	s64 stepped = -1;   /* (which record) */
 	/* a record of the MFT whole, though only a part of it is another */
 	for (int i = 0; i < nheld; i++) {
 		s64 o = inside(vol, vol->mft_na, held[i].at), start = held[i].at - (o < 0 ? 0 : o % rs);
@@ -288,7 +289,8 @@ int onestep_end(ntfs_volume *vol, int undo)
 			for (int k = 0; k < per; k++)
 				memcpy(was + k * PIECE, p[k].was, PIECE), memcpy(is + k * PIECE, p[k].is, PIECE);
 			int w = same_record(was, is, rs) ? 0 : !in_use(was) ? BEFORE : !in_use(is) || only_less(was, is, rs) ? AFTER : STEP;
-			steps += w == STEP;
+			if (w == STEP)
+				steps++, stepped = inside(vol, vol->mft_na, p->at) / rs;
 			memset(when + i, w, (size_t)per);
 			i += per - 1;
 		} else if (!memcmp(p->was, p->is, PIECE))
@@ -303,6 +305,12 @@ int onestep_end(ntfs_volume *vol, int undo)
 		else
 			when[i] = STEP, steps += 2;   /* (a list of records on its own, a folder's index: longer than one writing) */
 	}
+	/* ($MFTMirr's copy only with its record: one that was written again as it was isn't written, and nor is its copy) */
+	for (int i = 0; ok && i < nheld; i++) {
+		s64 o = inside(vol, vol->mftmirr_na, held[i].at);
+		if (o >= 0 && o / rs != stepped)
+			when[i] = 0;
+	}
 	if (!ok || steps > 1) {
 		free(when), free(was), free(is);
 		return ok ? 0 : -1;
@@ -310,8 +318,10 @@ int onestep_end(ntfs_volume *vol, int undo)
 	for (int i = 0; i < nheld; i++)
 		if (when[i] & BEFORE)
 			note_taken(vol, &held[i]);
-	for (int go = BEFORE; ok && go <= AFTER; go *= 2)
+	for (int go = BEFORE; ok && go <= AFTER; go *= 2) {
+		onestep_stepped |= go == STEP && steps;
 		ok = put(vol, when, go) && (go == AFTER || !ntfs_device_sync(vol->dev));
+	}
 	free(when), free(was), free(is);
 	return ok ? 1 : -1;
 }

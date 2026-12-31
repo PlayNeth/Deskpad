@@ -12,6 +12,7 @@ int onestep_end(ntfs_volume *vol, int undo);
    time, each once; 0: no more */
 int onestep_taken(long long *lcn, long long *count);
 
+extern int onestep_stepped;       /* the one record that was in use was written, or half */
 extern int onestep_mft_changed;   /* the MFT's own record was among it (undone, the one in memory isn't the disk's) */
 
 #endif

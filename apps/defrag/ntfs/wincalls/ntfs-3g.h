@@ -33,6 +33,7 @@ int ntfs_read(HANDLE, char*, ULONG, ULONGLONG);
 int ntfs_write(HANDLE, const char*, ULONG, ULONGLONG);
 HANDLE ntfs_open_file(HANDLE, const char*);
 HANDLE ntfs_create_file(HANDLE, const char*);
+ULONGLONG ntfs_handle_inode(HANDLE);
 int ntfs_close_file(HANDLE);
 int ntfs_write_file(HANDLE, const char*, ULONG, ULONGLONG);
 

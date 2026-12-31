@@ -331,6 +331,21 @@ Dump of NtDeviceIoControlFile input 32 bytes at 0xb3f2d8 (Windows endian)
 }
 
 /**
+ * @brief Whether there are holes between the blocks of a file.
+ * @details A sparse stream may be in a file which isn't said to be sparse.
+ */
+static int has_holes(winx_file_info *f)
+{
+    winx_blockmap *block;
+
+    for(block = f->disp.blockmap; block; block = block->next){
+        if(block->next == f->disp.blockmap) break;
+        if(block->next->vcn != block->vcn + block->length) return 1;
+    }
+    return 0;
+}
+
+/**
  * @brief move_file helper.
  */
 static void move_file_helper(HANDLE hFile, winx_file_info *f,
@@ -348,7 +363,7 @@ static void move_file_helper(HANDLE hFile, winx_file_info *f,
     curr_vcn = vcn;
     curr_target = target;
     
-    if(is_compressed(f) || is_sparse(f)){
+    if(is_compressed(f) || is_sparse(f) || has_holes(f)){
         /* move blocks of file */
         first_block = get_first_block_of_cluster_chain(f,vcn);
         for(block = first_block; block; block = block->next){
@@ -901,6 +916,8 @@ int move_file(winx_file_info *f,
         jp->p_counters.moving_time += winx_xtime() - time;
         return (-1);
     }
+
+    jp->moved = 1;
 
     /*
     * Something has been moved, therefore we need to redraw 
