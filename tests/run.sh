@@ -16,7 +16,7 @@
 #   BUS=1                   the sweeps with the private D-Bus buses and the fake services on them (harness/bus)
 T=$(dirname "$(readlink -f "$0")")
 R=$(dirname "$T")
-STEPS="compilers asan plain sweep100 sweep150 wallcheck wallpreview pocheck helpcheck iconcheck installcheck filetest sheettest writetest roundtrip syntest proof comptest oratest psdtest fxtest mmfxtest overtest mtptest traytest fadetest blinktest shadowtest opentest idletest soaktest mousetest awaketest slidetest desktest montest fulltest flashtest voltest systest nettest fonttest arctest qttest polkittest greettest exptest calctest imtest pastetest emojitest cleantest ntfstest pkgtest accesstest cliptest texttest warptest pivottest mmkeys paintkeys projtest mmtest playtest fwtest firewalltest drvtest gametest padstest badfiles libtest barcheck"
+STEPS="compilers asan plain sweep100 sweep150 wallcheck wallpreview pocheck helpcheck iconcheck installcheck filetest sheettest writetest roundtrip syntest proof comptest oratest psdtest fxtest mmfxtest overtest mtptest traytest fadetest blinktest shadowtest opentest idletest soaktest mousetest awaketest slidetest desktest montest fulltest flashtest voltest systest nettest fonttest arctest qttest polkittest greettest exptest calctest imtest pastetest emojitest cleantest ntfstest disktest pkgtest accesstest cliptest texttest warptest pivottest mmkeys paintkeys projtest mmtest playtest fwtest firewalltest drvtest gametest padstest badfiles libtest barcheck"
 case ${1:-all} in
 -l) echo $STEPS | tr ' ' '\n'; exit 0;;
 -*) sed -n '2,/^T=/p' "$0" | grep '^#' | sed 's/^# \{0,1\}//'; exit 0;;
@@ -591,6 +591,18 @@ step() {
 		m=$(missing mkntfs ntfsfix blkid python3) || m=$(pcmissing libntfs-3g) && { skip ntfstest "$m"; return; }
 		need_plain || { skip ntfstest "the plain build"; return; }
 		simple ntfstest problems bash "$T/ntfstest/ntfstest.sh" "$WORK/plain";;
+	# (Disk Management on disks that are files, as an ordinary user, with a pretend UDisks: about four minutes. No real disk is ever
+	# opened: drive.c lets none be chosen, and there's no UDisks but that one on its bus)
+	disktest)
+		m=$(missing $XSERVER dbus-daemon python3) || m=$(PATH=$PATH:/usr/sbin:/sbin; missing sfdisk mke2fs resize2fs debugfs blkid) || m=$(pcmissing x11 libsystemd) &&
+			{ skip disktest "$m"; return; }
+		need_plain || { skip disktest "the plain build"; return; }
+		if sess_start 1024x768 "$WORK/plain" "$LOG/wm.log" "$WORK/alone"; then
+			simple disktest problems sess env WORK="$WORK" bash "$T/disktest/disktest.sh" "$WORK/plain"
+			sess_stop
+		else
+			line "disktest: 1 (the session didn't start)"; bad
+		fi;;
 	warptest) simple warptest problems bash "$T/warptest/warptest.sh" "$R";;
 	pivottest) simple pivottest problems bash "$T/pivottest/pivottest.sh" "$R";;
 	mmkeys)

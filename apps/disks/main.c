@@ -165,7 +165,7 @@ static void add_gap(Disk *d, uint64_t from, uint64_t to, uint64_t cs, uint64_t c
 		if (from + MiB <= cs)
 			add_region(d, -1, from, cs - from, R_FREE);
 		uint64_t a = from > cs ? from : cs, b = to < ce ? to : ce;
-		if (b >= a + 2 * MiB)   /* (a megabyte before each logical drive is its own: not room for another) */
+		if (b >= a + (b < ce ? 3 : 2) * MiB)   /* (a megabyte before each logical drive is its own: this one's, and the next's) */
 			add_region(d, -1, a, b - a, R_FREE_LOGICAL);
 		if (to >= ce + MiB)
 			add_region(d, -1, ce, to - ce, R_FREE);
@@ -544,8 +544,11 @@ typedef int (*Step)(void);   /* asks UDisks for something (the answer goes to op
 static struct {
 	char title[64];
 	Step step[6];
-	int n, at;
+	int n, at, waited;
+	char error[500];           /* (what UDisks said as the volume went: told if it doesn't come back) */
 	void (*after)(void);
+	Step back;                 /* (when it fails: what was mounted or unmounted for it put back as it was) */
+	char told[760];            /* (and what's told of it then) */
 } op;
 /* something to do: to which volume (or on which disk's table), and what the dialog says of it. A device's name can come to be
    another disk's (one unplugged, another plugged in), so what the volume was when it was chosen is kept too */
@@ -554,51 +557,106 @@ typedef struct {
 	uint64_t offset, size;
 	int quick;
 	char drive[200], uuid[64], held[32];   /* (what it was: its disk, its UUID, its file system...) */
-	uint64_t whole;                        /* (...and its size) */
+	uint64_t whole, start;                 /* (...its size, and where on the disk it starts) */
 } Plan;
 static Plan D;   /* the open dialog's */
 static Plan P;   /* what the steps work on: only what's being done now */
 
 static void op_run(void);
 
+/* what's worked on is there. When a partition table is written the kernel lets go of the disk's partitions and takes them
+   anew, and for a moment there's none: what comes next waits for it (10 seconds at most) */
+static int op_there(void)
+{
+	const Block *b = ud_block(P.block);
+	return b && b->offset == P.start;
+}
+
+static void op_wait(void *arg)
+{
+	(void)arg;
+	if (!op.n)
+		return;
+	ud_refresh();
+	op_run();
+}
+
 static void op_end(void)
 {
 	void (*after)(void) = op.after;
 	busy[0] = 0;
 	op.n = op.at = 0;
-	op.after = NULL;
+	op.after = NULL, op.back = NULL;
 	ud_refresh();
 	if (after)
 		after();
+	if (*op.told) {
+		char t[sizeof op.told];
+		snprintf(t, sizeof t, "%s", op.told);
+		op.told[0] = 0;
+		ui_message(op.title, t);
+	}
+}
+
+/* it can't go on: why is told, once all's as it was */
+static void op_fail(const char *why)
+{
+	Step back = op.back;
+	op.after = NULL, op.back = NULL;
+	if (*op.told)   /* (putting it back failed: the first failure is what matters) */
+		back = NULL;
+	else
+		snprintf(op.told, sizeof op.told, "%s", why);
+	if (!back) {
+		op_end();
+		return;
+	}
+	op.step[0] = back, op.n = 1, op.at = op.waited = 0, op.error[0] = 0;
+	op_run();
 }
 
 static void op_done(const char *error, void *arg)
 {
 	int again = arg != NULL;   /* (the same step again: there's more of the same to do) */
 	if (error) {
+		ud_refresh();
+		if (!op_there() && op.waited < 100) {   /* (gone just as it was asked for: asked again when it's back) */
+			snprintf(op.error, sizeof op.error, "%s", error);
+			op_run();
+			return;
+		}
 		char t[700];
 		snprintf(t, sizeof t, "%s\n\n%.500s", _("The operation couldn't be completed."), error);
-		op.after = NULL;
-		op_end();
-		ui_message(op.title, t);
+		op_fail(t);
 		return;
 	}
 	ud_refresh();
 	if (!again)
 		op.at++;
+	op.waited = 0, op.error[0] = 0;
 	op_run();
 }
 
 static void op_run(void)
 {
 	while (op.at < op.n) {
+		if (!op_there()) {
+			if (op.waited++ < 100) {
+				ui_timer(100, op_wait, NULL);
+				return;
+			}
+			char t[700];
+			snprintf(t, sizeof t, "%s%s%s", *op.error ? _("The operation couldn't be completed.") : _("The volume isn't there any more."),
+			         *op.error ? "\n\n" : "", op.error);
+			op_fail(t);
+			return;
+		}
 		int r = op.step[op.at]();
 		if (r == 0)
 			return;   /* (asked: op_done goes on from here) */
 		if (r < 0) {
-			op.after = NULL;
-			op_end();
-			ui_message(op.title, _("The disk service (UDisks) isn't answering."));
+			op.back = NULL;
+			op_fail(_("The disk service (UDisks) isn't answering."));
 			return;
 		}
 		op.at++;
@@ -610,7 +668,7 @@ static void op_start(const char *title, const char *what, int n, ...)
 {
 	snprintf(op.title, sizeof op.title, "%s", title);
 	snprintf(busy, sizeof busy, "%s", what);
-	op.n = n, op.at = 0;
+	op.n = n, op.at = op.waited = 0, op.error[0] = op.told[0] = 0, op.back = NULL;
 	va_list ap;
 	va_start(ap, n);
 	for (int i = 0; i < n && i < 6; i++)
@@ -671,7 +729,7 @@ static void plan_for(Plan *p, const Block *b)
 	snprintf(p->drive, sizeof p->drive, "%s", b->drive);
 	snprintf(p->uuid, sizeof p->uuid, "%s", b->uuid);
 	snprintf(p->held, sizeof p->held, "%s", b->fstype);
-	p->whole = b->size;
+	p->whole = b->size, p->start = b->offset;
 }
 
 /* a plan of its own for a question's answer: what's chosen or typed elsewhere meanwhile doesn't change what Yes is for */
@@ -745,27 +803,64 @@ static const char *fs_ids[8], *fs_names[8];
 static int nfs;
 static Widget *d_fs, *d_label, *d_quick, *d_size, *d_gpt;
 
+/* no file system to choose: the dialog's closed, and why is said */
+static int no_fs(UiWindow *uw, const char *title)
+{
+	if (nfs > 0)
+		return 0;
+	ui_close(uw);
+	ui_message(title, nfs < 0 ? _("The disk service (UDisks) isn't answering.")
+	                          : _("No program that makes file systems is installed (e2fsprogs, dosfstools, exfatprogs, "
+	                              "ntfs-3g...)."));
+	return 1;
+}
+
 static Widget *fs_combo(UiWindow *uw, int x, int y, int w, const char *current)
 {
 	nfs = ud_fs_types(fs_ids, fs_names, 8);
 	Widget *c = ui_add(uw, UI_COMBO, x, y, w, 21, "");
-	ui_set_items(c, fs_names, nfs);
-	c->value = nfs ? 0 : -1;
+	ui_set_items(c, fs_names, nfs > 0 ? nfs : 0);
+	c->value = nfs > 0 ? 0 : -1;
 	for (int i = 0; i < nfs; i++)
 		if (current && !strcmp(fs_ids[i], current))
 			c->value = i;
 	return c;
 }
 
-/* a label as the file system allows it (FAT: 11 characters) */
+/* a label as the file system allows it, and a volume it can be on: said before anything's done, as the program that makes it
+   would say so only once the partition's there. (UDisks runs FAT's in plain English: no accents) */
 static int label_ok(const char *fstype, const char *label, const char *title)
 {
-	size_t max = !strcmp(fstype, "vfat") ? 11 : !strcmp(fstype, "exfat") ? 15 : !strcmp(fstype, "ext4") ? 16
-	             : !strcmp(fstype, "ntfs") ? 32 : !strcmp(fstype, "xfs") ? 12 : 255;
-	if (strlen(label) <= max)
+	static const char fat_not[] = "\"*/:<>?\\|";
+	int fat = !strcmp(fstype, "vfat");
+	size_t max = fat || !strcmp(fstype, "exfat") ? 11 : !strcmp(fstype, "ext4") ? 16 : !strcmp(fstype, "ntfs") ? 32
+	             : !strcmp(fstype, "xfs") ? 12 : 255, n = 0;
+	int wide = !strcmp(fstype, "exfat") || !strcmp(fstype, "ntfs"), other = 0;   /* (counted in UTF-16, not in bytes) */
+	for (const unsigned char *p = (const unsigned char *)label; *p; p++) {
+		n += !wide || (*p & 0xc0) != 0x80;
+		n += wide && *p >= 0xf0;
+		other |= *p >= 0x80 || *p < 0x20;
+	}
+	char t[300];
+	if (n > max)
+		snprintf(t, sizeof t, _("The volume label is too long: this file system allows %d characters."), (int)max);
+	else if (fat && (other || strpbrk(label, fat_not)))
+		snprintf(t, sizeof t, _("A FAT32 volume label can't have accents or any of these characters: %s"), fat_not);
+	else if (!strcmp(fstype, "xfs") && strchr(label, ' '))
+		snprintf(t, sizeof t, "%s", _("An XFS volume label can't have spaces."));
+	else
+		return 1;
+	ui_message(title, t);
+	return 0;
+}
+
+static int room_ok(const char *fstype, uint64_t size, const char *title)
+{
+	int mb = !strcmp(fstype, "xfs") ? 300 : !strcmp(fstype, "btrfs") ? 110 : 0;
+	if (size >= mb * MiB)
 		return 1;
 	char t[200];
-	snprintf(t, sizeof t, _("The volume label is too long: this file system allows %d characters."), (int)max);
+	snprintf(t, sizeof t, _("The volume is too small: this file system needs %d MB or more."), mb);
 	ui_message(title, t);
 	return 0;
 }
@@ -790,7 +885,7 @@ static void format_ok(void)
 		return;
 	snprintf(D.fstype, sizeof D.fstype, "%s", fs_ids[d_fs->value]);
 	snprintf(D.label, sizeof D.label, "%.128s", d_label->text);
-	if (!label_ok(D.fstype, D.label, _("Format")))
+	if (!label_ok(D.fstype, D.label, _("Format")) || !room_ok(D.fstype, D.whole, _("Format")))
 		return;
 	D.quick = d_quick->value;
 	ui_close(dlg);
@@ -816,12 +911,8 @@ static void cmd_format(void)
 	d_fs = fs_combo(uw, 126, 44, 200, b->fstype);
 	d_quick = ui_add(uw, UI_CHECK, 126, 76, 200, 18, _("Perform a quick format"));
 	d_quick->value = 1;
-	if (!nfs) {
-		ui_close(uw);
-		ui_message(_("Format"), _("No program that makes file systems is installed (e2fsprogs, dosfstools, exfatprogs, "
-		                          "ntfs-3g...)."));
+	if (no_fs(uw, _("Format")))
 		return;
-	}
 	uw->focus = d_label;
 	ui_show(uw);
 }
@@ -829,6 +920,13 @@ static void cmd_format(void)
 /* ----- New Partition ----- */
 
 static uint64_t new_max;
+
+/* the space at the end of a free region that isn't to be taken: the megabyte before a logical drive, with its record in it */
+static uint64_t own_mb(int disk, int reg)
+{
+	const Disk *d = &disks[disk];
+	return d->r[reg].kind == R_FREE_LOGICAL && reg + 1 < d->n && d->r[reg + 1].kind == R_LOGICAL ? MiB : 0;
+}
 
 static void create_ok(void)
 {
@@ -843,7 +941,7 @@ static void create_ok(void)
 		return;
 	snprintf(D.fstype, sizeof D.fstype, "%s", fs_ids[d_fs->value]);
 	snprintf(D.label, sizeof D.label, "%.128s", d_label->text);
-	if (!label_ok(D.fstype, D.label, _("New Partition")))
+	if (!label_ok(D.fstype, D.label, _("New Partition")) || !room_ok(D.fstype, mb * MiB, _("New Partition")))
 		return;
 	D.size = mb * MiB == new_max / MiB * MiB ? new_max : mb * MiB;   /* (all of it: to the last byte) */
 	if (*busy)
@@ -863,6 +961,8 @@ static void cmd_new(void)
 	snprintf(D.table, sizeof D.table, "%s", disk->path);
 	D.offset = r->offset;
 	new_max = r->size;
+	if (r->kind == R_FREE_LOGICAL)   /* (without the megabytes before it and before the next, which are theirs) */
+		D.offset += MiB, new_max -= MiB + own_mb(sel_disk, sel_reg);
 	snprintf(D.kind, sizeof D.kind, "%s", strcmp(disk->table_type, "dos") ? "" : r->kind == R_FREE_LOGICAL ? "logical"
 	                                                                                                       : "primary");
 	UiWindow *uw = dialog(_("New Partition"), 340, 176, _("OK"), create_ok);
@@ -878,12 +978,8 @@ static void cmd_new(void)
 	d_fs = fs_combo(uw, 166, 62, 160, "ext4");
 	ui_add(uw, UI_LABEL, 12, 96, 150, 16, _("Volume label:"));
 	d_label = ui_add(uw, UI_EDIT, 166, 92, 160, 21, "");
-	if (!nfs) {
-		ui_close(uw);
-		ui_message(_("New Partition"), _("No program that makes file systems is installed (e2fsprogs, dosfstools, "
-		                                 "exfatprogs, ntfs-3g...)."));
+	if (no_fs(uw, _("New Partition")))
 		return;
-	}
 	uw->focus = d_size;
 	d_size->all_selected = 1;
 	ui_show(uw);
@@ -993,9 +1089,11 @@ static void resize_ok(void)
 	if (re && has_fs)
 		s[n++] = re;
 	ui_close(dlg);
-	if (plan_begin(&D, _("Resize")))
+	if (plan_begin(&D, _("Resize"))) {
 		op_start(_("Resize"), what, n, s[0], n > 1 ? s[1] : NULL, n > 2 ? s[2] : NULL, n > 3 ? s[3] : NULL,
 		         n > 4 ? s[4] : NULL, n > 5 ? s[5] : NULL);
+		op.back = has_fs && op.n ? re : NULL;   /* (nothing's been answered yet) */
+	}
 }
 
 static void cmd_resize(void)
@@ -1025,13 +1123,21 @@ static void cmd_resize(void)
 	const Disk *d = &disks[sel_disk];
 	if (sel_reg + 1 < d->n && d->r[sel_reg + 1].block < 0 &&
 	    (d->r[sel_reg + 1].kind == R_FREE_LOGICAL) == (r->kind == R_LOGICAL) && (rs_modes & (2 | 8)))
-		rs_max = d->r[sel_reg + 1].offset + d->r[sel_reg + 1].size - r->offset;
+		rs_max = d->r[sel_reg + 1].offset + d->r[sel_reg + 1].size - r->offset - own_mb(sel_disk, sel_reg + 1);
 	rs_min = MiB;
 	struct statvfs v;
 	if (*b->mount && statvfs(b->mount, &v) == 0)   /* (not smaller than what's on it, and some room to work) */
 		rs_min = (uint64_t)(v.f_blocks - v.f_bfree) * v.f_frsize + 64 * MiB;
 	if (!(rs_modes & (1 | 4)) || rs_min > rs_old)
 		rs_min = rs_old;
+	if (!strcmp(b->fstype, "btrfs") && rs_min < 256 * MiB)   /* (the kernel's own limit) */
+		rs_min = 256 * MiB;
+	if (rs_min > rs_max) {
+		char t[200];
+		snprintf(t, sizeof t, _("Btrfs volumes smaller than %d MB can't be resized."), 256);
+		ui_message(_("Resize"), t);
+		return;
+	}
 	if (rs_min == rs_max && !b->has_fs) {
 		ui_message(_("Resize"), _("There's no unallocated space after this volume to grow into, and its file system "
 		                          "can't be made smaller."));

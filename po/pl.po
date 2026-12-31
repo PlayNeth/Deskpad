@@ -22727,3 +22727,18 @@ msgstr "Aktywność podtrzymuje: %s"
 
 msgid "Forwarded"
 msgstr "Przekazywane"
+
+msgid "The volume isn't there any more."
+msgstr "Woluminu już nie ma."
+
+msgid "A FAT32 volume label can't have accents or any of these characters: %s"
+msgstr "Etykieta woluminu FAT32 nie może zawierać znaków diakrytycznych ani żadnego z tych znaków: %s"
+
+msgid "An XFS volume label can't have spaces."
+msgstr "Etykieta woluminu XFS nie może zawierać spacji."
+
+msgid "The volume is too small: this file system needs %d MB or more."
+msgstr "Wolumin jest za mały: ten system plików wymaga co najmniej %d MB."
+
+msgid "Btrfs volumes smaller than %d MB can't be resized."
+msgstr "Nie można zmieniać rozmiaru woluminów Btrfs mniejszych niż %d MB."

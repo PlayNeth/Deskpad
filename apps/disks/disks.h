@@ -66,7 +66,8 @@ int ud_fs_resize(const char *block, uint64_t size, UdDone done, void *arg);   /*
 /* done(NULL) when it's sound, done("") when it has errors, done(message) when it couldn't be checked */
 int ud_check(const char *block, UdDone done, void *arg);
 int ud_repair(const char *block, UdDone done, void *arg);
-/* the file systems that can be made here, of the ones offered: their UDisks names, and the names shown */
+/* the file systems that can be made here, of the ones offered: their UDisks names, and the names shown. -1: UDisks isn't
+   answering */
 int ud_fs_types(const char *ids[], const char *names[], int max);
 /* what resizing this file system allows: 1 shrinking and 2 growing while it isn't mounted, 4 and 8 the same while it is;
    0: none */

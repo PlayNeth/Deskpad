@@ -20263,3 +20263,18 @@ msgstr "Mantido ativo por %s"
 
 msgid "Forwarded"
 msgstr "Encaminhada"
+
+msgid "The volume isn't there any more."
+msgstr "O volume não está mais lá."
+
+msgid "A FAT32 volume label can't have accents or any of these characters: %s"
+msgstr "Um rótulo de volume FAT32 não pode ter acentos nem nenhum destes caracteres: %s"
+
+msgid "An XFS volume label can't have spaces."
+msgstr "Um rótulo de volume XFS não pode ter espaços."
+
+msgid "The volume is too small: this file system needs %d MB or more."
+msgstr "O volume é pequeno demais: este sistema de arquivos precisa de %d MB ou mais."
+
+msgid "Btrfs volumes smaller than %d MB can't be resized."
+msgstr "Volumes Btrfs com menos de %d MB não podem ser redimensionados."

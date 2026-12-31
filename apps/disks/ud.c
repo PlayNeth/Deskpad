@@ -513,20 +513,20 @@ int ud_fs_types(const char *ids[], const char *names[], int max)
 	    {"btrfs", "Btrfs"}, {"xfs", "XFS"}, {"f2fs", "F2FS"},
 	};
 	sd_bus *bus = bus_system();
-	int n = 0;
+	int n = 0, answered = 0;
 	for (size_t i = 0; bus && i < sizeof known / sizeof *known && n < max; i++) {
 		sd_bus_message *reply = NULL;
 		int ok = 0;
 		const char *missing = NULL;
 		if (sd_bus_call_method(bus, UD, UD_ROOT "/Manager", UD ".Manager", "CanFormat", NULL, &reply, "s",
 		                       known[i].id) >= 0)
-			sd_bus_message_read(reply, "(bs)", &ok, &missing);
+			answered = 1, sd_bus_message_read(reply, "(bs)", &ok, &missing);
 		sd_bus_message_unref(reply);
 		if (ok)
 			ids[n] = known[i].id, names[n++] = known[i].name;
 	}
 	bus_kick();
-	return n;
+	return answered ? n : -1;
 }
 
 int ud_can_resize(const char *fstype)

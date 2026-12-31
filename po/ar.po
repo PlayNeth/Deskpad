@@ -22964,3 +22964,18 @@ msgstr "يبقيه نشطاً: %s"
 
 msgid "Forwarded"
 msgstr "مُعاد توجيهه"
+
+msgid "The volume isn't there any more."
+msgstr "لم تعد وحدة التخزين موجودة."
+
+msgid "A FAT32 volume label can't have accents or any of these characters: %s"
+msgstr "لا يمكن أن تحتوي تسمية وحدة تخزين FAT32 إلا على أحرف إنجليزية، ولا يمكن أن تحتوي على أي من هذه الأحرف: %s"
+
+msgid "An XFS volume label can't have spaces."
+msgstr "لا يمكن أن تحتوي تسمية وحدة تخزين XFS على مسافات."
+
+msgid "The volume is too small: this file system needs %d MB or more."
+msgstr "وحدة التخزين صغيرة جدًا: يحتاج نظام الملفات هذا إلى %d ميغابايت أو أكثر."
+
+msgid "Btrfs volumes smaller than %d MB can't be resized."
+msgstr "لا يمكن تغيير حجم وحدات تخزين Btrfs الأصغر من %d ميغابايت."

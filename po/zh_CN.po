@@ -22569,3 +22569,18 @@ msgstr "由 %s 保持唤醒"
 
 msgid "Forwarded"
 msgstr "转发"
+
+msgid "The volume isn't there any more."
+msgstr "该卷已不存在。"
+
+msgid "A FAT32 volume label can't have accents or any of these characters: %s"
+msgstr "FAT32 卷标只能使用英文字母、数字和符号，且不能包含以下字符: %s"
+
+msgid "An XFS volume label can't have spaces."
+msgstr "XFS 卷标不能包含空格。"
+
+msgid "The volume is too small: this file system needs %d MB or more."
+msgstr "卷太小: 此文件系统至少需要 %d MB。"
+
+msgid "Btrfs volumes smaller than %d MB can't be resized."
+msgstr "无法调整小于 %d MB 的 Btrfs 卷的大小。"

@@ -22727,3 +22727,18 @@ msgstr "Не дает заснуть: %s"
 
 msgid "Forwarded"
 msgstr "Транзитные"
+
+msgid "The volume isn't there any more."
+msgstr "Тома больше нет."
+
+msgid "A FAT32 volume label can't have accents or any of these characters: %s"
+msgstr "Метка тома FAT32 может состоять только из латинских букв и не может содержать эти знаки: %s"
+
+msgid "An XFS volume label can't have spaces."
+msgstr "Метка тома XFS не может содержать пробелы."
+
+msgid "The volume is too small: this file system needs %d MB or more."
+msgstr "Том слишком мал: этой файловой системе нужно не менее %d МБ."
+
+msgid "Btrfs volumes smaller than %d MB can't be resized."
+msgstr "Размер томов Btrfs меньше %d МБ изменить нельзя."
