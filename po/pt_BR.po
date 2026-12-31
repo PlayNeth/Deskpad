@@ -9577,6 +9577,9 @@ msgstr "O volume não foi otimizado: isso requer a senha de um administrador."
 msgid "The volume couldn't be optimized."
 msgstr "Não foi possível otimizar o volume."
 
+msgid "Windows may have left it hibernated (its fast startup does that too), or it has errors. Start Windows, check the disk for errors, shut down completely, and try again."
+msgstr "O Windows pode tê-lo deixado hibernado (a inicialização rápida também faz isso) ou ele tem erros. Inicie o Windows, verifique se há erros no disco, desligue por completo e tente de novo."
+
 msgid "The drive was trimmed."
 msgstr "O TRIM da unidade foi feito."
 

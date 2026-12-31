@@ -14283,6 +14283,9 @@ msgstr "未优化该卷：这需要管理员密码。"
 msgid "The volume couldn't be optimized."
 msgstr "无法优化该卷。"
 
+msgid "Windows may have left it hibernated (its fast startup does that too), or it has errors. Start Windows, check the disk for errors, shut down completely, and try again."
+msgstr "Windows 可能使其处于休眠状态（快速启动也会这样），或者它有错误。请启动 Windows，检查磁盘错误，完全关机，然后重试。"
+
 #: apps/defrag/main.c:584
 msgid "The drive was trimmed."
 msgstr "已对驱动器执行 TRIM。"

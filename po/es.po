@@ -14338,6 +14338,9 @@ msgstr "No se optimizó el volumen: eso requiere la contraseña de un administra
 msgid "The volume couldn't be optimized."
 msgstr "No se pudo optimizar el volumen."
 
+msgid "Windows may have left it hibernated (its fast startup does that too), or it has errors. Start Windows, check the disk for errors, shut down completely, and try again."
+msgstr "Puede que Windows lo haya dejado hibernado (su inicio rápido también lo hace) o que tenga errores. Inicie Windows, compruebe si el disco tiene errores, apague por completo e inténtelo de nuevo."
+
 #: apps/defrag/main.c:584
 msgid "The drive was trimmed."
 msgstr "Se aplicó TRIM a la unidad."

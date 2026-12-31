@@ -14558,6 +14558,9 @@ msgstr "لم يتم تحسين وحدة التخزين: يتطلب ذلك كلم
 msgid "The volume couldn't be optimized."
 msgstr "تعذر تحسين وحدة التخزين."
 
+msgid "Windows may have left it hibernated (its fast startup does that too), or it has errors. Start Windows, check the disk for errors, shut down completely, and try again."
+msgstr "ربما تركها Windows في وضع الإسبات (وهذا ما يفعله بدء التشغيل السريع أيضًا)، أو أن بها أخطاء. ابدأ تشغيل Windows وافحص القرص بحثًا عن الأخطاء ثم أوقف التشغيل بالكامل وحاول مرة أخرى."
+
 #: apps/defrag/main.c:584
 msgid "The drive was trimmed."
 msgstr "تم تنفيذ TRIM على محرك الأقراص."

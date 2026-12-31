@@ -14338,6 +14338,9 @@ msgstr "Das Volume wurde nicht optimiert: Dafür ist ein Administratorkennwort e
 msgid "The volume couldn't be optimized."
 msgstr "Das Volume konnte nicht optimiert werden."
 
+msgid "Windows may have left it hibernated (its fast startup does that too), or it has errors. Start Windows, check the disk for errors, shut down completely, and try again."
+msgstr "Möglicherweise hat Windows es im Ruhezustand hinterlassen (das tut auch der Schnellstart), oder es hat Fehler. Starten Sie Windows, überprüfen Sie den Datenträger auf Fehler, fahren Sie vollständig herunter und versuchen Sie es erneut."
+
 #: apps/defrag/main.c:584
 msgid "The drive was trimmed."
 msgstr "Das Laufwerk wurde getrimmt."

@@ -462,6 +462,8 @@ static void set_status(const char *fmt, ...)
 
 static void analyze(int vol, int after);
 
+static int ntfs_refused;   /* (udefrag's word for a volume it won't touch) */
+
 static void op_line(const char *line, void *arg)
 {
 	(void)arg;
@@ -490,6 +492,8 @@ static void op_line(const char *line, void *arg)
 		}
 		return;
 	}
+	if (strstr(line, "Cannot process volume"))
+		ntfs_refused = 1;
 	/* the tools' own lines: e4defrag's "[12/3456]/path: 100% ..." (with the terminal's codes round it), fstrim's
 	   "/: 1 GiB (...) trimmed", the others' file names */
 	const char *p = line;
@@ -559,6 +563,10 @@ static void op_done(int ok, const char *out, void *arg)
 		size_t from = n > 300 ? n - 300 : 0;
 		if (status == 126 || status == 127)   /* (pkexec: the password wasn't given, or the helper isn't there) */
 			snprintf(t, sizeof t, "%s", _("The volume wasn't optimized: that needs an administrator's password."));
+		else if (ntfs_refused)
+			snprintf(t, sizeof t, "%s\n\n%s", _("The volume couldn't be optimized."),
+			         _("Windows may have left it hibernated (its fast startup does that too), or it has errors. Start Windows, check "
+			           "the disk for errors, shut down completely, and try again."));
 		else
 			snprintf(t, sizeof t, "%s\n\n%.*s", _("The volume couldn't be optimized."), (int)(n - from), out + from);
 		ui_message(_("Disk Defragmenter"), t);
@@ -592,7 +600,7 @@ static void op_done(int ok, const char *out, void *arg)
 
 static void start(int what, int vol, char **argv, const char *text)
 {
-	op = what, op_vol = vol;
+	op = what, op_vol = vol, ntfs_refused = 0;
 	job = job_run(argv, "/", NULL, 0, op_line, op_done, NULL);
 	if (!job) {
 		op = OP_NONE;
@@ -623,8 +631,11 @@ static int ntfs_ready(void)
 {
 	if (config_in_path("udefrag"))
 		return 1;
-	ui_message(_("Disk Defragmenter"), _("Defragmenting NTFS volumes needs udefrag, which isn't installed. Neither Arch Linux nor the AUR has a "
-	                                     "package of it. Windows can defragment them itself."));
+	char t[900];
+	snprintf(t, sizeof t, "%s\n\nhttps://github.com/749/UltraDefrag4Linux",
+	         _("Defragmenting NTFS volumes needs udefrag, which isn't installed. Neither Arch Linux nor the AUR has a "
+	           "package of it. Windows can defragment them itself."));
+	ui_message(_("Disk Defragmenter"), t);
 	return 0;
 }
 

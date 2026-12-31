@@ -14283,6 +14283,9 @@ msgstr "未最佳化該磁碟區：這需要管理員密碼。"
 msgid "The volume couldn't be optimized."
 msgstr "無法最佳化該磁碟區。"
 
+msgid "Windows may have left it hibernated (its fast startup does that too), or it has errors. Start Windows, check the disk for errors, shut down completely, and try again."
+msgstr "Windows 可能讓它處於休眠狀態（快速啟動也會如此），或者它有錯誤。請啟動 Windows，檢查磁碟錯誤，完全關機，然後再試一次。"
+
 #: apps/defrag/main.c:584
 msgid "The drive was trimmed."
 msgstr "已對磁碟機執行 TRIM。"

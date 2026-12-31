@@ -14283,6 +14283,9 @@ msgstr "ボリュームは最適化されませんでした: 管理者のパス�
 msgid "The volume couldn't be optimized."
 msgstr "ボリュームを最適化できませんでした。"
 
+msgid "Windows may have left it hibernated (its fast startup does that too), or it has errors. Start Windows, check the disk for errors, shut down completely, and try again."
+msgstr "Windows が休止状態のまま残したか (高速スタートアップでも同じです)、エラーがある可能性があります。Windows を起動してディスクのエラーを確認し、完全にシャットダウンしてから、もう一度実行してください。"
+
 #: apps/defrag/main.c:584
 msgid "The drive was trimmed."
 msgstr "ドライブの TRIM を実行しました。"

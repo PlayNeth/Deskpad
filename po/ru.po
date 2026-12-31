@@ -14393,6 +14393,9 @@ msgstr "Том не оптимизирован: для этого нужен п�
 msgid "The volume couldn't be optimized."
 msgstr "Не удалось оптимизировать том."
 
+msgid "Windows may have left it hibernated (its fast startup does that too), or it has errors. Start Windows, check the disk for errors, shut down completely, and try again."
+msgstr "Возможно, Windows оставила его в режиме гибернации (так же действует и быстрый запуск), или на нём есть ошибки. Запустите Windows, проверьте диск на ошибки, полностью завершите работу и повторите попытку."
+
 #: apps/defrag/main.c:584
 msgid "The drive was trimmed."
 msgstr "TRIM для диска выполнен."

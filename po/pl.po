@@ -14393,6 +14393,9 @@ msgstr "Wolumin nie został zoptymalizowany: wymaga to hasła administratora."
 msgid "The volume couldn't be optimized."
 msgstr "Nie można zoptymalizować woluminu."
 
+msgid "Windows may have left it hibernated (its fast startup does that too), or it has errors. Start Windows, check the disk for errors, shut down completely, and try again."
+msgstr "System Windows mógł pozostawić go w stanie hibernacji (robi to też szybkie uruchamianie) albo wolumin ma błędy. Uruchom Windows, sprawdź dysk w poszukiwaniu błędów, zamknij system całkowicie i spróbuj ponownie."
+
 #: apps/defrag/main.c:584
 msgid "The drive was trimmed."
 msgstr "Wykonano TRIM dysku."
