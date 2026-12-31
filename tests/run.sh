@@ -16,7 +16,7 @@
 #   BUS=1                   the sweeps with the private D-Bus buses and the fake services on them (harness/bus)
 T=$(dirname "$(readlink -f "$0")")
 R=$(dirname "$T")
-STEPS="compilers asan plain sweep100 sweep150 wallcheck wallpreview pocheck helpcheck iconcheck installcheck filetest sheettest writetest roundtrip syntest proof comptest oratest psdtest fxtest mmfxtest overtest mtptest traytest fadetest blinktest shadowtest opentest idletest soaktest awaketest slidetest desktest montest fulltest flashtest voltest systest nettest fonttest arctest qttest polkittest greettest exptest calctest imtest pastetest emojitest cleantest pkgtest accesstest cliptest texttest warptest pivottest mmkeys paintkeys projtest mmtest playtest fwtest firewalltest drvtest gametest padstest badfiles libtest barcheck"
+STEPS="compilers asan plain sweep100 sweep150 wallcheck wallpreview pocheck helpcheck iconcheck installcheck filetest sheettest writetest roundtrip syntest proof comptest oratest psdtest fxtest mmfxtest overtest mtptest traytest fadetest blinktest shadowtest opentest idletest soaktest mousetest awaketest slidetest desktest montest fulltest flashtest voltest systest nettest fonttest arctest qttest polkittest greettest exptest calctest imtest pastetest emojitest cleantest pkgtest accesstest cliptest texttest warptest pivottest mmkeys paintkeys projtest mmtest playtest fwtest firewalltest drvtest gametest padstest badfiles libtest barcheck"
 case ${1:-all} in
 -l) echo $STEPS | tr ' ' '\n'; exit 0;;
 -*) sed -n '2,/^T=/p' "$0" | grep '^#' | sed 's/^# \{0,1\}//'; exit 0;;
@@ -489,6 +489,19 @@ step() {
 			[ ${PIPESTATUS[0]} = 0 ] && line "soaktest: 0" || { line "soaktest: 1 (see $LOG/soaktest.txt)"; bad; }
 		else
 			simple soaktest problems "$@"
+		fi;;
+	# (what a mouse and a touchpad are set to when the settings don't say: Xvfb's own mouse, given libinput's properties)
+	mousetest)
+		m=$(missing $XSERVER) || m=$(pcmissing x11 xi) && { skip mousetest "$m"; return; }
+		need_fix || { skip mousetest "the plain build and what's made from it (see $LOG/install.log)"; return; }
+		rm -rf "$WORK/mousetest"; mkdir -p "$WORK/mousetest"
+		cc -std=gnu11 -O1 -I"$R/common" -o "$WORK/mousetest/mousetest" "$T/mousetest/mousetest.c" -L"$WORK/plain" -ldeskpad -Wl,-rpath,"$WORK/plain" \
+			$(pkg-config --cflags --libs x11 xi) > "$LOG/mousetest.txt" 2>&1 || { line "mousetest: 1 (it didn't build: see $LOG/mousetest.txt)"; bad; return; }
+		if sess_start 1024x768 "$WORK/plain" "$LOG/wm.log" "$WORK/alone"; then
+			simple mousetest problems sess env XDG_CONFIG_HOME="$WORK/mousetest" "$WORK/mousetest/mousetest"
+			sess_stop
+		else
+			line "mousetest: 1 (the session didn't start)"; bad
 		fi;;
 	# (a controller played with, and programs that ask for the screen to stay on: the desktop it's given is ended, for one of its own)
 	awaketest)

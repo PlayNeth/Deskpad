@@ -601,6 +601,7 @@ Sons et multimédia, dans le Panneau de configuration, choisit les périphériqu
 
 @ mouse-keyboard | Souris et clavier | souris; pointeur; double-clic; clavier; disposition; langue; répétition; touches d'accès rapide; DPI; RGB; libratbag
 - Souris, dans le Panneau de configuration, règle la vitesse du pointeur, la vitesse du double-clic, les boutons pour gaucher et l'aspect des pointeurs.
+- Le pointeur avance autant que la souris, quelle que soit sa vitesse : c'est Désactivée, sous Accélération, dans Souris, Mouvement. Activée, un mouvement plus rapide va plus loin.
 - Un clic central ne colle pas le texte sélectionné, contrairement à l'habitude de X, sauf si Un clic central colle le texte sélectionné est coché dans Souris, Boutons. Le Presse-papiers (Ctrl+C et Ctrl+V) ne change pas.
 - Les souris qui ont leurs propres paramètres (DPI, fréquence d'interrogation, rôle de chaque bouton, éclairage) les ont dans Souris > Matériel > Paramètres, avec libratbag installé. Ils sont conservés dans la souris et la suivent sur d'autres ordinateurs.
 - Clavier règle la vitesse de répétition des touches, les dispositions de saisie et les touches d'accès rapide.

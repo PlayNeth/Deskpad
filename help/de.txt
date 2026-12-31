@@ -601,6 +601,7 @@ Das Lautsprechersymbol im Infobereich regelt die Lautstärke: Klicken Sie darauf
 
 @ mouse-keyboard | Maus und Tastatur | Maus; Zeiger; Doppelklick; Tastatur; Layout; Sprache; Wiederholung; Tastenkombinationen; DPI; RGB; libratbag
 - "Maus" in der Systemsteuerung legt Zeigergeschwindigkeit, Doppelklickgeschwindigkeit, die Tasten für Linkshänder und das Aussehen der Zeiger fest.
+- Der Zeiger bewegt sich so weit wie die Maus, egal wie schnell: Das ist "Aus" bei "Beschleunigung" unter "Maus", "Bewegung". Bei "Ein" reicht eine schnellere Bewegung weiter.
 - Ein Mittelklick fügt den markierten Text nicht ein, anders als bei X üblich, außer wenn unter "Maus", "Tasten" die Option "Mittelklick fügt den markierten Text ein" aktiviert ist. Die Zwischenablage (Strg+C und Strg+V) bleibt, wie sie ist.
 - Mäuse mit eigenen Einstellungen (DPI, Abfragerate, Funktion jeder Taste, Beleuchtung) haben sie unter Maus > Hardware > Einstellungen, wenn libratbag installiert ist. Sie werden in der Maus gespeichert und gelten so auch an anderen Computern.
 - "Tastatur" legt fest, wie schnell Tasten wiederholt werden, die Tastaturlayouts und die Tastenkombinationen.

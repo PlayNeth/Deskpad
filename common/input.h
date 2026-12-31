@@ -1,6 +1,7 @@
 /* Mice, touchpads and keyboards (XInput 2): the devices, libinput's own settings on them, and the saved
  * settings put back on them. Settings live in deskpad.conf: [mouse], [touchpad] and [keyboard]; only the
- * ones there are applied, so a setup made elsewhere (xorg.conf.d, a startup script) holds otherwise.
+ * ones there are applied, so a setup made elsewhere (xorg.conf.d, a startup script) holds otherwise. But for a mouse's
+ * acceleration: adaptive, as libinput has it, it's made flat unless [mouse] acceleration says otherwise.
  *   [mouse]     left_handed, speed (-1..1), acceleration (adaptive|flat), natural_scroll, middle_emulation,
  *               double_click (ms), middle_paste
  *   [touchpad]  speed, acceleration, natural_scroll, tapping, tap_drag, tap_drag_lock, disable_while_typing,

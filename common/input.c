@@ -177,8 +177,11 @@ static void apply_pointer(Display *d, const InputDev *x, const Config *c)
 		double v = atof(s);
 		put(d, x->id, "libinput Accel Speed", v < -1 ? -1 : v > 1 ? 1 : v);
 	}
-	put_choice(d, x->id, "libinput Accel Profile Enabled", "libinput Accel Profiles Available", input_profiles, 3,
-	           config_get(c, sec, "acceleration", NULL));
+	double now;
+	s = config_get(c, sec, "acceleration", NULL);
+	if (!s && !x->touchpad && input_prop_get(d, x->id, "libinput Accel Profile Enabled", &now, 1) == 1 && now)
+		s = "flat";   /* (libinput's own is adaptive: a mouse's is off unless it's asked for. One set up with its own curve keeps it) */
+	put_choice(d, x->id, "libinput Accel Profile Enabled", "libinput Accel Profiles Available", input_profiles, 3, s);
 	put_bool(d, x->id, "libinput Natural Scrolling Enabled", c, sec, "natural_scroll");
 	if (!x->touchpad) {
 		put_bool(d, x->id, "libinput Middle Emulation Enabled", c, sec, "middle_emulation");

@@ -398,7 +398,7 @@ static void motion_page(const Config *c, int px, int py, int pw)
 	on(ui_add(uw, UI_GROUP, px, py + 82, pw, 62, _("Acceleration")), P_MOTION);
 	const char *labels[2] = {_(accel_labels[0]), _(accel_labels[1])};
 	choice(S_ACCEL, P_MOTION, px + 12, py + 106, pw - 24, accel_names, labels, 2,
-	       choice_now(c, S_ACCEL, mouse_dev, "libinput Accel Profile Enabled", input_profiles, 3));
+	       mouse_dev < 0 && !saved(c, S_ACCEL) ? "flat" : choice_now(c, S_ACCEL, mouse_dev, "libinput Accel Profile Enabled", input_profiles, 3));
 	Widget *g = on(ui_add(uw, UI_GROUP, px, py + 156, pw, 54, _("Wheel")), P_MOTION);
 	int more = check_wrapped(S_NATURAL, P_MOTION, px + 12, py + 180, pw - 24,
 	                         _("Natural scrolling (the page moves the way the wheel turns)"),
