@@ -33,8 +33,9 @@ int input_devices(Display *d, InputDev *out, int max);
 int input_prop_get(Display *d, int dev, const char *prop, double *vals, int max);
 int input_prop_set(Display *d, int dev, const char *prop, const double *vals, int n);
 
-/* the saved settings put on every device; the keyboard layouts (setxkbmap) when they changed since the last
-   time, or always with force_layouts (a keyboard plugged in starts with X's own) */
+/* the saved settings put on every device, and a PlayStation controller's touchpad turned off or on (as Game
+   Controllers has it); the keyboard layouts (setxkbmap) when they changed since the last time, or always with
+   force_layouts (a keyboard plugged in starts with X's own) */
 void input_apply(Display *d, int force_layouts);
 
 /* XInput 2's opcode, and device hotplug selected on the root (0 without it); input_added(): whether an event

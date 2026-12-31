@@ -608,7 +608,6 @@ static void service_changed(Widget *wd)
 	pc.bt_poll_ms = rates[s_bt->value >= 0 && s_bt->value < NRATES ? s_bt->value : 0];
 	s_emulate->disabled = s_hide->disabled = s_tmouse->disabled = s_bt->disabled = !pc.enabled;
 	s_hide->disabled |= !pc.emulate;
-	s_tmouse->disabled |= !pc.emulate;
 	ui_redraw(sheet->win);
 	changed();
 }
@@ -826,7 +825,6 @@ void padservice_pages(UiSheet *s, int first)
 	s_bt->value = rate_index(pc.bt_poll_ms);
 	s_emulate->disabled = s_hide->disabled = s_tmouse->disabled = s_bt->disabled = !pc.enabled;
 	s_hide->disabled |= !pc.emulate;
-	s_tmouse->disabled |= !pc.emulate;
 	show_status(NULL);
 }
 
@@ -839,8 +837,7 @@ void padservice_apply(void)
 	int pid = service_pid();
 	if (pid > 0)
 		kill(pid, SIGHUP);   /* (it reads them again; turned off, it goes away) */
-	if (pc.enabled)
-		ui_deskpad_command("reload");   /* (Deskpad starts it when it isn't running) */
+	ui_deskpad_command("reload");   /* (Deskpad starts it when it isn't running, and turns the touchpad off or on) */
 	ui_timer_cancel(show_status, NULL);
 	ui_timer(1000, show_status, NULL);
 }

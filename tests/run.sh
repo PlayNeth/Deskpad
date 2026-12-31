@@ -490,7 +490,7 @@ step() {
 		else
 			simple soaktest problems "$@"
 		fi;;
-	# (what a mouse and a touchpad are set to when the settings don't say: Xvfb's own mouse, given libinput's properties)
+	# (what a mouse, a touchpad and a controller's touchpad are set to: Xvfb's own mouse, given libinput's properties)
 	mousetest)
 		m=$(missing $XSERVER) || m=$(pcmissing x11 xi) && { skip mousetest "$m"; return; }
 		need_fix || { skip mousetest "the plain build and what's made from it (see $LOG/install.log)"; return; }

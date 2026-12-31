@@ -22,6 +22,8 @@ typedef struct {
 	char battery[300];      /* its power_supply folder, or "" */
 } Pad;
 
+/* whether these are the numbers of a DualShock 4 (or its USB adapter) or a DualSense */
+int pads_playstation(unsigned vendor, unsigned product);
 int pads_find(Pad *out, int max);
 /* the battery: percent (-1: none), and its status ("Charging", "Discharging"...) */
 int pads_battery(const Pad *p, char *status, int n);

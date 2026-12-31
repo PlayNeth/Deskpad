@@ -2,6 +2,7 @@
 #define _GNU_SOURCE
 #include "input.h"
 #include "config.h"
+#include "pads.h"
 
 #include <X11/XKBlib.h>
 #include <X11/Xatom.h>
@@ -197,6 +198,40 @@ static void apply_pointer(Display *d, const InputDev *x, const Config *c)
 	           config_get(c, sec, "click_method", NULL));
 }
 
+/* A DualShock 4's or DualSense's touchpad, which the X server takes for any touchpad: off while Deskpad looks after the
+ * controllers and it isn't to move the pointer (controllers.conf [service] enabled, touchpad_mouse). The device keeps
+ * a mark of that, so what someone else turned off isn't turned on. Whatever games see: they read it from the kernel. */
+static void apply_pads(Display *d)
+{
+	char path[1024];
+	config_path(path, sizeof path, "controllers.conf");
+	Config *c = config_load(path);
+	double off = config_bool(c, "service", "enabled", 0) && !config_bool(c, "service", "touchpad_mouse", 0), on = !off;
+	config_free(c);
+	Atom mark = XInternAtom(d, "Deskpad Touchpad Off", False);
+	int n;
+	XIDeviceInfo *all = has_xi2(d) ? XIQueryDevice(d, XIAllDevices, &n) : NULL;
+	for (int i = 0; all && i < n; i++) {
+		int id = all[i].deviceid;
+		double made[2], v;
+		if ((all[i].use != XISlavePointer && all[i].use != XIFloatingSlave) ||
+		    input_prop_get(d, id, "Device Product ID", made, 2) != 2 || !pads_playstation((unsigned)made[0], (unsigned)made[1]) ||
+		    input_prop_get(d, id, "libinput Tapping Enabled", &v, 1) < 1)
+			continue;
+		int ours = input_prop_get(d, id, "Deskpad Touchpad Off", &v, 1) == 1;
+		if (off && all[i].enabled) {
+			unsigned char one = 1;
+			XIChangeProperty(d, id, mark, XA_INTEGER, 8, PropModeReplace, &one, 1);
+			input_prop_set(d, id, "Device Enabled", &on, 1);
+		} else if (!off && ours) {
+			XIDeleteProperty(d, id, mark);
+			input_prop_set(d, id, "Device Enabled", &on, 1);
+		}
+	}
+	if (all)
+		XIFreeDeviceInfo(all);
+}
+
 static void run_setxkbmap(const Config *c)
 {
 	const char *layouts = config_get(c, "keyboard", "layouts", NULL);
@@ -245,6 +280,7 @@ void input_apply(Display *d, int force_layouts)
 	char path[1024];
 	config_path(path, sizeof path, "deskpad.conf");
 	Config *c = config_load(path);
+	apply_pads(d);   /* (first: one turned on again gets its settings) */
 	InputDev devs[INPUT_MAX];
 	int n = input_devices(d, devs, INPUT_MAX);
 	for (int i = 0; i < n; i++)

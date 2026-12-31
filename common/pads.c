@@ -22,7 +22,13 @@ static int by_js(const void *a, const void *b)
 	return lx != ly ? (lx < ly ? -1 : 1) : strcmp(x->js, y->js);   /* (js2 before js10) */
 }
 
-/* the HID device a joystick belongs to: Sony's DualShock 4 (05c4, 09cc, 0ba0) or DualSense (0ce6, 0df2) */
+int pads_playstation(unsigned vendor, unsigned product)
+{
+	return vendor == 0x054c && (product == 0x05c4 || product == 0x09cc || product == 0x0ba0 ||   /* (DualShock 4) */
+	                            product == 0x0ce6 || product == 0x0df2);   /* (DualSense, and its Edge) */
+}
+
+/* the HID device a joystick belongs to: a DualShock 4 or DualSense */
 static void playstation(Pad *p, const char *input_dir)
 {
 	char real[PATH_MAX];
@@ -39,9 +45,7 @@ static void playstation(Pad *p, const char *input_dir)
 	const char *base = strrchr(hid, '/');
 	base = base ? base + 1 : hid;
 	unsigned bus, vendor, product;
-	if (sscanf(base, "%4x:%4x:%4x.", &bus, &vendor, &product) != 3 || vendor != 0x054c)
-		return;
-	if (product != 0x05c4 && product != 0x09cc && product != 0x0ba0 && product != 0x0ce6 && product != 0x0df2)
+	if (sscanf(base, "%4x:%4x:%4x.", &bus, &vendor, &product) != 3 || !pads_playstation(vendor, product))
 		return;
 	char drv[PATH_MAX], link[PATH_MAX + 16];
 	snprintf(link, sizeof link, "%s/driver", hid);

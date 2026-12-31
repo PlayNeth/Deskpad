@@ -713,7 +713,7 @@ msgstr ""
 msgid "No more resolutions can be added. Remove one first."
 msgstr ""
 
-#: apps/cpl/advdisplay.c:654 apps/cpl/advdisplay.c:679 apps/cpl/advdisplay.c:808 apps/cpl/controllers.c:218 apps/cpl/datetime.c:439 apps/cpl/desktop_pages.c:545 apps/cpl/desktop_pages.c:693 apps/cpl/desktop_pages.c:1045 apps/cpl/desktop_pages.c:1144 apps/cpl/display.c:578 apps/cpl/eventsounds.c:237 apps/cpl/graphics.c:221 apps/cpl/graphics.c:435 apps/cpl/hotkeys_page.c:394 apps/cpl/keyboard.c:551 apps/cpl/looks.c:402 apps/cpl/mouse.c:576 apps/cpl/padservice.c:836 apps/cpl/power.c:358 apps/cpl/sounds.c:732 apps/cpl/taskbar.c:279 apps/cpl/winfonts.c:220 apps/explorer/desktop.c:97 apps/explorer/open.c:64 daemons/connections/main.c:204
+#: apps/cpl/advdisplay.c:654 apps/cpl/advdisplay.c:679 apps/cpl/advdisplay.c:808 apps/cpl/controllers.c:218 apps/cpl/datetime.c:439 apps/cpl/desktop_pages.c:545 apps/cpl/desktop_pages.c:693 apps/cpl/desktop_pages.c:1045 apps/cpl/desktop_pages.c:1144 apps/cpl/display.c:578 apps/cpl/eventsounds.c:237 apps/cpl/graphics.c:221 apps/cpl/graphics.c:435 apps/cpl/hotkeys_page.c:394 apps/cpl/keyboard.c:551 apps/cpl/looks.c:402 apps/cpl/mouse.c:576 apps/cpl/padservice.c:834 apps/cpl/power.c:358 apps/cpl/sounds.c:732 apps/cpl/taskbar.c:279 apps/cpl/winfonts.c:220 apps/explorer/desktop.c:97 apps/explorer/open.c:64 daemons/connections/main.c:204
 msgid ""
 "The settings couldn't be saved.\n"
 "Check that ~/.config/deskpad can be written to."
@@ -924,7 +924,7 @@ msgid ""
 "%s"
 msgstr ""
 
-#: apps/cpl/advdisplay.c:987 apps/cpl/padservice.c:717
+#: apps/cpl/advdisplay.c:987 apps/cpl/padservice.c:716
 msgid "pkexec couldn't be started."
 msgstr ""
 
@@ -1128,7 +1128,7 @@ msgstr ""
 msgid "White"
 msgstr ""
 
-#: apps/cpl/controllers.c:218 apps/cpl/controllers.c:364 apps/cpl/padservice.c:118 apps/cpl/padservice.c:123 apps/cpl/padservice.c:128 apps/cpl/padservice.c:335 apps/cpl/padservice.c:484 apps/cpl/padservice.c:486 apps/cpl/padservice.c:702 apps/cpl/padservice.c:706 apps/cpl/padservice.c:717 apps/cpl/padservice.c:836 common/applets.h:19
+#: apps/cpl/controllers.c:218 apps/cpl/controllers.c:364 apps/cpl/padservice.c:118 apps/cpl/padservice.c:123 apps/cpl/padservice.c:128 apps/cpl/padservice.c:335 apps/cpl/padservice.c:484 apps/cpl/padservice.c:486 apps/cpl/padservice.c:701 apps/cpl/padservice.c:705 apps/cpl/padservice.c:716 apps/cpl/padservice.c:834 common/applets.h:19
 msgid "Game Controllers"
 msgstr ""
 
@@ -4302,53 +4302,53 @@ msgstr ""
 msgid "For the DualSense: how the triggers push back, as in PS5 games. Resistance from a point of the pull on; a click between two points, like a gun's; or shaking."
 msgstr ""
 
-#: apps/cpl/padservice.c:660
+#: apps/cpl/padservice.c:659
 msgid "XControl's controller service is using the controllers. Deskpad's takes them over when it stops."
 msgstr ""
 
-#: apps/cpl/padservice.c:663
+#: apps/cpl/padservice.c:662
 msgid "Waiting for XControl's controller service, which is set to start at login. If it doesn't, Deskpad's takes the controllers in a moment."
 msgstr ""
 
-#: apps/cpl/padservice.c:666
+#: apps/cpl/padservice.c:665
 msgid "The controller service isn't running."
 msgstr ""
 
-#: apps/cpl/padservice.c:669
+#: apps/cpl/padservice.c:668
 #, c-format
 msgid "Running. Layout in use: %s."
 msgstr ""
 
-#: apps/cpl/padservice.c:669
+#: apps/cpl/padservice.c:668
 msgid "every game's"
 msgstr ""
 
-#: apps/cpl/padservice.c:681
+#: apps/cpl/padservice.c:680
 msgid "reports a second"
 msgstr ""
 
-#: apps/cpl/padservice.c:682
+#: apps/cpl/padservice.c:681
 msgid ", an Xbox controller for games"
 msgstr ""
 
-#: apps/cpl/padservice.c:683
+#: apps/cpl/padservice.c:682
 msgid ", hidden"
 msgstr ""
 
-#: apps/cpl/padservice.c:685
+#: apps/cpl/padservice.c:684
 #, c-format
 msgid "; couldn't hide it: %s"
 msgstr ""
 
-#: apps/cpl/padservice.c:688
+#: apps/cpl/padservice.c:687
 msgid "No DualShock 4 or DualSense is connected."
 msgstr ""
 
-#: apps/cpl/padservice.c:702
+#: apps/cpl/padservice.c:701
 msgid "The USB report rate was changed."
 msgstr ""
 
-#: apps/cpl/padservice.c:705
+#: apps/cpl/padservice.c:704
 #, c-format
 msgid ""
 "The USB report rate couldn't be changed.\n"
@@ -4356,75 +4356,75 @@ msgid ""
 "%s"
 msgstr ""
 
-#: apps/cpl/padservice.c:732
+#: apps/cpl/padservice.c:731
 msgid "Controller service"
 msgstr ""
 
-#: apps/cpl/padservice.c:734
+#: apps/cpl/padservice.c:733
 msgid "Use Deskpad for DualShock 4 and DualSense controllers"
 msgstr ""
 
-#: apps/cpl/padservice.c:735 apps/cpl/padservice.c:737
+#: apps/cpl/padservice.c:734 apps/cpl/padservice.c:736
 msgid "Games see:"
 msgstr ""
 
-#: apps/cpl/padservice.c:736
+#: apps/cpl/padservice.c:735
 msgid "An Xbox 360 controller (works in almost every game)"
 msgstr ""
 
-#: apps/cpl/padservice.c:736
+#: apps/cpl/padservice.c:735
 msgid "The controller as it is"
 msgstr ""
 
-#: apps/cpl/padservice.c:746
+#: apps/cpl/padservice.c:745
 msgid "Hide the real controller, so games don't see two"
 msgstr ""
 
-#: apps/cpl/padservice.c:747
+#: apps/cpl/padservice.c:746
 msgid "The touchpad moves the mouse pointer"
 msgstr ""
 
-#: apps/cpl/padservice.c:748
+#: apps/cpl/padservice.c:747
 msgid "Report rate"
 msgstr ""
 
-#: apps/cpl/padservice.c:749
+#: apps/cpl/padservice.c:748
 msgid "The driver's own (250 Hz)"
 msgstr ""
 
-#: apps/cpl/padservice.c:749 apps/cpl/padservice.c:757
+#: apps/cpl/padservice.c:748 apps/cpl/padservice.c:756
 msgid "1 ms (1000 Hz)"
 msgstr ""
 
-#: apps/cpl/padservice.c:749 apps/cpl/padservice.c:757
+#: apps/cpl/padservice.c:748 apps/cpl/padservice.c:756
 msgid "2 ms (500 Hz)"
 msgstr ""
 
-#: apps/cpl/padservice.c:749 apps/cpl/padservice.c:757
+#: apps/cpl/padservice.c:748 apps/cpl/padservice.c:756
 msgid "4 ms (250 Hz)"
 msgstr ""
 
-#: apps/cpl/padservice.c:749 apps/cpl/padservice.c:757
+#: apps/cpl/padservice.c:748 apps/cpl/padservice.c:756
 msgid "8 ms (125 Hz)"
 msgstr ""
 
-#: apps/cpl/padservice.c:751
+#: apps/cpl/padservice.c:750
 msgid "Bluetooth (DualShock 4):"
 msgstr ""
 
-#: apps/cpl/padservice.c:751
+#: apps/cpl/padservice.c:750
 msgid "USB (every gamepad):"
 msgstr ""
 
-#: apps/cpl/padservice.c:757
+#: apps/cpl/padservice.c:756
 msgid "The controller's own (250 Hz)"
 msgstr ""
 
-#: apps/cpl/padservice.c:770
+#: apps/cpl/padservice.c:769
 msgid "Set..."
 msgstr ""
 
-#: apps/cpl/padservice.c:775
+#: apps/cpl/padservice.c:774
 msgid "Rumble reaches the controller. Steam reads controllers its own way: to use these settings in a game, turn off Steam Input for it."
 msgstr ""
 
