@@ -11,7 +11,7 @@ Whose it is
 
 What was changed for Deskpad
   - Left out: everything for Windows only, the threads (at start-up they could crash it), the console's screens, the
-    scripts, the reports (it wrote files on the volume about what it had done), the settings from the environment, and
+    scripts, the debug log and its locks, the other file systems, the reports (it wrote files on the volume about what it had done), the settings from the environment, and
     what nothing used after that.
   - A file is moved in one go, not in pieces of 256 KB each with the file's map changed: all of it is copied and written
     down, then the map is changed, and then the old place is given back. The map is changed in one step (wincalls/onestep.c,
@@ -22,6 +22,8 @@ What was changed for Deskpad
   - A volume that's refused isn't written to (its log was emptied before it was looked at).
   - A copy that had no memory for its buffer was taken as done. It's a failure.
   - After anything that couldn't be read or written, nothing more is moved, and it's said.
+  - A file that couldn't be moved to the end of the volume is left out for the rest of that pass. (Another was, and the
+    piece of free space it was to go to was used after it had been let go: it could crash)
   - "Nothing could be moved, there's no room" is told apart from what's really wrong.
   - Warnings of gcc and clang, and what the address and undefined behaviour sanitizers found, put right.
 
