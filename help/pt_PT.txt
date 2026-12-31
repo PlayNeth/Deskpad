@@ -663,6 +663,18 @@ As Ferramentas administrativas, no Painel de controlo, contêm os programas que 
 - Limpeza do disco: liberta o espaço ocupado por ficheiros que já não são necessários
 ! deskpad-control admin | Abrir Ferramentas administrativas
 
+@ defrag | Desfragmentador de disco | disco; desfragmentar; otimizar; trim; SSD; NTFS; disco rígido; fragmentado
+O Desfragmentador de disco, em Ferramentas administrativas, volta a juntar os ficheiros que estão em pedaços espalhados por um disco rígido e faz o TRIM das unidades de estado sólido.
+1. Clique no volume.
+2. Clique em Analisar para ver quanto dele está em pedaços.
+3. Clique em Otimizar. Faz o que convém à unidade: desfragmenta um disco rígido e faz o TRIM de uma unidade de estado sólido.
+# Volumes do Windows (NTFS)
+Um volume NTFS é desfragmentado enquanto não está montado. Desmonte-o primeiro na Gestão de discos e encerre o Windows por completo: com o arranque rápido, ou hibernado, o volume não pode ser alterado.
+- Otimizar junta os ficheiros que estão em pedaços. Opções NTFS, no menu Ação, tem Otimização rápida e Otimização completa, que também juntam o espaço livre.
+- Faça uma cópia de segurança do que não pode perder antes de começar, e não desligue o computador nem retire a unidade antes de terminar. Parar termina quando o ficheiro que está a ser movido estiver inteiro.
+> admin-tools
+! deskpad-defrag | Abrir o Desfragmentador de disco
+
 = Resolução de problemas
 @ trouble-program | Um programa deixou de responder | não está a responder; bloqueado; congelado; falha; terminar tarefa
 1. Prima Ctrl+Shift+Esc para abrir o Gestor de tarefas.

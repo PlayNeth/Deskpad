@@ -32,6 +32,7 @@ deskpad-disks
 deskpad-security
 deskpad-defrag
 deskpad-fragscan
+/deskpad-udefrag
 deskpad-mediakey
 deskpad-firewall
 deskpad-clipboard

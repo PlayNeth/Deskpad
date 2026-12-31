@@ -22435,8 +22435,32 @@ msgstr "Wersje oprogramowania układowego"
 msgid "System Firmware"
 msgstr "Oprogramowanie układowe systemu"
 
-msgid "Defragmenting NTFS volumes needs udefrag, which isn't installed. Neither Arch Linux nor the AUR has a package of it. Windows can defragment them itself."
-msgstr "Do defragmentacji woluminów NTFS potrzebny jest program udefrag, który nie jest zainstalowany. Nie ma jego pakietu ani w Arch Linux, ani w AUR. System Windows może je zdefragmentować sam."
+msgid "%d%% done. Fragmented files: %lu of %lu"
+msgstr "Ukończono %d%%. Pofragmentowane pliki: %lu z %lu"
+
+msgid "There's too little free space in one piece to move anything. Delete or move some files, and try again."
+msgstr "Jest za mało ciągłego wolnego miejsca, aby cokolwiek przenieść. Usuń lub przenieś część plików i spróbuj ponownie."
+
+msgid "The NTFS volume was defragmented."
+msgstr "Wolumin NTFS został zdefragmentowany."
+
+msgid "Fragmented files: %lu of %lu"
+msgstr "Pofragmentowane pliki: %lu z %lu"
+
+msgid "Defragmenting NTFS volumes needs ntfs-3g, and it isn't installed, or it wasn't when Deskpad was built."
+msgstr "Do defragmentacji woluminów NTFS potrzebny jest ntfs-3g, który nie jest zainstalowany albo nie był, gdy kompilowano Deskpad."
+
+msgid "This moves the files on the volume. Back up what you can't lose first, and don't turn the computer off or take the drive out before it's done."
+msgstr "Ta operacja przenosi pliki na woluminie. Najpierw utwórz kopię zapasową tego, czego nie możesz stracić, i nie wyłączaj komputera ani nie odłączaj dysku przed zakończeniem."
+
+msgid "This is a solid state drive: it won't be faster for it, and it wears a little."
+msgstr "To jest dysk SSD: nie będzie przez to szybszy, a trochę się zużyje."
+
+msgid "Do you want to go on?"
+msgstr "Czy chcesz kontynuować?"
+
+msgid "NTFS: UltraDefrag, by Dmitri Arkhangelski, Stefan Pendl, Justin Dearing and Jean-Pierre André."
+msgstr "NTFS: UltraDefrag, autorzy: Dmitri Arkhangelski, Stefan Pendl, Justin Dearing i Jean-Pierre André."
 
 msgid "Shift was held down for eight seconds. That turns on FilterKeys: a key then counts only when it's held down for a moment. Turn it on?\n\nThis shortcut can be turned off in Accessibility Options."
 msgstr "Klawisz Shift był przytrzymany przez osiem sekund. To włącza Klawisze filtru: klawisz liczy się wtedy dopiero po chwili przytrzymania. Włączyć?\n\nTen skrót można wyłączyć w Opcjach ułatwień dostępu."

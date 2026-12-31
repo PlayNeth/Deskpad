@@ -663,6 +663,18 @@ Der Ordner "Schriftarten" in der Systemsteuerung zeigt alle installierten Schrif
 - Datenträgerbereinigung: gibt Speicherplatz frei, den nicht mehr benötigte Dateien belegen
 ! deskpad-control admin | Verwaltung öffnen
 
+@ defrag | Defragmentierung | Festplatte; defragmentieren; optimieren; Trim; SSD; NTFS; fragmentiert
+Die Defragmentierung in der Verwaltung fügt Dateien, die in Stücken über eine Festplatte verteilt liegen, wieder zusammen und führt bei Solid-State-Laufwerken TRIM aus.
+1. Klicken Sie auf das Volume.
+2. Klicken Sie auf Überprüfen, um zu sehen, wie viel davon in Stücken liegt.
+3. Klicken Sie auf Optimieren. Es geschieht, was zum Laufwerk passt: eine Festplatte wird defragmentiert, bei einem Solid-State-Laufwerk wird TRIM ausgeführt.
+# Windows-Volumes (NTFS)
+Ein NTFS-Volume wird defragmentiert, während es nicht eingehängt ist. Hängen Sie es zuerst in der Datenträgerverwaltung aus, und fahren Sie Windows vollständig herunter: Mit dem Schnellstart oder im Ruhezustand kann das Volume nicht geändert werden.
+- Optimieren fügt die Dateien in Stücken zusammen. NTFS-Optionen im Menü Aktion enthält Schnelloptimierung und Vollständige Optimierung, die auch den freien Speicherplatz zusammenlegen.
+- Sichern Sie vorher, was Sie nicht verlieren dürfen, und schalten Sie den Computer nicht aus und entfernen Sie das Laufwerk nicht, bevor es fertig ist. Mit Beenden hört es auf, sobald die Datei, die gerade verschoben wird, vollständig ist.
+> admin-tools
+! deskpad-defrag | Defragmentierung öffnen
+
 = Problembehandlung
 @ trouble-program | Ein Programm reagiert nicht mehr | keine Rückmeldung; reagiert nicht; hängt; eingefroren; Absturz; Task beenden
 1. Drücken Sie Strg+Umschalt+Esc, um den Task-Manager zu öffnen.

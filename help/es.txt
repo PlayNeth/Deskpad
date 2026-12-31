@@ -663,6 +663,18 @@ Herramientas administrativas, en el Panel de control, contiene los programas que
 - Liberador de espacio en disco: libera el espacio que ocupan archivos que ya no se necesitan
 ! deskpad-control admin | Abrir Herramientas administrativas
 
+@ defrag | Desfragmentador de disco | disco; desfragmentar; optimizar; trim; SSD; NTFS; disco duro; fragmentado
+El Desfragmentador de disco, en Herramientas administrativas, vuelve a unir los archivos que están en trozos repartidos por un disco duro y hace el TRIM de las unidades de estado sólido.
+1. Haga clic en el volumen.
+2. Haga clic en Analizar para ver cuánto de él está en trozos.
+3. Haga clic en Optimizar. Hace lo que conviene a la unidad: desfragmenta un disco duro y hace el TRIM de una unidad de estado sólido.
+# Volúmenes de Windows (NTFS)
+Un volumen NTFS se desfragmenta mientras no está montado. Desmóntelo antes en Administración de discos y apague Windows por completo: con el inicio rápido, o hibernado, el volumen no se puede cambiar.
+- Optimizar une los archivos que están en trozos. Opciones de NTFS, en el menú Acción, tiene Optimización rápida y Optimización completa, que además reúnen el espacio libre.
+- Haga una copia de seguridad de lo que no pueda perder antes de empezar, y no apague el equipo ni retire la unidad hasta que termine. Detener lo termina cuando el archivo que se está moviendo está entero.
+> admin-tools
+! deskpad-defrag | Abrir el Desfragmentador de disco
+
 = Solución de problemas
 @ trouble-program | Un programa ha dejado de responder | no responde; bloqueado; colgado; error; finalizar tarea
 1. Presione Ctrl+Mayús+Esc para abrir el Administrador de tareas.

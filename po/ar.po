@@ -22660,8 +22660,32 @@ msgstr "إصدارات البرنامج الثابت"
 msgid "System Firmware"
 msgstr "البرنامج الثابت للنظام"
 
-msgid "Defragmenting NTFS volumes needs udefrag, which isn't installed. Neither Arch Linux nor the AUR has a package of it. Windows can defragment them itself."
-msgstr "يتطلب إلغاء تجزئة وحدات تخزين NTFS برنامج udefrag، وهو غير مثبت. لا توجد له حزمة في Arch Linux ولا في AUR. يستطيع Windows إلغاء تجزئتها بنفسه."
+msgid "%d%% done. Fragmented files: %lu of %lu"
+msgstr "اكتمل %d%%. الملفات المجزأة: %lu من %lu"
+
+msgid "There's too little free space in one piece to move anything. Delete or move some files, and try again."
+msgstr "المساحة الحرة المتصلة أقل من أن تسمح بنقل أي شيء. احذف بعض الملفات أو انقلها، ثم أعد المحاولة."
+
+msgid "The NTFS volume was defragmented."
+msgstr "تم إلغاء تجزئة وحدة تخزين NTFS."
+
+msgid "Fragmented files: %lu of %lu"
+msgstr "الملفات المجزأة: %lu من %lu"
+
+msgid "Defragmenting NTFS volumes needs ntfs-3g, and it isn't installed, or it wasn't when Deskpad was built."
+msgstr "يتطلب إلغاء تجزئة وحدات تخزين NTFS وجود ntfs-3g، وهو غير مثبت، أو لم يكن مثبتًا عند بناء Deskpad."
+
+msgid "This moves the files on the volume. Back up what you can't lose first, and don't turn the computer off or take the drive out before it's done."
+msgstr "تنقل هذه العملية الملفات الموجودة على وحدة التخزين. انسخ أولًا ما لا يمكنك خسارته نسخًا احتياطيًا، ولا توقف تشغيل الكمبيوتر ولا تنزع محرك الأقراص قبل أن تنتهي."
+
+msgid "This is a solid state drive: it won't be faster for it, and it wears a little."
+msgstr "هذا محرك أقراص ذو حالة صلبة: لن يصبح أسرع بذلك، وسيُستهلك قليلًا."
+
+msgid "Do you want to go on?"
+msgstr "هل تريد المتابعة؟"
+
+msgid "NTFS: UltraDefrag, by Dmitri Arkhangelski, Stefan Pendl, Justin Dearing and Jean-Pierre André."
+msgstr "NTFS: ‏UltraDefrag، من تأليف Dmitri Arkhangelski, Stefan Pendl, Justin Dearing وJean-Pierre André."
 
 msgid "Shift was held down for eight seconds. That turns on FilterKeys: a key then counts only when it's held down for a moment. Turn it on?\n\nThis shortcut can be turned off in Accessibility Options."
 msgstr "ظل مفتاح Shift مضغوطًا ثماني ثوانٍ. يؤدي ذلك إلى تشغيل مفاتيح التصفية: لا يُحتسب المفتاح إلا إذا ظل مضغوطًا لحظة. هل تريد تشغيلها؟\n\nيمكن إيقاف هذا الاختصار من خيارات إمكانية الوصول."

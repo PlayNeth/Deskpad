@@ -19975,8 +19975,32 @@ msgstr "Versões do firmware"
 msgid "System Firmware"
 msgstr "Firmware do sistema"
 
-msgid "Defragmenting NTFS volumes needs udefrag, which isn't installed. Neither Arch Linux nor the AUR has a package of it. Windows can defragment them itself."
-msgstr "Para desfragmentar volumes NTFS é preciso o udefrag, que não está instalado. Nem o Arch Linux nem o AUR têm um pacote dele. O próprio Windows pode desfragmentá-los."
+msgid "%d%% done. Fragmented files: %lu of %lu"
+msgstr "%d%% concluído. Arquivos fragmentados: %lu de %lu"
+
+msgid "There's too little free space in one piece to move anything. Delete or move some files, and try again."
+msgstr "Há pouco espaço livre contínuo para mover qualquer coisa. Exclua ou mova alguns arquivos e tente novamente."
+
+msgid "The NTFS volume was defragmented."
+msgstr "O volume NTFS foi desfragmentado."
+
+msgid "Fragmented files: %lu of %lu"
+msgstr "Arquivos fragmentados: %lu de %lu"
+
+msgid "Defragmenting NTFS volumes needs ntfs-3g, and it isn't installed, or it wasn't when Deskpad was built."
+msgstr "Para desfragmentar volumes NTFS é preciso o ntfs-3g, que não está instalado ou não estava quando o Deskpad foi compilado."
+
+msgid "This moves the files on the volume. Back up what you can't lose first, and don't turn the computer off or take the drive out before it's done."
+msgstr "Isto move os arquivos do volume. Antes, faça backup do que você não pode perder, e não desligue o computador nem remova a unidade até terminar."
+
+msgid "This is a solid state drive: it won't be faster for it, and it wears a little."
+msgstr "Esta é uma unidade de estado sólido: ela não vai ficar mais rápida com isso, e se desgasta um pouco."
+
+msgid "Do you want to go on?"
+msgstr "Deseja continuar?"
+
+msgid "NTFS: UltraDefrag, by Dmitri Arkhangelski, Stefan Pendl, Justin Dearing and Jean-Pierre André."
+msgstr "NTFS: UltraDefrag, de Dmitri Arkhangelski, Stefan Pendl, Justin Dearing e Jean-Pierre André."
 
 msgid "Shift was held down for eight seconds. That turns on FilterKeys: a key then counts only when it's held down for a moment. Turn it on?\n\nThis shortcut can be turned off in Accessibility Options."
 msgstr "A tecla Shift ficou pressionada por oito segundos. Isso ativa as Teclas de filtragem: uma tecla só conta quando fica pressionada por um momento. Ativar?\n\nEste atalho pode ser desativado em Opções de acessibilidade."

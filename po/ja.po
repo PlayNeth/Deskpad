@@ -22285,8 +22285,32 @@ msgstr "ファームウェアのバージョン"
 msgid "System Firmware"
 msgstr "システム ファームウェア"
 
-msgid "Defragmenting NTFS volumes needs udefrag, which isn't installed. Neither Arch Linux nor the AUR has a package of it. Windows can defragment them itself."
-msgstr "NTFS ボリュームの最適化には udefrag が必要ですが、インストールされていません。Arch Linux にも AUR にもパッケージはありません。Windows では標準の機能で最適化できます。"
+msgid "%d%% done. Fragmented files: %lu of %lu"
+msgstr "%d%% 完了。断片化したファイル: %lu / %lu"
+
+msgid "There's too little free space in one piece to move anything. Delete or move some files, and try again."
+msgstr "連続した空き領域が少なすぎるため、何も移動できません。ファイルをいくつか削除または移動してから、もう一度お試しください。"
+
+msgid "The NTFS volume was defragmented."
+msgstr "NTFS ボリュームを最適化して断片化を解消しました。"
+
+msgid "Fragmented files: %lu of %lu"
+msgstr "断片化したファイル: %lu / %lu"
+
+msgid "Defragmenting NTFS volumes needs ntfs-3g, and it isn't installed, or it wasn't when Deskpad was built."
+msgstr "NTFS ボリュームの断片化を解消するには ntfs-3g が必要ですが、インストールされていないか、Deskpad のビルド時にインストールされていませんでした。"
+
+msgid "This moves the files on the volume. Back up what you can't lose first, and don't turn the computer off or take the drive out before it's done."
+msgstr "ボリューム上のファイルを移動します。失いたくないものは先にバックアップし、終わるまでコンピューターの電源を切ったりドライブを取り外したりしないでください。"
+
+msgid "This is a solid state drive: it won't be faster for it, and it wears a little."
+msgstr "これはソリッド ステート ドライブです。速くはならず、少し消耗します。"
+
+msgid "Do you want to go on?"
+msgstr "続行しますか?"
+
+msgid "NTFS: UltraDefrag, by Dmitri Arkhangelski, Stefan Pendl, Justin Dearing and Jean-Pierre André."
+msgstr "NTFS: UltraDefrag (作者: Dmitri Arkhangelski, Stefan Pendl, Justin Dearing、Jean-Pierre André)"
 
 msgid "Shift was held down for eight seconds. That turns on FilterKeys: a key then counts only when it's held down for a moment. Turn it on?\n\nThis shortcut can be turned off in Accessibility Options."
 msgstr "Shift キーが 8 秒間押されました。これによりフィルタ キーがオンになり、キーは少しの間押し続けたときだけ入力されます。オンにしますか?\n\nこのショートカットは [ユーザー補助のオプション] でオフにできます。"

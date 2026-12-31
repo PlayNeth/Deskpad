@@ -117,6 +117,13 @@ GREETER_BIN = $(if $(GREETER_PKG),deskpad-greeter)
 # (GLib's own calls are made too: its loop, its signals)
 GREETER_PKGS = $(GREETER_PKG) glib-2.0 gobject-2.0
 
+# UltraDefrag's NTFS defragmenter (apps/defrag/ntfs/README): built only when pkg-config finds libntfs-3g, as the login
+# screen is with its library
+NTFS_PKG := $(shell pkg-config --exists libntfs-3g 2>/dev/null && echo libntfs-3g)
+NTFS_DIR = apps/defrag/ntfs
+NTFS_SRC = $(wildcard $(NTFS_DIR)/*.c $(NTFS_DIR)/*/*.c)
+NTFS_BIN = $(if $(NTFS_PKG),deskpad-udefrag)
+
 # the smaller programs, each deskpad-<name> from apps/<name>/*.c, the common code, EXTRA_<name> (more of Deskpad's own
 # objects) and LIBS_<name>, with apps/<name>/deskpad-<name>.desktop for the menu
 SMALL = cleanup devices services events sysinfo charmap emoji notes clock magnifier osk programs folio welcome screenrec cmd fonts help camera scanner sheet write show
@@ -204,7 +211,7 @@ LANGS = pt_BR es fr de it pt_PT ru pl ja zh_CN zh_TW ar
 MO = $(LANGS:%=po/%.mo)
 
 # what's installed, from these lists (install, uninstall and clean go by them): the programs (to bin, with the
-# small ones above), the helpers (to LIBDIR: deskpad-fragscan and deskpad-mediakey built, the others data/'s scripts), the menu entries
+# small ones above), the helpers (to LIBDIR: deskpad-fragscan, deskpad-udefrag and deskpad-mediakey built, the others data/'s scripts), the menu entries
 # (each program's folder's deskpad-*.desktop)
 BIN = deskpad deskpadctl deskpad-control deskpad-explorer deskpad-volume deskpad-notify deskpad-polkit deskpad-pads \
       deskpad-lock deskpad-connections deskpad-taskmgr deskpad-media deskpad-calc deskpad-screenshot deskpad-notepad \
@@ -220,7 +227,7 @@ RENAMED = deskpad-wordpad:deskpad-write deskpad-pdf:deskpad-folio
 DESKTOP = $(wildcard apps/*/deskpad-*.desktop daemons/*/deskpad-*.desktop)
 GAMES_LIBS = libdeskpad_gl.so libVkLayer_deskpad.so
 
-all: libdeskpad.so $(BIN) $(GREETER_BIN) deskpad-fragscan deskpad-mediakey xdg-desktop-portal-deskpad games-libs testwin $(MO)
+all: libdeskpad.so $(BIN) $(GREETER_BIN) $(NTFS_BIN) deskpad-fragscan deskpad-mediakey xdg-desktop-portal-deskpad games-libs testwin $(MO)
 
 # 3D Graphics: deskpad-run starts games with their settings; the OpenGL shim (LD_PRELOAD) and the Vulkan layer
 # force what Mesa has no knob for (Vulkan's headers needed to build the layer)
@@ -360,6 +367,13 @@ deskpad-mediakey: tools/mediakey.c common/sdbus.h $(SAN_STAMP)
 deskpad-fragscan: apps/defrag/fragscan.c $(SAN_STAMP)
 	$(CC) $(SAN_FLAGS) -std=c11 -D_FILE_OFFSET_BITS=64 -Wall -Wextra $(CFLAGS) $(LDFLAGS) -o $@ apps/defrag/fragscan.c
 
+# NTFS volumes that aren't mounted, defragmented (Disk Defragmenter runs it, as root). -fno-strict-aliasing comes last: it
+# must be there whatever CFLAGS has (the README there)
+deskpad-udefrag: $(NTFS_SRC) $(wildcard $(NTFS_DIR)/*/*.h) $(SAN_STAMP)
+	$(CC) $(SAN_FLAGS) -std=gnu11 -ffunction-sections -fdata-sections -Wall -Wextra -Wno-unused-parameter $(CFLAGS) -fno-strict-aliasing \
+		$(patsubst %,-I$(NTFS_DIR)/%,udefrag zenwinx wincalls include) $(shell pkg-config --cflags libntfs-3g) \
+		$(LDFLAGS) -Wl,--gc-sections -o $@ $(NTFS_SRC) $(shell pkg-config --libs libntfs-3g) -lm
+
 deskpad-firewall: $(FIREWALL_OBJ) common/job.o | libdeskpad.so
 	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(FIREWALL_OBJ) common/job.o $(DESKPAD_LIB) $(LDLIBS) -lm
 $(FIREWALL_OBJ): apps/firewall/ufw.h common/job.h common/i18n.h common/ui.h common/draw.h common/font.h common/version.h
@@ -461,12 +475,13 @@ run: deskpad testwin
 	DISPLAY=:9 ./testwin & DISPLAY=:9 ./testwin --kind grid --title "My Documents" & wait
 
 # the session file goes where display managers (LightDM, SDDM, GDM, ly...) look for X sessions
-install: libdeskpad.so $(BIN) $(GREETER_BIN) deskpad-fragscan deskpad-mediakey xdg-desktop-portal-deskpad games-libs $(MO)
+install: libdeskpad.so $(BIN) $(GREETER_BIN) $(NTFS_BIN) deskpad-fragscan deskpad-mediakey xdg-desktop-portal-deskpad games-libs $(MO)
 	set -e; for p in $(BIN); do install -Dm755 $$p "$(DESTDIR)$(PREFIX)/bin/$$p"; done
 	set -e; for r in $(RENAMED); do ln -sf $${r#*:} "$(DESTDIR)$(PREFIX)/bin/$${r%:*}"; done
 	set -e; for f in $(DESKTOP); do install -Dm644 $$f "$(DESTDIR)$(PREFIX)/share/applications/$${f##*/}"; done
 	rm -f "$(DESTDIR)$(PREFIX)/share/applications/deskpad-volume.desktop"   # (Volume Control's, till 4.3: it's the speaker's now)
 	install -Dm755 deskpad-fragscan "$(DESTDIR)$(LIBDIR)/deskpad-fragscan"
+	if [ -n "$(NTFS_BIN)" ]; then install -Dm755 deskpad-udefrag "$(DESTDIR)$(LIBDIR)/deskpad-udefrag"; fi
 	install -Dm755 deskpad-mediakey "$(DESTDIR)$(LIBDIR)/deskpad-mediakey"
 	install -Dm755 xdg-desktop-portal-deskpad "$(DESTDIR)$(LIBDIR)/xdg-desktop-portal-deskpad"
 	install -Dm644 data/deskpad.portal "$(DESTDIR)$(PREFIX)/share/xdg-desktop-portal/portals/deskpad.portal"
@@ -546,7 +561,7 @@ uninstall:
 	for p in $(BIN); do rm -f "$(DESTDIR)$(PREFIX)/bin/$$p"; done
 	for r in $(RENAMED); do rm -f "$(DESTDIR)$(PREFIX)/bin/$${r%:*}"; done
 	for f in $(DESKTOP); do rm -f "$(DESTDIR)$(PREFIX)/share/applications/$${f##*/}"; done
-	for h in deskpad-fragscan deskpad-mediakey xdg-desktop-portal-deskpad $(HELPERS) libdeskpad.so $(GAMES_LIBS); do rm -f "$(DESTDIR)$(LIBDIR)/$$h"; done
+	for h in deskpad-fragscan deskpad-udefrag deskpad-mediakey xdg-desktop-portal-deskpad $(HELPERS) libdeskpad.so $(GAMES_LIBS); do rm -f "$(DESTDIR)$(LIBDIR)/$$h"; done
 	rm -f "$(DESTDIR)$(PREFIX)/share/xdg-desktop-portal/portals/deskpad.portal" \
 	      "$(DESTDIR)$(PREFIX)/share/xdg-desktop-portal/deskpad-portals.conf" \
 	      "$(DESTDIR)$(PREFIX)/share/dbus-1/services/org.freedesktop.impl.portal.desktop.deskpad.service"
@@ -563,7 +578,7 @@ uninstall:
 	rmdir "$(DESTDIR)$(LIBDIR)" "$(DESTDIR)$(PREFIX)/share/deskpad" 2>/dev/null || true
 
 clean:
-	rm -f $(wildcard */*.d */*/*.d */*.o */*/*.o) $(BIN) deskpad-greeter deskpad-fragscan deskpad-mediakey xdg-desktop-portal-deskpad testwin xstress xglitch \
+	rm -f $(wildcard */*.d */*/*.d */*.o */*/*.o) $(BIN) deskpad-greeter deskpad-fragscan deskpad-udefrag deskpad-mediakey xdg-desktop-portal-deskpad testwin xstress xglitch \
 	      $(SAN_STAMP) libdeskpad.so $(GAMES_LIBS) $(MO)
 
 .PHONY: all run install uninstall clean theme pot translations games-libs stress glitch check soak fontcheck

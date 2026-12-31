@@ -11,7 +11,7 @@ arch=('x86_64')
 url="https://github.com/PlayNeth/Deskpad"
 license=('GPL-3.0-or-later')
 depends=('libx11' 'libxrender' 'libxext' 'libxi' 'libxcursor' 'libxrandr' 'libxtst' 'libxfixes' 'libxcomposite' 'libxdamage' 'fontconfig' 'freetype2' 'harfbuzz' 'fribidi' 'libpng' 'zlib' 'libjpeg-turbo' 'pam' 'systemd-libs' 'libpulse' 'ffmpeg' 'ttf-liberation')
-makedepends=('pkgconf' 'python' 'vulkan-headers' 'lightdm')
+makedepends=('pkgconf' 'python' 'vulkan-headers' 'lightdm' 'ntfs-3g')
 optdepends=("xdg-user-dirs: the user's folders (Documents, Downloads...) named in their language"
             "xdg-utils: addresses typed in Run, and the Start menu's recent documents"
             'xorg-xrandr: Control Panel > Display: resolution and refresh rate'
@@ -70,7 +70,7 @@ optdepends=("xdg-user-dirs: the user's folders (Documents, Downloads...) named i
             'e2fsprogs: Disk Management: ext4 (format, resize, check); Disk Defragmenter: defragmenting ext4 (e4defrag)'
             'dosfstools: Disk Management: FAT32 (format, label, check)'
             'exfatprogs: Disk Management: exFAT (format, label, check)'
-            'ntfs-3g: Disk Management: NTFS (format, resize, label, check)'
+            'ntfs-3g: Disk Management: NTFS (format, resize, label, check); Disk Defragmenter: defragmenting NTFS'
             'btrfs-progs: Disk Management: Btrfs; Disk Defragmenter: defragmenting Btrfs'
             'xfsprogs: Disk Management: XFS; Disk Defragmenter: defragmenting XFS (xfs_fsr)'
             'f2fs-tools: Disk Management: F2FS'

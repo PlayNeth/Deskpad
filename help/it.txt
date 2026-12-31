@@ -663,6 +663,18 @@ Strumenti di amministrazione, nel Pannello di controllo, contiene i programmi pe
 - Pulizia disco: libera lo spazio occupato da file non più necessari
 ! deskpad-control admin | Apri Strumenti di amministrazione
 
+@ defrag | Utilità di deframmentazione dischi | disco; deframmentare; ottimizzare; trim; SSD; NTFS; disco rigido; frammentato
+L'Utilità di deframmentazione dischi, in Strumenti di amministrazione, ricompone i file sparsi in pezzi su un disco rigido ed esegue il TRIM delle unità a stato solido.
+1. Fare clic sul volume.
+2. Fare clic su Analizza per vedere quanta parte è in pezzi.
+3. Fare clic su Ottimizza. Fa ciò che è adatto all'unità: deframmenta un disco rigido, esegue il TRIM di un'unità a stato solido.
+# Volumi di Windows (NTFS)
+Un volume NTFS viene deframmentato mentre non è montato. Smontarlo prima in Gestione disco e arrestare completamente Windows: con l'avvio rapido, o in ibernazione, il volume non può essere modificato.
+- Ottimizza ricompone i file in pezzi. Opzioni NTFS, nel menu Azione, contiene Ottimizzazione rapida e Ottimizzazione completa, che riuniscono anche lo spazio libero.
+- Prima di iniziare eseguire il backup di ciò che non si può perdere, e non spegnere il computer né rimuovere l'unità prima della fine. Interrompi termina quando il file in corso di spostamento è intero.
+> admin-tools
+! deskpad-defrag | Apri Utilità di deframmentazione dischi
+
 = Risoluzione dei problemi
 @ trouble-program | Un programma non risponde | non risponde; bloccato; blocco; arresto anomalo; termina operazione
 1. Premere CTRL+MAIUSC+ESC per aprire Task Manager.

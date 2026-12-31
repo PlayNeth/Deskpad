@@ -22435,8 +22435,32 @@ msgstr "Версии микропрограмм"
 msgid "System Firmware"
 msgstr "Микропрограмма системы"
 
-msgid "Defragmenting NTFS volumes needs udefrag, which isn't installed. Neither Arch Linux nor the AUR has a package of it. Windows can defragment them itself."
-msgstr "Для дефрагментации томов NTFS нужна программа udefrag, которая не установлена. Её пакета нет ни в Arch Linux, ни в AUR. Windows может дефрагментировать их самостоятельно."
+msgid "%d%% done. Fragmented files: %lu of %lu"
+msgstr "Выполнено %d%%. Фрагментировано файлов: %lu из %lu"
+
+msgid "There's too little free space in one piece to move anything. Delete or move some files, and try again."
+msgstr "Слишком мало непрерывного свободного места, чтобы что-либо переместить. Удалите или переместите часть файлов и повторите попытку."
+
+msgid "The NTFS volume was defragmented."
+msgstr "Том NTFS дефрагментирован."
+
+msgid "Fragmented files: %lu of %lu"
+msgstr "Фрагментировано файлов: %lu из %lu"
+
+msgid "Defragmenting NTFS volumes needs ntfs-3g, and it isn't installed, or it wasn't when Deskpad was built."
+msgstr "Для дефрагментации томов NTFS нужен ntfs-3g: он не установлен или не был установлен при сборке Deskpad."
+
+msgid "This moves the files on the volume. Back up what you can't lose first, and don't turn the computer off or take the drive out before it's done."
+msgstr "При этом файлы на томе перемещаются. Сначала сделайте резервную копию того, что нельзя потерять, и не выключайте компьютер и не извлекайте диск до завершения."
+
+msgid "This is a solid state drive: it won't be faster for it, and it wears a little."
+msgstr "Это твердотельный накопитель: быстрее он от этого не станет, но немного износится."
+
+msgid "Do you want to go on?"
+msgstr "Продолжить?"
+
+msgid "NTFS: UltraDefrag, by Dmitri Arkhangelski, Stefan Pendl, Justin Dearing and Jean-Pierre André."
+msgstr "NTFS: UltraDefrag, авторы: Dmitri Arkhangelski, Stefan Pendl, Justin Dearing и Jean-Pierre André."
 
 msgid "Shift was held down for eight seconds. That turns on FilterKeys: a key then counts only when it's held down for a moment. Turn it on?\n\nThis shortcut can be turned off in Accessibility Options."
 msgstr "Клавиша Shift удерживалась восемь секунд. Это включает фильтрацию ввода: клавиша срабатывает, только если её подержать. Включить?\n\nЭто сочетание можно отключить в окне «Специальные возможности»."

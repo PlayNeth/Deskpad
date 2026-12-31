@@ -4,7 +4,7 @@
  *
  * Analyzing needs no password: deskpad-fragscan reads where the files' pieces lie (the files the user can read).
  * Optimizing does (pkexec deskpad-defrag-helper): fstrim, e4defrag, btrfs filesystem defragment, xfs_fsr, and
- * udefrag for NTFS volumes that aren't mounted.
+ * deskpad-udefrag (UltraDefrag: apps/defrag/ntfs) for NTFS volumes that aren't mounted.
  *
  * `deskpad-defrag [MOUNTPOINT or DEVICE]`: that volume chosen. */
 #define _GNU_SOURCE
@@ -26,6 +26,7 @@
 #include <sys/stat.h>
 #include <sys/statvfs.h>
 #include <sys/sysmacros.h>
+#include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -66,7 +67,8 @@ static Widget *menubar, *list, *maps[2], *map_label[2], *btn[4], *sched, *status
 static Vol vols[MAX_VOLS];
 static int nvols;
 static Job *job;
-static int op, op_vol, op_after;   /* (op_after: this analysis follows an optimization: the "after" strip) */
+static int op, op_vol, op_after, op_ntfs;   /* (op_after: this analysis follows an optimization: the "after" strip; op_ntfs:
+                                             deskpad-udefrag's at work) */
 static char status_text[400];
 static int timer_known, timer_on;
 static Job *timer_job;
@@ -462,7 +464,7 @@ static void set_status(const char *fmt, ...)
 
 static void analyze(int vol, int after);
 
-static int ntfs_refused;   /* (udefrag's word for a volume it won't touch) */
+static unsigned long ntfs_left, ntfs_files;   /* (what deskpad-udefrag last said: the files still in pieces, of so many) */
 
 static void op_line(const char *line, void *arg)
 {
@@ -492,8 +494,14 @@ static void op_line(const char *line, void *arg)
 		}
 		return;
 	}
-	if (strstr(line, "Cannot process volume"))
-		ntfs_refused = 1;
+	if (op_ntfs) {   /* deskpad-udefrag's: "P PERCENT FRAGMENTED FILES", "D FRAGMENTED FILES" */
+		int pct = 0;
+		if (sscanf(line, "P %d%*[.0-9] %lu %lu", &pct, &ntfs_left, &ntfs_files) == 3)
+			set_status(_("%d%% done. Fragmented files: %lu of %lu"), pct, ntfs_left, ntfs_files);
+		else
+			sscanf(line, "D %lu %lu", &ntfs_left, &ntfs_files);
+		return;
+	}
 	/* the tools' own lines: e4defrag's "[12/3456]/path: 100% ..." (with the terminal's codes round it), fstrim's
 	   "/: 1 GiB (...) trimmed", the others' file names */
 	const char *p = line;
@@ -516,7 +524,7 @@ static void op_line(const char *line, void *arg)
 static void op_done(int ok, const char *out, void *arg)
 {
 	(void)arg;
-	int cancelled = job_cancelled(job), status = job_status(job), did = op, vol = op_vol, after = op_after;
+	int cancelled = job_cancelled(job), status = job_status(job), did = op, vol = op_vol, after = op_after, ntfs = op_ntfs;
 	job = NULL;
 	op = OP_NONE;
 	Vol *v = &vols[vol];
@@ -561,9 +569,15 @@ static void op_done(int ok, const char *out, void *arg)
 		while (n && (out[n - 1] == '\n' || out[n - 1] == ' '))
 			n--;
 		size_t from = n > 300 ? n - 300 : 0;
+		for (size_t i = 0; ntfs && i < n; i++)   /* (what went wrong is the last of what's said that isn't a count) */
+			if (!strncmp(out + i, "deskpad-", 8) && (!i || out[i - 1] == '\n'))
+				from = i;
 		if (status == 126 || status == 127)   /* (pkexec: the password wasn't given, or the helper isn't there) */
 			snprintf(t, sizeof t, "%s", _("The volume wasn't optimized: that needs an administrator's password."));
-		else if (ntfs_refused)
+		else if (ntfs && status == 5)
+			snprintf(t, sizeof t, "%s\n\n%s", _("The volume couldn't be optimized."),
+			         _("There's too little free space in one piece to move anything. Delete or move some files, and try again."));
+		else if (ntfs && status == 3)
 			snprintf(t, sizeof t, "%s\n\n%s", _("The volume couldn't be optimized."),
 			         _("Windows may have left it hibernated (its fast startup does that too), or it has errors. Start Windows, check "
 			           "the disk for errors, shut down completely, and try again."));
@@ -582,14 +596,15 @@ static void op_done(int ok, const char *out, void *arg)
 		ui_message(_("Disk Defragmenter"), t);
 		return;
 	}
-	if (did == OP_NTFS_MFT) {
+	if (ntfs) {
+		char t[600];
+		snprintf(t, sizeof t, "%s\n\n", did == OP_NTFS_MFT  ? _("The NTFS Master File Table (MFT) was optimized.")
+		                              : did == OP_DEFRAG ? _("The NTFS volume was defragmented.")
+		                                                 : _("The NTFS volume was optimized."));
+		size_t n = strlen(t);
+		snprintf(t + n, sizeof t - n, _("Fragmented files: %lu of %lu"), ntfs_left, ntfs_files);
 		refresh();
-		ui_message(_("Disk Defragmenter"), _("The NTFS Master File Table (MFT) was optimized."));
-		return;
-	}
-	if (did == OP_NTFS_QUICK || did == OP_NTFS_FULL) {
-		refresh();
-		ui_message(_("Disk Defragmenter"), _("The NTFS volume was optimized."));
+		ui_message(_("Disk Defragmenter"), t);
 		return;
 	}
 	if (*v->mount)
@@ -600,7 +615,8 @@ static void op_done(int ok, const char *out, void *arg)
 
 static void start(int what, int vol, char **argv, const char *text)
 {
-	op = what, op_vol = vol, ntfs_refused = 0;
+	op = what, op_vol = vol, ntfs_left = ntfs_files = 0;
+	op_ntfs = what != OP_ANALYZE && !strcmp(vols[vol].fs, "ntfs") && !*vols[vol].mount;
 	job = job_run(argv, "/", NULL, 0, op_line, op_done, NULL);
 	if (!job) {
 		op = OP_NONE;
@@ -626,17 +642,53 @@ static void analyze(int vol, int after)
 	start(OP_ANALYZE, vol, argv_of(3, scan, v->mount, cells), _("Analyzing..."));
 }
 
-/* NTFS's own defragmenter there; if not, what's missing, before any password's asked for */
+/* UltraDefrag (deskpad-udefrag) there, and the library that it needs; if not, what's missing, before any password's asked for */
 static int ntfs_ready(void)
 {
-	if (config_in_path("udefrag"))
+	char h[PATH_MAX], cmd[PATH_MAX + 40];
+	helper_path(h, sizeof h, "deskpad-udefrag");
+	snprintf(cmd, sizeof cmd, "'%s' > /dev/null 2>&1", h);
+	int st = system(cmd);
+	if (WIFEXITED(st) && WEXITSTATUS(st) == 2)   /* (used wrongly: it runs) */
 		return 1;
-	char t[900];
-	snprintf(t, sizeof t, "%s\n\nhttps://github.com/749/UltraDefrag4Linux",
-	         _("Defragmenting NTFS volumes needs udefrag, which isn't installed. Neither Arch Linux nor the AUR has a "
-	           "package of it. Windows can defragment them itself."));
-	ui_message(_("Disk Defragmenter"), t);
+	ui_message(_("Disk Defragmenter"),
+	           _("Defragmenting NTFS volumes needs ntfs-3g, and it isn't installed, or it wasn't when Deskpad was built."));
 	return 0;
+}
+
+typedef struct { int what; char dev[128]; } NtfsAsk;
+
+static void ntfs_go(int yes, void *arg)
+{
+	NtfsAsk *a = arg;
+	for (int i = 0; yes && !job && i < nvols; i++)   /* (looked for again: the list may have been read again meanwhile) */
+		if (!strcmp(vols[i].dev, a->dev) && can_ntfs_opt(&vols[i])) {
+			const char *mode = a->what == OP_NTFS_MFT ? "mft" : a->what == OP_NTFS_FULL ? "full"
+			                   : a->what == OP_NTFS_QUICK ? "quick" : "defrag";
+			start(a->what, i, helper_argv2("ntfs", a->dev, mode),
+			      a->what == OP_NTFS_MFT ? _("Optimizing MFT...") : a->what == OP_DEFRAG ? _("Defragmenting...") : _("Optimizing..."));
+			break;
+		}
+	free(a);
+}
+
+/* every NTFS job moves files about on a volume that's usually Windows' own: asked about first */
+static void ntfs_ask(int vol, int what)
+{
+	const Vol *v = &vols[vol];
+	NtfsAsk *a = ntfs_ready() ? calloc(1, sizeof *a) : NULL;
+	if (!a)
+		return;
+	a->what = what;
+	snprintf(a->dev, sizeof a->dev, "%s", v->dev);
+	char t[1200];
+	int spins = v->rotational;
+	snprintf(t, sizeof t, "%s%s%s\n\n%s",
+	         _("This moves the files on the volume. Back up what you can't lose first, and don't turn the computer off or take the "
+	           "drive out before it's done."),
+	         spins ? "" : "\n\n", spins ? "" : _("This is a solid state drive: it won't be faster for it, and it wears a little."),
+	         _("Do you want to go on?"));
+	ui_confirm(_("Disk Defragmenter"), t, "dialog-warning", _("Yes"), _("No"), ntfs_go, a);
 }
 
 static void optimize(int vol, int what)
@@ -651,10 +703,7 @@ static void optimize(int vol, int what)
 			                                  : _("This option is only available for unmounted NTFS volumes."));
 			return;
 		}
-		const char *mode = what == OP_NTFS_MFT ? "mft" : what == OP_NTFS_FULL ? "full" : "quick";
-		const char *msg = what == OP_NTFS_MFT ? _("Optimizing MFT...") : _("Optimizing...");
-		if (ntfs_ready())
-			start(what, vol, helper_argv2("ntfs", v->dev, mode), msg);
+		ntfs_ask(vol, what);
 		return;
 	}
 	if (what == OP_NONE)   /* what suits it: TRIM for what doesn't spin, defragmenting for what does */
@@ -674,8 +723,8 @@ static void optimize(int vol, int what)
 		start(OP_TRIM, vol, helper_argv("trim", v->mount), _("Trimming..."));
 	else if (*v->mount)
 		start(OP_DEFRAG, vol, helper_argv("defrag", v->mount), _("Defragmenting..."));
-	else if (ntfs_ready())
-		start(OP_DEFRAG, vol, helper_argv("ntfs", v->dev), _("Defragmenting..."));
+	else
+		ntfs_ask(vol, OP_DEFRAG);
 }
 
 /* ----- the report ----- */
@@ -795,7 +844,12 @@ static void menu_chosen(UiWindow *uw, int id)
 	case M_NTFS_QUICK: if (i >= 0) optimize(i, OP_NTFS_QUICK); break;
 	case M_NTFS_FULL: if (i >= 0) optimize(i, OP_NTFS_FULL); break;
 	case M_NTFS_MFT: if (i >= 0) optimize(i, OP_NTFS_MFT); break;
-	case M_STOP: if (job) job_cancel(job); break;
+	case M_STOP:
+		if (job) {
+			job_cancel(job);
+			set_status("%s", _("Stopping..."));   /* (an NTFS volume's stops when the file it's moving is whole) */
+		}
+		break;
 	case M_REPORT: report(); break;
 	case M_REFRESH:
 		if (!job) {
@@ -805,9 +859,12 @@ static void menu_chosen(UiWindow *uw, int id)
 		break;
 	case M_EXIT: ui_quit(); break;
 	case M_ABOUT: {
-		char t[300];
+		char t[700];
 		snprintf(t, sizeof t, _("Disk Defragmenter\nDeskpad %s\n\nAnalyzes volumes, defragments hard disks and trims solid "
 		                        "state drives."), DESKPAD_VERSION);
+		size_t n = strlen(t);
+		snprintf(t + n, sizeof t - n, "\n\n%s", _("NTFS: UltraDefrag, by Dmitri Arkhangelski, Stefan Pendl, Justin Dearing and "
+		                                         "Jean-Pierre André."));
 		ui_message(_("About Disk Defragmenter"), t);
 		break;
 	}

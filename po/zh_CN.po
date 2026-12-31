@@ -22285,8 +22285,32 @@ msgstr "固件版本"
 msgid "System Firmware"
 msgstr "系统固件"
 
-msgid "Defragmenting NTFS volumes needs udefrag, which isn't installed. Neither Arch Linux nor the AUR has a package of it. Windows can defragment them itself."
-msgstr "对 NTFS 卷进行碎片整理需要 udefrag，但它尚未安装。Arch Linux 和 AUR 中都没有它的软件包。Windows 可以自行对其进行碎片整理。"
+msgid "%d%% done. Fragmented files: %lu of %lu"
+msgstr "已完成 %d%%。碎片文件: %lu / %lu"
+
+msgid "There's too little free space in one piece to move anything. Delete or move some files, and try again."
+msgstr "连续可用空间太少，无法移动任何文件。请删除或移走一些文件，然后重试。"
+
+msgid "The NTFS volume was defragmented."
+msgstr "NTFS 卷已完成碎片整理。"
+
+msgid "Fragmented files: %lu of %lu"
+msgstr "碎片文件: %lu / %lu"
+
+msgid "Defragmenting NTFS volumes needs ntfs-3g, and it isn't installed, or it wasn't when Deskpad was built."
+msgstr "整理 NTFS 卷的碎片需要 ntfs-3g，但它没有安装，或者在构建 Deskpad 时没有安装。"
+
+msgid "This moves the files on the volume. Back up what you can't lose first, and don't turn the computer off or take the drive out before it's done."
+msgstr "此操作会移动卷上的文件。请先备份不能丢失的内容，并且在完成之前不要关闭计算机或取出驱动器。"
+
+msgid "This is a solid state drive: it won't be faster for it, and it wears a little."
+msgstr "这是固态驱动器: 整理后不会变快，还会有少许磨损。"
+
+msgid "Do you want to go on?"
+msgstr "要继续吗?"
+
+msgid "NTFS: UltraDefrag, by Dmitri Arkhangelski, Stefan Pendl, Justin Dearing and Jean-Pierre André."
+msgstr "NTFS: UltraDefrag，作者: Dmitri Arkhangelski, Stefan Pendl, Justin Dearing 和 Jean-Pierre André。"
 
 msgid "Shift was held down for eight seconds. That turns on FilterKeys: a key then counts only when it's held down for a moment. Turn it on?\n\nThis shortcut can be turned off in Accessibility Options."
 msgstr "Shift 键被按住了八秒钟。这会打开筛选键：只有按住片刻的按键才有效。要打开吗？\n\n可以在“辅助功能选项”中关闭此快捷方式。"

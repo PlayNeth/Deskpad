@@ -16,7 +16,7 @@
 #   BUS=1                   the sweeps with the private D-Bus buses and the fake services on them (harness/bus)
 T=$(dirname "$(readlink -f "$0")")
 R=$(dirname "$T")
-STEPS="compilers asan plain sweep100 sweep150 wallcheck wallpreview pocheck helpcheck iconcheck installcheck filetest sheettest writetest roundtrip syntest proof comptest oratest psdtest fxtest mmfxtest overtest mtptest traytest fadetest blinktest shadowtest opentest idletest soaktest mousetest awaketest slidetest desktest montest fulltest flashtest voltest systest nettest fonttest arctest qttest polkittest greettest exptest calctest imtest pastetest emojitest cleantest defragtest pkgtest accesstest cliptest texttest warptest pivottest mmkeys paintkeys projtest mmtest playtest fwtest firewalltest drvtest gametest padstest badfiles libtest barcheck"
+STEPS="compilers asan plain sweep100 sweep150 wallcheck wallpreview pocheck helpcheck iconcheck installcheck filetest sheettest writetest roundtrip syntest proof comptest oratest psdtest fxtest mmfxtest overtest mtptest traytest fadetest blinktest shadowtest opentest idletest soaktest mousetest awaketest slidetest desktest montest fulltest flashtest voltest systest nettest fonttest arctest qttest polkittest greettest exptest calctest imtest pastetest emojitest cleantest ntfstest pkgtest accesstest cliptest texttest warptest pivottest mmkeys paintkeys projtest mmtest playtest fwtest firewalltest drvtest gametest padstest badfiles libtest barcheck"
 case ${1:-all} in
 -l) echo $STEPS | tr ' ' '\n'; exit 0;;
 -*) sed -n '2,/^T=/p' "$0" | grep '^#' | sed 's/^# \{0,1\}//'; exit 0;;
@@ -586,7 +586,11 @@ step() {
 			line "emojitest: 1 (the session didn't start)"; bad
 		fi;;
 	cleantest) simple cleantest problems bash "$T/cleantest/cleantest.sh";;
-	defragtest) simple defragtest problems bash "$T/defragtest/defragtest.sh";;
+	# (as an ordinary user, on volumes in files: about a minute and a half)
+	ntfstest)
+		m=$(missing mkntfs ntfsfix blkid python3) || m=$(pcmissing libntfs-3g) && { skip ntfstest "$m"; return; }
+		need_plain || { skip ntfstest "the plain build"; return; }
+		simple ntfstest problems bash "$T/ntfstest/ntfstest.sh" "$WORK/plain";;
 	warptest) simple warptest problems bash "$T/warptest/warptest.sh" "$R";;
 	pivottest) simple pivottest problems bash "$T/pivottest/pivottest.sh" "$R";;
 	mmkeys)

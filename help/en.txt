@@ -663,6 +663,18 @@ Administrative Tools, in the Control Panel, holds the programs that look after t
 - Disk Cleanup: frees space taken by files no longer needed
 ! deskpad-control admin | Open Administrative Tools
 
+@ defrag | Disk Defragmenter | disk; defragment; optimize; trim; SSD; NTFS; hard disk; fragmented
+Disk Defragmenter, in Administrative Tools, puts files that lie in pieces all over a hard disk back together, and trims solid state drives.
+1. Click the volume.
+2. Click Analyze to see how much of it is in pieces.
+3. Click Optimize. It does what suits the drive: defragmenting for a hard disk, trimming for a solid state drive.
+# Windows volumes (NTFS)
+An NTFS volume is defragmented while it isn't mounted. Unmount it in Disk Management first, and shut Windows down completely: with its fast startup, or hibernated, the volume can't be changed.
+- Optimize puts the files in pieces back together. NTFS Options, in the Action menu, has Quick Optimize and Full Optimize, which also bring the free space together.
+- Back up what you can't lose before you start, and don't turn the computer off or take the drive out before it's done. Stop ends it when the file it's moving is whole.
+> admin-tools
+! deskpad-defrag | Open Disk Defragmenter
+
 = Troubleshooting
 @ trouble-program | A program has stopped responding | not responding; frozen; hang; crash; end task
 1. Press Ctrl+Shift+Esc to open Task Manager.

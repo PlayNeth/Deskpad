@@ -663,6 +663,18 @@ Narzędzia administracyjne w Panelu sterowania zawierają programy służące do
 - Oczyszczanie dysku: zwalnia miejsce zajmowane przez niepotrzebne pliki
 ! deskpad-control admin | Otwórz Narzędzia administracyjne
 
+@ defrag | Defragmentator dysków | dysk; defragmentacja; optymalizacja; trim; SSD; NTFS; dysk twardy; fragmentacja
+Defragmentator dysków w Narzędziach administracyjnych składa z powrotem pliki rozrzucone w kawałkach po dysku twardym, a na dyskach SSD wykonuje TRIM.
+1. Kliknij wolumin.
+2. Kliknij Analizuj, aby zobaczyć, jaka jego część jest w kawałkach.
+3. Kliknij Optymalizuj. Program robi to, co odpowiada dyskowi: defragmentuje dysk twardy, a na dysku SSD wykonuje TRIM.
+# Woluminy systemu Windows (NTFS)
+Wolumin NTFS jest defragmentowany, gdy nie jest zainstalowany. Najpierw odinstaluj go w Zarządzaniu dyskami i całkowicie zamknij system Windows: przy szybkim uruchamianiu lub w hibernacji woluminu nie można zmieniać.
+- Optymalizuj składa pliki, które są w kawałkach. Opcje NTFS w menu Akcja zawierają Szybką optymalizację i Pełną optymalizację, które łączą także wolne miejsce.
+- Przed rozpoczęciem utwórz kopię zapasową tego, czego nie możesz stracić, i nie wyłączaj komputera ani nie odłączaj dysku przed zakończeniem. Zatrzymaj kończy pracę, gdy przenoszony plik jest cały.
+> admin-tools
+! deskpad-defrag | Otwórz Defragmentator dysków
+
 = Rozwiązywanie problemów
 @ trouble-program | Program przestał odpowiadać | nie odpowiada; zawieszony; zawieszenie; awaria; zakończ zadanie
 1. Naciśnij Ctrl+Shift+Esc, aby otworzyć Menedżera zadań.

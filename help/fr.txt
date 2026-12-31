@@ -663,6 +663,18 @@ Outils d'administration, dans le Panneau de configuration, contient les programm
 - Nettoyage de disque : libère l'espace occupé par les fichiers devenus inutiles
 ! deskpad-control admin | Ouvrir les Outils d'administration
 
+@ defrag | Défragmenteur de disque | disque; défragmenter; optimiser; trim; SSD; NTFS; disque dur; fragmenté
+Le Défragmenteur de disque, dans les Outils d'administration, rassemble les fichiers éparpillés en morceaux sur un disque dur et applique TRIM aux lecteurs SSD.
+1. Cliquez sur le volume.
+2. Cliquez sur Analyser pour voir quelle part en est fragmentée.
+3. Cliquez sur Optimiser. Le programme fait ce qui convient au lecteur : défragmenter un disque dur, appliquer TRIM à un SSD.
+# Volumes Windows (NTFS)
+Un volume NTFS est défragmenté pendant qu'il n'est pas monté. Démontez-le d'abord dans la Gestion des disques et arrêtez complètement Windows : avec le démarrage rapide, ou en veille prolongée, le volume ne peut pas être modifié.
+- Optimiser rassemble les fichiers en morceaux. Options NTFS, dans le menu Action, propose Optimisation rapide et Optimisation complète, qui regroupent aussi l'espace libre.
+- Sauvegardez ce que vous ne pouvez pas perdre avant de commencer, et n'éteignez pas l'ordinateur ni ne retirez le lecteur avant la fin. Arrêter y met fin une fois que le fichier en cours de déplacement est entier.
+> admin-tools
+! deskpad-defrag | Ouvrir le Défragmenteur de disque
+
 = Dépannage
 @ trouble-program | Un programme ne répond plus | ne répond pas; bloqué; figé; plantage; fin de tâche
 1. Appuyez sur Ctrl+Maj+Échap pour ouvrir le Gestionnaire des tâches.

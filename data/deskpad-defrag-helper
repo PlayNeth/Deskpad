@@ -5,7 +5,7 @@
 #   trim MOUNTPOINT              the unused space told to the drive (fstrim): SSDs
 #   defrag MOUNTPOINT            the files put back in one piece, with the file system's own tool:
 #                                ext4: e4defrag; btrfs: btrfs filesystem defragment; xfs: xfs_fsr
-#   ntfs DEVICE [MODE]           an unmounted NTFS volume (udefrag: defrag, quick, full, mft)
+#   ntfs DEVICE [MODE]           an unmounted NTFS volume (deskpad-udefrag: defrag, quick, full, mft; it ends as that does)
 #   timer on|off                 TRIM every week (systemd's fstrim.timer)
 #
 # A mount point must be one of the mounted file systems, a device a block device that isn't mounted.
@@ -25,23 +25,6 @@ fstype_of() {
         $2 == ENVIRON["M"] { t = $3 } END { print t }' /proc/self/mounts)
     [ -n "$t" ] || die "not a mounted volume: $1"
     echo "$t"
-}
-
-# udefrag, let go on to its end or stopped its own way: Ctrl+C's signal, which it takes between two moves (Deskpad's Stop
-# closes the output, and the signal for that would end it in the middle of one). It ends with 0 when it won't touch a
-# volume too (hibernated, or with errors), so whether it got to the end is told from what it says
-run_udefrag() {
-    trap '' PIPE
-    d=$(mktemp -d) && mkfifo "$d/out" || die "no room for a temporary file"
-    udefrag "$@" < /dev/null > "$d/out" 2>&1 &
-    pid=$! said=0 ended=0
-    # (-u: each line as it comes; it ends early only when nobody's there to hear it)
-    sed -u "/100[.,]00% complete/w $d/whole" < "$d/out" 2>/dev/null || kill -INT "$pid" 2>/dev/null || :
-    [ -s "$d/whole" ] || said=1
-    rm -f "$d/out" "$d/whole"; rmdir "$d"
-    wait "$pid" || ended=$?
-    [ "$ended" -eq 0 ] || exit "$ended"
-    [ "$said" -eq 0 ] || die "udefrag didn't optimize the volume"
 }
 
 [ $# -ge 2 ] || die "usage: analyze|trim|defrag MOUNTPOINT, ntfs DEVICE, timer on|off"
@@ -76,30 +59,10 @@ ntfs)
         case $src in /dev/*) [ ! "$src" -ef "$real" ] || die "the volume is mounted: unmount it first";; esac
     done < /proc/self/mounts
     [ "$(blkid -o value -s TYPE -- "$real" 2>/dev/null)" = ntfs ] || die "not an NTFS volume: $arg"
-    command -v udefrag >/dev/null 2>&1 || die "udefrag isn't installed"
     mode=${3:-defrag}
-    case $mode in
-    defrag)
-        run_udefrag -- "$real"
-        ;;
-    quick)
-        run_udefrag --quick-optimize -- "$real"
-        ;;
-    full)
-        run_udefrag -o -- "$real"
-        ;;
-    mft)
-        help=$(udefrag --help 2>&1 || true)
-        case $help in
-        *--optimize-mft*) run_udefrag --optimize-mft -- "$real";;
-        *-om*) run_udefrag -om -- "$real";;
-        *) die "this build of udefrag does not support MFT optimization";;
-        esac
-        ;;
-    *)
-        die "unknown NTFS mode: $mode"
-        ;;
-    esac
+    case $mode in defrag|quick|full|mft) ;; *) die "unknown NTFS mode: $mode";; esac
+    # (it stops between two moves when it's told to, or when nobody listens any more: Deskpad's Stop closes the output)
+    exec "$here/deskpad-udefrag" "$mode" "$real"
     ;;
 timer)
     case $arg in
