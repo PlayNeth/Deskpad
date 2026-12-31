@@ -13588,6 +13588,9 @@ msgid "The volume couldn't be checked."
 msgstr "無法檢查磁碟區。"
 
 #: apps/disks/main.c:1097
+msgid "Unmount %s first: deleting this logical drive gives the ones after it other numbers, and that can't be done while one of them is in use."
+msgstr "請先卸載 %s：刪除此邏輯磁碟機會改變其後各磁碟機的編號，而其中有磁碟機正在使用時無法變更。"
+
 msgid "Unmount the volume first: a volume in use can't be checked."
 msgstr "請先卸載磁碟區：無法檢查正在使用的磁碟區。"
 

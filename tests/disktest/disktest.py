@@ -548,6 +548,16 @@ def main():
             if ITEM[op] not in can:
                 continue
             files = d.files.get(off)
+            number = lambda r: int(re.search(r"(\d+)$", r["dev"]).group(1))
+            if op == "delete" and row["kind"] == "logical" and any(
+                    r["kind"] == "logical" and number(r) > number(row) and r["mount"] != "-" for r in s[d.dev]["rows"]):
+                # the ones after it would be renumbered on the disk, and the kernel can't do that with one in use
+                trail.append(what := f"delete {row['dev']}, and a logical drive after it is mounted")
+                out = w.do("delete", True)
+                if not any("Unmount" in m for m in said(out)) or any(l.startswith("ask") for l in out):
+                    problem(f"{what}: {out}")
+                look(w, disks, what, None, before)
+                continue
             if not A.real and op in ("delete", "format") and row["mount"] == "-" and R.random() < 0.25:
                 # what was chosen becomes another volume while it's asked about: Yes isn't for that one
                 trail.append(what := f"{op} {row['dev']} {fs}, and it's another volume when Yes comes")

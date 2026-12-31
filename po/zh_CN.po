@@ -13588,6 +13588,9 @@ msgid "The volume couldn't be checked."
 msgstr "无法检查卷。"
 
 #: apps/disks/main.c:1097
+msgid "Unmount %s first: deleting this logical drive gives the ones after it other numbers, and that can't be done while one of them is in use."
+msgstr "请先卸载 %s：删除此逻辑驱动器会改变其后各驱动器的编号，而其中有驱动器正在使用时无法更改。"
+
 msgid "Unmount the volume first: a volume in use can't be checked."
 msgstr "请先卸载卷：无法检查正在使用的卷。"
 

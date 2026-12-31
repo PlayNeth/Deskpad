@@ -13588,6 +13588,9 @@ msgid "The volume couldn't be checked."
 msgstr "ボリュームをチェックできませんでした。"
 
 #: apps/disks/main.c:1097
+msgid "Unmount %s first: deleting this logical drive gives the ones after it other numbers, and that can't be done while one of them is in use."
+msgstr "先に %s のマウントを解除してください: この論理ドライブを削除すると後ろのドライブの番号が変わりますが、そのどれかが使用中の間は変更できません。"
+
 msgid "Unmount the volume first: a volume in use can't be checked."
 msgstr "先にボリュームのマウントを解除してください: 使用中のボリュームはチェックできません。"
 

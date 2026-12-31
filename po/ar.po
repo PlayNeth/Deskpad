@@ -13803,6 +13803,9 @@ msgid "The volume couldn't be checked."
 msgstr "تعذر فحص وحدة التخزين."
 
 #: apps/disks/main.c:1097
+msgid "Unmount %s first: deleting this logical drive gives the ones after it other numbers, and that can't be done while one of them is in use."
+msgstr "قم بإلغاء تحميل %s أولاً: حذف محرك الأقراص المنطقي هذا يغيّر أرقام المحركات التي تليه، ولا يمكن ذلك أثناء استخدام أحدها."
+
 msgid "Unmount the volume first: a volume in use can't be checked."
 msgstr "قم بإلغاء تحميل وحدة التخزين أولاً: لا يمكن فحص وحدة تخزين قيد الاستخدام."
 

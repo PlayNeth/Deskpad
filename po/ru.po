@@ -13674,6 +13674,9 @@ msgid "The volume couldn't be checked."
 msgstr "Не удалось проверить том."
 
 #: apps/disks/main.c:1097
+msgid "Unmount %s first: deleting this logical drive gives the ones after it other numbers, and that can't be done while one of them is in use."
+msgstr "Сначала отключите %s: при удалении этого логического диска меняются номера следующих за ним, а это невозможно, пока один из них используется."
+
 msgid "Unmount the volume first: a volume in use can't be checked."
 msgstr "Сначала отключите том: используемый том проверить нельзя."
 

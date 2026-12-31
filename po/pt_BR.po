@@ -9022,6 +9022,9 @@ msgstr "Foram encontrados erros no volume.\nDeseja repará-los?"
 msgid "The volume couldn't be checked."
 msgstr "Não foi possível verificar o volume."
 
+msgid "Unmount %s first: deleting this logical drive gives the ones after it other numbers, and that can't be done while one of them is in use."
+msgstr "Desmonte %s primeiro: excluir esta unidade lógica muda os números das que vêm depois dela, e isso não pode ser feito enquanto uma delas está em uso."
+
 msgid "Unmount the volume first: a volume in use can't be checked."
 msgstr "Desmonte o volume primeiro: um volume em uso não pode ser verificado."
 

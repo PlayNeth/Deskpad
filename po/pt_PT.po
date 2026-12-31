@@ -13631,6 +13631,9 @@ msgid "The volume couldn't be checked."
 msgstr "Não foi possível verificar o volume."
 
 #: apps/disks/main.c:1097
+msgid "Unmount %s first: deleting this logical drive gives the ones after it other numbers, and that can't be done while one of them is in use."
+msgstr "Desmonte primeiro %s: eliminar esta unidade lógica muda os números das que se lhe seguem, e isso não pode ser feito enquanto uma delas estiver em utilização."
+
 msgid "Unmount the volume first: a volume in use can't be checked."
 msgstr "Desmonte o volume primeiro: não é possível verificar um volume em utilização."
 

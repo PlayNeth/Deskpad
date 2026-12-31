@@ -12,6 +12,7 @@
 #include "util.h"
 
 #include <X11/keysym.h>
+#include <dirent.h>
 #include <errno.h>
 #include <signal.h>
 #include <stdarg.h>
@@ -202,8 +203,9 @@ static void build(void)
 			if (B[k].has_part && !strcmp(B[k].table, b->path)) {
 				if (B[k].container)
 					cs = B[k].offset, ce = B[k].offset + B[k].psize;
-				else
-					add_region(d, k, B[k].offset, B[k].psize, B[k].contained ? R_LOGICAL : R_PRIMARY);
+				else   /* (UDisks now and then doesn't say so of a logical drive just made: on an MBR disk its number does) */
+					add_region(d, k, B[k].offset, B[k].psize,
+					           B[k].contained || (!strcmp(b->table_type, "dos") && B[k].number > 4) ? R_LOGICAL : R_PRIMARY);
 			}
 		qsort(d->r, (size_t)d->n, sizeof *d->r, by_offset);
 		int parts = d->n;
@@ -756,7 +758,7 @@ static int plan_begin(const Plan *p, const char *title)
 		return 0;
 	ud_refresh();   /* (as it is this moment) */
 	const Block *b = ud_block(p->block);
-	if (!b || strcmp(b->drive, p->drive) || strcmp(b->uuid, p->uuid) || strcmp(b->fstype, p->held) || b->size != p->whole) {
+	if (!b || strcmp(b->drive, p->drive) || strcmp(b->uuid, p->uuid) || strcmp(b->fstype, p->held) || b->size != p->whole || b->offset != p->start) {
 		ui_message(title, _("The operation couldn't be completed."));
 		return 0;
 	}
@@ -987,10 +989,52 @@ static void cmd_new(void)
 
 /* ----- Delete ----- */
 
+/* whether a partition is in use: mounted, or by swap, or something else is made of it (an unlocked volume, LVM) */
+static int in_use(const Block *b)
+{
+	if (*b->mount)
+		return 1;
+	char p[200], l[600];
+	snprintf(p, sizeof p, "/sys/class/block/%.100s/holders", path_name(b->device));
+	DIR *d = opendir(p);
+	int used = 0;
+	for (struct dirent *e; d && !used && (e = readdir(d));)
+		used = *e->d_name != '.';
+	if (d)
+		closedir(d);
+	FILE *f = used ? NULL : fopen("/proc/swaps", "r");
+	size_t n = strlen(b->device);
+	while (f && !used && fgets(l, sizeof l, f))
+		used = !strncmp(l, b->device, n) && l[n] == ' ';
+	if (f)
+		fclose(f);
+	return used;
+}
+
+/* an MBR disk's logical drives are numbered in their order: with one gone, the ones after it are renumbered. The kernel can't do
+   that with one that's in use: it would go on by the old numbers, and the next thing asked of one would be done to another */
+static int refuse_renumber(const Block *b)
+{
+	for (int i = 0; b->number > 4 && i < NB; i++) {
+		if (!B[i].has_part || strcmp(B[i].table, b->table) || B[i].number <= b->number || !in_use(&B[i]))
+			continue;
+		const Block *t = ud_block(b->table);
+		if (!t || strcmp(t->table_type, "dos"))
+			break;
+		char s[600], name[220];
+		volume_name(&B[i], name, sizeof name);
+		snprintf(s, sizeof s, _("Unmount %s first: deleting this logical drive gives the ones after it other numbers, and that can't "
+		                        "be done while one of them is in use."), name);
+		ui_message(_("Delete Partition"), s);
+		return 1;
+	}
+	return 0;
+}
+
 static void delete_go(int yes, void *arg)
 {
 	Plan *p = arg;
-	if (yes && p && plan_begin(p, _("Delete Partition")))
+	if (yes && p && plan_begin(p, _("Delete Partition")) && !refuse_renumber(ud_block(P.block)))
 		op_start(_("Delete Partition"), _("Deleting the partition..."), 2, st_unmount, st_delete);
 	free(p);
 }
@@ -998,7 +1042,7 @@ static void delete_go(int yes, void *arg)
 static void cmd_delete(void)
 {
 	const Block *b = sel_block();
-	if (!b || !b->has_part || *busy || refuse_system(b, _("Delete Partition")))
+	if (!b || !b->has_part || *busy || refuse_system(b, _("Delete Partition")) || refuse_renumber(b))
 		return;
 	Plan p;
 	plan_for(&p, b);
