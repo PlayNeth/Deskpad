@@ -22447,6 +22447,9 @@ msgstr "Jest za mało ciągłego wolnego miejsca, aby cokolwiek przenieść. Usu
 msgid "The NTFS volume was defragmented."
 msgstr "Wolumin NTFS został zdefragmentowany."
 
+msgid "There was no room for them in one piece. Full Optimize, in NTFS Options, makes room first, and takes longer."
+msgstr "Nie było dla nich ciągłego wolnego miejsca. Pełna optymalizacja, w menu Opcje NTFS, najpierw robi miejsce i trwa dłużej."
+
 msgid "Fragmented files: %lu of %lu"
 msgstr "Pofragmentowane pliki: %lu z %lu"
 

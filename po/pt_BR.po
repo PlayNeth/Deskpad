@@ -19987,6 +19987,9 @@ msgstr "Há pouco espaço livre contínuo para mover qualquer coisa. Exclua ou m
 msgid "The NTFS volume was defragmented."
 msgstr "O volume NTFS foi desfragmentado."
 
+msgid "There was no room for them in one piece. Full Optimize, in NTFS Options, makes room first, and takes longer."
+msgstr "Não havia espaço contínuo para eles. A Otimização completa, em Opções NTFS, abre espaço primeiro e demora mais."
+
 msgid "Fragmented files: %lu of %lu"
 msgstr "Arquivos fragmentados: %lu de %lu"
 

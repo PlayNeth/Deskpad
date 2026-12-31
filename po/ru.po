@@ -22447,6 +22447,9 @@ msgstr "Слишком мало непрерывного свободного м
 msgid "The NTFS volume was defragmented."
 msgstr "Том NTFS дефрагментирован."
 
+msgid "There was no room for them in one piece. Full Optimize, in NTFS Options, makes room first, and takes longer."
+msgstr "Для них не нашлось непрерывного места. «Полная оптимизация» в меню «Параметры NTFS» сначала освобождает место и занимает больше времени."
+
 msgid "Fragmented files: %lu of %lu"
 msgstr "Фрагментировано файлов: %lu из %lu"
 

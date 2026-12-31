@@ -22372,6 +22372,9 @@ msgstr "Il y a trop peu d'espace libre d'un seul tenant pour déplacer quoi que 
 msgid "The NTFS volume was defragmented."
 msgstr "Le volume NTFS a été défragmenté."
 
+msgid "There was no room for them in one piece. Full Optimize, in NTFS Options, makes room first, and takes longer."
+msgstr "Il n'y avait pas de place d'un seul tenant pour eux. Optimisation complète, dans Options NTFS, fait d'abord de la place et prend plus de temps."
+
 msgid "Fragmented files: %lu of %lu"
 msgstr "Fichiers fragmentés : %lu sur %lu"
 

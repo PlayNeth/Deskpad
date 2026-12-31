@@ -22297,6 +22297,9 @@ msgstr "連続した空き領域が少なすぎるため、何も移動できま
 msgid "The NTFS volume was defragmented."
 msgstr "NTFS ボリュームを最適化して断片化を解消しました。"
 
+msgid "There was no room for them in one piece. Full Optimize, in NTFS Options, makes room first, and takes longer."
+msgstr "これらのファイルを置ける連続した空き領域がありませんでした。[NTFS オプション] の [完全最適化] は先に空きを作りますが、時間がかかります。"
+
 msgid "Fragmented files: %lu of %lu"
 msgstr "断片化したファイル: %lu / %lu"
 

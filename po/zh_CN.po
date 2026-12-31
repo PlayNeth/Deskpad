@@ -22297,6 +22297,9 @@ msgstr "连续可用空间太少，无法移动任何文件。请删除或移走
 msgid "The NTFS volume was defragmented."
 msgstr "NTFS 卷已完成碎片整理。"
 
+msgid "There was no room for them in one piece. Full Optimize, in NTFS Options, makes room first, and takes longer."
+msgstr "没有足够的连续空间容纳它们。“NTFS 选项”中的“完全优化”会先腾出空间，但耗时更长。"
+
 msgid "Fragmented files: %lu of %lu"
 msgstr "碎片文件: %lu / %lu"
 

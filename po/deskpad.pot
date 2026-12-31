@@ -233,7 +233,7 @@ msgstr ""
 msgid "Printers"
 msgstr ""
 
-#: src/taskbar_menus.c:709 apps/cpl/main.c:1382 apps/explorer/main.c:1002 apps/taskmgr/main.c:632 apps/media/player.c:1483 apps/media/viewer.c:1144 apps/moviemaker/main.c:1215 apps/calc/main.c:833 apps/notepad/main.c:400 apps/paint/adv.c:304 apps/paint/main.c:1339 apps/archive/main.c:761 apps/disks/main.c:1537 apps/defrag/main.c:995 apps/devices/main.c:1355 apps/services/main.c:762 apps/events/main.c:728 apps/sysinfo/main.c:1355 apps/folio/main.c:1344 apps/help/main.c:639 apps/help/main.c:646 apps/sheet/main.c:869 apps/write/main.c:850 apps/show/main.c:1077 common/ui_menu.c:517
+#: src/taskbar_menus.c:709 apps/cpl/main.c:1382 apps/explorer/main.c:1002 apps/taskmgr/main.c:632 apps/media/player.c:1483 apps/media/viewer.c:1144 apps/moviemaker/main.c:1215 apps/calc/main.c:833 apps/notepad/main.c:400 apps/paint/adv.c:304 apps/paint/main.c:1339 apps/archive/main.c:761 apps/disks/main.c:1537 apps/defrag/main.c:999 apps/devices/main.c:1355 apps/services/main.c:762 apps/events/main.c:728 apps/sysinfo/main.c:1355 apps/folio/main.c:1344 apps/help/main.c:639 apps/help/main.c:646 apps/sheet/main.c:869 apps/write/main.c:850 apps/show/main.c:1077 common/ui_menu.c:517
 msgid "Help"
 msgstr ""
 
@@ -323,7 +323,7 @@ msgstr ""
 msgid "Move to the Previous Monitor"
 msgstr ""
 
-#: src/winmenu.c:182 apps/cpl/appcheck.c:379 apps/cpl/edidoverride.c:455 apps/cpl/main.c:1221 apps/explorer/menus.c:404 apps/explorer/menus.c:409 apps/explorer/menus.c:415 apps/explorer/network.c:424 daemons/connections/bluetooth.c:802 daemons/connections/bluetooth.c:897 daemons/connections/network.c:765 daemons/connections/network.c:1211 daemons/connections/wireless.c:439 daemons/connections/wireless.c:621 apps/media/player.c:1265 apps/shot/editor.c:37 apps/shot/main.c:472 apps/paint/adv.c:193 apps/paint/main.c:658 apps/disks/smart.c:563 apps/defrag/main.c:776 apps/firewall/main.c:514 apps/events/main.c:561 apps/magnifier/pick.c:170 apps/programs/news.c:396 apps/programs/run.c:785 apps/folio/boxes.c:143 apps/folio/main.c:1358 apps/screenrec/main.c:881 apps/fonts/main.c:586 apps/write/boxes.c:814 apps/write/boxes.c:893 apps/show/boxes.c:526 common/proof.c:581
+#: src/winmenu.c:182 apps/cpl/appcheck.c:379 apps/cpl/edidoverride.c:455 apps/cpl/main.c:1221 apps/explorer/menus.c:404 apps/explorer/menus.c:409 apps/explorer/menus.c:415 apps/explorer/network.c:424 daemons/connections/bluetooth.c:802 daemons/connections/bluetooth.c:897 daemons/connections/network.c:765 daemons/connections/network.c:1211 daemons/connections/wireless.c:439 daemons/connections/wireless.c:621 apps/media/player.c:1265 apps/shot/editor.c:37 apps/shot/main.c:472 apps/paint/adv.c:193 apps/paint/main.c:658 apps/disks/smart.c:563 apps/defrag/main.c:780 apps/firewall/main.c:514 apps/events/main.c:561 apps/magnifier/pick.c:170 apps/programs/news.c:396 apps/programs/run.c:785 apps/folio/boxes.c:143 apps/folio/main.c:1358 apps/screenrec/main.c:881 apps/fonts/main.c:586 apps/write/boxes.c:814 apps/write/boxes.c:893 apps/show/boxes.c:526 common/proof.c:581
 msgid "Close"
 msgstr ""
 
@@ -501,7 +501,7 @@ msgstr ""
 msgid "Frees space on a disk: the Trash, caches, old files."
 msgstr ""
 
-#: apps/cpl/admin.c:14 apps/defrag/main.c:540 apps/defrag/main.c:560 apps/defrag/main.c:586 apps/defrag/main.c:596 apps/defrag/main.c:607 apps/defrag/main.c:623 apps/defrag/main.c:654 apps/defrag/main.c:691 apps/defrag/main.c:701 apps/defrag/main.c:719 apps/defrag/main.c:804 apps/defrag/main.c:987
+#: apps/cpl/admin.c:14 apps/defrag/main.c:540 apps/defrag/main.c:560 apps/defrag/main.c:586 apps/defrag/main.c:596 apps/defrag/main.c:611 apps/defrag/main.c:627 apps/defrag/main.c:658 apps/defrag/main.c:695 apps/defrag/main.c:705 apps/defrag/main.c:723 apps/defrag/main.c:808 apps/defrag/main.c:991
 msgid "Disk Defragmenter"
 msgstr ""
 
@@ -1733,11 +1733,11 @@ msgstr ""
 msgid "Monitor Settings"
 msgstr ""
 
-#: apps/cpl/display.c:486 apps/cpl/driveropts.c:70 apps/cpl/driveropts.c:212 apps/cpl/graphics.c:426 apps/cpl/padservice.c:335 apps/cpl/printers.c:200 apps/cpl/taskbar.c:116 apps/cpl/taskbar.c:116 apps/explorer/desktop_ops.c:126 apps/explorer/desktop_ops.c:144 apps/explorer/main.c:723 apps/explorer/ops.c:193 apps/explorer/ops.c:225 daemons/connections/bluetooth.c:491 daemons/connections/bluetooth.c:730 daemons/connections/bluetooth.c:741 daemons/connections/netprops_general.c:268 daemons/connections/network.c:1056 apps/taskmgr/main.c:182 apps/moviemaker/export.c:428 apps/notepad/dev_files.c:650 apps/paint/advmenu.c:206 apps/paint/canvas.c:919 apps/paint/main.c:630 apps/archive/edit.c:153 apps/archive/newarc.c:256 apps/disks/main.c:895 apps/disks/main.c:1052 apps/disks/main.c:1228 apps/disks/main.c:1292 apps/security/main.c:777 apps/security/main.c:990 apps/security/main.c:999 apps/defrag/main.c:691 apps/firewall/main.c:196 apps/firewall/main.c:379 apps/firewall/main.c:409 apps/notes/main.c:240 apps/clock/main.c:463 apps/programs/run.c:214 apps/folio/main.c:382 apps/fonts/main.c:531 apps/sheet/cmds.c:843 apps/sheet/cmds.c:867 apps/sheet/cmds.c:1031 apps/sheet/cmds.c:1447 apps/works/filing.c:33 apps/works/filing.c:201 common/browse_ops.c:160 common/browse_ops.c:315 common/ui_dialog.c:255
+#: apps/cpl/display.c:486 apps/cpl/driveropts.c:70 apps/cpl/driveropts.c:212 apps/cpl/graphics.c:426 apps/cpl/padservice.c:335 apps/cpl/printers.c:200 apps/cpl/taskbar.c:116 apps/cpl/taskbar.c:116 apps/explorer/desktop_ops.c:126 apps/explorer/desktop_ops.c:144 apps/explorer/main.c:723 apps/explorer/ops.c:193 apps/explorer/ops.c:225 daemons/connections/bluetooth.c:491 daemons/connections/bluetooth.c:730 daemons/connections/bluetooth.c:741 daemons/connections/netprops_general.c:268 daemons/connections/network.c:1056 apps/taskmgr/main.c:182 apps/moviemaker/export.c:428 apps/notepad/dev_files.c:650 apps/paint/advmenu.c:206 apps/paint/canvas.c:919 apps/paint/main.c:630 apps/archive/edit.c:153 apps/archive/newarc.c:256 apps/disks/main.c:895 apps/disks/main.c:1052 apps/disks/main.c:1228 apps/disks/main.c:1292 apps/security/main.c:777 apps/security/main.c:990 apps/security/main.c:999 apps/defrag/main.c:695 apps/firewall/main.c:196 apps/firewall/main.c:379 apps/firewall/main.c:409 apps/notes/main.c:240 apps/clock/main.c:463 apps/programs/run.c:214 apps/folio/main.c:382 apps/fonts/main.c:531 apps/sheet/cmds.c:843 apps/sheet/cmds.c:867 apps/sheet/cmds.c:1031 apps/sheet/cmds.c:1447 apps/works/filing.c:33 apps/works/filing.c:201 common/browse_ops.c:160 common/browse_ops.c:315 common/ui_dialog.c:255
 msgid "Yes"
 msgstr ""
 
-#: apps/cpl/display.c:487 apps/cpl/driveropts.c:70 apps/cpl/driveropts.c:212 apps/cpl/graphics.c:426 apps/cpl/padservice.c:335 apps/cpl/padservice.c:430 apps/explorer/desktop_ops.c:126 apps/explorer/desktop_ops.c:144 apps/explorer/main.c:723 apps/explorer/ops.c:193 apps/explorer/ops.c:225 daemons/connections/bluetooth.c:494 daemons/connections/bluetooth.c:730 daemons/connections/bluetooth.c:741 daemons/connections/netprops_general.c:268 daemons/connections/network.c:1056 apps/taskmgr/main.c:182 apps/moviemaker/export.c:428 apps/notepad/dev_files.c:650 apps/paint/advmenu.c:206 apps/paint/canvas.c:919 apps/paint/main.c:633 apps/archive/edit.c:153 apps/archive/newarc.c:256 apps/disks/main.c:895 apps/disks/main.c:1052 apps/disks/main.c:1228 apps/disks/main.c:1292 apps/security/main.c:777 apps/security/main.c:990 apps/security/main.c:999 apps/defrag/main.c:691 apps/firewall/main.c:196 apps/firewall/main.c:379 apps/firewall/main.c:409 apps/notes/main.c:241 apps/clock/main.c:463 apps/programs/run.c:217 apps/folio/main.c:382 apps/fonts/main.c:531 apps/sheet/cmds.c:843 apps/sheet/cmds.c:867 apps/sheet/cmds.c:1031 apps/sheet/cmds.c:1447 apps/works/filing.c:33 apps/works/filing.c:201 common/browse_ops.c:160 common/browse_ops.c:315 common/ui_dialog.c:255
+#: apps/cpl/display.c:487 apps/cpl/driveropts.c:70 apps/cpl/driveropts.c:212 apps/cpl/graphics.c:426 apps/cpl/padservice.c:335 apps/cpl/padservice.c:430 apps/explorer/desktop_ops.c:126 apps/explorer/desktop_ops.c:144 apps/explorer/main.c:723 apps/explorer/ops.c:193 apps/explorer/ops.c:225 daemons/connections/bluetooth.c:494 daemons/connections/bluetooth.c:730 daemons/connections/bluetooth.c:741 daemons/connections/netprops_general.c:268 daemons/connections/network.c:1056 apps/taskmgr/main.c:182 apps/moviemaker/export.c:428 apps/notepad/dev_files.c:650 apps/paint/advmenu.c:206 apps/paint/canvas.c:919 apps/paint/main.c:633 apps/archive/edit.c:153 apps/archive/newarc.c:256 apps/disks/main.c:895 apps/disks/main.c:1052 apps/disks/main.c:1228 apps/disks/main.c:1292 apps/security/main.c:777 apps/security/main.c:990 apps/security/main.c:999 apps/defrag/main.c:695 apps/firewall/main.c:196 apps/firewall/main.c:379 apps/firewall/main.c:409 apps/notes/main.c:241 apps/clock/main.c:463 apps/programs/run.c:217 apps/folio/main.c:382 apps/fonts/main.c:531 apps/sheet/cmds.c:843 apps/sheet/cmds.c:867 apps/sheet/cmds.c:1031 apps/sheet/cmds.c:1447 apps/works/filing.c:33 apps/works/filing.c:201 common/browse_ops.c:160 common/browse_ops.c:315 common/ui_dialog.c:255
 msgid "No"
 msgstr ""
 
@@ -2638,7 +2638,7 @@ msgstr ""
 msgid "Play or pause"
 msgstr ""
 
-#: apps/cpl/hotkeys_page.c:28 apps/explorer/preview.c:56 apps/explorer/preview.c:107 apps/moviemaker/timeline.c:55 apps/notepad/dev_band.c:21 apps/notepad/dev_band.c:45 apps/notepad/dev_band.c:45 apps/defrag/main.c:888 apps/defrag/main.c:1013 apps/services/main.c:552 apps/services/main.c:636 apps/services/main.c:768 apps/clock/main.c:635 apps/screenrec/main.c:437 apps/screenrec/overlay.c:43 apps/screenrec/overlay.c:80 apps/camera/main.c:691
+#: apps/cpl/hotkeys_page.c:28 apps/explorer/preview.c:56 apps/explorer/preview.c:107 apps/moviemaker/timeline.c:55 apps/notepad/dev_band.c:21 apps/notepad/dev_band.c:45 apps/notepad/dev_band.c:45 apps/defrag/main.c:892 apps/defrag/main.c:1017 apps/services/main.c:552 apps/services/main.c:636 apps/services/main.c:768 apps/clock/main.c:635 apps/screenrec/main.c:437 apps/screenrec/overlay.c:43 apps/screenrec/overlay.c:80 apps/camera/main.c:691
 msgid "Stop"
 msgstr ""
 
@@ -2777,7 +2777,7 @@ msgstr ""
 msgid "Keys that work everywhere: Deskpad's own, and your own shortcuts that run a program. The Windows key alone always opens the Start menu."
 msgstr ""
 
-#: apps/cpl/hotkeys_page.c:329 apps/disks/main.c:1537 apps/defrag/main.c:995 apps/firewall/main.c:550 apps/devices/main.c:1355 apps/services/main.c:762 apps/events/main.c:728 common/exif.c:235
+#: apps/cpl/hotkeys_page.c:329 apps/disks/main.c:1537 apps/defrag/main.c:999 apps/firewall/main.c:550 apps/devices/main.c:1355 apps/services/main.c:762 apps/events/main.c:728 common/exif.c:235
 msgid "Action"
 msgstr ""
 
@@ -6872,7 +6872,7 @@ msgstr ""
 msgid "%s bytes   %s"
 msgstr ""
 
-#: apps/explorer/driveprops.c:140 apps/explorer/tree.c:713 apps/disks/main.c:1543 apps/defrag/main.c:1001 common/browse_tree.c:200 common/sys.c:139
+#: apps/explorer/driveprops.c:140 apps/explorer/tree.c:713 apps/disks/main.c:1543 apps/defrag/main.c:1005 common/browse_tree.c:200 common/sys.c:139
 msgid "File System"
 msgstr ""
 
@@ -6925,7 +6925,7 @@ msgstr ""
 msgid "Optimizing your computer's drives can help it run more efficiently."
 msgstr ""
 
-#: apps/explorer/driveprops.c:245 apps/defrag/main.c:884 apps/defrag/main.c:1013
+#: apps/explorer/driveprops.c:245 apps/defrag/main.c:888 apps/defrag/main.c:1017
 msgid "Optimize"
 msgstr ""
 
@@ -6986,7 +6986,7 @@ msgstr ""
 msgid "Total Size"
 msgstr ""
 
-#: apps/explorer/main.c:493 apps/disks/main.c:426 apps/disks/main.c:532 apps/disks/main.c:1544 apps/defrag/main.c:1001
+#: apps/explorer/main.c:493 apps/disks/main.c:426 apps/disks/main.c:532 apps/disks/main.c:1544 apps/defrag/main.c:1005
 msgid "Free Space"
 msgstr ""
 
@@ -10164,7 +10164,7 @@ msgstr ""
 msgid "Write speed"
 msgstr ""
 
-#: apps/taskmgr/perf.c:468 apps/disks/main.c:1543 apps/defrag/main.c:1001
+#: apps/taskmgr/perf.c:468 apps/disks/main.c:1543 apps/defrag/main.c:1005
 msgid "Capacity"
 msgstr ""
 
@@ -10609,7 +10609,7 @@ msgstr ""
 msgid "Close\tCtrl+W"
 msgstr ""
 
-#: apps/media/player.c:1083 apps/media/viewer.c:976 apps/moviemaker/main.c:761 apps/notepad/menus.c:288 apps/archive/main.c:606 apps/disks/main.c:1468 apps/defrag/main.c:894 apps/cleanup/main.c:699 apps/devices/main.c:1224 apps/services/main.c:649 apps/events/main.c:601 apps/sysinfo/main.c:1258 apps/sheet/main.c:664 apps/write/main.c:711 apps/show/main.c:942
+#: apps/media/player.c:1083 apps/media/viewer.c:976 apps/moviemaker/main.c:761 apps/notepad/menus.c:288 apps/archive/main.c:606 apps/disks/main.c:1468 apps/defrag/main.c:898 apps/cleanup/main.c:699 apps/devices/main.c:1224 apps/services/main.c:649 apps/events/main.c:601 apps/sysinfo/main.c:1258 apps/sheet/main.c:664 apps/write/main.c:711 apps/show/main.c:942
 msgid "Exit"
 msgstr ""
 
@@ -10854,7 +10854,7 @@ msgstr ""
 msgid "There isn't enough memory."
 msgstr ""
 
-#: apps/moviemaker/export.c:158 apps/defrag/main.c:850
+#: apps/moviemaker/export.c:158 apps/defrag/main.c:854
 msgid "Stopping..."
 msgstr ""
 
@@ -11536,7 +11536,7 @@ msgstr ""
 msgid "Track Pan"
 msgstr ""
 
-#: apps/moviemaker/timeline.c:1487 apps/moviemaker/timeline.c:1487 apps/moviemaker/timeline.c:1646 apps/moviemaker/timeline.c:1656 apps/defrag/main.c:886
+#: apps/moviemaker/timeline.c:1487 apps/moviemaker/timeline.c:1487 apps/moviemaker/timeline.c:1646 apps/moviemaker/timeline.c:1656 apps/defrag/main.c:890
 msgid "Trim"
 msgstr ""
 
@@ -14908,11 +14908,11 @@ msgstr ""
 msgid "Disk Health (S.M.A.R.T.)..."
 msgstr ""
 
-#: apps/disks/main.c:1466 apps/defrag/main.c:891 apps/services/main.c:639 apps/events/main.c:604 apps/sysinfo/main.c:1266
+#: apps/disks/main.c:1466 apps/defrag/main.c:895 apps/services/main.c:639 apps/events/main.c:604 apps/sysinfo/main.c:1266
 msgid "Refresh\tF5"
 msgstr ""
 
-#: apps/disks/main.c:1543 apps/defrag/main.c:1001
+#: apps/disks/main.c:1543 apps/defrag/main.c:1005
 msgctxt "disk"
 msgid "Volume"
 msgstr ""
@@ -15455,23 +15455,23 @@ msgstr ""
 msgid "Remove All"
 msgstr ""
 
-#: apps/defrag/main.c:345 apps/defrag/main.c:642
+#: apps/defrag/main.c:345 apps/defrag/main.c:646
 msgid "Analyzing..."
 msgstr ""
 
-#: apps/defrag/main.c:346 apps/defrag/main.c:723
+#: apps/defrag/main.c:346 apps/defrag/main.c:727
 msgid "Trimming..."
 msgstr ""
 
-#: apps/defrag/main.c:347 apps/defrag/main.c:669
+#: apps/defrag/main.c:347 apps/defrag/main.c:673
 msgid "Optimizing MFT..."
 msgstr ""
 
-#: apps/defrag/main.c:348 apps/defrag/main.c:669
+#: apps/defrag/main.c:348 apps/defrag/main.c:673
 msgid "Optimizing..."
 msgstr ""
 
-#: apps/defrag/main.c:349 apps/defrag/main.c:669 apps/defrag/main.c:725
+#: apps/defrag/main.c:349 apps/defrag/main.c:673 apps/defrag/main.c:729
 msgid "Defragmenting..."
 msgstr ""
 
@@ -15608,52 +15608,56 @@ msgstr ""
 msgid "Fragmented files: %lu of %lu"
 msgstr ""
 
-#: apps/defrag/main.c:623
+#: apps/defrag/main.c:609
+msgid "There was no room for them in one piece. Full Optimize, in NTFS Options, makes room first, and takes longer."
+msgstr ""
+
+#: apps/defrag/main.c:627
 msgid "The program for it couldn't be started."
 msgstr ""
 
-#: apps/defrag/main.c:655
+#: apps/defrag/main.c:659
 msgid "Defragmenting NTFS volumes needs ntfs-3g, and it isn't installed, or it wasn't when Deskpad was built."
 msgstr ""
 
-#: apps/defrag/main.c:687
+#: apps/defrag/main.c:691
 msgid "This moves the files on the volume. Back up what you can't lose first, and don't turn the computer off or take the drive out before it's done."
 msgstr ""
 
-#: apps/defrag/main.c:689
+#: apps/defrag/main.c:693
 msgid "This is a solid state drive: it won't be faster for it, and it wears a little."
 msgstr ""
 
-#: apps/defrag/main.c:690
+#: apps/defrag/main.c:694
 msgid "Do you want to go on?"
 msgstr ""
 
-#: apps/defrag/main.c:702
+#: apps/defrag/main.c:706
 msgid "An NTFS volume is optimized while it isn't mounted. Unmount it first."
 msgstr ""
 
-#: apps/defrag/main.c:703
+#: apps/defrag/main.c:707
 msgid "This option is only available for unmounted NTFS volumes."
 msgstr ""
 
-#: apps/defrag/main.c:714
+#: apps/defrag/main.c:718
 msgid "An NTFS volume is defragmented while it isn't mounted. Unmount it first."
 msgstr ""
 
-#: apps/defrag/main.c:716
+#: apps/defrag/main.c:720
 msgid "This solid state drive doesn't take TRIM, and defragmenting would only wear it."
 msgstr ""
 
-#: apps/defrag/main.c:718
+#: apps/defrag/main.c:722
 #, c-format
 msgid "%s volumes have no defragmenter on Linux."
 msgstr ""
 
-#: apps/defrag/main.c:748
+#: apps/defrag/main.c:752
 msgid "Analysis Report"
 msgstr ""
 
-#: apps/defrag/main.c:755
+#: apps/defrag/main.c:759
 #, c-format
 msgid ""
 "Volume: %.300s\n"
@@ -15662,27 +15666,27 @@ msgid ""
 "Fragmentation: %d%%"
 msgstr ""
 
-#: apps/defrag/main.c:758
+#: apps/defrag/main.c:762
 msgid "Most fragmented files:"
 msgstr ""
 
-#: apps/defrag/main.c:762
+#: apps/defrag/main.c:766
 msgid "Fragments"
 msgstr ""
 
-#: apps/defrag/main.c:762
+#: apps/defrag/main.c:766
 msgid "File Size"
 msgstr ""
 
-#: apps/defrag/main.c:762 apps/write/main.c:720
+#: apps/defrag/main.c:766 apps/write/main.c:720
 msgid "File Name"
 msgstr ""
 
-#: apps/defrag/main.c:804
+#: apps/defrag/main.c:808
 msgid "The schedule couldn't be changed."
 msgstr ""
 
-#: apps/defrag/main.c:863
+#: apps/defrag/main.c:867
 #, c-format
 msgid ""
 "Disk Defragmenter\n"
@@ -15691,67 +15695,67 @@ msgid ""
 "Analyzes volumes, defragments hard disks and trims solid state drives."
 msgstr ""
 
-#: apps/defrag/main.c:866
+#: apps/defrag/main.c:870
 msgid "NTFS: UltraDefrag, by Dmitri Arkhangelski, Stefan Pendl, Justin Dearing and Jean-Pierre André."
 msgstr ""
 
-#: apps/defrag/main.c:868 apps/defrag/main.c:915
+#: apps/defrag/main.c:872 apps/defrag/main.c:919
 msgid "About Disk Defragmenter"
 msgstr ""
 
-#: apps/defrag/main.c:879
+#: apps/defrag/main.c:883
 msgid "Quick Optimize"
 msgstr ""
 
-#: apps/defrag/main.c:880
+#: apps/defrag/main.c:884
 msgid "Full Optimize"
 msgstr ""
 
-#: apps/defrag/main.c:881
+#: apps/defrag/main.c:885
 msgid "Optimize MFT"
 msgstr ""
 
-#: apps/defrag/main.c:883 apps/defrag/main.c:1013
+#: apps/defrag/main.c:887 apps/defrag/main.c:1017
 msgid "Analyze"
 msgstr ""
 
-#: apps/defrag/main.c:885
+#: apps/defrag/main.c:889
 msgid "Defragment"
 msgstr ""
 
-#: apps/defrag/main.c:887
+#: apps/defrag/main.c:891
 msgid "NTFS Options"
 msgstr ""
 
-#: apps/defrag/main.c:890
+#: apps/defrag/main.c:894
 msgid "View Report..."
 msgstr ""
 
-#: apps/defrag/main.c:1001 apps/sysinfo/main.c:443
+#: apps/defrag/main.c:1005 apps/sysinfo/main.c:443
 msgid "Media Type"
 msgstr ""
 
-#: apps/defrag/main.c:1001
+#: apps/defrag/main.c:1005
 msgid "Last Run"
 msgstr ""
 
-#: apps/defrag/main.c:1002
+#: apps/defrag/main.c:1006
 msgid "Current Status"
 msgstr ""
 
-#: apps/defrag/main.c:1007
+#: apps/defrag/main.c:1011
 msgid "Estimated disk usage before optimization:"
 msgstr ""
 
-#: apps/defrag/main.c:1008
+#: apps/defrag/main.c:1012
 msgid "Estimated disk usage after optimization:"
 msgstr ""
 
-#: apps/defrag/main.c:1013
+#: apps/defrag/main.c:1017
 msgid "View Report"
 msgstr ""
 
-#: apps/defrag/main.c:1018
+#: apps/defrag/main.c:1022
 msgid "Trim solid state drives every week (scheduled optimization)"
 msgstr ""
 

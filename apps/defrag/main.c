@@ -603,6 +603,10 @@ static void op_done(int ok, const char *out, void *arg)
 		                                                 : _("The NTFS volume was optimized."));
 		size_t n = strlen(t);
 		snprintf(t + n, sizeof t - n, _("Fragmented files: %lu of %lu"), ntfs_left, ntfs_files);
+		n = strlen(t);
+		if (ntfs_left && (did == OP_DEFRAG || did == OP_NTFS_QUICK))
+			snprintf(t + n, sizeof t - n, "\n\n%s",
+			         _("There was no room for them in one piece. Full Optimize, in NTFS Options, makes room first, and takes longer."));
 		refresh();
 		ui_message(_("Disk Defragmenter"), t);
 		return;

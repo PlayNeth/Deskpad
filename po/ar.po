@@ -22672,6 +22672,9 @@ msgstr "المساحة الحرة المتصلة أقل من أن تسمح بن�
 msgid "The NTFS volume was defragmented."
 msgstr "تم إلغاء تجزئة وحدة تخزين NTFS."
 
+msgid "There was no room for them in one piece. Full Optimize, in NTFS Options, makes room first, and takes longer."
+msgstr "لم تكن هناك مساحة متصلة تتسع لها. يوفر \"تحسين كامل\"، في \"خيارات NTFS\"، المساحة أولاً، ويستغرق وقتًا أطول."
+
 msgid "Fragmented files: %lu of %lu"
 msgstr "الملفات المجزأة: %lu من %lu"
 

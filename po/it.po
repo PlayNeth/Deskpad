@@ -22372,6 +22372,9 @@ msgstr "C'è troppo poco spazio libero contiguo per spostare qualcosa. Eliminare
 msgid "The NTFS volume was defragmented."
 msgstr "Il volume NTFS è stato deframmentato."
 
+msgid "There was no room for them in one piece. Full Optimize, in NTFS Options, makes room first, and takes longer."
+msgstr "Non c'era spazio contiguo per questi file. Ottimizzazione completa, in Opzioni NTFS, prima fa spazio e richiede più tempo."
+
 msgid "Fragmented files: %lu of %lu"
 msgstr "File frammentati: %lu di %lu"
 

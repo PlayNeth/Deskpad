@@ -22372,6 +22372,9 @@ msgstr "Es gibt zu wenig zusammenhängenden freien Speicherplatz, um etwas zu ve
 msgid "The NTFS volume was defragmented."
 msgstr "Das NTFS-Volume wurde defragmentiert."
 
+msgid "There was no room for them in one piece. Full Optimize, in NTFS Options, makes room first, and takes longer."
+msgstr "Für sie gab es keinen zusammenhängenden Platz. „Vollständige Optimierung“ in den NTFS-Optionen schafft zuerst Platz und dauert länger."
+
 msgid "Fragmented files: %lu of %lu"
 msgstr "Fragmentierte Dateien: %lu von %lu"
 
