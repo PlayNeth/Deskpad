@@ -670,6 +670,7 @@ static int move_commit(ntfs_attr *na)
 	free_mft_records = vol->free_mft_records;
 	mft_data_pos = vol->mft_data_pos;
 	done = -1;
+	onestep_mft_changed = 0;
 			/* the copies are on the disk before a map says so */
 	if (!special && spare_records(na))
 		done = 0;
@@ -1389,6 +1390,11 @@ int ntfs_move_clusters(HANDLE h, LONGLONG svcn, LONGLONG tlcn, ULONG cnt)
 			/* the boot sector says where these start */
 	    && (na->ni->mft_no != FILE_Boot)
 	    && ((na != na->ni->vol->mft_na) || svcn)
+			/* open for all the time, there is no other copy of
+			 * the map of these to change */
+	    && (!NInoAttrList(na->ni)
+		|| ((na->ni->mft_no != FILE_MFT)
+		    && (na->ni->mft_no != FILE_Bitmap)))
 	    && !ntfs_cluster_alloc_basic(na->ni->vol,tlcn,cnt)) {
 		ni = na->ni;
 			/* the runlist up to the end is needed for updating */

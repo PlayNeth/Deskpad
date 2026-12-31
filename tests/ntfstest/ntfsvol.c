@@ -149,7 +149,7 @@ static int check(ntfs_volume *v)
 		const NTFS_BOOT_SECTOR *bs = (const void *)boot;
 		if (sle64_to_cpu(bs->mft_lcn) != v->mft_na->rl[0].lcn)
 			SAY(7, "the boot sector has the MFT at %lld, and it's at %lld", (long long)sle64_to_cpu(bs->mft_lcn), (long long)v->mft_na->rl[0].lcn);
-		if (ntfs_pread(v->dev, sle64_to_cpu(bs->number_of_sectors) * 512, 512, copy) == 512 && memcmp(boot, copy, 512))
+		if (ntfs_pread(v->dev, sle64_to_cpu(bs->number_of_sectors) * v->sector_size, 512, copy) == 512 && memcmp(boot, copy, 512))
 			SAY(7, "the boot sector's copy at the end isn't the same");
 	}
 	free(owner), free(map), free(rec), free(a), free(b);
@@ -258,7 +258,7 @@ static void fill(ntfs_volume *v, int left)
 		file(d, name, sizes[any(5)]);
 	}
 	done(d, root), ntfs_inode_close(root);
-	for (int i = 0; i < n; i += 2) {
+	for (int i = v->sector_size > 512 ? n : 0; i < n; i += 2) {   /* (with sectors of 4096, ntfs-3g's library loses some doing it) */
 		int un;
 		snprintf(name, sizeof name, "%d", i), snprintf(path, sizeof path, "/fill/%d", i);
 		ntfschar *u = utf16(name, &un);

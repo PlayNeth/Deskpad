@@ -20,9 +20,9 @@ sed 's|^    case $arg in /dev/\*) ;; .*||' -i helper
 RANDOM=${NTFSTEST_SEED:-$$}; seed=$RANDOM
 say() { echo "$*"; }
 
-volume() {   # volume MB FREE CLUSTER: v.img, and what's on it in v.list
+volume() {   # volume MB FREE CLUSTER[/SECTOR]: v.img, and what's on it in v.list
 	rm -f v.img; truncate -s "$1M" v.img
-	mkntfs -F -Q -q -c "$3" v.img > mk.log 2>&1 || { say "mkntfs: $(tail -n 1 mk.log)"; return 1; }
+	mkntfs -F -Q -q -c "${3%/*}" -s "$(case $3 in */*) echo "${3#*/}";; *) echo 512;; esac)" v.img > mk.log 2>&1 || { say "mkntfs: $(tail -n 1 mk.log)"; return 1; }
 	./ntfsvol fill v.img "$seed" "$2" && ./ntfsvol check v.img || return 1
 	./ntfsvol list v.img | sort > v.list
 	[ "$(wc -l < v.list)" -gt 3000 ] && ! grep -q "it can't be" v.list || { say "the volume isn't what it should be"; return 1; }
@@ -59,6 +59,7 @@ done <<-'EOF'
 	120 15 2048 quick full
 	120 20 512 full defrag
 	160 20 65536 defrag full
+	120 20 4096/4096 quick full mft
 	110 1 4096 mft defrag quick
 EOF
 

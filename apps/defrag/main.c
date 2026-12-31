@@ -531,7 +531,7 @@ static void op_done(int ok, const char *out, void *arg)
 	char last[400];
 	snprintf(last, sizeof last, "%s", status_text);
 	status_text[0] = 0;
-	if (cancelled) {
+	if (cancelled || (ntfs && status == 4)) {   /* (4: told to end by something else, as at log-off) */
 		refresh();
 		return;
 	}
