@@ -106,7 +106,9 @@ static Window split_win(UiWindow *uw, unsigned shape)
 	Display *dpy = ui_display();
 	XSetWindowAttributes a = {.cursor = XCreateFontCursor(dpy, shape),
 	                          .event_mask = ButtonPressMask | ButtonReleaseMask | Button1MotionMask};
-	return XCreateWindow(dpy, uw->xwin, 0, 0, 1, 1, 0, 0, InputOnly, CopyFromParent, CWCursor | CWEventMask, &a);
+	Window w = XCreateWindow(dpy, uw->xwin, 0, 0, 1, 1, 0, 0, InputOnly, CopyFromParent, CWCursor | CWEventMask, &a);
+	XFreeCursor(dpy, a.cursor);   /* (the window keeps it for as long as it lasts) */
+	return w;
 }
 
 static void split_place(UiWindow *uw, Window win, int on, int x, int y, int w, int h)

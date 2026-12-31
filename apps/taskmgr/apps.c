@@ -387,6 +387,11 @@ static void read_windows(void)
 		XFree(cl);
 	for (int i = 0; i < nwins; i++)
 		if (!wins[i].seen) {
+			if (wins[i].has_icon) {   /* (its picture goes with it) */
+				char name[32];
+				snprintf(name, sizeof name, "#w%lx", wins[i].w);
+				icons_forget(name);
+			}
 			memmove(&wins[i], &wins[i + 1], (size_t)(nwins - i - 1) * sizeof *wins);
 			nwins--, i--;
 		}

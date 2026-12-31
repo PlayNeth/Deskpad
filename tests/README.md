@@ -81,6 +81,7 @@ One line per step is printed, and kept in `summary.txt` in the work folder:
 | `shadowtest` | menus' shadows, over windows that are still, that change and that move, where they never come and go; those of Sheet, Write, Show, Notepad, Folio, Explorer and Movie Maker as they're used, and the Start menu's over each, a caret blinking under them, and as it's typed in; and the screen as it was once they're gone, at each text size |
 | `opentest` | programs opened again as they were left, maximized: in the very moment a window's on the screen it is what it is a moment later, never empty or at another size first |
 | `idletest` | every program and applet opened and left alone, and the Start menu over it: neither it, the desktop nor the X server is kept busy (nothing answers itself over and over, or draws what hasn't changed) |
+| `soaktest` | what days of use would leave behind: menus, windows, notifications, the clipboard, the slide show, locking, programs, the volume, networks and controllers, each over and over; the programs that are always there mustn't hold more memory, files, threads or things in the X server every time. `make soak SOAK_ARGS="--minutes 480"` goes on for as long as it's told, and says what each held at first and at the end |
 | `awaketest` | when the computer counts as left alone: a game controller (a pipe that says what one says) counts when it's played with, not when it trembles or lies still, and hardly wakes the desktop, unplugged and plugged in again too; programs that ask for the screen to stay on (org.freedesktop.ScreenSaver, the portal's backend, logind's inhibitors, on buses of its own) get it until they take it back, leave or crash, through Deskpad and deskpad-notify started again; password managers are told when the lock screen or the screen saver comes and goes, once each time; the screen saver waits its minute, and goes with a button (under five minutes in all) |
 | `slidetest` | the desktop's slide show: its list and order, with sanitizers; one picture after another, by hand and by the clock, shuffled, past what isn't a picture, after logging in again, not under a full-screen program; set up in Display Properties; and what other programs change of it; no connection to the X server opened by a thread meanwhile |
 | `exptest` | Explorer's windows and the desktop's icons, driven as they're used: a picture put on the desktop, and several into its slide show; several files renamed at once (thousands of times over with sanitizers, too), and that undone; a file's checksums, against `md5sum`, `sha1sum` and `sha256sum`, and the page that shows and compares them; tabs that were closed, opened again; the Preview Pane: what it shows of each kind of file, its width, and an arrow held through many of them; names as long as they get in the copying box and the one that asks whether to replace; and the folder windows open as the session ends, back in the next one: each one's tabs, place, desktop and state, after logging off and after a session cut short, but not a folder that's gone, on a disk that isn't there or that never answers, nor from a broken list, nor when only Deskpad is started again |
@@ -134,10 +135,10 @@ For the tests:
 | `git`, `python`, `pkgconf` | everything | doesn't run |
 | `gcc`, `clang` | `compilers`, and most tests are built with `gcc` or `cc` | `clang`: its line is skipped |
 | `gcc14` (optional) | `compilers`, `fxtest` | its line is skipped; `fxtest` uses `gcc` |
-| `xorg-server-xvfb` (with XLibre: `xlibre-xserver-xvfb`), `xdotool` | the sweeps, `writetest`, `wallpreview`, `proof`, `mtptest`, `traytest`, `fadetest`, `blinktest`, `shadowtest`, `opentest`, `idletest`, `awaketest`, `slidetest`, `desktest`, `fulltest`, `flashtest`, `voltest`, `systest`, `nettest`, `fonttest`, `arctest`, `qttest`, `polkittest`, `greettest`, `montest`, `pkgtest`, `exptest`, `calctest`, `imtest`, `pastetest`, `emojitest`, `accesstest`, `cliptest`, `mmkeys`, `paintkeys`, `badfiles`, `libtest`, `barcheck`, `texttest` | those are skipped |
+| `xorg-server-xvfb` (with XLibre: `xlibre-xserver-xvfb`), `xdotool` | the sweeps, `writetest`, `wallpreview`, `proof`, `mtptest`, `traytest`, `fadetest`, `blinktest`, `shadowtest`, `opentest`, `idletest`, `soaktest`, `awaketest`, `slidetest`, `desktest`, `fulltest`, `flashtest`, `voltest`, `systest`, `nettest`, `fonttest`, `arctest`, `qttest`, `polkittest`, `greettest`, `montest`, `pkgtest`, `exptest`, `calctest`, `imtest`, `pastetest`, `emojitest`, `accesstest`, `cliptest`, `mmkeys`, `paintkeys`, `badfiles`, `libtest`, `barcheck`, `texttest` | those are skipped |
 | `xorg-xprop` | the same: keeps the machine's own autostart programs out of the test session | they'd be started in it |
 | `imagemagick` (`import`), `xorg-xdpyinfo` | `wallpreview`, `barcheck`, `flashtest` (`import`) | skipped |
-| `xorg-xwininfo` | `slidetest`, `fulltest`, `voltest`, `nettest`, `qttest`, `desktest`, `montest`, `exptest`, `imtest`, `pastetest`, `emojitest`, `mmkeys`, `texttest` | skipped |
+| `xorg-xwininfo` | `soaktest`, `slidetest`, `fulltest`, `voltest`, `nettest`, `qttest`, `desktest`, `montest`, `exptest`, `imtest`, `pastetest`, `emojitest`, `mmkeys`, `texttest` | skipped |
 | `7zip` | `arctest` | skipped |
 | `xorg-setxkbmap` | `imtest` | skipped |
 | `xorg-xmodmap`, `noto-fonts-emoji` | `emojitest` | skipped |
@@ -145,24 +146,24 @@ For the tests:
 | `fcitx5` with `fcitx5-chinese-addons` (optional) | `imtest`: the real one tried as well | that part is left out, silently |
 | the `pt_BR.UTF-8` locale (in `/etc/locale.gen`, then `locale-gen`) | the sweeps, `wallpreview`, `proof`, `mtptest`, `barcheck`, `texttest` | skipped |
 | `python-cairocffi` (optional) | `iconcheck` | it doesn't look for pictures cut off at their edge |
-| `python-pillow`, `python-numpy` | `wallcheck`, `wallpreview`, `psdtest`, `fxtest`, `mmtest`, `cliptest`, `shadowtest`, `slidetest`, `desktest`, `flashtest`, `systest`, `nettest`, `fonttest`, `polkittest`, `greettest`, `pkgtest`, `exptest`, `imtest`, `mmkeys`, `paintkeys`, `barcheck`, `texttest` | skipped |
-| `xclip` | `systest`, `calctest`, `cliptest`, `desktest`, `exptest`, `pastetest`, `emojitest`, `texttest` | skipped |
+| `python-pillow`, `python-numpy` | `wallcheck`, `wallpreview`, `psdtest`, `fxtest`, `mmtest`, `cliptest`, `shadowtest`, `slidetest`, `desktest`, `flashtest`, `systest`, `soaktest`, `nettest`, `fonttest`, `polkittest`, `greettest`, `pkgtest`, `exptest`, `imtest`, `mmkeys`, `paintkeys`, `barcheck`, `texttest` | skipped |
+| `xclip` | `soaktest`, `systest`, `calctest`, `cliptest`, `desktest`, `exptest`, `pastetest`, `emojitest`, `texttest` | skipped |
 | `tesseract` with `tesseract-data-eng` (optional) | `texttest`: the real one tried as well | that part is left out, silently |
 | `binutils` | `libtest` | skipped |
-| `libxres` (optional) | `libtest`: counts what's left in the X server | that isn't counted |
+| `libxres` | `soaktest`; `libtest`: counts what's left in the X server | `soaktest` is skipped; in `libtest` that isn't counted |
 | `python-scipy` | `fxtest` | skipped |
 | `psd-tools` (Python; not in Arch's own repositories: from the AUR, or `pip install --user`) | `psdtest` | skipped |
 | `enchant`, and `pt_BR` and `en_US` dictionaries it can use (`hunspell` with `hunspell-en_us` and a `pt_BR` hunspell dictionary; `aspell-pt` and `aspell-en` are taken too, untried) | `proof` | skipped |
 | `ffmpeg` (the program and its libraries, with x264, AAC, MP3), `libpulse` | `mmtest`, `playtest` | skipped |
 | `pulseaudio` (optional) | `mmtest`: the sound output is played into a null sink of a private server; `playtest`: all but what needs no sound card | that part is left out, silently |
-| `dbus`, `systemd-libs` | `awaketest`, `nettest`, `texttest` (`dbus` alone), and `BUS=1` | those are skipped |
+| `dbus`, `systemd-libs` | `soaktest`, `awaketest`, `nettest`, `texttest` (`dbus` alone), and `BUS=1` | those are skipped |
 
 `traytest` is skipped on any machine that has pacman: the tray reads `/var/lib/pacman` itself, and the test would
 have to write there. It runs only where there is no pacman and `/var/lib/pacman` can be made (as root).
 
 ## How long
 
-About half an hour on two cores (the sweeps take 7 minutes each, `barcheck` 6 to 7, the five builds about 10
+About half an hour on two cores (the sweeps take 7 minutes each, `barcheck` 6 to 7, `soaktest` 5, the five builds about 10
 together). The builds scale with the cores; the sweeps and `barcheck` are mostly waiting and don't.
 
 ## What is here
@@ -170,7 +171,7 @@ together). The builds scale with the cores; the sweeps and `barcheck` are mostly
     run.sh              the entry point: the builds, the session, the steps, the summary
     checks/             the sweep, and the checks that are one file each
     nptest/ syntest/ filetest/ sheettest/ writetest/ comptest/ oratest/ psdtest/ fxtest/ mmfxtest/ mmproj/ mmtest/ playtest/ mtptest/ traytest/
-    awaketest/ calctest/ fulltest/ flashtest/ voltest/ systest/ nettest/ fonttest/ arctest/ qttest/ firewalltest/ drvtest/ gametest/ padstest/
+    soaktest/ awaketest/ calctest/ fulltest/ flashtest/ voltest/ systest/ nettest/ fonttest/ arctest/ qttest/ firewalltest/ drvtest/ gametest/ padstest/
                         one test each: its script, and the C program it builds
     barcheck/           the scroll bar check's documents (those that can't be made on the spot), and mkfiles.py
     harness/opened.c    preloaded: tells of connections to the X server opened by a thread

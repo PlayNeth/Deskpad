@@ -409,6 +409,11 @@ po/%.mo: po/%.po tools/msgfmt.py
 check:
 	tests/run.sh $(CHECK)
 
+# the same things done over and over for an hour, or as long as it's told, and whether Deskpad holds more and more of
+# anything (make soak SOAK_ARGS="--minutes 480"; it's the tests' soaktest, which takes 5 minutes, let go on)
+soak:
+	SOAK_ARGS="$(or $(SOAK_ARGS),--minutes 60)" tests/run.sh soaktest
+
 # the message template, pulled out of the sources again (then merge it into each po/<language>.po)
 pot:
 	python3 tools/xgettext.py po/deskpad.pot src/*.c apps/cpl/*.c apps/explorer/*.c daemons/volume/*.c daemons/notify/*.c daemons/polkit/*.c daemons/padsvc/*.c daemons/lock/*.c daemons/connections/*.c apps/taskmgr/*.c apps/media/*.c apps/moviemaker/*.c apps/calc/*.c apps/shot/*.c apps/notepad/*.c apps/paint/*.c apps/archive/*.c apps/disks/*.c apps/security/*.c apps/defrag/main.c apps/firewall/*.c apps/clipboard/*.c daemons/greeter/*.c $(SMALL:%=apps/%/*.c) apps/works/*.c common/*.c common/applets.h apps/sheet/pivotjob.h data/org.deskpad.policy.in
@@ -561,4 +566,4 @@ clean:
 	rm -f $(wildcard */*.d */*/*.d */*.o */*/*.o) $(BIN) deskpad-greeter deskpad-fragscan deskpad-mediakey xdg-desktop-portal-deskpad testwin xstress xglitch \
 	      $(SAN_STAMP) libdeskpad.so $(GAMES_LIBS) $(MO)
 
-.PHONY: all run install uninstall clean theme pot translations games-libs stress glitch check fontcheck
+.PHONY: all run install uninstall clean theme pot translations games-libs stress glitch check soak fontcheck

@@ -12,10 +12,11 @@
 #   COMPILERS               the compilers of the "compilers" step ("gcc clang gcc-14")
 #   JOBS                    make's -j (nproc)
 #   XSERVER                 the X server (Xvfb)
+#   SOAK_ARGS               soaktest's own options, its findings shown as they come (make soak: "--minutes 60")
 #   BUS=1                   the sweeps with the private D-Bus buses and the fake services on them (harness/bus)
 T=$(dirname "$(readlink -f "$0")")
 R=$(dirname "$T")
-STEPS="compilers asan plain sweep100 sweep150 wallcheck wallpreview pocheck helpcheck iconcheck installcheck filetest sheettest writetest roundtrip syntest proof comptest oratest psdtest fxtest mmfxtest overtest mtptest traytest fadetest blinktest shadowtest opentest idletest awaketest slidetest desktest montest fulltest flashtest voltest systest nettest fonttest arctest qttest polkittest greettest exptest calctest imtest pastetest emojitest cleantest pkgtest accesstest cliptest texttest warptest pivottest mmkeys paintkeys projtest mmtest playtest fwtest firewalltest drvtest gametest padstest badfiles libtest barcheck"
+STEPS="compilers asan plain sweep100 sweep150 wallcheck wallpreview pocheck helpcheck iconcheck installcheck filetest sheettest writetest roundtrip syntest proof comptest oratest psdtest fxtest mmfxtest overtest mtptest traytest fadetest blinktest shadowtest opentest idletest soaktest awaketest slidetest desktest montest fulltest flashtest voltest systest nettest fonttest arctest qttest polkittest greettest exptest calctest imtest pastetest emojitest cleantest pkgtest accesstest cliptest texttest warptest pivottest mmkeys paintkeys projtest mmtest playtest fwtest firewalltest drvtest gametest padstest badfiles libtest barcheck"
 case ${1:-all} in
 -l) echo $STEPS | tr ' ' '\n'; exit 0;;
 -*) sed -n '2,/^T=/p' "$0" | grep '^#' | sed 's/^# \{0,1\}//'; exit 0;;
@@ -469,6 +470,25 @@ step() {
 			sess_stop
 		else
 			line "idletest: 1 (the session didn't start)"; bad
+		fi;;
+	# (what days of use would leave behind: its own X server and buses, voltest's sound server, nettest's networks, padstest's controllers)
+	soaktest)
+		m=$(missing $XSERVER xdotool xprop xwininfo xclip busctl dbus-daemon) || m=$(pcmissing x11 xres freetype2 libsystemd) || m=$(pymissing PIL) && { skip soaktest "$m"; return; }
+		need_fix || { skip soaktest "the plain build and what's made from it (see $LOG/install.log)"; return; }
+		rm -rf "$WORK/soaktest"; mkdir -p "$WORK/soaktest" && cp -r "$WORK/alone" "$WORK/soaktest/alone"
+		{ cc -shared -fPIC -O1 -o "$WORK/soaktest/heap.so" "$T/soaktest/heap.c" -pthread &&
+			cc -O1 -o "$WORK/soaktest/soak" "$T/soaktest/soak.c" $(pkg-config --cflags --libs x11 xres) &&
+			cc -shared -fPIC -O1 -o "$WORK/soaktest/shim.so" "$T/padstest/shim.c" -ldl &&
+			cc -O1 -o "$WORK/soaktest/netd" "$T/nettest/netd.c" $(pkg-config --cflags --libs libsystemd) &&
+			cc -std=gnu11 -O1 -I"$R/common" $(pkg-config --cflags x11 freetype2) -o "$WORK/soaktest/deskpad-volume" "$T/voltest/fake.c" "$R"/daemons/volume/*.c \
+				-L"$WORK/plain" -ldeskpad -Wl,-rpath,"$WORK/plain" $(pkg-config --libs x11 xrender) -lm; } > "$LOG/soaktest.txt" 2>&1 ||
+			{ line "soaktest: 1 (its helpers didn't build: see $LOG/soaktest.txt)"; bad; return; }
+		set -- sess env LD_LIBRARY_PATH="$WORK/plain" python3 "$T/soaktest/soaktest.py" "$WORK/plain" "$WORK/soaktest" "$XSERVER"
+		if [ -n "$SOAK_ARGS" ]; then
+			"$@" $SOAK_ARGS 2>&1 | tee "$LOG/soaktest.txt"
+			[ ${PIPESTATUS[0]} = 0 ] && line "soaktest: 0" || { line "soaktest: 1 (see $LOG/soaktest.txt)"; bad; }
+		else
+			simple soaktest problems "$@"
 		fi;;
 	# (a controller played with, and programs that ask for the screen to stay on: the desktop it's given is ended, for one of its own)
 	awaketest)
