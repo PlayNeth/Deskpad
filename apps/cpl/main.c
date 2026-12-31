@@ -795,10 +795,12 @@ static int home_at(Widget *wd, int x, int y, int *tok)
 		Tile *t = &tiles[c];
 		if (cx < t->x || cx >= t->x + t->w || cy < t->y || cy >= t->y + t->h)
 			continue;
-		for (int i = 0; i < t->ntok; i++)
-			if (cx >= t->tok[i].x && cx < t->tok[i].x + t->tok[i].w && cy >= t->tok[i].y - 1 &&
+		for (int i = 0; i < t->ntok; i++) {   /* (up to the next one on its line: on the comma between, it isn't the category's name) */
+			int next = i + 1 < t->ntok && t->tok[i + 1].y == t->tok[i].y;
+			if (cx >= t->tok[i].x && cx < (next ? t->tok[i + 1].x : t->tok[i].x + t->tok[i].w) && cy >= t->tok[i].y - 1 &&
 			    cy < t->tok[i].y + font_height(f) + 2)
 				*tok = i;
+		}
 		return c;
 	}
 	return -1;

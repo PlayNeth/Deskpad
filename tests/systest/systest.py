@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """systest.py PROGRAMS FOLDER XSERVER: System Properties, on an X server of its own: what General and Network Identification
 say, as their Copy buttons copy it, the network being one that's made up (shim.c): by cable, by Wi-Fi, through a bridge, with
-VPNs, with none, and another one while it's looked at; and the Taskbar's button that opens Keyboard at its Hot Keys. Prints problems
-only."""
+VPNs, with none, and another one while it's looked at; the Taskbar's button that opens Keyboard at its Hot Keys; and what's underlined
+as the pointer goes along the Control Panel's categories. Prints problems only."""
 import os, shutil, subprocess, sys, time
 from PIL import ImageGrab
 
@@ -163,6 +163,36 @@ try:
         run('xdotool', 'mousemove', 5, 760, 'sleep', '0.2')
         if page() != first:
             say('Keyboard does not open at Hot Keys')
+    p.terminate()
+    p.wait()
+    seen.clear()
+
+    # the Control Panel's categories: along the names under one, the pointer goes from each to the next, never back to the category's own
+    p = subprocess.Popen([PROGS + '/deskpad-control'], stdout=subprocess.DEVNULL, stderr=open(DIR + '/err', 'a'))
+    if not (AT := opened(p)):
+        sys.exit(say('the Control Panel did not open') or 1)
+
+    def underlined(x, y):   # (where the line is that's under the name pointed at: its left end and how far down)
+        run('xdotool', 'mousemove', AT[0] + x, AT[1] + y)
+        time.sleep(0.04)
+        at = ImageGrab.grab((AT[0], AT[1], AT[0] + AT[2], AT[1] + AT[3]), xdisplay=os.environ['DISPLAY']).convert('RGB').load()
+        for v in range(y - 40, min(y + 40, AT[3])):
+            for u in range(150, AT[2] - 12, 6):
+                if all(at[u + k, v] == (0x2a, 0x56, 0xc6) for k in range(12)):
+                    while at[u - 1, v] == (0x2a, 0x56, 0xc6):
+                        u -= 1
+                    return u, v
+    down = [(y, underlined(270, y)) for y in range(100, 200, 3)]
+    name = next((w for y, w in down if w), None)
+    line = next((y + 3 for y, w in down if name and w and w[1] > name[1]), None)
+    if not line:
+        say('nothing under the Control Panel\'s first category is underlined when it\'s pointed at:', name)
+    else:
+        along = [w and (w[0] if w[1] > name[1] else 'the category') for w in (underlined(x, line) for x in range(name[0] + 2, name[0] + 270, 2))]
+        along = [w for k, w in enumerate(along) if k == 0 or w != along[k - 1]]
+        along = along[:along.index(None)] if None in along else along   # (past its end, the next one's)
+        if len(along) < 2 or 'the category' in along[:2] or 'the category' in along[:-1]:
+            say('along the names under a category, what\'s underlined is, from left to right:', along)
     p.terminate()
     p.wait()
     seen.clear()
