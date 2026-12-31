@@ -181,7 +181,7 @@ void ui_message(const char *title, const char *text)
 			tw = w;
 		l = nl ? nl + 1 : NULL;
 	}
-	int most = dlx(mon_pointer(ui_dpy).w) - 100;   /* (one too long for the screen, a path say, wraps) */
+	int most = dlx(mon_pointer(ui_dpy).w) * 5 / 8;   /* (a longer one wraps, as Windows' did) */
 	tw = tw > most ? most : tw;
 	int w = tw + 80 < 220 ? 220 : tw + 80, h = 60 + message_text(NULL, 0, 0, w - 70, text) + 20;
 	UiWindow *uw = ui_window(title, w, h, 1);
