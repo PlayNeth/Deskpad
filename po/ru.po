@@ -13561,10 +13561,6 @@ msgstr "Создание раздела..."
 msgid "Partition size in MB:"
 msgstr "Размер раздела (МБ):"
 
-#: apps/disks/main.c:831
-msgid "Maximum: %s MB"
-msgstr "Максимум: %s МБ"
-
 #: apps/disks/main.c:854 apps/disks/main.c:860 apps/disks/main.c:866
 msgid "Delete Partition"
 msgstr "Удалить раздел"
@@ -13676,6 +13672,12 @@ msgstr "Не удалось проверить том."
 #: apps/disks/main.c:1097
 msgid "Unmount %s first: deleting this logical drive gives the ones after it other numbers, and that can't be done while one of them is in use."
 msgstr "Сначала отключите %s: при удалении этого логического диска меняются номера следующих за ним, а это невозможно, пока один из них используется."
+
+msgid "The file system couldn't be made as large as its partition. What's on it is as it was. To use all of the partition, copy the files elsewhere and format it."
+msgstr "Не удалось увеличить файловую систему до размера раздела. Её содержимое не изменилось. Чтобы использовать весь раздел, скопируйте файлы в другое место и отформатируйте его."
+
+msgid "file system: %s"
+msgstr "файловая система: %s"
 
 msgid "Unmount the volume first: a volume in use can't be checked."
 msgstr "Сначала отключите том: используемый том проверить нельзя."

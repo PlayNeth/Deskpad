@@ -27,7 +27,7 @@ typedef struct {
 } Drive;
 
 typedef struct {
-	char path[200], device[64], drive[200], usage[32], fstype[32], label[128], uuid[64], crypto[200];
+	char path[200], device[64], drive[200], usage[32], fstype[32], fsver[16], label[128], uuid[64], crypto[200];
 	uint64_t size;
 	int ro, hint_ignore;
 	int has_table;
@@ -62,6 +62,8 @@ int ud_create(const char *table, uint64_t offset, uint64_t size, const char *kin
 int ud_delete(const char *block, UdDone done, void *arg);
 int ud_set_label(const char *block, const char *label, UdDone done, void *arg);
 int ud_part_resize(const char *block, uint64_t size, UdDone done, void *arg);
+/* looked at again: UDisks goes on with the size a partition had, when nothing tells it of the new one */
+int ud_rescan(const char *block, UdDone done, void *arg);
 int ud_fs_resize(const char *block, uint64_t size, UdDone done, void *arg);   /* (size 0: all of its partition) */
 /* done(NULL) when it's sound, done("") when it has errors, done(message) when it couldn't be checked */
 int ud_check(const char *block, UdDone done, void *arg);

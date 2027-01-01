@@ -15,7 +15,6 @@
 #include <dirent.h>
 #include <errno.h>
 #include <signal.h>
-#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -86,6 +85,8 @@ static const char *fs_name(const Block *b)
 	    {"vfat", "FAT32"}, {"exfat", "exFAT"}, {"ntfs", "NTFS"}, {"btrfs", "Btrfs"}, {"xfs", "XFS"}, {"f2fs", "F2FS"},
 	    {"swap", "Swap"}, {"crypto_LUKS", "LUKS"}, {"iso9660", "CDFS"}, {"udf", "UDF"}, {"LVM2_member", "LVM"},
 	};
+	if (!strcmp(b->fstype, "vfat") && (!strcmp(b->fsver, "FAT16") || !strcmp(b->fsver, "FAT12")))
+		return b->fsver;
 	for (size_t i = 0; i < sizeof names / sizeof *names; i++)
 		if (!strcmp(b->fstype, names[i].id))
 			return names[i].name;
@@ -110,6 +111,9 @@ static int is_system_mount(const char *m)
 static void status_text(const Block *b, char *out, size_t n)
 {
 	const char *what = NULL;
+	char part[80], sz[40];
+	struct statvfs v;
+	uint64_t has = *b->mount && statvfs(b->mount, &v) == 0 ? (uint64_t)v.f_blocks * v.f_frsize : 0;
 	if (!strcmp(b->mount, "/"))
 		what = _("System");
 	else if (!strcmp(b->mount, "/boot"))
@@ -120,6 +124,11 @@ static void status_text(const Block *b, char *out, size_t n)
 		what = _("Page File");
 	else if (!strcmp(b->fstype, "crypto_LUKS"))
 		what = _("Encrypted");
+	if (b->has_part && has && has < b->psize / 4 * 3 && b->psize - has > 64 * MiB) {   /* (the rest of it is no use as it is) */
+		size_text(has, sz, sizeof sz);
+		snprintf(part, sizeof part, _("file system: %s"), sz);
+		what = part;
+	}
 	if (what)
 		snprintf(out, n, "%s (%s)", _("Healthy"), what);
 	else
@@ -545,11 +554,11 @@ typedef int (*Step)(void);   /* asks UDisks for something (the answer goes to op
                                 -1: couldn't be asked */
 static struct {
 	char title[64];
-	Step step[6];
-	int n, at, waited;
+	Step step[9];
+	int n, at, waited, tries;
 	char error[500];           /* (what UDisks said as the volume went: told if it doesn't come back) */
 	void (*after)(void);
-	Step back;                 /* (when it fails: what was mounted or unmounted for it put back as it was) */
+	Step undo, back;           /* (when it fails: what was done of it undone; what was mounted or unmounted for it put back) */
 	char told[760];            /* (and what's told of it then) */
 } op;
 /* something to do: to which volume (or on which disk's table), and what the dialog says of it. A device's name can come to be
@@ -565,6 +574,7 @@ static Plan D;   /* the open dialog's */
 static Plan P;   /* what the steps work on: only what's being done now */
 
 static void op_run(void);
+static int st_part_resize(void), st_fs_fill(void);
 
 /* what's worked on is there. When a partition table is written the kernel lets go of the disk's partitions and takes them
    anew, and for a moment there's none: what comes next waits for it (10 seconds at most) */
@@ -588,7 +598,7 @@ static void op_end(void)
 	void (*after)(void) = op.after;
 	busy[0] = 0;
 	op.n = op.at = 0;
-	op.after = NULL, op.back = NULL;
+	op.after = NULL, op.undo = op.back = NULL;
 	ud_refresh();
 	if (after)
 		after();
@@ -603,17 +613,22 @@ static void op_end(void)
 /* it can't go on: why is told, once all's as it was */
 static void op_fail(const char *why)
 {
-	Step back = op.back;
-	op.after = NULL, op.back = NULL;
-	if (*op.told)   /* (putting it back failed: the first failure is what matters) */
-		back = NULL;
-	else
+	Step undo = op.undo, back = op.back;
+	op.after = NULL, op.undo = NULL;
+	if (!undo)
+		op.back = NULL;
+	if (!*op.told)   /* (when putting it back fails too, the first failure is what matters) */
 		snprintf(op.told, sizeof op.told, "%s", why);
-	if (!back) {
+	if (!undo && !back) {
 		op_end();
 		return;
 	}
-	op.step[0] = back, op.n = 1, op.at = op.waited = 0, op.error[0] = 0;
+	op.n = 0;
+	if (undo)
+		op.step[op.n++] = undo;
+	if (back)
+		op.step[op.n++] = back;
+	op.at = op.waited = op.tries = 0, op.error[0] = 0;
 	op_run();
 }
 
@@ -627,15 +642,23 @@ static void op_done(const char *error, void *arg)
 			op_run();
 			return;
 		}
+		if (op.at < op.n && op.step[op.at] == st_part_resize && op.tries++ < 3) {   /* (something looking at the disk just then) */
+			ui_timer(1000, op_wait, NULL);
+			return;
+		}
 		char t[700];
-		snprintf(t, sizeof t, "%s\n\n%.500s", _("The operation couldn't be completed."), error);
+		/* (a small FAT16 volume can't be made a large one, say: its partition is larger by then, which does no harm) */
+		int short_of_it = op.at < op.n && op.step[op.at] == st_fs_fill && !*op.told;
+		snprintf(t, sizeof t, "%s\n\n%.300s", short_of_it ? _("The file system couldn't be made as large as its partition. What's on it "
+		         "is as it was. To use all of the partition, copy the files elsewhere and format it.")
+		         : _("The operation couldn't be completed."), error);
 		op_fail(t);
 		return;
 	}
 	ud_refresh();
 	if (!again)
 		op.at++;
-	op.waited = 0, op.error[0] = 0;
+	op.waited = op.tries = 0, op.error[0] = 0;
 	op_run();
 }
 
@@ -657,7 +680,7 @@ static void op_run(void)
 		if (r == 0)
 			return;   /* (asked: op_done goes on from here) */
 		if (r < 0) {
-			op.back = NULL;
+			op.undo = op.back = NULL;
 			op_fail(_("The disk service (UDisks) isn't answering."));
 			return;
 		}
@@ -666,18 +689,19 @@ static void op_run(void)
 	op_end();
 }
 
-static void op_start(const char *title, const char *what, int n, ...)
+static void op_start_steps(const char *title, const char *what, int n, const Step *steps)
 {
 	snprintf(op.title, sizeof op.title, "%s", title);
 	snprintf(busy, sizeof busy, "%s", what);
-	op.n = n, op.at = op.waited = 0, op.error[0] = op.told[0] = 0, op.back = NULL;
-	va_list ap;
-	va_start(ap, n);
-	for (int i = 0; i < n && i < 6; i++)
-		op.step[i] = va_arg(ap, Step);
-	va_end(ap);
+	op.n = n, op.at = op.waited = op.tries = 0, op.error[0] = op.told[0] = 0, op.undo = op.back = NULL;
+	memcpy(op.step, steps, (size_t)n * sizeof *steps);
 	ui_redraw(win);
 	op_run();
+}
+
+static void op_start(const char *title, const char *what, Step first, Step then)
+{
+	op_start_steps(title, what, then ? 2 : 1, (const Step[]){first, then});
 }
 
 /* whatever's mounted of the block and of the partitions on it: unmounted, one at a time */
@@ -698,6 +722,27 @@ static int st_part_resize(void) { return ud_part_resize(P.block, P.size, op_done
 static int st_fs_shrink(void) { return ud_fs_resize(P.block, P.size, op_done, NULL); }
 static int st_fs_fill(void) { return ud_fs_resize(P.block, 0, op_done, NULL); }
 static int st_mount(void) { return ud_mount(P.block, op_done, NULL); }
+
+/* (the file system's smaller by now: if its partition can't be made so too, it's given all of it again) */
+static int st_shrunk(void)
+{
+	op.undo = st_fs_fill;
+	return 1;
+}
+
+static int st_resized(void)
+{
+	op.undo = NULL;
+	return 1;
+}
+
+static void rescanned(const char *error, void *arg)   /* (if it can't be, the size shown is the kernel's all the same) */
+{
+	(void)error;
+	op_done(NULL, arg);
+}
+
+static int st_rescan(void) { return ud_rescan(P.block, rescanned, NULL); }
 
 /* a file system is checked through (and mended) before it's resized unmounted: its own tools insist on it */
 static void repaired(const char *error, void *arg)
@@ -803,7 +848,62 @@ static UiWindow *dialog(const char *title, int w, int h, const char *ok, void (*
 
 static const char *fs_ids[8], *fs_names[8];
 static int nfs;
-static Widget *d_fs, *d_label, *d_quick, *d_size, *d_gpt;
+static Widget *d_fs, *d_label, *d_quick, *d_size, *d_slide, *d_gpt;
+
+/* a size in MB: typed, slid to, or all there is with a click */
+static uint64_t sz_min, sz_max;
+enum { SLIDE = 1000 };   /* (the slider's in thousandths: a large disk has more megabytes than it has places) */
+
+static void size_typed(Widget *w)
+{
+	uint64_t mb = strtoull(w->text, NULL, 10);
+	mb = mb < sz_min ? sz_min : mb > sz_max ? sz_max : mb;
+	d_slide->value = sz_max > sz_min ? (int)((double)(mb - sz_min) / (double)(sz_max - sz_min) * SLIDE + 0.5) : SLIDE;
+	ui_redraw(w->win);
+}
+
+static void size_set(uint64_t mb)
+{
+	char t[32];
+	snprintf(t, sizeof t, "%llu", (unsigned long long)mb);
+	ui_set_text(d_size, t);
+	ui_redraw(d_size->win);
+}
+
+static void size_slid(Widget *w)
+{
+	size_set(w->value >= SLIDE ? sz_max : sz_min + (uint64_t)((double)(sz_max - sz_min) * w->value / SLIDE));
+}
+
+static void size_most(Widget *w)
+{
+	size_set(sz_max);
+	size_typed(d_size);
+	w->win->focus = d_size;
+}
+
+static void size_row(UiWindow *uw, int y, const char *label, uint64_t min, uint64_t max, uint64_t now)
+{
+	char t[32], range[160];
+	sz_min = min, sz_max = max;
+	snprintf(t, sizeof t, "%llu", (unsigned long long)now);
+	ui_add(uw, UI_LABEL, 12, y + 4, 150, 16, label);
+	d_size = ui_add(uw, UI_EDIT, 166, y, 80, 21, t);
+	d_size->on_change = size_typed;
+	d_size->on_activate = dlg_ok_clicked;
+	Widget *most = ui_add(uw, UI_BUTTON, 252, y - 1, 76, 23, _("Maximum"));
+	most->on_change = size_most;
+	most->disabled = min >= max;
+	d_slide = ui_add(uw, UI_TRACKBAR, 12, y + 30, 316, 28, "");
+	d_slide->max = SLIDE, d_slide->step = 1;
+	d_slide->on_change = size_slid;
+	d_slide->disabled = min >= max;
+	size_typed(d_size);
+	snprintf(range, sizeof range, _("From %llu to %llu MB"), (unsigned long long)min, (unsigned long long)max);
+	ui_add(uw, UI_LABEL, 12, y + 62, 316, 16, range);
+	uw->focus = d_size;
+	d_size->all_selected = 1;
+}
 
 /* no file system to choose: the dialog's closed, and why is said */
 static int no_fs(UiWindow *uw, const char *title)
@@ -876,7 +976,7 @@ static void format_go(int yes, void *arg)
 		char what[200];
 		const Block *b = ud_block(P.block);
 		snprintf(what, sizeof what, _("Formatting %s..."), b ? dev_name(b) : "");
-		op_start(_("Format"), what, 2, st_unmount, st_format);
+		op_start(_("Format"), what, st_unmount, st_format);
 	}
 	free(p);
 }
@@ -950,7 +1050,7 @@ static void create_ok(void)
 		return;
 	ui_close(dlg);
 	if (plan_begin(&D, _("New Partition")))
-		op_start(_("New Partition"), _("Creating the partition..."), 1, st_create);
+		op_start(_("New Partition"), _("Creating the partition..."), st_create, NULL);
 }
 
 static void cmd_new(void)
@@ -967,23 +1067,16 @@ static void cmd_new(void)
 		D.offset += MiB, new_max -= MiB + own_mb(sel_disk, sel_reg);
 	snprintf(D.kind, sizeof D.kind, "%s", strcmp(disk->table_type, "dos") ? "" : r->kind == R_FREE_LOGICAL ? "logical"
 	                                                                                                       : "primary");
-	UiWindow *uw = dialog(_("New Partition"), 340, 176, _("OK"), create_ok);
+	UiWindow *uw = dialog(_("New Partition"), 340, 216, _("OK"), create_ok);
 	if (!uw)
 		return;
-	char mb[32], max[120];
-	snprintf(mb, sizeof mb, "%llu", (unsigned long long)(new_max / MiB));
-	ui_add(uw, UI_LABEL, 12, 18, 150, 16, _("Partition size in MB:"));
-	d_size = ui_add(uw, UI_EDIT, 166, 14, 100, 21, mb);
-	snprintf(max, sizeof max, _("Maximum: %s MB"), mb);
-	ui_add(uw, UI_LABEL, 166, 38, 160, 16, max);
-	ui_add(uw, UI_LABEL, 12, 66, 150, 16, _("File system:"));
-	d_fs = fs_combo(uw, 166, 62, 160, "ext4");
-	ui_add(uw, UI_LABEL, 12, 96, 150, 16, _("Volume label:"));
-	d_label = ui_add(uw, UI_EDIT, 166, 92, 160, 21, "");
+	size_row(uw, 14, _("Partition size in MB:"), 1, new_max / MiB, new_max / MiB);
+	ui_add(uw, UI_LABEL, 12, 106, 150, 16, _("File system:"));
+	d_fs = fs_combo(uw, 166, 102, 162, "ext4");
+	ui_add(uw, UI_LABEL, 12, 136, 150, 16, _("Volume label:"));
+	d_label = ui_add(uw, UI_EDIT, 166, 132, 162, 21, "");
 	if (no_fs(uw, _("New Partition")))
 		return;
-	uw->focus = d_size;
-	d_size->all_selected = 1;
 	ui_show(uw);
 }
 
@@ -1035,7 +1128,7 @@ static void delete_go(int yes, void *arg)
 {
 	Plan *p = arg;
 	if (yes && p && plan_begin(p, _("Delete Partition")) && !refuse_renumber(ud_block(P.block)))
-		op_start(_("Delete Partition"), _("Deleting the partition..."), 2, st_unmount, st_delete);
+		op_start(_("Delete Partition"), _("Deleting the partition..."), st_unmount, st_delete);
 	free(p);
 }
 
@@ -1061,7 +1154,7 @@ static void label_ok_clicked(void)
 		return;
 	ui_close(dlg);
 	if (plan_begin(&D, _("Change Label")))
-		op_start(_("Change Label"), _("Changing the label..."), 1, st_label);
+		op_start(_("Change Label"), _("Changing the label..."), st_label, NULL);
 }
 
 static void cmd_label(void)
@@ -1110,7 +1203,7 @@ static void resize_ok(void)
 	int online = rs_modes & (smaller ? 4 : 8) && (rs_mounted || !(rs_modes & (smaller ? 1 : 2)));
 	const char *what = _("Resizing the volume...");
 	Step re = online == rs_mounted ? NULL : online ? st_unmount : st_mount;
-	Step s[6];
+	Step s[9];
 	int n = 0;
 	if (has_fs && !online)
 		s[n++] = st_unmount, s[n++] = st_repair;
@@ -1118,11 +1211,11 @@ static void resize_ok(void)
 		s[n++] = st_mount;
 	if (smaller) {
 		if (has_fs)
-			s[n++] = st_fs_shrink;
-		s[n++] = st_part_resize;
+			s[n++] = st_fs_shrink, s[n++] = st_shrunk;
+		s[n++] = st_part_resize, s[n++] = st_resized, s[n++] = st_rescan;
 	} else {   /* (the same size: only the file system, to fill a partition it was left smaller than) */
 		if (want > rs_old)
-			s[n++] = st_part_resize;
+			s[n++] = st_part_resize, s[n++] = st_rescan;
 		if (has_fs)
 			s[n++] = st_fs_fill;
 	}
@@ -1130,12 +1223,13 @@ static void resize_ok(void)
 		ui_close(dlg);
 		return;
 	}
+	if (has_fs && !online && !strcmp(D.held, "vfat"))   /* (FAT made smaller is left marked as not checked) */
+		s[n++] = st_repair;
 	if (re && has_fs)
 		s[n++] = re;
 	ui_close(dlg);
 	if (plan_begin(&D, _("Resize"))) {
-		op_start(_("Resize"), what, n, s[0], n > 1 ? s[1] : NULL, n > 2 ? s[2] : NULL, n > 3 ? s[3] : NULL,
-		         n > 4 ? s[4] : NULL, n > 5 ? s[5] : NULL);
+		op_start_steps(_("Resize"), what, n, s);
 		op.back = has_fs && op.n ? re : NULL;   /* (nothing's been answered yet) */
 	}
 }
@@ -1187,21 +1281,13 @@ static void cmd_resize(void)
 		                          "can't be made smaller."));
 		return;
 	}
-	char name[220], t[300], mb[32], range[160];
+	char name[220], t[300];
 	volume_name(b, name, sizeof name);
 	snprintf(t, sizeof t, _("Resize %s"), name);
-	UiWindow *uw = dialog(t, 340, 140, _("OK"), resize_ok);
+	UiWindow *uw = dialog(t, 340, 146, _("OK"), resize_ok);
 	if (!uw)
 		return;
-	snprintf(mb, sizeof mb, "%llu", (unsigned long long)(rs_old / MiB));
-	ui_add(uw, UI_LABEL, 12, 22, 150, 16, _("New size in MB:"));
-	d_size = ui_add(uw, UI_EDIT, 166, 18, 100, 21, mb);
-	d_size->on_activate = dlg_ok_clicked;
-	snprintf(range, sizeof range, _("From %llu to %llu MB"), (unsigned long long)((rs_min + MiB - 1) / MiB),
-	         (unsigned long long)(rs_max / MiB));
-	ui_add(uw, UI_LABEL, 12, 50, 316, 32, range);
-	uw->focus = d_size;
-	d_size->all_selected = 1;
+	size_row(uw, 18, _("New size in MB:"), (rs_min + MiB - 1) / MiB, rs_max / MiB, rs_old / MiB);
 	ui_show(uw);
 }
 
@@ -1211,7 +1297,7 @@ static void init_go(int yes, void *arg)
 {
 	Plan *p = arg;
 	if (yes && p && plan_begin(p, _("Initialize Disk")))
-		op_start(_("Initialize Disk"), _("Writing the partition table..."), 2, st_unmount, st_format);
+		op_start(_("Initialize Disk"), _("Writing the partition table..."), st_unmount, st_format);
 	free(p);
 }
 

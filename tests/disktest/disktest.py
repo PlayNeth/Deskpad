@@ -29,9 +29,6 @@ W = os.path.join(os.environ["WORK"], "disktest")
 shutil.rmtree(W, ignore_errors=True)
 os.makedirs(W + "/m")
 count = [0]
-# (a kernel built without partition tables, with udev told not to look at the disks for it: the partitions' new sizes are
-# only noticed when they're pointed at)
-NUDGE = "DISKTEST_NUDGE" in os.environ
 trail = []
 
 
@@ -63,9 +60,6 @@ class Disk:
             return
         os.sync()
         sh("blockdev", "--flushbufs", self.dev, ok=True)
-        if NUDGE:
-            for p in self.table()[1]:
-                sh("udevadm", "trigger", "-c", "change", self.node(p[3]), ok=True)
         sh("udevadm", "settle", ok=True)
 
     def table(self):
@@ -572,12 +566,15 @@ def main():
                 # one of the steps fails, or says it did once it's done: it must be said, and nothing lost but what was to go
                 step_ = R.choice({"delete": ["Partition.Delete"], "format": ["Block.Format"], "label": ["Filesystem.SetLabel"],
                                   "resize": ["Filesystem.Repair", "Filesystem.Resize", "Partition.Resize"]}[op]) + R.choice(("", "+"))
+                if step_ == "Partition.Resize":   # (it's tried again: it's to fail every time)
+                    step_ += "!"
                 room = next((r["size"] for r in s[d.dev]["rows"] if r["off"] == off + p[2] and r["kind"].startswith("free")), 0)
                 mb = R.choice((max(1, p[2] // MiB * 3 // 4), (p[2] + room) // MiB))
+                sh("rm", "-f", W + "/failed")
                 put("fail", step_)
                 trail.append(what := f"{op} {row['dev']} {fs}{f' from {p[2] // MiB} to {mb}' if op == 'resize' else ''}, and {step_} fails")
                 out = w.do({"delete": "delete", "format": "format ext4 1 NEW", "label": "label NEW", "resize": f"resize {mb}"}[op], True)
-                happened = not os.path.exists(W + "/fail")
+                happened = os.path.exists(W + "/failed")
                 q = part_at(d, off)
                 again = step_ == "Partition.Resize+" and q and q[2] // MiB == mb   # (gone for a moment as it failed: asked again, and done)
                 if happened and not again and not any("Something went wrong" in m for m in said(out)):
@@ -590,7 +587,8 @@ def main():
                 if op == "format":
                     d.files[off] = None
                 elif not gone and fs in FSCK and (happened or op == "resize"):
-                    verify_fs(d, off, fs, what.replace("resize", "size"), files)
+                    # (one that was made smaller before its partition couldn't be has all of it again)
+                    verify_fs(d, off, fs, what if step_.endswith("!") and happened else what.replace("resize", "size"), files)
                 continue
             if op == "delete":
                 yes = R.random() < 0.7

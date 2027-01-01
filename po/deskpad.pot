@@ -77,11 +77,11 @@ msgstr ""
 msgid "Open:"
 msgstr ""
 
-#: src/run.c:200 apps/cpl/advdisplay.c:269 apps/cpl/controllers.c:40 apps/cpl/desktop_pages.c:587 apps/cpl/desktop_pages.c:873 apps/cpl/edidoverride.c:273 apps/cpl/hotkeys_page.c:259 apps/cpl/keyboard.c:312 apps/cpl/looks.c:515 apps/cpl/mousedev.c:493 apps/cpl/netid.c:307 apps/cpl/padservice.c:289 apps/cpl/slideshow.c:322 apps/cpl/sounds.c:692 apps/cpl/taskbar.c:418 apps/cpl/users.c:340 apps/cpl/winfonts.c:288 daemons/polkit/main.c:499 daemons/lock/main.c:536 daemons/connections/bluetooth.c:491 daemons/connections/form.c:122 apps/taskmgr/main.c:231 apps/taskmgr/procs.c:549 apps/media/viewer.c:889 apps/moviemaker/export.c:614 apps/moviemaker/fxdlg.c:306 apps/moviemaker/titles.c:343 apps/notepad/colordlg.c:238 apps/notepad/devdlg.c:202 apps/notepad/devdlg.c:600 apps/notepad/devdlg.c:663 apps/notepad/dialogs.c:438 apps/paint/advdlg.c:111 apps/paint/advdlg.c:199 apps/paint/advtools.c:367 apps/paint/main.c:701 apps/paint/main.c:1018 apps/archive/extract.c:384 apps/archive/main.c:369 apps/archive/newarc.c:347 apps/disks/main.c:907 apps/disks/main.c:970 apps/disks/main.c:1073 apps/disks/main.c:1193 apps/disks/main.c:1243 apps/firewall/main.c:309 apps/firewall/main.c:350 apps/cleanup/main.c:573 apps/cleanup/main.c:695 apps/clock/main.c:424 apps/programs/run.c:266 apps/folio/boxes.c:83 apps/folio/boxes.c:320 apps/sheet/chartui.c:439 apps/sheet/cmds.c:1376 apps/sheet/condui.c:613 apps/sheet/filter.c:301 apps/works/box.c:49 apps/works/print.c:294 apps/works/tools.c:658 common/browse.c:375 common/openwith.c:151 common/openwith.c:197 common/ui_dialog.c:55 common/ui_dialog.c:195 common/ui_dialog.c:203 common/ui_keys.c:264
+#: src/run.c:200 apps/cpl/advdisplay.c:269 apps/cpl/controllers.c:40 apps/cpl/desktop_pages.c:587 apps/cpl/desktop_pages.c:873 apps/cpl/edidoverride.c:273 apps/cpl/hotkeys_page.c:259 apps/cpl/keyboard.c:312 apps/cpl/looks.c:515 apps/cpl/mousedev.c:493 apps/cpl/netid.c:307 apps/cpl/padservice.c:289 apps/cpl/slideshow.c:322 apps/cpl/sounds.c:692 apps/cpl/taskbar.c:418 apps/cpl/users.c:340 apps/cpl/winfonts.c:288 daemons/polkit/main.c:499 daemons/lock/main.c:536 daemons/connections/bluetooth.c:491 daemons/connections/form.c:122 apps/taskmgr/main.c:231 apps/taskmgr/procs.c:549 apps/media/viewer.c:889 apps/moviemaker/export.c:614 apps/moviemaker/fxdlg.c:306 apps/moviemaker/titles.c:343 apps/notepad/colordlg.c:238 apps/notepad/devdlg.c:202 apps/notepad/devdlg.c:600 apps/notepad/devdlg.c:663 apps/notepad/dialogs.c:438 apps/paint/advdlg.c:111 apps/paint/advdlg.c:199 apps/paint/advtools.c:367 apps/paint/main.c:701 apps/paint/main.c:1018 apps/archive/extract.c:384 apps/archive/main.c:369 apps/archive/newarc.c:347 apps/disks/main.c:1007 apps/disks/main.c:1070 apps/disks/main.c:1166 apps/disks/main.c:1287 apps/disks/main.c:1329 apps/firewall/main.c:309 apps/firewall/main.c:350 apps/cleanup/main.c:573 apps/cleanup/main.c:695 apps/clock/main.c:424 apps/programs/run.c:266 apps/folio/boxes.c:83 apps/folio/boxes.c:320 apps/sheet/chartui.c:439 apps/sheet/cmds.c:1376 apps/sheet/condui.c:613 apps/sheet/filter.c:301 apps/works/box.c:49 apps/works/print.c:294 apps/works/tools.c:658 common/browse.c:375 common/openwith.c:151 common/openwith.c:197 common/ui_dialog.c:55 common/ui_dialog.c:200 common/ui_dialog.c:208 common/ui_keys.c:264
 msgid "OK"
 msgstr ""
 
-#: src/run.c:201 apps/cpl/advdisplay.c:272 apps/cpl/desktop_pages.c:590 apps/cpl/desktop_pages.c:876 apps/cpl/graphics.c:326 apps/cpl/graphics.c:402 apps/cpl/hotkeys_page.c:263 apps/cpl/keyboard.c:315 apps/cpl/looks.c:518 apps/cpl/mousedev.c:494 apps/cpl/netid.c:310 apps/cpl/padservice.c:292 apps/cpl/printers.c:306 apps/cpl/printers.c:444 apps/cpl/regional.c:527 apps/cpl/shutdown.c:219 apps/cpl/slideshow.c:324 apps/cpl/sounds.c:693 apps/cpl/taskbar.c:419 apps/cpl/tasks.c:277 apps/cpl/tasks.c:470 apps/cpl/users.c:343 apps/cpl/winfonts.c:291 apps/explorer/desktop_ops.c:632 apps/explorer/open.c:231 apps/explorer/open.c:353 apps/explorer/progress.c:93 apps/explorer/progress.c:327 daemons/polkit/main.c:502 daemons/lock/main.c:539 daemons/connections/bluetooth.c:494 daemons/connections/form.c:125 daemons/connections/newconn.c:481 daemons/connections/wireless.c:147 daemons/connections/wireless.c:345 apps/taskmgr/apps.c:928 apps/taskmgr/main.c:147 apps/taskmgr/main.c:232 apps/taskmgr/main.c:591 apps/taskmgr/procs.c:484 apps/taskmgr/procs.c:550 apps/moviemaker/export.c:222 apps/moviemaker/export.c:533 apps/moviemaker/export.c:616 apps/moviemaker/fxdlg.c:308 apps/moviemaker/titles.c:345 apps/notepad/colordlg.c:240 apps/notepad/devdlg.c:205 apps/notepad/devdlg.c:603 apps/notepad/devdlg.c:666 apps/notepad/dialogs.c:179 apps/notepad/dialogs.c:295 apps/notepad/dialogs.c:441 apps/paint/adv.c:193 apps/paint/advdlg.c:113 apps/paint/advdlg.c:201 apps/paint/advtools.c:367 apps/paint/main.c:635 apps/paint/main.c:658 apps/paint/main.c:704 apps/paint/main.c:1021 apps/archive/edit.c:231 apps/archive/extract.c:386 apps/archive/main.c:371 apps/archive/newarc.c:349 apps/archive/progress.c:164 apps/disks/main.c:798 apps/security/main.c:748 apps/security/main.c:1050 apps/firewall/main.c:311 apps/firewall/main.c:352 apps/cleanup/main.c:394 apps/cleanup/main.c:522 apps/cleanup/main.c:576 apps/clock/main.c:427 apps/programs/catalog.c:1187 apps/programs/main.c:613 apps/programs/main.c:639 apps/programs/main.c:672 apps/programs/main.c:691 apps/programs/run.c:887 apps/folio/boxes.c:85 apps/folio/boxes.c:322 apps/welcome/main.c:364 apps/screenrec/main.c:437 apps/screenrec/overlay.c:43 apps/screenrec/overlay.c:80 apps/scanner/main.c:744 apps/sheet/chartui.c:441 apps/sheet/cmds.c:1376 apps/sheet/condui.c:613 apps/sheet/filter.c:303 apps/works/box.c:51 apps/works/print.c:296 apps/works/tools.c:660 common/browse.c:398 common/openwith.c:154 common/openwith.c:200 common/ui_dialog.c:54 common/ui_dialog.c:316 common/ui_keys.c:264
+#: src/run.c:201 apps/cpl/advdisplay.c:272 apps/cpl/desktop_pages.c:590 apps/cpl/desktop_pages.c:876 apps/cpl/graphics.c:326 apps/cpl/graphics.c:402 apps/cpl/hotkeys_page.c:263 apps/cpl/keyboard.c:315 apps/cpl/looks.c:518 apps/cpl/mousedev.c:494 apps/cpl/netid.c:310 apps/cpl/padservice.c:292 apps/cpl/printers.c:306 apps/cpl/printers.c:444 apps/cpl/regional.c:527 apps/cpl/shutdown.c:219 apps/cpl/slideshow.c:324 apps/cpl/sounds.c:693 apps/cpl/taskbar.c:419 apps/cpl/tasks.c:277 apps/cpl/tasks.c:470 apps/cpl/users.c:343 apps/cpl/winfonts.c:291 apps/explorer/desktop_ops.c:632 apps/explorer/open.c:231 apps/explorer/open.c:353 apps/explorer/progress.c:93 apps/explorer/progress.c:327 daemons/polkit/main.c:502 daemons/lock/main.c:539 daemons/connections/bluetooth.c:494 daemons/connections/form.c:125 daemons/connections/newconn.c:481 daemons/connections/wireless.c:147 daemons/connections/wireless.c:345 apps/taskmgr/apps.c:928 apps/taskmgr/main.c:147 apps/taskmgr/main.c:232 apps/taskmgr/main.c:591 apps/taskmgr/procs.c:484 apps/taskmgr/procs.c:550 apps/moviemaker/export.c:222 apps/moviemaker/export.c:533 apps/moviemaker/export.c:616 apps/moviemaker/fxdlg.c:308 apps/moviemaker/titles.c:345 apps/notepad/colordlg.c:240 apps/notepad/devdlg.c:205 apps/notepad/devdlg.c:603 apps/notepad/devdlg.c:666 apps/notepad/dialogs.c:179 apps/notepad/dialogs.c:295 apps/notepad/dialogs.c:441 apps/paint/adv.c:193 apps/paint/advdlg.c:113 apps/paint/advdlg.c:201 apps/paint/advtools.c:367 apps/paint/main.c:635 apps/paint/main.c:658 apps/paint/main.c:704 apps/paint/main.c:1021 apps/archive/edit.c:231 apps/archive/extract.c:386 apps/archive/main.c:371 apps/archive/newarc.c:349 apps/archive/progress.c:164 apps/disks/main.c:843 apps/security/main.c:748 apps/security/main.c:1050 apps/firewall/main.c:311 apps/firewall/main.c:352 apps/cleanup/main.c:394 apps/cleanup/main.c:522 apps/cleanup/main.c:576 apps/clock/main.c:427 apps/programs/catalog.c:1187 apps/programs/main.c:613 apps/programs/main.c:639 apps/programs/main.c:672 apps/programs/main.c:691 apps/programs/run.c:887 apps/folio/boxes.c:85 apps/folio/boxes.c:322 apps/welcome/main.c:364 apps/screenrec/main.c:437 apps/screenrec/overlay.c:43 apps/screenrec/overlay.c:80 apps/scanner/main.c:744 apps/sheet/chartui.c:441 apps/sheet/cmds.c:1376 apps/sheet/condui.c:613 apps/sheet/filter.c:303 apps/works/box.c:51 apps/works/print.c:296 apps/works/tools.c:660 common/browse.c:398 common/openwith.c:154 common/openwith.c:200 common/ui_dialog.c:54 common/ui_dialog.c:321 common/ui_keys.c:264
 msgid "Cancel"
 msgstr ""
 
@@ -128,7 +128,7 @@ msgstr ""
 msgid "Desktop (create shortcut)"
 msgstr ""
 
-#: src/taskbar_menus.c:67 src/taskbar_menus.c:373 apps/cpl/main.c:1219 apps/explorer/desktop_input.c:222 apps/explorer/menus.c:400 apps/explorer/menus.c:413 apps/explorer/menus.c:467 apps/explorer/menus.c:503 apps/explorer/menus.c:572 apps/explorer/menus.c:577 apps/explorer/menus.c:585 daemons/connections/wireless.c:255 apps/moviemaker/main.c:677 apps/notepad/dev_files.c:683 apps/archive/main.c:698 apps/archive/main.c:764 apps/disks/main.c:1423 apps/folio/main.c:1015 apps/fonts/main.c:561 apps/fonts/main.c:581 apps/fonts/main.c:688 apps/sheet/main.c:46 apps/write/main.c:48 apps/show/main.c:48 common/browse.c:375 common/browse.c:538 common/browse_list.c:636 common/browse_ops.c:377 common/browse_ops.c:414 common/browse_ops.c:517
+#: src/taskbar_menus.c:67 src/taskbar_menus.c:373 apps/cpl/main.c:1219 apps/explorer/desktop_input.c:222 apps/explorer/menus.c:400 apps/explorer/menus.c:413 apps/explorer/menus.c:467 apps/explorer/menus.c:503 apps/explorer/menus.c:572 apps/explorer/menus.c:577 apps/explorer/menus.c:585 daemons/connections/wireless.c:255 apps/moviemaker/main.c:677 apps/notepad/dev_files.c:683 apps/archive/main.c:698 apps/archive/main.c:764 apps/disks/main.c:1509 apps/folio/main.c:1015 apps/fonts/main.c:561 apps/fonts/main.c:581 apps/fonts/main.c:688 apps/sheet/main.c:46 apps/write/main.c:48 apps/show/main.c:48 common/browse.c:375 common/browse.c:538 common/browse_list.c:636 common/browse_ops.c:377 common/browse_ops.c:414 common/browse_ops.c:517
 msgid "Open"
 msgstr ""
 
@@ -156,7 +156,7 @@ msgstr ""
 msgid "Close window"
 msgstr ""
 
-#: src/taskbar_menus.c:376 src/taskbar_menus.c:394 src/taskbar_menus.c:424 apps/cpl/controllers.c:383 apps/cpl/controllers.c:386 apps/cpl/sounds.c:831 apps/cpl/users.c:884 apps/explorer/desktop_input.c:204 apps/explorer/desktop_input.c:254 apps/explorer/menus.c:408 apps/explorer/menus.c:414 apps/explorer/menus.c:470 apps/explorer/menus.c:480 apps/explorer/menus.c:534 apps/explorer/menus.c:543 apps/explorer/menus.c:604 apps/explorer/props.c:295 apps/explorer/props.c:311 apps/explorer/props.c:313 apps/explorer/props.c:315 apps/explorer/props.c:324 apps/explorer/props.c:333 daemons/connections/bluetooth.c:797 daemons/connections/network.c:1145 daemons/connections/network.c:1200 daemons/connections/wireless.c:427 daemons/connections/wireless.c:619 apps/media/player.c:969 apps/media/player.c:1081 apps/media/player.c:1138 apps/media/viewer.c:869 apps/disks/main.c:1444 apps/devices/main.c:1228 apps/devices/main.c:1258 apps/services/main.c:641 apps/events/main.c:607 apps/events/main.c:620 apps/cmd/main.c:758
+#: src/taskbar_menus.c:376 src/taskbar_menus.c:394 src/taskbar_menus.c:424 apps/cpl/controllers.c:383 apps/cpl/controllers.c:386 apps/cpl/sounds.c:831 apps/cpl/users.c:884 apps/explorer/desktop_input.c:204 apps/explorer/desktop_input.c:254 apps/explorer/menus.c:408 apps/explorer/menus.c:414 apps/explorer/menus.c:470 apps/explorer/menus.c:480 apps/explorer/menus.c:534 apps/explorer/menus.c:543 apps/explorer/menus.c:604 apps/explorer/props.c:295 apps/explorer/props.c:311 apps/explorer/props.c:313 apps/explorer/props.c:315 apps/explorer/props.c:324 apps/explorer/props.c:333 daemons/connections/bluetooth.c:797 daemons/connections/network.c:1145 daemons/connections/network.c:1200 daemons/connections/wireless.c:427 daemons/connections/wireless.c:619 apps/media/player.c:969 apps/media/player.c:1081 apps/media/player.c:1138 apps/media/viewer.c:869 apps/disks/main.c:1530 apps/devices/main.c:1228 apps/devices/main.c:1258 apps/services/main.c:641 apps/events/main.c:607 apps/events/main.c:620 apps/cmd/main.c:758
 msgid "Properties"
 msgstr ""
 
@@ -233,7 +233,7 @@ msgstr ""
 msgid "Printers"
 msgstr ""
 
-#: src/taskbar_menus.c:709 apps/cpl/main.c:1382 apps/explorer/main.c:1002 apps/taskmgr/main.c:632 apps/media/player.c:1483 apps/media/viewer.c:1144 apps/moviemaker/main.c:1215 apps/calc/main.c:833 apps/notepad/main.c:400 apps/paint/adv.c:304 apps/paint/main.c:1339 apps/archive/main.c:761 apps/disks/main.c:1537 apps/defrag/main.c:999 apps/devices/main.c:1355 apps/services/main.c:762 apps/events/main.c:728 apps/sysinfo/main.c:1355 apps/folio/main.c:1344 apps/help/main.c:639 apps/help/main.c:646 apps/sheet/main.c:869 apps/write/main.c:850 apps/show/main.c:1077 common/ui_menu.c:517
+#: src/taskbar_menus.c:709 apps/cpl/main.c:1382 apps/explorer/main.c:1002 apps/taskmgr/main.c:632 apps/media/player.c:1483 apps/media/viewer.c:1144 apps/moviemaker/main.c:1215 apps/calc/main.c:833 apps/notepad/main.c:400 apps/paint/adv.c:304 apps/paint/main.c:1339 apps/archive/main.c:761 apps/disks/main.c:1623 apps/defrag/main.c:999 apps/devices/main.c:1355 apps/services/main.c:762 apps/events/main.c:728 apps/sysinfo/main.c:1355 apps/folio/main.c:1344 apps/help/main.c:639 apps/help/main.c:646 apps/sheet/main.c:869 apps/write/main.c:850 apps/show/main.c:1077 common/ui_menu.c:517
 msgid "Help"
 msgstr ""
 
@@ -286,11 +286,11 @@ msgctxt "to resize"
 msgid "Size"
 msgstr ""
 
-#: src/winmenu.c:155 apps/taskmgr/apps.c:1106 common/evsound.c:34
+#: src/winmenu.c:155 apps/taskmgr/apps.c:1106 common/evsound.c:36
 msgid "Minimize"
 msgstr ""
 
-#: src/winmenu.c:156 apps/taskmgr/apps.c:1106 common/evsound.c:35
+#: src/winmenu.c:156 apps/taskmgr/apps.c:1106 common/evsound.c:37
 msgid "Maximize"
 msgstr ""
 
@@ -509,7 +509,7 @@ msgstr ""
 msgid "Optimizes disks: defragments and trims them."
 msgstr ""
 
-#: apps/cpl/admin.c:15 apps/disks/main.c:1326 apps/disks/main.c:1335 apps/disks/main.c:1529 apps/disks/main.c:1561
+#: apps/cpl/admin.c:15 apps/disks/main.c:1412 apps/disks/main.c:1421 apps/disks/main.c:1615 apps/disks/main.c:1647
 msgid "Disk Management"
 msgstr ""
 
@@ -1132,7 +1132,7 @@ msgstr ""
 msgid "Game Controllers"
 msgstr ""
 
-#: apps/cpl/controllers.c:240 apps/cpl/sounds.c:673 apps/cpl/users.c:819 apps/explorer/driveprops.c:165 apps/explorer/props.c:718 daemons/connections/netprops.c:441 apps/disks/main.c:1362 apps/devices/main.c:1070 apps/services/main.c:504
+#: apps/cpl/controllers.c:240 apps/cpl/sounds.c:673 apps/cpl/users.c:819 apps/explorer/driveprops.c:165 apps/explorer/props.c:718 daemons/connections/netprops.c:441 apps/disks/main.c:1448 apps/devices/main.c:1070 apps/services/main.c:504
 #, c-format
 msgid "%s Properties"
 msgstr ""
@@ -1254,7 +1254,7 @@ msgstr ""
 msgid "Connection"
 msgstr ""
 
-#: apps/cpl/controllers.c:379 apps/cpl/printers.c:508 apps/cpl/system.c:403 apps/cpl/tasks.c:524 daemons/connections/bluetooth.c:785 daemons/connections/network.c:1141 daemons/connections/network.c:1189 daemons/connections/network.c:1196 daemons/connections/wireless.c:419 apps/taskmgr/apps.c:1129 apps/disks/main.c:1543 apps/security/main.c:1124 apps/services/main.c:775 apps/programs/catalog.c:514 apps/programs/catalog.c:549 apps/programs/catalog.c:830
+#: apps/cpl/controllers.c:379 apps/cpl/printers.c:508 apps/cpl/system.c:403 apps/cpl/tasks.c:524 daemons/connections/bluetooth.c:785 daemons/connections/network.c:1141 daemons/connections/network.c:1189 daemons/connections/network.c:1196 daemons/connections/wireless.c:419 apps/taskmgr/apps.c:1129 apps/disks/main.c:1629 apps/security/main.c:1124 apps/services/main.c:775 apps/programs/catalog.c:514 apps/programs/catalog.c:549 apps/programs/catalog.c:830
 msgid "Status"
 msgstr ""
 
@@ -1733,11 +1733,11 @@ msgstr ""
 msgid "Monitor Settings"
 msgstr ""
 
-#: apps/cpl/display.c:486 apps/cpl/driveropts.c:70 apps/cpl/driveropts.c:212 apps/cpl/graphics.c:426 apps/cpl/padservice.c:335 apps/cpl/printers.c:200 apps/cpl/taskbar.c:116 apps/cpl/taskbar.c:116 apps/explorer/desktop_ops.c:126 apps/explorer/desktop_ops.c:144 apps/explorer/main.c:723 apps/explorer/ops.c:193 apps/explorer/ops.c:225 daemons/connections/bluetooth.c:491 daemons/connections/bluetooth.c:730 daemons/connections/bluetooth.c:741 daemons/connections/netprops_general.c:268 daemons/connections/network.c:1056 apps/taskmgr/main.c:182 apps/moviemaker/export.c:428 apps/notepad/dev_files.c:650 apps/paint/advmenu.c:206 apps/paint/canvas.c:919 apps/paint/main.c:630 apps/archive/edit.c:153 apps/archive/newarc.c:256 apps/disks/main.c:895 apps/disks/main.c:1052 apps/disks/main.c:1228 apps/disks/main.c:1292 apps/security/main.c:777 apps/security/main.c:990 apps/security/main.c:999 apps/defrag/main.c:695 apps/firewall/main.c:196 apps/firewall/main.c:379 apps/firewall/main.c:409 apps/notes/main.c:240 apps/clock/main.c:463 apps/programs/run.c:214 apps/folio/main.c:382 apps/fonts/main.c:531 apps/sheet/cmds.c:843 apps/sheet/cmds.c:867 apps/sheet/cmds.c:1031 apps/sheet/cmds.c:1447 apps/works/filing.c:33 apps/works/filing.c:201 common/browse_ops.c:160 common/browse_ops.c:315 common/ui_dialog.c:255
+#: apps/cpl/display.c:486 apps/cpl/driveropts.c:70 apps/cpl/driveropts.c:212 apps/cpl/graphics.c:426 apps/cpl/padservice.c:335 apps/cpl/printers.c:200 apps/cpl/taskbar.c:116 apps/cpl/taskbar.c:116 apps/explorer/desktop_ops.c:126 apps/explorer/desktop_ops.c:144 apps/explorer/main.c:723 apps/explorer/ops.c:193 apps/explorer/ops.c:225 daemons/connections/bluetooth.c:491 daemons/connections/bluetooth.c:730 daemons/connections/bluetooth.c:741 daemons/connections/netprops_general.c:268 daemons/connections/network.c:1056 apps/taskmgr/main.c:182 apps/moviemaker/export.c:428 apps/notepad/dev_files.c:650 apps/paint/advmenu.c:206 apps/paint/canvas.c:919 apps/paint/main.c:630 apps/archive/edit.c:153 apps/archive/newarc.c:256 apps/disks/main.c:995 apps/disks/main.c:1145 apps/disks/main.c:1314 apps/disks/main.c:1378 apps/security/main.c:777 apps/security/main.c:990 apps/security/main.c:999 apps/defrag/main.c:695 apps/firewall/main.c:196 apps/firewall/main.c:379 apps/firewall/main.c:409 apps/notes/main.c:240 apps/clock/main.c:463 apps/programs/run.c:214 apps/folio/main.c:382 apps/fonts/main.c:531 apps/sheet/cmds.c:843 apps/sheet/cmds.c:867 apps/sheet/cmds.c:1031 apps/sheet/cmds.c:1447 apps/works/filing.c:33 apps/works/filing.c:201 common/browse_ops.c:160 common/browse_ops.c:315 common/ui_dialog.c:260
 msgid "Yes"
 msgstr ""
 
-#: apps/cpl/display.c:487 apps/cpl/driveropts.c:70 apps/cpl/driveropts.c:212 apps/cpl/graphics.c:426 apps/cpl/padservice.c:335 apps/cpl/padservice.c:430 apps/explorer/desktop_ops.c:126 apps/explorer/desktop_ops.c:144 apps/explorer/main.c:723 apps/explorer/ops.c:193 apps/explorer/ops.c:225 daemons/connections/bluetooth.c:494 daemons/connections/bluetooth.c:730 daemons/connections/bluetooth.c:741 daemons/connections/netprops_general.c:268 daemons/connections/network.c:1056 apps/taskmgr/main.c:182 apps/moviemaker/export.c:428 apps/notepad/dev_files.c:650 apps/paint/advmenu.c:206 apps/paint/canvas.c:919 apps/paint/main.c:633 apps/archive/edit.c:153 apps/archive/newarc.c:256 apps/disks/main.c:895 apps/disks/main.c:1052 apps/disks/main.c:1228 apps/disks/main.c:1292 apps/security/main.c:777 apps/security/main.c:990 apps/security/main.c:999 apps/defrag/main.c:695 apps/firewall/main.c:196 apps/firewall/main.c:379 apps/firewall/main.c:409 apps/notes/main.c:241 apps/clock/main.c:463 apps/programs/run.c:217 apps/folio/main.c:382 apps/fonts/main.c:531 apps/sheet/cmds.c:843 apps/sheet/cmds.c:867 apps/sheet/cmds.c:1031 apps/sheet/cmds.c:1447 apps/works/filing.c:33 apps/works/filing.c:201 common/browse_ops.c:160 common/browse_ops.c:315 common/ui_dialog.c:255
+#: apps/cpl/display.c:487 apps/cpl/driveropts.c:70 apps/cpl/driveropts.c:212 apps/cpl/graphics.c:426 apps/cpl/padservice.c:335 apps/cpl/padservice.c:430 apps/explorer/desktop_ops.c:126 apps/explorer/desktop_ops.c:144 apps/explorer/main.c:723 apps/explorer/ops.c:193 apps/explorer/ops.c:225 daemons/connections/bluetooth.c:494 daemons/connections/bluetooth.c:730 daemons/connections/bluetooth.c:741 daemons/connections/netprops_general.c:268 daemons/connections/network.c:1056 apps/taskmgr/main.c:182 apps/moviemaker/export.c:428 apps/notepad/dev_files.c:650 apps/paint/advmenu.c:206 apps/paint/canvas.c:919 apps/paint/main.c:633 apps/archive/edit.c:153 apps/archive/newarc.c:256 apps/disks/main.c:995 apps/disks/main.c:1145 apps/disks/main.c:1314 apps/disks/main.c:1378 apps/security/main.c:777 apps/security/main.c:990 apps/security/main.c:999 apps/defrag/main.c:695 apps/firewall/main.c:196 apps/firewall/main.c:379 apps/firewall/main.c:409 apps/notes/main.c:241 apps/clock/main.c:463 apps/programs/run.c:217 apps/folio/main.c:382 apps/fonts/main.c:531 apps/sheet/cmds.c:843 apps/sheet/cmds.c:867 apps/sheet/cmds.c:1031 apps/sheet/cmds.c:1447 apps/works/filing.c:33 apps/works/filing.c:201 common/browse_ops.c:160 common/browse_ops.c:315 common/ui_dialog.c:260
 msgid "No"
 msgstr ""
 
@@ -2216,7 +2216,7 @@ msgstr ""
 msgid "Native mode:"
 msgstr ""
 
-#: apps/cpl/edidoverride.c:448 apps/moviemaker/main.c:677 apps/shot/editor.c:36 apps/folio/main.c:1015 apps/sheet/main.c:46 apps/write/main.c:48 apps/show/main.c:48 common/browse.c:375 common/ui_dialog.c:316
+#: apps/cpl/edidoverride.c:448 apps/moviemaker/main.c:677 apps/shot/editor.c:36 apps/folio/main.c:1015 apps/sheet/main.c:46 apps/write/main.c:48 apps/show/main.c:48 common/browse.c:375 common/ui_dialog.c:321
 msgid "Save"
 msgstr ""
 
@@ -2777,7 +2777,7 @@ msgstr ""
 msgid "Keys that work everywhere: Deskpad's own, and your own shortcuts that run a program. The Windows key alone always opens the Start menu."
 msgstr ""
 
-#: apps/cpl/hotkeys_page.c:329 apps/disks/main.c:1537 apps/defrag/main.c:999 apps/firewall/main.c:550 apps/devices/main.c:1355 apps/services/main.c:762 apps/events/main.c:728 common/exif.c:235
+#: apps/cpl/hotkeys_page.c:329 apps/disks/main.c:1623 apps/defrag/main.c:999 apps/firewall/main.c:550 apps/devices/main.c:1355 apps/services/main.c:762 apps/events/main.c:728 common/exif.c:235
 msgid "Action"
 msgstr ""
 
@@ -2789,7 +2789,7 @@ msgstr ""
 msgid "Change Key Sequence..."
 msgstr ""
 
-#: apps/cpl/hotkeys_page.c:350 apps/cpl/keyboard.c:620 apps/cpl/looks.c:28 daemons/connections/netprops_adapter.c:52 apps/media/player.c:1094 apps/shot/main.c:466 apps/disks/main.c:1373 apps/sysinfo/main.c:333 apps/sheet/chartui.c:386 apps/sheet/cmds.c:1460 apps/sheet/condui.c:425 apps/sheet/format.c:275 apps/sheet/format.c:552 apps/sheet/main.c:184 apps/write/boxes.c:78 apps/write/boxes.c:311 apps/write/main.c:135 apps/write/main.c:680 apps/write/main.c:736 apps/show/boxes.c:305 apps/show/chartbox.c:490 apps/show/main.c:959
+#: apps/cpl/hotkeys_page.c:350 apps/cpl/keyboard.c:620 apps/cpl/looks.c:28 daemons/connections/netprops_adapter.c:52 apps/media/player.c:1094 apps/shot/main.c:466 apps/disks/main.c:1459 apps/sysinfo/main.c:333 apps/sheet/chartui.c:386 apps/sheet/cmds.c:1460 apps/sheet/condui.c:425 apps/sheet/format.c:275 apps/sheet/format.c:552 apps/sheet/main.c:184 apps/write/boxes.c:78 apps/write/boxes.c:311 apps/write/main.c:135 apps/write/main.c:680 apps/write/main.c:736 apps/show/boxes.c:305 apps/show/chartbox.c:490 apps/show/main.c:959
 msgid "None"
 msgstr ""
 
@@ -2931,7 +2931,7 @@ msgstr ""
 msgid "Devices:"
 msgstr ""
 
-#: apps/cpl/keyboard.c:702 apps/cpl/mouse.c:506 apps/cpl/sounds.c:819 apps/explorer/main.c:491 apps/explorer/main.c:493 daemons/connections/bluetooth.c:785 daemons/connections/bluetooth.c:890 daemons/connections/network.c:1189 apps/taskmgr/perf.c:468 apps/media/viewer.c:981 apps/notepad/devdlg.c:539 apps/archive/main.c:779 apps/disks/main.c:1543 apps/events/main.c:753 apps/sysinfo/main.c:855 apps/sysinfo/main.c:892 apps/scanner/devices.c:282 common/browse_list.c:695 common/browse_ops.c:511
+#: apps/cpl/keyboard.c:702 apps/cpl/mouse.c:506 apps/cpl/sounds.c:819 apps/explorer/main.c:491 apps/explorer/main.c:493 daemons/connections/bluetooth.c:785 daemons/connections/bluetooth.c:890 daemons/connections/network.c:1189 apps/taskmgr/perf.c:468 apps/media/viewer.c:981 apps/notepad/devdlg.c:539 apps/archive/main.c:779 apps/disks/main.c:1629 apps/events/main.c:753 apps/sysinfo/main.c:855 apps/sysinfo/main.c:892 apps/scanner/devices.c:282 common/browse_list.c:695 common/browse_ops.c:511
 msgid "Type"
 msgstr ""
 
@@ -5094,7 +5094,7 @@ msgstr ""
 msgid "Switch User"
 msgstr ""
 
-#: apps/cpl/shutdown.c:264 common/evsound.c:19
+#: apps/cpl/shutdown.c:264 common/evsound.c:21
 msgid "Log Off"
 msgstr ""
 
@@ -5349,7 +5349,7 @@ msgstr ""
 msgid "Graphics card"
 msgstr ""
 
-#: apps/cpl/system.c:227 apps/taskmgr/sensors.c:118 apps/disks/main.c:114 apps/services/main.c:255 apps/events/main.c:733 apps/programs/main.c:244 apps/programs/main.c:294 common/applets.h:29
+#: apps/cpl/system.c:227 apps/taskmgr/sensors.c:118 apps/disks/main.c:118 apps/services/main.c:255 apps/events/main.c:733 apps/programs/main.c:244 apps/programs/main.c:294 common/applets.h:29
 msgid "System"
 msgstr ""
 
@@ -6524,7 +6524,7 @@ msgstr ""
 msgid "Total size:"
 msgstr ""
 
-#: apps/explorer/bars.c:130 apps/disks/main.c:1365
+#: apps/explorer/bars.c:130 apps/disks/main.c:1451
 msgid "Status:"
 msgstr ""
 
@@ -6847,11 +6847,11 @@ msgstr ""
 msgid "Local Disk"
 msgstr ""
 
-#: apps/explorer/disks.c:488 apps/explorer/menus.c:641 apps/explorer/volumes.c:147
+#: apps/explorer/disks.c:488 apps/explorer/menus.c:641 apps/explorer/volumes.c:148
 msgid "The disk couldn't be reached."
 msgstr ""
 
-#: apps/explorer/dnd.c:327 apps/explorer/dnd.c:342 apps/explorer/main.c:325 apps/explorer/main.c:515 apps/explorer/main.c:528 apps/explorer/main.c:871 apps/explorer/main.c:994 apps/explorer/menus.c:111 apps/explorer/menus.c:143 apps/explorer/menus.c:641 apps/explorer/open.c:64 apps/explorer/open.c:326 apps/explorer/open.c:336 apps/explorer/open.c:359 apps/explorer/ops.c:110 apps/explorer/ops.c:114 apps/explorer/ops.c:131 apps/explorer/ops.c:134 apps/explorer/ops.c:158 apps/explorer/ops.c:251 apps/explorer/ops.c:278 apps/explorer/progress.c:130 apps/explorer/progress.c:253 apps/explorer/tabs.c:122 apps/explorer/tabs.c:169 apps/explorer/undo.c:195 apps/explorer/volumes.c:91 apps/explorer/volumes.c:106 apps/explorer/volumes.c:131 apps/explorer/volumes.c:137 apps/explorer/volumes.c:147
+#: apps/explorer/dnd.c:327 apps/explorer/dnd.c:342 apps/explorer/main.c:325 apps/explorer/main.c:515 apps/explorer/main.c:528 apps/explorer/main.c:871 apps/explorer/main.c:994 apps/explorer/menus.c:111 apps/explorer/menus.c:143 apps/explorer/menus.c:641 apps/explorer/open.c:64 apps/explorer/open.c:326 apps/explorer/open.c:336 apps/explorer/open.c:359 apps/explorer/ops.c:110 apps/explorer/ops.c:114 apps/explorer/ops.c:131 apps/explorer/ops.c:134 apps/explorer/ops.c:158 apps/explorer/ops.c:251 apps/explorer/ops.c:278 apps/explorer/progress.c:130 apps/explorer/progress.c:253 apps/explorer/tabs.c:122 apps/explorer/tabs.c:169 apps/explorer/undo.c:195 apps/explorer/volumes.c:91 apps/explorer/volumes.c:106 apps/explorer/volumes.c:132 apps/explorer/volumes.c:138 apps/explorer/volumes.c:148
 msgid "Explorer"
 msgstr ""
 
@@ -6872,7 +6872,7 @@ msgstr ""
 msgid "%s bytes   %s"
 msgstr ""
 
-#: apps/explorer/driveprops.c:140 apps/explorer/tree.c:713 apps/disks/main.c:1543 apps/defrag/main.c:1005 common/browse_tree.c:200 common/sys.c:139
+#: apps/explorer/driveprops.c:140 apps/explorer/tree.c:713 apps/disks/main.c:1629 apps/defrag/main.c:1005 common/browse_tree.c:200 common/sys.c:139
 msgid "File System"
 msgstr ""
 
@@ -6884,7 +6884,7 @@ msgstr ""
 msgid "Type:"
 msgstr ""
 
-#: apps/explorer/driveprops.c:186 apps/disks/main.c:912 apps/disks/main.c:979 apps/disks/main.c:1364
+#: apps/explorer/driveprops.c:186 apps/disks/main.c:1012 apps/disks/main.c:1074 apps/disks/main.c:1450
 msgid "File system:"
 msgstr ""
 
@@ -6896,7 +6896,7 @@ msgstr ""
 msgid "Not mounted"
 msgstr ""
 
-#: apps/explorer/driveprops.c:212 apps/disks/main.c:1364 apps/disks/main.c:1372
+#: apps/explorer/driveprops.c:212 apps/disks/main.c:1450 apps/disks/main.c:1458
 msgid "Capacity:"
 msgstr ""
 
@@ -6986,7 +6986,7 @@ msgstr ""
 msgid "Total Size"
 msgstr ""
 
-#: apps/explorer/main.c:493 apps/disks/main.c:426 apps/disks/main.c:532 apps/disks/main.c:1544 apps/defrag/main.c:1005
+#: apps/explorer/main.c:493 apps/disks/main.c:435 apps/disks/main.c:541 apps/disks/main.c:1630 apps/defrag/main.c:1005
 msgid "Free Space"
 msgstr ""
 
@@ -7022,7 +7022,7 @@ msgstr ""
 msgid "Some of the items couldn't be put back."
 msgstr ""
 
-#: apps/explorer/main.c:714 apps/explorer/menus.c:408 apps/explorer/menus.c:480 apps/explorer/menus.c:579 common/evsound.c:37
+#: apps/explorer/main.c:714 apps/explorer/menus.c:408 apps/explorer/menus.c:480 apps/explorer/menus.c:579 common/evsound.c:39
 msgid "Empty Trash"
 msgstr ""
 
@@ -7038,11 +7038,11 @@ msgstr ""
 msgid "Could not mount the network share."
 msgstr ""
 
-#: apps/explorer/main.c:871 apps/explorer/volumes.c:137
+#: apps/explorer/main.c:871 apps/explorer/volumes.c:138
 msgid "The device couldn't be opened."
 msgstr ""
 
-#: apps/explorer/main.c:871 apps/explorer/volumes.c:137
+#: apps/explorer/main.c:871 apps/explorer/volumes.c:138
 msgid "The disk couldn't be opened."
 msgstr ""
 
@@ -7106,7 +7106,7 @@ msgstr ""
 msgid "Open in New Tab"
 msgstr ""
 
-#: apps/explorer/menus.c:401 apps/explorer/menus.c:469 apps/explorer/menus.c:598 apps/disks/main.c:1424
+#: apps/explorer/menus.c:401 apps/explorer/menus.c:469 apps/explorer/menus.c:598 apps/disks/main.c:1510
 msgid "Unmount"
 msgstr ""
 
@@ -7186,7 +7186,7 @@ msgstr ""
 msgid "Folder Options..."
 msgstr ""
 
-#: apps/explorer/menus.c:468 apps/explorer/menus.c:596 apps/disks/main.c:1427
+#: apps/explorer/menus.c:468 apps/explorer/menus.c:596 apps/disks/main.c:1513
 msgid "Format..."
 msgstr ""
 
@@ -7206,7 +7206,7 @@ msgstr ""
 msgid "Open in New Window"
 msgstr ""
 
-#: apps/explorer/menus.c:641 apps/explorer/mtp.c:760 apps/explorer/volumes.c:147
+#: apps/explorer/menus.c:641 apps/explorer/mtp.c:760 apps/explorer/volumes.c:148
 msgid "The device couldn't be reached."
 msgstr ""
 
@@ -7724,15 +7724,15 @@ msgid ""
 "%s"
 msgstr ""
 
-#: apps/explorer/volumes.c:108
+#: apps/explorer/volumes.c:109
 msgid "Safe to Remove Hardware"
 msgstr ""
 
-#: apps/explorer/volumes.c:108
+#: apps/explorer/volumes.c:109
 msgid "The device can now be safely removed from the system."
 msgstr ""
 
-#: apps/explorer/volumes.c:131
+#: apps/explorer/volumes.c:132
 msgid "There's no disk in the drive. Insert a disk and try again."
 msgstr ""
 
@@ -7781,11 +7781,11 @@ msgstr ""
 msgid "A wireless device"
 msgstr ""
 
-#: daemons/notify/battery.c:105 common/evsound.c:29
+#: daemons/notify/battery.c:105 common/evsound.c:31
 msgid "Critical Battery Alarm"
 msgstr ""
 
-#: daemons/notify/battery.c:105 common/evsound.c:28
+#: daemons/notify/battery.c:105 common/evsound.c:30
 msgid "Low Battery Alarm"
 msgstr ""
 
@@ -7861,7 +7861,7 @@ msgstr ""
 msgid "No new notifications"
 msgstr ""
 
-#: daemons/notify/center.c:597 daemons/notify/main.c:718 common/evsound.c:26
+#: daemons/notify/center.c:597 daemons/notify/main.c:718 common/evsound.c:28
 msgid "Notification"
 msgstr ""
 
@@ -9994,7 +9994,7 @@ msgstr ""
 msgid "GPU %d"
 msgstr ""
 
-#: apps/taskmgr/perf.c:133 apps/taskmgr/perf.c:471 apps/disks/main.c:371
+#: apps/taskmgr/perf.c:133 apps/taskmgr/perf.c:471 apps/disks/main.c:380
 msgid "Removable"
 msgstr ""
 
@@ -10164,7 +10164,7 @@ msgstr ""
 msgid "Write speed"
 msgstr ""
 
-#: apps/taskmgr/perf.c:468 apps/disks/main.c:1543 apps/defrag/main.c:1005
+#: apps/taskmgr/perf.c:468 apps/disks/main.c:1629 apps/defrag/main.c:1005
 msgid "Capacity"
 msgstr ""
 
@@ -10609,7 +10609,7 @@ msgstr ""
 msgid "Close\tCtrl+W"
 msgstr ""
 
-#: apps/media/player.c:1083 apps/media/viewer.c:976 apps/moviemaker/main.c:761 apps/notepad/menus.c:288 apps/archive/main.c:606 apps/disks/main.c:1468 apps/defrag/main.c:898 apps/cleanup/main.c:699 apps/devices/main.c:1224 apps/services/main.c:649 apps/events/main.c:601 apps/sysinfo/main.c:1258 apps/sheet/main.c:664 apps/write/main.c:711 apps/show/main.c:942
+#: apps/media/player.c:1083 apps/media/viewer.c:976 apps/moviemaker/main.c:761 apps/notepad/menus.c:288 apps/archive/main.c:606 apps/disks/main.c:1554 apps/defrag/main.c:898 apps/cleanup/main.c:699 apps/devices/main.c:1224 apps/services/main.c:649 apps/events/main.c:601 apps/sysinfo/main.c:1258 apps/sheet/main.c:664 apps/write/main.c:711 apps/show/main.c:942
 msgid "Exit"
 msgstr ""
 
@@ -12928,7 +12928,7 @@ msgstr ""
 msgid "Do you want to save changes to %s?"
 msgstr ""
 
-#: apps/notepad/main.c:400 apps/disks/main.c:875 apps/disks/main.c:879 apps/disks/main.c:890 apps/disks/main.c:890 apps/disks/main.c:894 apps/disks/main.c:901 apps/disks/main.c:916 apps/sheet/main.c:869 apps/write/main.c:850 apps/show/main.c:1077
+#: apps/notepad/main.c:400 apps/disks/main.c:975 apps/disks/main.c:979 apps/disks/main.c:990 apps/disks/main.c:990 apps/disks/main.c:994 apps/disks/main.c:1001 apps/disks/main.c:1016 apps/sheet/main.c:869 apps/write/main.c:850 apps/show/main.c:1077
 msgid "Format"
 msgstr ""
 
@@ -14499,367 +14499,375 @@ msgstr ""
 msgid "Western (DOS)"
 msgstr ""
 
-#: apps/disks/main.c:116
+#: apps/disks/main.c:120
 msgid "Boot"
 msgstr ""
 
-#: apps/disks/main.c:118
+#: apps/disks/main.c:122
 msgid "EFI System Partition"
 msgstr ""
 
-#: apps/disks/main.c:120
+#: apps/disks/main.c:124
 msgid "Page File"
 msgstr ""
 
-#: apps/disks/main.c:122
+#: apps/disks/main.c:126
 msgid "Encrypted"
 msgstr ""
 
-#: apps/disks/main.c:124 apps/disks/main.c:126
+#: apps/disks/main.c:129
+#, c-format
+msgid "file system: %s"
+msgstr ""
+
+#: apps/disks/main.c:133 apps/disks/main.c:135
 msgid "Healthy"
 msgstr ""
 
-#: apps/disks/main.c:126
+#: apps/disks/main.c:135
 msgid "Unformatted"
 msgstr ""
 
-#: apps/disks/main.c:268
+#: apps/disks/main.c:277
 msgid "Partition"
 msgstr ""
 
-#: apps/disks/main.c:268 apps/disks/main.c:371
+#: apps/disks/main.c:277 apps/disks/main.c:380
 msgid "Basic"
 msgstr ""
 
-#: apps/disks/main.c:368 apps/disks/smart.c:395
+#: apps/disks/main.c:377 apps/disks/smart.c:395
 #, c-format
 msgid "Disk %d"
 msgstr ""
 
-#: apps/disks/main.c:371
+#: apps/disks/main.c:380
 msgid "CD-ROM"
 msgstr ""
 
-#: apps/disks/main.c:377
+#: apps/disks/main.c:386
 msgid "Online"
 msgstr ""
 
-#: apps/disks/main.c:377
+#: apps/disks/main.c:386
 msgid "No Media"
 msgstr ""
 
-#: apps/disks/main.c:426
+#: apps/disks/main.c:435
 msgid "Not Initialized"
 msgstr ""
 
-#: apps/disks/main.c:427 apps/disks/main.c:532
+#: apps/disks/main.c:436 apps/disks/main.c:541
 msgid "Unallocated"
 msgstr ""
 
-#: apps/disks/main.c:532
+#: apps/disks/main.c:541
 msgid "Primary Partition"
 msgstr ""
 
-#: apps/disks/main.c:532
+#: apps/disks/main.c:541
 msgid "Logical Drive"
 msgstr ""
 
-#: apps/disks/main.c:631 apps/disks/main.c:651 apps/disks/main.c:762 apps/disks/main.c:1325
+#: apps/disks/main.c:652
+msgid "The file system couldn't be made as large as its partition. What's on it is as it was. To use all of the partition, copy the files elsewhere and format it."
+msgstr ""
+
+#: apps/disks/main.c:654 apps/disks/main.c:674 apps/disks/main.c:807 apps/disks/main.c:1411
 msgid "The operation couldn't be completed."
 msgstr ""
 
-#: apps/disks/main.c:651
+#: apps/disks/main.c:674
 msgid "The volume isn't there any more."
 msgstr ""
 
-#: apps/disks/main.c:661 apps/disks/main.c:814
+#: apps/disks/main.c:684 apps/disks/main.c:914
 msgid "The disk service (UDisks) isn't answering."
 msgstr ""
 
-#: apps/disks/main.c:705
+#: apps/disks/main.c:750
 msgid "The file system has errors that couldn't be repaired."
 msgstr ""
 
-#: apps/disks/main.c:750
+#: apps/disks/main.c:795
 msgid "The system is running from this volume: it can't be changed while it is."
 msgstr ""
 
-#: apps/disks/main.c:815
+#: apps/disks/main.c:894 apps/sheet/main.c:166 apps/sheet/pivotsum.c:8
+msgid "Maximum"
+msgstr ""
+
+#: apps/disks/main.c:902
+#, c-format
+msgid "From %llu to %llu MB"
+msgstr ""
+
+#: apps/disks/main.c:915
 msgid "No program that makes file systems is installed (e2fsprogs, dosfstools, exfatprogs, ntfs-3g...)."
 msgstr ""
 
-#: apps/disks/main.c:848
+#: apps/disks/main.c:948
 #, c-format
 msgid "The volume label is too long: this file system allows %d characters."
 msgstr ""
 
-#: apps/disks/main.c:850
+#: apps/disks/main.c:950
 #, c-format
 msgid "A FAT32 volume label can't have accents or any of these characters: %s"
 msgstr ""
 
-#: apps/disks/main.c:852
+#: apps/disks/main.c:952
 msgid "An XFS volume label can't have spaces."
 msgstr ""
 
-#: apps/disks/main.c:865
+#: apps/disks/main.c:965
 #, c-format
 msgid "The volume is too small: this file system needs %d MB or more."
 msgstr ""
 
-#: apps/disks/main.c:878
+#: apps/disks/main.c:978
 #, c-format
 msgid "Formatting %s..."
 msgstr ""
 
-#: apps/disks/main.c:894
+#: apps/disks/main.c:994
 msgid ""
 "Formatting this volume erases ALL the data on it.\n"
 "Are you sure you want to format it?"
 msgstr ""
 
-#: apps/disks/main.c:906
+#: apps/disks/main.c:1006
 #, c-format
 msgid "Format %s"
 msgstr ""
 
-#: apps/disks/main.c:910 apps/disks/main.c:981 apps/disks/main.c:1076
+#: apps/disks/main.c:1010 apps/disks/main.c:1076 apps/disks/main.c:1169
 msgid "Volume label:"
 msgstr ""
 
-#: apps/disks/main.c:914
+#: apps/disks/main.c:1014
 msgid "Perform a quick format"
 msgstr ""
 
-#: apps/disks/main.c:938
+#: apps/disks/main.c:1038
 #, c-format
 msgid "Type a size between 1 and %llu MB."
 msgstr ""
 
-#: apps/disks/main.c:939 apps/disks/main.c:946 apps/disks/main.c:946 apps/disks/main.c:952 apps/disks/main.c:953 apps/disks/main.c:970 apps/disks/main.c:983
+#: apps/disks/main.c:1039 apps/disks/main.c:1046 apps/disks/main.c:1046 apps/disks/main.c:1052 apps/disks/main.c:1053 apps/disks/main.c:1070 apps/disks/main.c:1078
 msgid "New Partition"
 msgstr ""
 
-#: apps/disks/main.c:953
+#: apps/disks/main.c:1053
 msgid "Creating the partition..."
 msgstr ""
 
-#: apps/disks/main.c:975
+#: apps/disks/main.c:1073
 msgid "Partition size in MB:"
 msgstr ""
 
-#: apps/disks/main.c:977
-#, c-format
-msgid "Maximum: %s MB"
-msgstr ""
-
-#: apps/disks/main.c:1026
+#: apps/disks/main.c:1119
 #, c-format
 msgid "Unmount %s first: deleting this logical drive gives the ones after it other numbers, and that can't be done while one of them is in use."
 msgstr ""
 
-#: apps/disks/main.c:1028 apps/disks/main.c:1037 apps/disks/main.c:1038 apps/disks/main.c:1045 apps/disks/main.c:1052
+#: apps/disks/main.c:1121 apps/disks/main.c:1130 apps/disks/main.c:1131 apps/disks/main.c:1138 apps/disks/main.c:1145
 msgid "Delete Partition"
 msgstr ""
 
-#: apps/disks/main.c:1038
+#: apps/disks/main.c:1131
 msgid "Deleting the partition..."
 msgstr ""
 
-#: apps/disks/main.c:1051
+#: apps/disks/main.c:1144
 #, c-format
 msgid ""
 "All the data on %s will be lost.\n"
 "Are you sure you want to delete this partition?"
 msgstr ""
 
-#: apps/disks/main.c:1060 apps/disks/main.c:1063 apps/disks/main.c:1064 apps/disks/main.c:1073
+#: apps/disks/main.c:1153 apps/disks/main.c:1156 apps/disks/main.c:1157 apps/disks/main.c:1166
 msgid "Change Label"
 msgstr ""
 
-#: apps/disks/main.c:1064
+#: apps/disks/main.c:1157
 msgid "Changing the label..."
 msgstr ""
 
-#: apps/disks/main.c:1097
+#: apps/disks/main.c:1190
 #, c-format
 msgid "Type a size between %llu and %llu MB."
 msgstr ""
 
-#: apps/disks/main.c:1099 apps/disks/main.c:1136 apps/disks/main.c:1137 apps/disks/main.c:1156 apps/disks/main.c:1161 apps/disks/main.c:1182 apps/disks/main.c:1186
+#: apps/disks/main.c:1192 apps/disks/main.c:1231 apps/disks/main.c:1232 apps/disks/main.c:1250 apps/disks/main.c:1255 apps/disks/main.c:1276 apps/disks/main.c:1280
 msgid "Resize"
 msgstr ""
 
-#: apps/disks/main.c:1111
+#: apps/disks/main.c:1204
 msgid "Resizing the volume..."
 msgstr ""
 
-#: apps/disks/main.c:1155
+#: apps/disks/main.c:1249
 #, c-format
 msgid "%s volumes can't be resized here (the program for it may not be installed)."
 msgstr ""
 
-#: apps/disks/main.c:1181
+#: apps/disks/main.c:1275
 #, c-format
 msgid "Btrfs volumes smaller than %d MB can't be resized."
 msgstr ""
 
-#: apps/disks/main.c:1186
+#: apps/disks/main.c:1280
 msgid "There's no unallocated space after this volume to grow into, and its file system can't be made smaller."
 msgstr ""
 
-#: apps/disks/main.c:1192
+#: apps/disks/main.c:1286
 #, c-format
 msgid "Resize %s"
 msgstr ""
 
-#: apps/disks/main.c:1197
+#: apps/disks/main.c:1290
 msgid "New size in MB:"
 msgstr ""
 
-#: apps/disks/main.c:1200
-#, c-format
-msgid "From %llu to %llu MB"
-msgstr ""
-
-#: apps/disks/main.c:1213 apps/disks/main.c:1214 apps/disks/main.c:1225 apps/disks/main.c:1238
+#: apps/disks/main.c:1299 apps/disks/main.c:1300 apps/disks/main.c:1311 apps/disks/main.c:1324
 msgid "Initialize Disk"
 msgstr ""
 
-#: apps/disks/main.c:1214
+#: apps/disks/main.c:1300
 msgid "Writing the partition table..."
 msgstr ""
 
-#: apps/disks/main.c:1226
+#: apps/disks/main.c:1312
 msgid ""
 "A new partition table erases EVERYTHING on the disk: all its partitions and their data.\n"
 "Are you sure you want to initialize it?"
 msgstr ""
 
-#: apps/disks/main.c:1242
+#: apps/disks/main.c:1328
 #, c-format
 msgid "Initialize Disk %d"
 msgstr ""
 
-#: apps/disks/main.c:1246
+#: apps/disks/main.c:1332
 msgid "Use this partition style for the disk:"
 msgstr ""
 
-#: apps/disks/main.c:1247
+#: apps/disks/main.c:1333
 msgid "GPT (GUID Partition Table): for today's computers"
 msgstr ""
 
-#: apps/disks/main.c:1248
+#: apps/disks/main.c:1334
 msgid "MBR (Master Boot Record): for older ones, up to 2 TB"
 msgstr ""
 
-#: apps/disks/main.c:1262 apps/disks/main.c:1266 apps/disks/main.c:1273 apps/disks/main.c:1289 apps/disks/main.c:1291 apps/disks/main.c:1296 apps/disks/main.c:1306
+#: apps/disks/main.c:1348 apps/disks/main.c:1352 apps/disks/main.c:1359 apps/disks/main.c:1375 apps/disks/main.c:1377 apps/disks/main.c:1382 apps/disks/main.c:1392
 msgid "Check Disk"
 msgstr ""
 
-#: apps/disks/main.c:1262
+#: apps/disks/main.c:1348
 msgid "The errors were repaired."
 msgstr ""
 
-#: apps/disks/main.c:1265
+#: apps/disks/main.c:1351
 msgid "The errors couldn't be repaired."
 msgstr ""
 
-#: apps/disks/main.c:1277
+#: apps/disks/main.c:1363
 msgid "Repairing the file system..."
 msgstr ""
 
-#: apps/disks/main.c:1289
+#: apps/disks/main.c:1375
 msgid "No errors were found on the volume."
 msgstr ""
 
-#: apps/disks/main.c:1291
+#: apps/disks/main.c:1377
 msgid ""
 "Errors were found on the volume.\n"
 "Do you want to repair them?"
 msgstr ""
 
-#: apps/disks/main.c:1295
+#: apps/disks/main.c:1381
 msgid "The volume couldn't be checked."
 msgstr ""
 
-#: apps/disks/main.c:1306
+#: apps/disks/main.c:1392
 msgid "Unmount the volume first: a volume in use can't be checked."
 msgstr ""
 
-#: apps/disks/main.c:1310
+#: apps/disks/main.c:1396
 #, c-format
 msgid "Checking %s..."
 msgstr ""
 
-#: apps/disks/main.c:1337
+#: apps/disks/main.c:1423
 #, c-format
 msgid "Mounting %s..."
 msgstr ""
 
-#: apps/disks/main.c:1337
+#: apps/disks/main.c:1423
 #, c-format
 msgid "Unmounting %s..."
 msgstr ""
 
-#: apps/disks/main.c:1363 apps/disks/main.c:1370
+#: apps/disks/main.c:1449 apps/disks/main.c:1456
 msgid "Device:"
 msgstr ""
 
-#: apps/disks/main.c:1364
+#: apps/disks/main.c:1450
 msgid "Label:"
 msgstr ""
 
-#: apps/disks/main.c:1365 apps/disks/main.c:1372
+#: apps/disks/main.c:1451 apps/disks/main.c:1458
 msgid "bytes"
 msgstr ""
 
-#: apps/disks/main.c:1365
+#: apps/disks/main.c:1451
 msgid "Mounted on:"
 msgstr ""
 
-#: apps/disks/main.c:1366
+#: apps/disks/main.c:1452
 msgid "(not mounted)"
 msgstr ""
 
-#: apps/disks/main.c:1366
+#: apps/disks/main.c:1452
 msgid "UUID:"
 msgstr ""
 
-#: apps/disks/main.c:1366
+#: apps/disks/main.c:1452
 msgid "Partition type:"
 msgstr ""
 
-#: apps/disks/main.c:1369
+#: apps/disks/main.c:1455
 #, c-format
 msgid "Disk %d Properties"
 msgstr ""
 
-#: apps/disks/main.c:1371
+#: apps/disks/main.c:1457
 msgid "Model:"
 msgstr ""
 
-#: apps/disks/main.c:1371
+#: apps/disks/main.c:1457
 msgid "Serial number:"
 msgstr ""
 
-#: apps/disks/main.c:1372
+#: apps/disks/main.c:1458
 msgid "Connection:"
 msgstr ""
 
-#: apps/disks/main.c:1373
+#: apps/disks/main.c:1459
 msgid "Partition style:"
 msgstr ""
 
-#: apps/disks/main.c:1374
+#: apps/disks/main.c:1460
 msgid "GPT (GUID Partition Table)"
 msgstr ""
 
-#: apps/disks/main.c:1375
+#: apps/disks/main.c:1461
 msgid "MBR (Master Boot Record)"
 msgstr ""
 
-#: apps/disks/main.c:1396
+#: apps/disks/main.c:1482
 #, c-format
 msgid ""
 "Disk Management\n"
@@ -14868,65 +14876,65 @@ msgid ""
 "Partitions, file systems and disk health, through UDisks."
 msgstr ""
 
-#: apps/disks/main.c:1398 apps/disks/main.c:1471
+#: apps/disks/main.c:1484 apps/disks/main.c:1557
 msgid "About Disk Management"
 msgstr ""
 
-#: apps/disks/main.c:1425
+#: apps/disks/main.c:1511
 msgid "Mount"
 msgstr ""
 
-#: apps/disks/main.c:1428
+#: apps/disks/main.c:1514
 msgid "Change Label..."
 msgstr ""
 
-#: apps/disks/main.c:1429
+#: apps/disks/main.c:1515
 msgid "Resize..."
 msgstr ""
 
-#: apps/disks/main.c:1430
+#: apps/disks/main.c:1516
 msgid "Check for Errors"
 msgstr ""
 
-#: apps/disks/main.c:1431
+#: apps/disks/main.c:1517
 msgid "Delete Partition..."
 msgstr ""
 
-#: apps/disks/main.c:1434
+#: apps/disks/main.c:1520
 msgid "New Partition..."
 msgstr ""
 
-#: apps/disks/main.c:1439
+#: apps/disks/main.c:1525
 msgid "Initialize Disk..."
 msgstr ""
 
-#: apps/disks/main.c:1440
+#: apps/disks/main.c:1526
 msgid "Health (S.M.A.R.T.)..."
 msgstr ""
 
-#: apps/disks/main.c:1465
+#: apps/disks/main.c:1551
 msgid "Disk Health (S.M.A.R.T.)..."
 msgstr ""
 
-#: apps/disks/main.c:1466 apps/defrag/main.c:895 apps/services/main.c:639 apps/events/main.c:604 apps/sysinfo/main.c:1266
+#: apps/disks/main.c:1552 apps/defrag/main.c:895 apps/services/main.c:639 apps/events/main.c:604 apps/sysinfo/main.c:1266
 msgid "Refresh\tF5"
 msgstr ""
 
-#: apps/disks/main.c:1543 apps/defrag/main.c:1005
+#: apps/disks/main.c:1629 apps/defrag/main.c:1005
 msgctxt "disk"
 msgid "Volume"
 msgstr ""
 
-#: apps/disks/main.c:1543 apps/cmd/main.c:1015 apps/show/acts.c:933 apps/show/main.c:963 apps/show/main.c:1004 apps/show/main.c:1015
+#: apps/disks/main.c:1629 apps/cmd/main.c:1015 apps/show/acts.c:933 apps/show/main.c:963 apps/show/main.c:1004 apps/show/main.c:1015
 msgid "Layout"
 msgstr ""
 
-#: apps/disks/main.c:1544
+#: apps/disks/main.c:1630
 #, c-format
 msgid "% Free"
 msgstr ""
 
-#: apps/disks/main.c:1561
+#: apps/disks/main.c:1647
 msgid ""
 "The disk service (UDisks) isn't answering.\n"
 "\n"
@@ -21214,10 +21222,6 @@ msgid "Count"
 msgstr ""
 
 #: apps/sheet/main.c:166 apps/sheet/pivotsum.c:8
-msgid "Maximum"
-msgstr ""
-
-#: apps/sheet/main.c:166 apps/sheet/pivotsum.c:8
 msgid "Minimum"
 msgstr ""
 
@@ -23274,59 +23278,59 @@ msgstr ""
 msgid "The path doesn't exist."
 msgstr ""
 
-#: common/evsound.c:18
+#: common/evsound.c:20
 msgid "Start Deskpad"
 msgstr ""
 
-#: common/evsound.c:20
+#: common/evsound.c:22
 msgid "Exit Deskpad"
 msgstr ""
 
-#: common/evsound.c:21
+#: common/evsound.c:23
 msgid "Default Beep"
 msgstr ""
 
-#: common/evsound.c:22
+#: common/evsound.c:24
 msgid "Asterisk"
 msgstr ""
 
-#: common/evsound.c:23
+#: common/evsound.c:25
 msgid "Exclamation"
 msgstr ""
 
-#: common/evsound.c:24
+#: common/evsound.c:26
 msgid "Critical Stop"
 msgstr ""
 
-#: common/evsound.c:25
+#: common/evsound.c:27
 msgid "Question"
 msgstr ""
 
-#: common/evsound.c:27
+#: common/evsound.c:29
 msgid "Volume Change"
 msgstr ""
 
-#: common/evsound.c:30
+#: common/evsound.c:32
 msgid "Device Connect"
 msgstr ""
 
-#: common/evsound.c:31
+#: common/evsound.c:33
 msgid "Device Disconnect"
 msgstr ""
 
-#: common/evsound.c:32
+#: common/evsound.c:34
 msgid "Open program"
 msgstr ""
 
-#: common/evsound.c:33
+#: common/evsound.c:35
 msgid "Close program"
 msgstr ""
 
-#: common/evsound.c:36
+#: common/evsound.c:38
 msgid "Restore Down"
 msgstr ""
 
-#: common/evsound.c:38
+#: common/evsound.c:40
 msgid "Start Navigation"
 msgstr ""
 
@@ -23860,7 +23864,7 @@ msgid_plural "%lld Seconds Remaining"
 msgstr[0] ""
 msgstr[1] ""
 
-#: common/ui_dialog.c:316
+#: common/ui_dialog.c:321
 msgid "Don't Save"
 msgstr ""
 

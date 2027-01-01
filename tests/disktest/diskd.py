@@ -3,7 +3,8 @@
 folder (diskN.img) as UDisks does it, with the same programs. Without an object: the "state" file written.
 As strict as the kernel is: nothing's done to a volume that's mounted but what can be, and what a program refuses fails.
 In the folder too: "mounts" (a mounted partition a line), "fail" (METHOD: that one fails the next time; METHOD+: once it's
-done), "gap" (how long partitions are gone after a table's written, in ms), "asked" (all that was asked for)."""
+done; METHOD!: every time), "failed" (it has), "stale" (a partition made larger or smaller, and the size it had: what's told of it
+until something has it looked at again, as UDisks does), "gap" (how long partitions are gone after a table's written, in ms), "asked" (all that was asked for)."""
 import json, os, re, shutil, struct, subprocess, sys
 
 W = sys.argv[1]
@@ -54,11 +55,13 @@ def probe(img, off, size):
 
 def state():
     out, mounts = [], dict(l.split(" ", 1) for l in lines("mounts") if l)
+    stale = dict(l.split(" ", 1) for l in lines("stale") if l)
 
     def block(name, img, off, size, extra):
         fs, usage, label, uuid = probe(img, off, size)
         if name.count("p") == 1 and table(img)[0]:
             fs = usage = label = uuid = ""   # (a disk with partitions)
+        size = stale.get(name, size)
         out.extend([f"obj {ROOT}{name}", f"if {UD}.Block", f"p Device ay /dev/{name}", "p Drive o /", f"p IdType s {fs}", f"p IdUsage s {usage}",
                     f"p IdLabel s {label}", f"p IdUUID s {uuid}", f"p Size t {size}", "p ReadOnly b 0", "p HintIgnore b 0", "p CryptoBackingDevice o /"])
         out.extend(extra)
@@ -78,7 +81,7 @@ def state():
         block(name, img, 0, os.path.getsize(img), [f"if {UD}.PartitionTable", f"p Type s {label}"] if label else [])
         ext = [(o, s) for n, o, s, t, u in parts if label == "dos" and t.lower() in ("5", "f", "85")]
         for n, o, s, t, u in parts:
-            block(f"{name}p{n}", img, o, s, part(name, n, o, s, t, label == "dos", ext))
+            block(f"{name}p{n}", img, o, s, part(name, n, o, stale.get(f"{name}p{n}", s), t, label == "dos", ext))
     # the system's own disk: whatever's asked of it, Deskpad shouldn't have
     out.extend([f"obj {ROOT}pretend9", f"if {UD}.Block", "p Device ay /dev/pretend9", "p Drive o /", f"p Size t {500 << 30}", "p CryptoBackingDevice o /",
                 f"if {UD}.PartitionTable", "p Type s gpt",
@@ -160,7 +163,7 @@ def main():
         print("ok (bs)", int(bool(shutil.which(prog))))
         sys.exit(0)
     if method == "Manager.CanResize":
-        print("ok (bts)", *{"ext4": (1, 22), "ntfs": (1, 6)}.get(args[0], (0, 0)))
+        print("ok (bts)", *{"ext4": (1, 22), "ntfs": (1, 6), "vfat": (1, 6) if shutil.which("vfat-resize") else (0, 0)}.get(args[0], (0, 0)))
         sys.exit(0)
     m = re.fullmatch(r"pretend(\d+)(?:p(\d+))?", os.path.basename(path))
     img, n = f"{W}/disk{m[1]}.img", int(m[2]) if m[2] else 0
@@ -172,8 +175,12 @@ def main():
     here = next((p for p in parts if p[0] == n), None)
     off, size = (here[1], here[2]) if n else (0, os.path.getsize(img))
     fail = "".join(lines("fail")[:1])
-    if fail.rstrip("+") == method:
-        os.remove(f"{W}/fail")
+    if method != "Partition.Resize" and os.path.exists(f"{W}/stale"):
+        os.remove(f"{W}/stale")
+    if fail.rstrip("+!") == method:
+        open(f"{W}/failed", "w").close()
+        if not fail.endswith("!"):
+            os.remove(f"{W}/fail")
         if not fail.endswith("+"):
             error("Something went wrong, as it was told to")
 
@@ -251,6 +258,8 @@ def main():
         if off + s > after:
             s = (after - off) // MiB * MiB
         sfdisk(f",{s // 512}\n", "-N", str(n))
+        with open(f"{W}/stale", "w") as f:
+            f.write(f"{name} {size}\n")
         done(gap=True)
     if method == "Filesystem.SetLabel":
         with Part(img, off, size, True) as f:
@@ -267,8 +276,12 @@ def main():
                 run("resize2fs", *([] if not busy else ["-f"]), f, f"{s // 512}s")
             elif fs == "ntfs":
                 run("ntfsresize", "-f", "-s", str(s), f, inp="y\n")
+            elif fs == "vfat":
+                run("vfat-resize", f, str(s))
             else:
                 error(f"Resizing filesystem '{fs}' is not supported.")
+        done()
+    if method == "Block.Rescan":
         done()
     if method in ("Filesystem.Check", "Filesystem.Repair"):
         fix = method.endswith("Repair")

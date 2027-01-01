@@ -13475,10 +13475,6 @@ msgstr "正在创建磁盘分区..."
 msgid "Partition size in MB:"
 msgstr "磁盘分区大小(MB)："
 
-#: apps/disks/main.c:831
-msgid "Maximum: %s MB"
-msgstr "最大：%s MB"
-
 #: apps/disks/main.c:854 apps/disks/main.c:860 apps/disks/main.c:866
 msgid "Delete Partition"
 msgstr "删除磁盘分区"
@@ -13590,6 +13586,12 @@ msgstr "无法检查卷。"
 #: apps/disks/main.c:1097
 msgid "Unmount %s first: deleting this logical drive gives the ones after it other numbers, and that can't be done while one of them is in use."
 msgstr "请先卸载 %s：删除此逻辑驱动器会改变其后各驱动器的编号，而其中有驱动器正在使用时无法更改。"
+
+msgid "The file system couldn't be made as large as its partition. What's on it is as it was. To use all of the partition, copy the files elsewhere and format it."
+msgstr "无法将文件系统扩大到分区的大小。其中的内容没有变化。要使用整个分区，请先将文件复制到别处，然后格式化该分区。"
+
+msgid "file system: %s"
+msgstr "文件系统：%s"
 
 msgid "Unmount the volume first: a volume in use can't be checked."
 msgstr "请先卸载卷：无法检查正在使用的卷。"

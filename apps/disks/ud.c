@@ -3,6 +3,7 @@
 #define _GNU_SOURCE
 #include "disks.h"
 #include "bus.h"
+#include "util.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -153,6 +154,7 @@ static void block_prop(Block *b, const char *iface, const char *k, const Val v)
 		else if (IS("Drive")) TEXT(b->drive);
 		else if (IS("IdUsage")) TEXT(b->usage);
 		else if (IS("IdType")) TEXT(b->fstype);
+		else if (IS("IdVersion")) TEXT(b->fsver);
 		else if (IS("IdLabel")) TEXT(b->label);
 		else if (IS("IdUUID")) TEXT(b->uuid);
 		else if (IS("CryptoBackingDevice")) TEXT(b->crypto);
@@ -234,6 +236,25 @@ static int by_device(const void *a, const void *b)
 	                                                   : strcmp(x->device, y->device);
 }
 
+/* a partition's size is the kernel's: UDisks may not have noticed yet that it changed */
+static void kernel_sizes(void)
+{
+	for (int i = 0; i < nblocks; i++) {
+		Block *b = &blocks[i];
+		char p[200];
+		unsigned long long n = 0;
+		if (!b->has_part || b->container)
+			continue;
+		snprintf(p, sizeof p, "/sys/class/block/%.60s/size", path_name(b->device));
+		FILE *f = fopen(p, "r");
+		if (f) {
+			if (fscanf(f, "%llu", &n) == 1 && n)
+				b->size = b->psize = n * 512;
+			fclose(f);
+		}
+	}
+}
+
 static int load(void)
 {
 	sd_bus *bus = bus_system();
@@ -252,6 +273,7 @@ static int load(void)
 			sd_bus_message_exit_container(reply);
 		}
 	sd_bus_message_unref(reply);
+	kernel_sizes();
 	qsort(blocks, (size_t)nblocks, sizeof *blocks, by_device);
 	bus_kick();
 	return 0;
@@ -446,6 +468,14 @@ int ud_part_resize(const char *block, uint64_t size, UdDone done, void *arg)
 		opts_open(m);
 	}
 	return send(m, 600, done, arg);
+}
+
+int ud_rescan(const char *block, UdDone done, void *arg)
+{
+	sd_bus_message *m = call(block, UD ".Block", "Rescan");
+	if (m)
+		opts_open(m);
+	return send(m, 60, done, arg);
 }
 
 int ud_fs_resize(const char *block, uint64_t size, UdDone done, void *arg)

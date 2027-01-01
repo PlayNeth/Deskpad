@@ -13518,10 +13518,6 @@ msgstr "Creando la partición..."
 msgid "Partition size in MB:"
 msgstr "Tamaño de la partición en MB:"
 
-#: apps/disks/main.c:831
-msgid "Maximum: %s MB"
-msgstr "Máximo: %s MB"
-
 #: apps/disks/main.c:854 apps/disks/main.c:860 apps/disks/main.c:866
 msgid "Delete Partition"
 msgstr "Eliminar partición"
@@ -13633,6 +13629,12 @@ msgstr "No se pudo comprobar el volumen."
 #: apps/disks/main.c:1097
 msgid "Unmount %s first: deleting this logical drive gives the ones after it other numbers, and that can't be done while one of them is in use."
 msgstr "Desmonte primero %s: al eliminar esta unidad lógica cambian los números de las siguientes, y eso no se puede hacer mientras una de ellas está en uso."
+
+msgid "The file system couldn't be made as large as its partition. What's on it is as it was. To use all of the partition, copy the files elsewhere and format it."
+msgstr "No se pudo ampliar el sistema de archivos al tamaño de la partición. Su contenido sigue como estaba. Para usar toda la partición, copie los archivos a otro lugar y formatéela."
+
+msgid "file system: %s"
+msgstr "sistema de archivos: %s"
 
 msgid "Unmount the volume first: a volume in use can't be checked."
 msgstr "Desmonte primero el volumen: un volumen en uso no se puede comprobar."

@@ -13475,10 +13475,6 @@ msgstr "パーティションを作成しています..."
 msgid "Partition size in MB:"
 msgstr "パーティション サイズ (MB):"
 
-#: apps/disks/main.c:831
-msgid "Maximum: %s MB"
-msgstr "最大: %s MB"
-
 #: apps/disks/main.c:854 apps/disks/main.c:860 apps/disks/main.c:866
 msgid "Delete Partition"
 msgstr "パーティションの削除"
@@ -13590,6 +13586,12 @@ msgstr "ボリュームをチェックできませんでした。"
 #: apps/disks/main.c:1097
 msgid "Unmount %s first: deleting this logical drive gives the ones after it other numbers, and that can't be done while one of them is in use."
 msgstr "先に %s のマウントを解除してください: この論理ドライブを削除すると後ろのドライブの番号が変わりますが、そのどれかが使用中の間は変更できません。"
+
+msgid "The file system couldn't be made as large as its partition. What's on it is as it was. To use all of the partition, copy the files elsewhere and format it."
+msgstr "ファイル システムをパーティションと同じ大きさにできませんでした。中身は元のままです。パーティション全体を使うには、ファイルを別の場所にコピーしてからフォーマットしてください。"
+
+msgid "file system: %s"
+msgstr "ファイル システム: %s"
 
 msgid "Unmount the volume first: a volume in use can't be checked."
 msgstr "先にボリュームのマウントを解除してください: 使用中のボリュームはチェックできません。"

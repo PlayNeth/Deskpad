@@ -13475,10 +13475,6 @@ msgstr "正在建立磁碟分割..."
 msgid "Partition size in MB:"
 msgstr "磁碟分割大小(MB)："
 
-#: apps/disks/main.c:831
-msgid "Maximum: %s MB"
-msgstr "最大：%s MB"
-
 #: apps/disks/main.c:854 apps/disks/main.c:860 apps/disks/main.c:866
 msgid "Delete Partition"
 msgstr "刪除磁碟分割"
@@ -13590,6 +13586,12 @@ msgstr "無法檢查磁碟區。"
 #: apps/disks/main.c:1097
 msgid "Unmount %s first: deleting this logical drive gives the ones after it other numbers, and that can't be done while one of them is in use."
 msgstr "請先卸載 %s：刪除此邏輯磁碟機會改變其後各磁碟機的編號，而其中有磁碟機正在使用時無法變更。"
+
+msgid "The file system couldn't be made as large as its partition. What's on it is as it was. To use all of the partition, copy the files elsewhere and format it."
+msgstr "無法將檔案系統擴大到磁碟分割的大小。其中的內容沒有變更。若要使用整個磁碟分割，請先將檔案複製到別處，然後將它格式化。"
+
+msgid "file system: %s"
+msgstr "檔案系統：%s"
 
 msgid "Unmount the volume first: a volume in use can't be checked."
 msgstr "請先卸載磁碟區：無法檢查正在使用的磁碟區。"

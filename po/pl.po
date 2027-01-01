@@ -13561,10 +13561,6 @@ msgstr "Tworzenie partycji..."
 msgid "Partition size in MB:"
 msgstr "Rozmiar partycji w MB:"
 
-#: apps/disks/main.c:831
-msgid "Maximum: %s MB"
-msgstr "Maksimum: %s MB"
-
 #: apps/disks/main.c:854 apps/disks/main.c:860 apps/disks/main.c:866
 msgid "Delete Partition"
 msgstr "Usuń partycję"
@@ -13676,6 +13672,12 @@ msgstr "Nie można sprawdzić woluminu."
 #: apps/disks/main.c:1097
 msgid "Unmount %s first: deleting this logical drive gives the ones after it other numbers, and that can't be done while one of them is in use."
 msgstr "Najpierw odinstaluj %s: usunięcie tego dysku logicznego zmienia numery następnych, a nie można tego zrobić, gdy jeden z nich jest używany."
+
+msgid "The file system couldn't be made as large as its partition. What's on it is as it was. To use all of the partition, copy the files elsewhere and format it."
+msgstr "Nie udało się powiększyć systemu plików do rozmiaru partycji. Jego zawartość pozostała bez zmian. Aby użyć całej partycji, skopiuj pliki w inne miejsce i sformatuj ją."
+
+msgid "file system: %s"
+msgstr "system plików: %s"
 
 msgid "Unmount the volume first: a volume in use can't be checked."
 msgstr "Najpierw odinstaluj wolumin: nie można sprawdzić używanego woluminu."
