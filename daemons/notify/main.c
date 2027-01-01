@@ -835,9 +835,9 @@ static int m_notify(sd_bus_message *m, void *ud, sd_bus_error *err)
 	quiet |= now - last_sound < QUIET_MS;
 	int played = 1;
 	if (!quiet && snd_file && *snd_file && snd_file[0] == '/')
-		sound_play_file(snd_file);
+		sound_play_note(snd_file);
 	else if (!quiet && snd_name && *snd_name && !strchr(snd_name, '/') && sound_find(snd_name, file, sizeof file))
-		sound_play_file(file);
+		sound_play_note(file);
 	else if (!quiet && !replaces && !tag)
 		sound_event("notification");
 	else

@@ -322,6 +322,7 @@ void ui_sheet_changed(UiSheet *s);
 
 /* a modal-looking message box (OK only); returns at once, the box closes itself */
 void ui_message(const char *title, const char *text);
+void ui_message_silent(const char *title, const char *text);   /* (when something else sounds for it) */
 
 void ui_set_size_hints(UiWindow *uw, XSizeHints *h);   /* (XSetWMNormalHints, its sizes logical; x, y the screen's) */
 void ui_window_icon_named(UiWindow *uw, const char *name);   /* (its icon in the title bar and the taskbar: the icon theme's) */

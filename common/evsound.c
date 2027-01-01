@@ -5,9 +5,11 @@
 #include "i18n.h"
 
 #include <dirent.h>
+#include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/file.h>
 #include <sys/stat.h>
 #include <signal.h>
 #include <sys/wait.h>
@@ -144,9 +146,57 @@ void sound_event_value(const char *id, char *out, size_t n)
 	snprintf(out, n, "%s", v ? (strcmp(v, "none") ? v : "") : def);
 }
 
-static void player(const char *path)   /* (this process becomes it) */
+/* what gives way to what: a new sound stops the one that's playing, as Windows' did, unless that one says more than it does
+   (a device taken out, a low battery: not a window opening or "it's done" over it, and not both at once) */
+enum { PASSING = 1, TELLING, ENDING };
+
+static int rank_of(const char *id)
+{
+	static const char *const telling[] = {"login", "exclamation", "critical", "battery_low", "battery_critical", "device_connect",
+	                                      "device_disconnect", "recycle"};
+	for (size_t i = 0; i < sizeof telling / sizeof *telling; i++)
+		if (!strcmp(id, telling[i]))
+			return TELLING;
+	return !strcmp(id, "logout") || !strcmp(id, "shutdown") ? ENDING : PASSING;
+}
+
+/* one sound at a time in the whole session: who's playing is in $XDG_RUNTIME_DIR/deskpad-sound ("PID RANK"), which stays
+   locked until this process has become the player (so its name can be trusted). 0: not now */
+static int my_turn(int rank)
+{
+	const char *dir = getenv("XDG_RUNTIME_DIR");
+	char p[1024], b[40] = "", name[32] = "", state = 0;
+	if (!dir || !*dir)
+		return 1;
+	snprintf(p, sizeof p, "%.1000s/deskpad-sound", dir);
+	int fd = open(p, O_RDWR | O_CREAT | O_CLOEXEC, 0600), pid = 0, its = 0;
+	if (fd < 0 || flock(fd, LOCK_EX) < 0)
+		return 1;
+	if (read(fd, b, sizeof b - 1) > 0 && sscanf(b, "%d %d", &pid, &its) == 2 && pid > 1) {
+		snprintf(p, sizeof p, "/proc/%d/stat", pid);
+		FILE *f = fopen(p, "r");
+		if (f) {
+			if (fscanf(f, "%*d (%31[^)]) %c", name, &state) != 2 || state == 'Z')   /* (Z: done, and not cleared away yet) */
+				*name = 0;
+			fclose(f);
+		}
+		if (!strcmp(name, "paplay") || !strcmp(name, "pw-play") || !strcmp(name, "aplay")) {
+			if (its > rank)
+				return 0;
+			kill(pid, SIGTERM);
+		}
+	}
+	int n = snprintf(b, sizeof b, "%d %d\n", (int)getpid(), rank);
+	if (ftruncate(fd, 0) == 0 && pwrite(fd, b, (size_t)n, 0) != n)
+		return 1;
+	return 1;
+}
+
+static void player(const char *path, int rank)   /* (this process becomes it) */
 {
 	setsid();
+	if (!my_turn(rank))
+		_exit(0);
 	/* (as an event's, so it's no program playing: not in the volume's list of them) */
 	execlp("paplay", "paplay", "--property=media.role=event", path, (char *)NULL);
 	execlp("pw-play", "pw-play", "--media-role=Notification", path, (char *)NULL);
@@ -154,18 +204,28 @@ static void player(const char *path)   /* (this process becomes it) */
 	_exit(127);
 }
 
-void sound_play_file(const char *path)
+static void play(const char *path, int rank)
 {
 	if (!path || !*path)
 		return;
 	pid_t p = fork();
 	if (p == 0) {
 		if (fork() == 0)   /* (not waited for: the grandchild, adopted) */
-			player(path);
+			player(path, rank);
 		_exit(0);
 	}
 	if (p > 0)
 		waitpid(p, NULL, 0);
+}
+
+void sound_play_file(const char *path)
+{
+	play(path, TELLING);
+}
+
+void sound_play_note(const char *path)
+{
+	play(path, PASSING);
 }
 
 void sound_event(const char *id)
@@ -173,7 +233,7 @@ void sound_event(const char *id)
 	char v[512], file[1024];
 	sound_event_value(id, v, sizeof v);
 	if (sound_find(v, file, sizeof file))
-		sound_play_file(file);
+		play(file, rank_of(id));
 }
 
 int sound_event_child(const char *id)
@@ -185,7 +245,7 @@ int sound_event_child(const char *id)
 	pid_t p = fork();
 	if (p == 0) {
 		signal(SIGCHLD, SIG_DFL);
-		player(file);
+		player(file, ENDING);
 	}
 	return p > 0 ? p : 0;
 }

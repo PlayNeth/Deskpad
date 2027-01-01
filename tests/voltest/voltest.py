@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """voltest.py SOURCE PROGRAMS WORK XSERVER: what a click on the speaker by the clock shows, on an X server of its own, with a
-pretend sound server (fake.c) in the place of the real one. Prints problems only."""
+pretend sound server (fake.c) in the place of the real one; and that event sounds are heard one at a time (sounds.c, with a
+pretend player, paplay.c). Prints problems only."""
 import glob, os, shlex, subprocess, sys, time
 
 SRC, PROGS, DIR, XSERVER = sys.argv[1:5]
@@ -32,6 +33,38 @@ if p.returncode:
     say('it does not build:', p.stderr[-1500:])
     sys.exit(1)
 
+
+
+def one_sound():
+    """a new sound stops the one before; one that says more (a device taken out) isn't stopped by "it's done" after it"""
+    os.makedirs(DIR + '/bin', exist_ok=True), os.makedirs(DIR + '/run', mode=0o700, exist_ok=True)
+    for c in (['cc', '-o', DIR + '/bin/paplay', HERE + '/paplay.c'],
+              ['cc', '-std=gnu11', '-I' + SRC + '/common', '-o', DIR + '/sounds', HERE + '/sounds.c', '-L' + PROGS, '-ldeskpad', '-Wl,-rpath,' + PROGS]):
+        if (p := subprocess.run(c, capture_output=True, text=True)).returncode:
+            return say('it does not build:', p.stderr[-800:])
+    for n in ('dialog-information', 'device-removed', 'message-new-instant', 'dialog-question'):
+        os.makedirs(DIR + '/share/sounds/freedesktop/stereo', exist_ok=True)
+        open(f'{DIR}/share/sounds/freedesktop/stereo/{n}.oga', 'w').close()
+    env = dict(os.environ, PATH=DIR + '/bin:' + os.environ['PATH'], XDG_RUNTIME_DIR=DIR + '/run', HOME=DIR, XDG_CONFIG_HOME=DIR + '/none',
+               XDG_DATA_HOME=DIR + '/none', XDG_DATA_DIRS=DIR + '/share', PLAYED=DIR + '/played')
+    for what, want in ((['device_disconnect', '-150', 'asterisk', '-150', 'notification'], 'play device-removed.oga, end'),
+                       (['notification', '-150', 'device_disconnect'], 'play message-new-instant.oga, cut, play device-removed.oga, end'),
+                       (['/a.oga', '-150', '/b.oga', '-150', '/c.oga'], 'play a.oga, cut, play b.oga, cut, play c.oga, end'),
+                       (['asterisk', '-900', 'asterisk'], 'play dialog-information.oga, end, play dialog-information.oga, end')):
+        if os.path.exists(DIR + '/played'):
+            os.remove(DIR + '/played')
+        subprocess.run([DIR + '/sounds', *what], env=env)
+        got = until(lambda: (t := open(DIR + '/played').read() if os.path.exists(DIR + '/played') else '').endswith('end\n') and
+                    t.count('end') == want.count('end') and t, 3) or '?'
+        time.sleep(0.2)
+        got = ', '.join(open(DIR + '/played').read().split('\n')[:-1]) if got != '?' else got
+        # (one that's stopped may say so only once the next has begun)
+        parts = lambda t: ([w for w in t.split(', ') if w.startswith('play')], t.count('cut'), t.count('end'))
+        if parts(got) != parts(want):
+            say(f'the sounds {what}: {got}; it should be: {want}')
+
+
+one_sound()
 OUTS = ['sink 1 65 spk Speakers', 'sink 2 40 hdmi HDMI', 'default spk']
 PLAYS = ['input 11 80 web-browser firefox Firefox', 'input 12 100 none deskpad-media Media Player', 'input 13 45 none none Game',
          'input 14 50 none none A name that is cut short here', 'input 15 30 none none Radio', 'input 16 70 none none Podcast']

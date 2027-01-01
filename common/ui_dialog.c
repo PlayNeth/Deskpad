@@ -173,6 +173,11 @@ static int message_text(UiWindow *uw, int x, int y, int w, const char *text)
 void ui_message(const char *title, const char *text)
 {
 	sound_event("asterisk");   /* (its icon is the information one: Windows' Asterisk) */
+	ui_message_silent(title, text);
+}
+
+void ui_message_silent(const char *title, const char *text)
+{
 	int tw = 0;
 	for (const char *l = text; l;) {   /* (as wide as its longest line) */
 		const char *nl = strchr(l, '\n');

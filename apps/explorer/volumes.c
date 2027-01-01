@@ -104,8 +104,9 @@ void disk_done(int ok, const char *text, void *arg)
 		                                         _("The disk couldn't be removed.\n\n%s");
 		snprintf(msg, sizeof msg, fmt, text);
 		ui_message(_("Explorer"), msg);
-	} else if (what == DISK_POWEROFF || what == DISK_EJECT)   /* (as Windows said it) */
-		ui_message(_("Safe to Remove Hardware"), _("The device can now be safely removed from the system."));
+	} else if (what == DISK_POWEROFF || what == DISK_EJECT)   /* (as Windows said it; one that's turned off is gone, with
+	                                                              the sound of that: not both) */
+		(what == DISK_POWEROFF ? ui_message_silent : ui_message)(_("Safe to Remove Hardware"), _("The device can now be safely removed from the system."));
 }
 
 const Volume *volume_of(int i)   /* (entry i of My Computer, as UDisks has it now) */
