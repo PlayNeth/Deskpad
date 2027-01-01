@@ -20,7 +20,7 @@ def say(*a):
 
 
 def error(t):
-    say("error", " ".join(str(t).split())[:600])
+    say("error", " ".join(str(t).split())[:3000])
 
 
 def run(*c, codes=(0,), inp=None):

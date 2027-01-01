@@ -556,10 +556,10 @@ static struct {
 	char title[64];
 	Step step[9];
 	int n, at, waited, tries;
-	char error[500];           /* (what UDisks said as the volume went: told if it doesn't come back) */
+	char error[560];           /* (what UDisks said as the volume went: told if it doesn't come back) */
 	void (*after)(void);
 	Step undo, back;           /* (when it fails: what was done of it undone; what was mounted or unmounted for it put back) */
-	char told[760];            /* (and what's told of it then) */
+	char told[1000];           /* (and what's told of it then) */
 } op;
 /* something to do: to which volume (or on which disk's table), and what the dialog says of it. A device's name can come to be
    another disk's (one unplugged, another plugged in), so what the volume was when it was chosen is kept too */
@@ -632,10 +632,44 @@ static void op_fail(const char *why)
 	op_run();
 }
 
+/* what there is to read in an error. The file systems' programs may say all they did first, and why it failed last (ntfsresize:
+   the volume's sizes, line after line): what's known is said in our words, and of the rest the end is what's shown */
+static const char *gist(const char *error, char *t, size_t max)
+{
+	const char *p = strstr(error, "Space in use ");   /* (ntfsresize's, in millions of bytes) */
+	unsigned long long used = 0;
+	if (strstr(error, "already occupied by data") || strstr(error, "Volume is full") || strstr(error, "New size smaller than minimum")) {
+		if (p && (p = strchr(p, ':')) && sscanf(p + 1, "%llu MB", &used) == 1)
+			snprintf(t, max, _("The files on this volume take up %llu MB. Choose a size larger than that."), (used * 1000000 + MiB - 1) / MiB);
+		else
+			snprintf(t, max, "%s", _("The files on this volume take up more than the size you chose. Choose a larger one."));
+	} else if (strstr(error, "disk has at least") || strstr(error, "many bad sectors"))
+		snprintf(t, max, "%s", _("The disk has bad sectors: parts of it are damaged. Copy what you can't lose to another disk before anything "
+		                         "else, and then check this one for errors in Windows."));
+	else if (strstr(error, "NTFS is inconsistent"))
+		snprintf(t, max, "%s", _("The volume has errors that only Windows can repair. Its files weren't touched. Copy what you can't lose to "
+		                         "another disk, run chkdsk /f on the volume in Windows, restart twice, and try again."));
+	else if (strstr(error, "partition is hibernated") || strstr(error, "journal file is unclean") ||
+	         strstr(error, "scheduled for check"))
+		snprintf(t, max, "%s", _("Windows may have left it hibernated (its fast startup does that too), or it has errors. Start Windows, "
+		                         "check the disk for errors, shut down completely, and try again."));
+	else if ((p = strstr(error, "ERROR: ")))
+		snprintf(t, max, "%.450s", p + 7);
+	else {
+		size_t n = strlen(error), at = n > 450 ? n - 450 : 0;
+		while (at && (error[at] & 0xC0) == 0x80)   /* (not from the middle of a letter) */
+			at++;
+		snprintf(t, max, "%s%s", at ? "..." : "", error + at);
+	}
+	return t;
+}
+
 static void op_done(const char *error, void *arg)
 {
 	int again = arg != NULL;   /* (the same step again: there's more of the same to do) */
 	if (error) {
+		char t[960], why[560];
+		error = gist(error, why, sizeof why);
 		ud_refresh();
 		if (!op_there() && op.waited < 100) {   /* (gone just as it was asked for: asked again when it's back) */
 			snprintf(op.error, sizeof op.error, "%s", error);
@@ -646,10 +680,9 @@ static void op_done(const char *error, void *arg)
 			ui_timer(1000, op_wait, NULL);
 			return;
 		}
-		char t[700];
 		/* (a small FAT16 volume can't be made a large one, say: its partition is larger by then, which does no harm) */
 		int short_of_it = op.at < op.n && op.step[op.at] == st_fs_fill && !*op.told;
-		snprintf(t, sizeof t, "%s\n\n%.300s", short_of_it ? _("The file system couldn't be made as large as its partition. What's on it "
+		snprintf(t, sizeof t, "%s\n\n%s", short_of_it ? _("The file system couldn't be made as large as its partition. What's on it "
 		         "is as it was. To use all of the partition, copy the files elsewhere and format it.")
 		         : _("The operation couldn't be completed."), error);
 		op_fail(t);
@@ -670,7 +703,7 @@ static void op_run(void)
 				ui_timer(100, op_wait, NULL);
 				return;
 			}
-			char t[700];
+			char t[960];
 			snprintf(t, sizeof t, "%s%s%s", *op.error ? _("The operation couldn't be completed.") : _("The volume isn't there any more."),
 			         *op.error ? "\n\n" : "", op.error);
 			op_fail(t);
@@ -1347,8 +1380,8 @@ static void check_repaired(const char *error, void *arg)
 	if (!error)
 		ui_message(_("Check Disk"), _("The errors were repaired."));
 	else {
-		char t[700];
-		snprintf(t, sizeof t, "%s%s%.500s", _("The errors couldn't be repaired."), *error ? "\n\n" : "", error);
+		char t[960], why[560];
+		snprintf(t, sizeof t, "%s%s%s", _("The errors couldn't be repaired."), *error ? "\n\n" : "", gist(error, why, sizeof why));
 		ui_message(_("Check Disk"), t);
 	}
 }
@@ -1372,13 +1405,14 @@ static void check_done(const char *error, void *arg)
 	busy[0] = 0;
 	ui_redraw(win);
 	if (!error)
-		ui_message(_("Check Disk"), _("No errors were found on the volume."));
+		ui_message(_("Check Disk"), strcmp(P.held, "ntfs") ? _("No errors were found on the volume.")   /* (ntfsfix looks at little) */
+		           : _("No errors were found, but only the basics of an NTFS volume can be checked here. To check all of it, run chkdsk in Windows."));
 	else if (!*error)
 		ui_confirm(_("Check Disk"), _("Errors were found on the volume.\nDo you want to repair them?"), "dialog-warning",
 		           _("Yes"), _("No"), repair_go, plan_copy(&P));
 	else {
-		char t[700];
-		snprintf(t, sizeof t, "%s\n\n%.500s", _("The volume couldn't be checked."), error);
+		char t[960], why[560];
+		snprintf(t, sizeof t, "%s\n\n%s", _("The volume couldn't be checked."), gist(error, why, sizeof why));
 		ui_message(_("Check Disk"), t);
 	}
 }

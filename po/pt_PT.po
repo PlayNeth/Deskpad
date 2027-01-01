@@ -13618,6 +13618,9 @@ msgstr "A reparar o sistema de ficheiros..."
 msgid "No errors were found on the volume."
 msgstr "Não foram encontrados erros no volume."
 
+msgid "No errors were found, but only the basics of an NTFS volume can be checked here. To check all of it, run chkdsk in Windows."
+msgstr "Não foram encontrados erros, mas aqui só é possível verificar o básico de um volume NTFS. Para verificar tudo, execute chkdsk no Windows."
+
 #: apps/disks/main.c:1082
 msgid "Errors were found on the volume.\nDo you want to repair them?"
 msgstr "Foram encontrados erros no volume.\nPretende repará-los?"
@@ -13632,6 +13635,18 @@ msgstr "Desmonte primeiro %s: eliminar esta unidade lógica muda os números das
 
 msgid "The file system couldn't be made as large as its partition. What's on it is as it was. To use all of the partition, copy the files elsewhere and format it."
 msgstr "Não foi possível aumentar o sistema de ficheiros até ao tamanho da partição. O que está nele continua como estava. Para usar a partição inteira, copie os ficheiros para outro local e formate-a."
+
+msgid "The files on this volume take up %llu MB. Choose a size larger than that."
+msgstr "Os ficheiros deste volume ocupam %llu MB. Escolha um tamanho maior do que esse."
+
+msgid "The files on this volume take up more than the size you chose. Choose a larger one."
+msgstr "Os ficheiros deste volume ocupam mais do que o tamanho escolhido. Escolha um maior."
+
+msgid "The disk has bad sectors: parts of it are damaged. Copy what you can't lose to another disk before anything else, and then check this one for errors in Windows."
+msgstr "O disco tem sectores defeituosos: há partes dele danificadas. Antes de mais nada, copie para outro disco o que não pode perder; depois, procure erros neste no Windows."
+
+msgid "The volume has errors that only Windows can repair. Its files weren't touched. Copy what you can't lose to another disk, run chkdsk /f on the volume in Windows, restart twice, and try again."
+msgstr "O volume tem erros que só o Windows pode corrigir. Os ficheiros não foram alterados. Copie para outro disco o que não pode perder, execute chkdsk /f no volume a partir do Windows, reinicie duas vezes e tente de novo."
 
 msgid "file system: %s"
 msgstr "sistema de ficheiros: %s"

@@ -13661,6 +13661,9 @@ msgstr "Naprawianie systemu plików..."
 msgid "No errors were found on the volume."
 msgstr "Nie znaleziono błędów w woluminie."
 
+msgid "No errors were found, but only the basics of an NTFS volume can be checked here. To check all of it, run chkdsk in Windows."
+msgstr "Nie znaleziono błędów, ale wolumin NTFS można tu sprawdzić tylko w podstawowym zakresie. Aby sprawdzić wszystko, uruchom chkdsk w systemie Windows."
+
 #: apps/disks/main.c:1082
 msgid "Errors were found on the volume.\nDo you want to repair them?"
 msgstr "W woluminie znaleziono błędy.\nCzy chcesz je naprawić?"
@@ -13675,6 +13678,18 @@ msgstr "Najpierw odinstaluj %s: usunięcie tego dysku logicznego zmienia numery 
 
 msgid "The file system couldn't be made as large as its partition. What's on it is as it was. To use all of the partition, copy the files elsewhere and format it."
 msgstr "Nie udało się powiększyć systemu plików do rozmiaru partycji. Jego zawartość pozostała bez zmian. Aby użyć całej partycji, skopiuj pliki w inne miejsce i sformatuj ją."
+
+msgid "The files on this volume take up %llu MB. Choose a size larger than that."
+msgstr "Pliki na tym woluminie zajmują %llu MB. Wybierz rozmiar większy niż ten."
+
+msgid "The files on this volume take up more than the size you chose. Choose a larger one."
+msgstr "Pliki na tym woluminie zajmują więcej niż wybrany rozmiar. Wybierz większy."
+
+msgid "The disk has bad sectors: parts of it are damaged. Copy what you can't lose to another disk before anything else, and then check this one for errors in Windows."
+msgstr "Dysk ma uszkodzone sektory: jego części są zniszczone. Najpierw skopiuj na inny dysk to, czego nie możesz stracić, a potem sprawdź ten dysk w systemie Windows pod kątem błędów."
+
+msgid "The volume has errors that only Windows can repair. Its files weren't touched. Copy what you can't lose to another disk, run chkdsk /f on the volume in Windows, restart twice, and try again."
+msgstr "Wolumin ma błędy, które może naprawić tylko system Windows. Jego pliki nie zostały zmienione. Skopiuj na inny dysk to, czego nie możesz stracić, uruchom w systemie Windows polecenie chkdsk /f dla tego woluminu, uruchom komputer ponownie dwa razy i spróbuj jeszcze raz."
 
 msgid "file system: %s"
 msgstr "system plików: %s"

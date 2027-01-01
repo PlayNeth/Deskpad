@@ -13575,6 +13575,9 @@ msgstr "正在修復檔案系統..."
 msgid "No errors were found on the volume."
 msgstr "在捲上未發現錯誤。"
 
+msgid "No errors were found, but only the basics of an NTFS volume can be checked here. To check all of it, run chkdsk in Windows."
+msgstr "未發現錯誤，但此處只能檢查 NTFS 磁碟區的基本內容。若要全面檢查，請在 Windows 中執行 chkdsk。"
+
 #: apps/disks/main.c:1082
 msgid "Errors were found on the volume.\nDo you want to repair them?"
 msgstr "在捲上發現錯誤。\n是否修復？"
@@ -13589,6 +13592,18 @@ msgstr "請先卸載 %s：刪除此邏輯磁碟機會改變其後各磁碟機的
 
 msgid "The file system couldn't be made as large as its partition. What's on it is as it was. To use all of the partition, copy the files elsewhere and format it."
 msgstr "無法將檔案系統擴大到磁碟分割的大小。其中的內容沒有變更。若要使用整個磁碟分割，請先將檔案複製到別處，然後將它格式化。"
+
+msgid "The files on this volume take up %llu MB. Choose a size larger than that."
+msgstr "此磁碟區上的檔案佔用 %llu MB。請選擇比這更大的大小。"
+
+msgid "The files on this volume take up more than the size you chose. Choose a larger one."
+msgstr "此磁碟區上的檔案佔用的空間超過所選大小。請選擇更大的大小。"
+
+msgid "The disk has bad sectors: parts of it are damaged. Copy what you can't lose to another disk before anything else, and then check this one for errors in Windows."
+msgstr "磁碟有損壞的磁區：部分區域已損壞。請先將不能遺失的內容複製到另一個磁碟，然後在 Windows 中檢查此磁碟的錯誤。"
+
+msgid "The volume has errors that only Windows can repair. Its files weren't touched. Copy what you can't lose to another disk, run chkdsk /f on the volume in Windows, restart twice, and try again."
+msgstr "此磁碟區有只有 Windows 才能修復的錯誤。其中的檔案沒有變更。請將不能遺失的內容複製到另一個磁碟，在 Windows 中對此磁碟區執行 chkdsk /f，重新啟動兩次，然後再試一次。"
 
 msgid "file system: %s"
 msgstr "檔案系統：%s"

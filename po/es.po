@@ -13618,6 +13618,9 @@ msgstr "Reparando el sistema de archivos..."
 msgid "No errors were found on the volume."
 msgstr "No se encontraron errores en el volumen."
 
+msgid "No errors were found, but only the basics of an NTFS volume can be checked here. To check all of it, run chkdsk in Windows."
+msgstr "No se encontraron errores, pero aquí solo se puede comprobar lo básico de un volumen NTFS. Para comprobarlo todo, ejecute chkdsk en Windows."
+
 #: apps/disks/main.c:1082
 msgid "Errors were found on the volume.\nDo you want to repair them?"
 msgstr "Se encontraron errores en el volumen.\n¿Desea repararlos?"
@@ -13632,6 +13635,18 @@ msgstr "Desmonte primero %s: al eliminar esta unidad lógica cambian los número
 
 msgid "The file system couldn't be made as large as its partition. What's on it is as it was. To use all of the partition, copy the files elsewhere and format it."
 msgstr "No se pudo ampliar el sistema de archivos al tamaño de la partición. Su contenido sigue como estaba. Para usar toda la partición, copie los archivos a otro lugar y formatéela."
+
+msgid "The files on this volume take up %llu MB. Choose a size larger than that."
+msgstr "Los archivos de este volumen ocupan %llu MB. Elija un tamaño mayor que ese."
+
+msgid "The files on this volume take up more than the size you chose. Choose a larger one."
+msgstr "Los archivos de este volumen ocupan más que el tamaño elegido. Elija uno mayor."
+
+msgid "The disk has bad sectors: parts of it are damaged. Copy what you can't lose to another disk before anything else, and then check this one for errors in Windows."
+msgstr "El disco tiene sectores defectuosos: hay partes dañadas. Antes de nada, copie en otro disco lo que no pueda perder y, después, compruebe si este tiene errores en Windows."
+
+msgid "The volume has errors that only Windows can repair. Its files weren't touched. Copy what you can't lose to another disk, run chkdsk /f on the volume in Windows, restart twice, and try again."
+msgstr "El volumen tiene errores que solo Windows puede reparar. Sus archivos no se han tocado. Copie en otro disco lo que no pueda perder, ejecute chkdsk /f en el volumen desde Windows, reinicie dos veces e inténtelo de nuevo."
 
 msgid "file system: %s"
 msgstr "sistema de archivos: %s"

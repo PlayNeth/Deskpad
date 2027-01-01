@@ -13575,6 +13575,9 @@ msgstr "正在修复文件系统..."
 msgid "No errors were found on the volume."
 msgstr "在卷上未发现错误。"
 
+msgid "No errors were found, but only the basics of an NTFS volume can be checked here. To check all of it, run chkdsk in Windows."
+msgstr "未发现错误，但此处只能检查 NTFS 卷的基本内容。要全面检查，请在 Windows 中运行 chkdsk。"
+
 #: apps/disks/main.c:1082
 msgid "Errors were found on the volume.\nDo you want to repair them?"
 msgstr "在卷上发现错误。\n是否修复？"
@@ -13589,6 +13592,18 @@ msgstr "请先卸载 %s：删除此逻辑驱动器会改变其后各驱动器的
 
 msgid "The file system couldn't be made as large as its partition. What's on it is as it was. To use all of the partition, copy the files elsewhere and format it."
 msgstr "无法将文件系统扩大到分区的大小。其中的内容没有变化。要使用整个分区，请先将文件复制到别处，然后格式化该分区。"
+
+msgid "The files on this volume take up %llu MB. Choose a size larger than that."
+msgstr "此卷上的文件占用 %llu MB。请选择比这更大的大小。"
+
+msgid "The files on this volume take up more than the size you chose. Choose a larger one."
+msgstr "此卷上的文件占用的空间超过所选大小。请选择更大的大小。"
+
+msgid "The disk has bad sectors: parts of it are damaged. Copy what you can't lose to another disk before anything else, and then check this one for errors in Windows."
+msgstr "磁盘有坏扇区：部分区域已损坏。请先将不能丢失的内容复制到另一个磁盘，然后在 Windows 中检查此磁盘的错误。"
+
+msgid "The volume has errors that only Windows can repair. Its files weren't touched. Copy what you can't lose to another disk, run chkdsk /f on the volume in Windows, restart twice, and try again."
+msgstr "此卷有只有 Windows 才能修复的错误。其中的文件没有改动。请将不能丢失的内容复制到另一个磁盘，在 Windows 中对此卷运行 chkdsk /f，重新启动两次，然后重试。"
 
 msgid "file system: %s"
 msgstr "文件系统：%s"

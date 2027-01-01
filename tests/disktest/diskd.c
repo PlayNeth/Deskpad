@@ -25,7 +25,8 @@ static double now(void)
 	return (double)t.tv_sec + (double)t.tv_nsec / 1e9;
 }
 
-/* the state file's objects, each handed to f; those with a Partition aren't there during a gap */
+/* the state file's objects, each handed to f; those with a Partition aren't there during a gap, but for the system's
+   own: nothing's written to that disk, and the kernel doesn't let go of what's mounted */
 typedef struct { char path[200], text[6000]; int part; } Obj;
 static int objects(int (*f)(const Obj *, void *), void *arg)
 {
@@ -45,7 +46,7 @@ static int objects(int (*f)(const Obj *, void *), void *arg)
 			continue;
 		}
 		if (!strcmp(l, "if " UD ".Partition\n"))
-			o.part = 1;
+			o.part = !strstr(o.path, "/pretend9");
 		strncat(o.text, l, sizeof o.text - strlen(o.text) - 1);
 	}
 	if (in)

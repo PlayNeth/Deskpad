@@ -5,7 +5,7 @@ random, with everything on them looked at after each step:
     space between
   - a partition that nothing was done to is the same to the last byte
   - the files on one that was resized or given another name are the same, its file system has no errors, and fits in it
-  - what's refused or fails is said, and changes nothing
+  - what's refused or fails is said, and why, and changes nothing
 What does it is a pretend UDisks (diskd.c and diskd.py), as an ordinary user, on the files themselves with the real programs:
 sfdisk, mke2fs, resize2fs, ntfsresize... It fails now and then, partitions are gone for a moment when a table's written, a
 volume becomes another one between a question and its answer, and it dies. --real: UDisks itself, as root, on loop devices and
@@ -431,6 +431,57 @@ def others(w, disks):
         problem(f"asked of the system's disk: {[l for l in open(W + '/asked') if 'pretend9' in l]}")
 
 
+def reasons(w, d):
+    """an NTFS volume that can't be made smaller: why is said (ntfsresize tells of much else before it comes to that)"""
+    def resized(what, mb, word):
+        trail.append(what)
+        w.do(f"at {d.dev} {MiB}")
+        out = w.do(f"resize {mb}")
+        if not any(word in m for m in said(out)):
+            problem(f"{what}: {said(out)}")
+        if part_at(d, MiB)[2] != size:
+            problem(f"{what}: it's {part_at(d, MiB)[2]} now")
+
+    sh("rm", "-f", W + "/fail"), put("gap", "0")
+    os.truncate(d.img, 0), os.truncate(d.img, d.size)
+    sh("sfdisk", "-q", d.img, input=f"label: gpt\nstart=2048, size={60 * 2048}\n")
+    sh("python3", HERE + "/diskd.py", W)
+    d.sync()
+    for _ in range(50):   # (UDisks learns of it a little after)
+        if any(r["off"] == MiB and r["kind"] == "primary" for r in shown(w)[d.dev]["rows"]):
+            break
+        time.sleep(0.1)
+    w.do(f"at {d.dev} {MiB}")
+    if said(out := w.do("format ntfs 1 A", True)) or "no dialog" in out:
+        problem(f"an NTFS volume made for this: {out}")
+    p = part_at(d, MiB)
+    size = p[2]
+    put_files(d, p, "ntfs")
+    resized("an NTFS volume made too small", 1, "take up")
+    # where a file's clusters are makes no sense
+    with open(d.img, "r+b") as f:
+        f.seek(MiB)
+        boot = f.read(512)
+        mft = MiB + int.from_bytes(boot[48:56], "little") * boot[13] * 512
+        for n in range(64, 200):
+            f.seek(mft + n * 1024)
+            r = f.read(1024)
+            at = int.from_bytes(r[20:22], "little")
+            while r[:4] == b"FILE" and at < 1000 and (t := int.from_bytes(r[at:at + 4], "little")) not in (0x80, 0xFFFFFFFF):
+                at += int.from_bytes(r[at + 4:at + 8], "little") or 1024
+            if r[:4] == b"FILE" and at < 480 and t == 0x80 and r[at + 8]:
+                f.seek(mft + n * 1024 + at + int.from_bytes(r[at + 32:at + 34], "little"))
+                f.write(b"\0")
+                break
+        else:
+            raise SystemExit("no file with clusters of its own")
+    resized("a damaged NTFS volume made smaller", 40, "only Windows can repair")
+    w.do(f"at {d.dev} {MiB}")
+    out = w.do("check", False)
+    if not any("chkdsk" in m for m in said(out)):   # (ntfsfix finds nothing wrong with it)
+        problem(f"a damaged NTFS volume checked: {out}")
+
+
 def ended(w, d, daemon):
     """UDisks ends: whatever's asked for then is told, and the window goes on"""
     s = shown(w)
@@ -441,6 +492,8 @@ def ended(w, d, daemon):
         w.do(f"at {d.dev} {r['off']}")
         for c in ("new 5 ext4 A",) if r["kind"].startswith("free") else ("format ext4 1 A", "label A", "delete", "check", "mount", "resize 5"):
             if r["fs"] == "-" and c in ("label A", "check", "mount") or r["mount"] != "-" and c in ("check", "mount"):
+                continue
+            if r["kind"] == "raw" or c == "resize 5" and r["fs"] == "-" and r["size"] // MiB == 5:   # (nothing to do it to, or nothing to do)
                 continue
             if not said(w.do(c)):
                 problem(f"{c} with no UDisks: nothing's said")
@@ -665,6 +718,8 @@ def main():
                 trail.append(what := f"resize {row['dev']} {fs} {'mounted ' if row['mount'] != '-' else ''}from {p[2] // MiB} to {mb} of {top}")
                 out = w.do(f"resize {mb}")
                 what += f" ({said(out)})" if said(out) else ""
+                if said(out) and fs in ("ntfs", "ext4") and mb < p[2] // MiB and not any("take up" in m or "Type a size" in m for m in said(out)):
+                    problem(f"{what}: it isn't said that there's no room for its files")   # (ntfsresize tells of much else first)
                 s = look(w, disks, what, None if "refused" in out or "no dialog" in out else (d.dev, off), before)
                 if (then := next(r["mount"] != "-" for r in s[d.dev]["rows"] if r["off"] == off)) != (row["mount"] != "-"):
                     problem(f"{what}: it's {'mounted' if then else 'unmounted'} now, and wasn't")
@@ -675,6 +730,8 @@ def main():
                     verify_fs(d, off, fs, what if q[2] != p[2] and not said(out) else what.replace("resize", "size"), files)
         if not A.real:
             others(w, disks)
+            if "ntfs" in types:
+                reasons(w, disks[1])
             ended(w, disks[0], daemon)
         if A.v:
             print(f"{step + 1} steps, seed {A.seed}, {count[0]} problems", file=sys.stderr)

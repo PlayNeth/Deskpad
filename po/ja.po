@@ -13575,6 +13575,9 @@ msgstr "ファイル システムを修復しています..."
 msgid "No errors were found on the volume."
 msgstr "ボリュームにエラーは見つかりませんでした。"
 
+msgid "No errors were found, but only the basics of an NTFS volume can be checked here. To check all of it, run chkdsk in Windows."
+msgstr "エラーは見つかりませんでしたが、ここでは NTFS ボリュームの基本的な部分しかチェックできません。すべてをチェックするには、Windows で chkdsk を実行してください。"
+
 #: apps/disks/main.c:1082
 msgid "Errors were found on the volume.\nDo you want to repair them?"
 msgstr "ボリュームにエラーが見つかりました。\n修復しますか?"
@@ -13589,6 +13592,18 @@ msgstr "先に %s のマウントを解除してください: この論理ドラ
 
 msgid "The file system couldn't be made as large as its partition. What's on it is as it was. To use all of the partition, copy the files elsewhere and format it."
 msgstr "ファイル システムをパーティションと同じ大きさにできませんでした。中身は元のままです。パーティション全体を使うには、ファイルを別の場所にコピーしてからフォーマットしてください。"
+
+msgid "The files on this volume take up %llu MB. Choose a size larger than that."
+msgstr "このボリュームのファイルは %llu MB を使用しています。それより大きいサイズを選んでください。"
+
+msgid "The files on this volume take up more than the size you chose. Choose a larger one."
+msgstr "このボリュームのファイルは、選んだサイズより多くの領域を使用しています。もっと大きいサイズを選んでください。"
+
+msgid "The disk has bad sectors: parts of it are damaged. Copy what you can't lose to another disk before anything else, and then check this one for errors in Windows."
+msgstr "ディスクに不良セクタがあり、一部が損傷しています。まず、失いたくないものを別のディスクにコピーし、その後 Windows でこのディスクのエラーをチェックしてください。"
+
+msgid "The volume has errors that only Windows can repair. Its files weren't touched. Copy what you can't lose to another disk, run chkdsk /f on the volume in Windows, restart twice, and try again."
+msgstr "このボリュームには、Windows でしか修復できないエラーがあります。ファイルは変更されていません。失いたくないものを別のディスクにコピーし、Windows でこのボリュームに対して chkdsk /f を実行し、2 回再起動してから、もう一度試してください。"
 
 msgid "file system: %s"
 msgstr "ファイル システム: %s"

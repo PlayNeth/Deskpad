@@ -13790,6 +13790,9 @@ msgstr "جارٍ إصلاح نظام الملفات..."
 msgid "No errors were found on the volume."
 msgstr "لم يتم العثور على أخطاء في وحدة التخزين."
 
+msgid "No errors were found, but only the basics of an NTFS volume can be checked here. To check all of it, run chkdsk in Windows."
+msgstr "لم يُعثر على أخطاء، لكن لا يمكن هنا فحص سوى أساسيات وحدة تخزين NTFS. لفحصها بالكامل، شغّل chkdsk في Windows."
+
 #: apps/disks/main.c:1082
 msgid "Errors were found on the volume.\nDo you want to repair them?"
 msgstr "تم العثور على أخطاء في وحدة التخزين.\nهل تريد إصلاحها؟"
@@ -13804,6 +13807,18 @@ msgstr "قم بإلغاء تحميل %s أولاً: حذف محرك الأقرا
 
 msgid "The file system couldn't be made as large as its partition. What's on it is as it was. To use all of the partition, copy the files elsewhere and format it."
 msgstr "تعذر تكبير نظام الملفات إلى حجم القسم. محتواه باقٍ كما كان. لاستخدام القسم بالكامل، انسخ الملفات إلى مكان آخر ثم قم بتهيئته."
+
+msgid "The files on this volume take up %llu MB. Choose a size larger than that."
+msgstr "تشغل الملفات على وحدة التخزين هذه %llu MB. اختر حجمًا أكبر من ذلك."
+
+msgid "The files on this volume take up more than the size you chose. Choose a larger one."
+msgstr "تشغل الملفات على وحدة التخزين هذه أكثر من الحجم الذي اخترته. اختر حجمًا أكبر."
+
+msgid "The disk has bad sectors: parts of it are damaged. Copy what you can't lose to another disk before anything else, and then check this one for errors in Windows."
+msgstr "يحتوي القرص على قطاعات تالفة: أجزاء منه متضررة. انسخ أولًا ما لا يمكنك فقدانه إلى قرص آخر، ثم افحص هذا القرص بحثًا عن الأخطاء في Windows."
+
+msgid "The volume has errors that only Windows can repair. Its files weren't touched. Copy what you can't lose to another disk, run chkdsk /f on the volume in Windows, restart twice, and try again."
+msgstr "توجد في وحدة التخزين أخطاء لا يمكن إصلاحها إلا في Windows. لم تُمس ملفاتها. انسخ ما لا يمكنك فقدانه إلى قرص آخر، ثم شغّل chkdsk /f على وحدة التخزين في Windows، وأعد تشغيل الكمبيوتر مرتين، ثم حاول مجددًا."
 
 msgid "file system: %s"
 msgstr "نظام الملفات: %s"

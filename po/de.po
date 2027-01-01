@@ -13618,6 +13618,9 @@ msgstr "Dateisystem wird repariert..."
 msgid "No errors were found on the volume."
 msgstr "Auf dem Volume wurden keine Fehler gefunden."
 
+msgid "No errors were found, but only the basics of an NTFS volume can be checked here. To check all of it, run chkdsk in Windows."
+msgstr "Es wurden keine Fehler gefunden, aber von einem NTFS-Volume kann hier nur das Wichtigste überprüft werden. Um alles zu überprüfen, führen Sie in Windows chkdsk aus."
+
 #: apps/disks/main.c:1082
 msgid "Errors were found on the volume.\nDo you want to repair them?"
 msgstr "Auf dem Volume wurden Fehler gefunden.\nMöchten Sie sie beheben?"
@@ -13632,6 +13635,18 @@ msgstr "Hängen Sie zuerst %s aus: Wird dieses logische Laufwerk gelöscht, beko
 
 msgid "The file system couldn't be made as large as its partition. What's on it is as it was. To use all of the partition, copy the files elsewhere and format it."
 msgstr "Das Dateisystem konnte nicht so groß gemacht werden wie seine Partition. Sein Inhalt ist unverändert. Um die ganze Partition zu nutzen, kopieren Sie die Dateien an einen anderen Ort und formatieren Sie sie."
+
+msgid "The files on this volume take up %llu MB. Choose a size larger than that."
+msgstr "Die Dateien auf diesem Volume belegen %llu MB. Wählen Sie eine Größe, die darüber liegt."
+
+msgid "The files on this volume take up more than the size you chose. Choose a larger one."
+msgstr "Die Dateien auf diesem Volume belegen mehr als die gewählte Größe. Wählen Sie eine größere."
+
+msgid "The disk has bad sectors: parts of it are damaged. Copy what you can't lose to another disk before anything else, and then check this one for errors in Windows."
+msgstr "Der Datenträger hat fehlerhafte Sektoren: Teile davon sind beschädigt. Kopieren Sie zuerst alles, was Sie nicht verlieren dürfen, auf einen anderen Datenträger, und überprüfen Sie diesen danach in Windows auf Fehler."
+
+msgid "The volume has errors that only Windows can repair. Its files weren't touched. Copy what you can't lose to another disk, run chkdsk /f on the volume in Windows, restart twice, and try again."
+msgstr "Das Volume hat Fehler, die nur Windows beheben kann. Seine Dateien wurden nicht verändert. Kopieren Sie alles, was Sie nicht verlieren dürfen, auf einen anderen Datenträger, führen Sie in Windows chkdsk /f für das Volume aus, starten Sie zweimal neu und versuchen Sie es erneut."
 
 msgid "file system: %s"
 msgstr "Dateisystem: %s"

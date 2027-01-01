@@ -13661,6 +13661,9 @@ msgstr "Исправление файловой системы..."
 msgid "No errors were found on the volume."
 msgstr "Ошибок на томе не обнаружено."
 
+msgid "No errors were found, but only the basics of an NTFS volume can be checked here. To check all of it, run chkdsk in Windows."
+msgstr "Ошибок не найдено, но том NTFS здесь можно проверить лишь в общих чертах. Чтобы проверить его полностью, выполните chkdsk в Windows."
+
 #: apps/disks/main.c:1082
 msgid "Errors were found on the volume.\nDo you want to repair them?"
 msgstr "На томе обнаружены ошибки.\nИсправить их?"
@@ -13675,6 +13678,18 @@ msgstr "Сначала отключите %s: при удалении этого
 
 msgid "The file system couldn't be made as large as its partition. What's on it is as it was. To use all of the partition, copy the files elsewhere and format it."
 msgstr "Не удалось увеличить файловую систему до размера раздела. Её содержимое не изменилось. Чтобы использовать весь раздел, скопируйте файлы в другое место и отформатируйте его."
+
+msgid "The files on this volume take up %llu MB. Choose a size larger than that."
+msgstr "Файлы на этом томе занимают %llu МБ. Выберите размер больше этого."
+
+msgid "The files on this volume take up more than the size you chose. Choose a larger one."
+msgstr "Файлы на этом томе занимают больше выбранного размера. Выберите размер побольше."
+
+msgid "The disk has bad sectors: parts of it are damaged. Copy what you can't lose to another disk before anything else, and then check this one for errors in Windows."
+msgstr "На диске есть повреждённые секторы: часть диска испорчена. Прежде всего скопируйте на другой диск то, что нельзя потерять, а затем проверьте этот диск на ошибки в Windows."
+
+msgid "The volume has errors that only Windows can repair. Its files weren't touched. Copy what you can't lose to another disk, run chkdsk /f on the volume in Windows, restart twice, and try again."
+msgstr "На томе есть ошибки, которые может исправить только Windows. Его файлы не изменены. Скопируйте на другой диск то, что нельзя потерять, выполните в Windows команду chkdsk /f для этого тома, дважды перезагрузите компьютер и повторите попытку."
 
 msgid "file system: %s"
 msgstr "файловая система: %s"
