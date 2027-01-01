@@ -212,9 +212,12 @@ static void put_at(ntfs_attr *na, long long at, int size, int words)
 		int k = size < (int)sizeof b ? size : (int)sizeof b;
 		for (int i = 0; i < k; i++)
 			b[i] = words ? "the same words over and over "[i % 29] : (char)any(256);
-		/* (now and then ntfs-3g's library finds no room where there's plenty, and does the next time) */
-		if (ntfs_attr_pwrite(na, at, k, b) != k && ntfs_attr_pwrite(na, at, k, b) != k)
-			die("write");
+		/* (now and then ntfs-3g's library has all of a volume marked as full where there's plenty: it's to look again) */
+		if (ntfs_attr_pwrite(na, at, k, b) != k) {
+			na->ni->vol->full_zones = 0;
+			if (ntfs_attr_pwrite(na, at, k, b) != k)
+				die("write");
+		}
 		at += k, size -= k;
 	}
 }
