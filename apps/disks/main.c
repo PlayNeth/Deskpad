@@ -558,7 +558,8 @@ static struct {
 	int n, at, waited, tries;
 	char error[560];           /* (what UDisks said as the volume went: told if it doesn't come back) */
 	void (*after)(void);
-	Step undo, back;           /* (when it fails: what was done of it undone; what was mounted or unmounted for it put back) */
+	Step undo, mend, back;     /* (when it fails: what was done of it undone, the file system looked through; what was mounted or
+	                              unmounted for it put back) */
 	char told[1000];           /* (and what's told of it then) */
 } op;
 /* something to do: to which volume (or on which disk's table), and what the dialog says of it. A device's name can come to be
@@ -598,7 +599,7 @@ static void op_end(void)
 	void (*after)(void) = op.after;
 	busy[0] = 0;
 	op.n = op.at = 0;
-	op.after = NULL, op.undo = op.back = NULL;
+	op.after = NULL, op.undo = op.mend = op.back = NULL;
 	ud_refresh();
 	if (after)
 		after();
@@ -613,19 +614,23 @@ static void op_end(void)
 /* it can't go on: why is told, once all's as it was */
 static void op_fail(const char *why)
 {
-	Step undo = op.undo, back = op.back;
+	Step undo = op.undo, mend = op.mend, back = op.back;
 	op.after = NULL, op.undo = NULL;
 	if (!undo)
+		op.mend = NULL;
+	if (!undo && !mend)
 		op.back = NULL;
 	if (!*op.told)   /* (when putting it back fails too, the first failure is what matters) */
 		snprintf(op.told, sizeof op.told, "%s", why);
-	if (!undo && !back) {
+	if (!undo && !mend && !back) {
 		op_end();
 		return;
 	}
 	op.n = 0;
 	if (undo)
 		op.step[op.n++] = undo;
+	if (mend)
+		op.step[op.n++] = mend;
 	if (back)
 		op.step[op.n++] = back;
 	op.at = op.waited = op.tries = 0, op.error[0] = 0;
@@ -713,7 +718,7 @@ static void op_run(void)
 		if (r == 0)
 			return;   /* (asked: op_done goes on from here) */
 		if (r < 0) {
-			op.undo = op.back = NULL;
+			op.undo = op.mend = op.back = NULL;
 			op_fail(_("The disk service (UDisks) isn't answering."));
 			return;
 		}
@@ -726,7 +731,7 @@ static void op_start_steps(const char *title, const char *what, int n, const Ste
 {
 	snprintf(op.title, sizeof op.title, "%s", title);
 	snprintf(busy, sizeof busy, "%s", what);
-	op.n = n, op.at = op.waited = op.tries = 0, op.error[0] = op.told[0] = 0, op.undo = op.back = NULL;
+	op.n = n, op.at = op.waited = op.tries = 0, op.error[0] = op.told[0] = 0, op.undo = op.mend = op.back = NULL;
 	memcpy(op.step, steps, (size_t)n * sizeof *steps);
 	ui_redraw(win);
 	op_run();
@@ -1256,14 +1261,16 @@ static void resize_ok(void)
 		ui_close(dlg);
 		return;
 	}
-	if (has_fs && !online && !strcmp(D.held, "vfat"))   /* (FAT made smaller is left marked as not checked) */
-		s[n++] = st_repair;
+	Step mend = has_fs && !online && !strcmp(D.held, "vfat") ? st_repair : NULL;   /* (FAT made smaller is left marked as not checked) */
+	if (mend)
+		s[n++] = mend;
 	if (re && has_fs)
 		s[n++] = re;
 	ui_close(dlg);
 	if (plan_begin(&D, _("Resize"))) {
 		op_start_steps(_("Resize"), what, n, s);
 		op.back = has_fs && op.n ? re : NULL;   /* (nothing's been answered yet) */
+		op.mend = op.n ? mend : NULL;
 	}
 }
 

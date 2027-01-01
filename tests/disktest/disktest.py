@@ -121,9 +121,9 @@ class Disk:
             sh("losetup", "-d", self.dev, ok=True)
 
 
-def fs_size(d, off, fs):
+def fs_size(img, off, fs):
     """how large the file system says it is"""
-    with open(d.img, "rb") as f:
+    with open(img, "rb") as f:
         f.seek(off)
         b = f.read(80 * 1024)
     u = lambda fmt, at: struct.unpack_from(fmt, b, at)[0]
@@ -153,6 +153,24 @@ def sound(d, p, fs):
     with d.volume(p) as v:
         r = sh(*FSCK[fs], v, ok=True)
     return None if r.returncode == 0 else (r.stdout + r.stderr).strip()[-300:]
+
+
+GROW = {"ext4": ["resize2fs", "-f"], "vfat": ["vfat-resize"], "ntfs": ["ntfsresize", "-f"]}
+
+
+def full(d, p, fs, size):
+    """whether a file system smaller than its partition is as large as it can be: its own program makes it no larger (ext4 does
+    without a last group that's too small to be one; FAT made small enough to be FAT16 can't be made large again)"""
+    if fs not in GROW:
+        return False
+    with d.volume(p) as v:
+        sh("cp", "--sparse=always", v, W + "/grow.tmp")
+    if fs == "ext4":
+        sh("e2fsck", "-fy", W + "/grow.tmp", ok=True)
+    subprocess.run([*GROW[fs], W + "/grow.tmp"] + ([str(p[2])] if fs == "vfat" else []), input="y\n", text=True, capture_output=True)
+    n = fs_size(W + "/grow.tmp", 0, fs)
+    os.remove(W + "/grow.tmp")
+    return n <= size + MiB
 
 
 def digest(b):
@@ -378,10 +396,10 @@ def verify_fs(d, off, fs, what, files):
     if not p:
         problem(f"{what}: there's no partition at {off}")
         return
-    n = fs_size(d, off, fs)
+    n = fs_size(d.img, off, fs)
     if n > p[2]:
         problem(f"{what}: the file system ({n}) is larger than its partition ({p[2]})")
-    if n < p[2] - max(2 * MiB, p[2] // 50) and "resize" in what:
+    if n < p[2] - max(2 * MiB, p[2] // 50) and "resize" in what and not full(d, p, fs, n):
         problem(f"{what}: the file system ({n}) doesn't fill its partition ({p[2]})")
     bad = sound(d, p, fs)
     if bad:
@@ -442,7 +460,7 @@ def reasons(w, d):
         if part_at(d, MiB)[2] != size:
             problem(f"{what}: it's {part_at(d, MiB)[2]} now")
 
-    sh("rm", "-f", W + "/fail"), put("gap", "0")
+    sh("rm", "-f", W + "/fail"), put("gap", "0"), put("mounts", "")
     os.truncate(d.img, 0), os.truncate(d.img, d.size)
     sh("sfdisk", "-q", d.img, input=f"label: gpt\nstart=2048, size={60 * 2048}\n")
     sh("python3", HERE + "/diskd.py", W)
@@ -690,7 +708,9 @@ def main():
                     if not any("Unmount the volume first" in m for m in said(out)):
                         problem(f"{what}, mounted: {out}")
                     continue
-                if not any("No errors" in m for m in said(out)) and fs not in ("exfat", "f2fs"):
+                # (one that a failed step left smaller than its partition isn't right, and for ntfsfix that's an error)
+                short = fs == "ntfs" and fs_size(d.img, off, fs) < p[2] - MiB
+                if not any("No errors" in m for m in said(out)) and fs not in ("exfat", "f2fs") and not short:
                     problem(f"{what}: {out}")
                 look(w, disks, what, (d.dev, off), before)
                 if fs in FSCK:

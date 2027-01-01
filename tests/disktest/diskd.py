@@ -178,16 +178,17 @@ def main():
     if method != "Partition.Resize" and os.path.exists(f"{W}/stale"):
         os.remove(f"{W}/stale")
     if fail.rstrip("+!") == method:
-        open(f"{W}/failed", "w").close()
         if not fail.endswith("!"):
             os.remove(f"{W}/fail")
         if not fail.endswith("+"):
+            open(f"{W}/failed", "w").close()
             error("Something went wrong, as it was told to")
 
     def done(what="ok", gap=False):
         if gap and lines("gap"):
             print("gap", lines("gap")[0])
-        if fail.rstrip("+") == method:
+        if fail.rstrip("+") == method:   # (it may have failed by itself before it came to this)
+            open(f"{W}/failed", "w").close()
             error("Something went wrong at the end, as it was told to")
         say(what)
 
