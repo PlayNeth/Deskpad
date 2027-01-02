@@ -13593,6 +13593,9 @@ msgstr "先に %s のマウントを解除してください: この論理ドラ
 msgid "The file system couldn't be made as large as its partition. What's on it is as it was. To use all of the partition, copy the files elsewhere and format it."
 msgstr "ファイル システムをパーティションと同じ大きさにできませんでした。中身は元のままです。パーティション全体を使うには、ファイルを別の場所にコピーしてからフォーマットしてください。"
 
+msgid "The volume was resized, but it couldn't be mounted afterwards."
+msgstr "ボリュームのサイズは変更されましたが、その後マウントできませんでした。"
+
 msgid "The files on this volume take up %llu MB. Choose a size larger than that."
 msgstr "このボリュームのファイルは %llu MB を使用しています。それより大きいサイズを選んでください。"
 

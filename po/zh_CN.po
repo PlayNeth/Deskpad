@@ -13593,6 +13593,9 @@ msgstr "请先卸载 %s：删除此逻辑驱动器会改变其后各驱动器的
 msgid "The file system couldn't be made as large as its partition. What's on it is as it was. To use all of the partition, copy the files elsewhere and format it."
 msgstr "无法将文件系统扩大到分区的大小。其中的内容没有变化。要使用整个分区，请先将文件复制到别处，然后格式化该分区。"
 
+msgid "The volume was resized, but it couldn't be mounted afterwards."
+msgstr "卷的大小已调整，但之后无法装载它。"
+
 msgid "The files on this volume take up %llu MB. Choose a size larger than that."
 msgstr "此卷上的文件占用 %llu MB。请选择比这更大的大小。"
 

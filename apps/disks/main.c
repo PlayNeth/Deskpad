@@ -575,7 +575,7 @@ static Plan D;   /* the open dialog's */
 static Plan P;   /* what the steps work on: only what's being done now */
 
 static void op_run(void);
-static int st_part_resize(void), st_fs_fill(void);
+static int st_part_resize(void), st_fs_fill(void), st_mount(void);
 
 /* what's worked on is there. When a partition table is written the kernel lets go of the disk's partitions and takes them
    anew, and for a moment there's none: what comes next waits for it (10 seconds at most) */
@@ -655,7 +655,7 @@ static const char *gist(const char *error, char *t, size_t max)
 		snprintf(t, max, "%s", _("The volume has errors that only Windows can repair. Its files weren't touched. Copy what you can't lose to "
 		                         "another disk, run chkdsk /f on the volume in Windows, restart twice, and try again."));
 	else if (strstr(error, "partition is hibernated") || strstr(error, "journal file is unclean") ||
-	         strstr(error, "scheduled for check"))
+	         strstr(error, "scheduled for check") || (!strcmp(P.held, "ntfs") && strstr(error, "wrong fs type")))   /* (the kernel's) */
 		snprintf(t, max, "%s", _("Windows may have left it hibernated (its fast startup does that too), or it has errors. Start Windows, "
 		                         "check the disk for errors, shut down completely, and try again."));
 	else if ((p = strstr(error, "ERROR: ")))
@@ -687,8 +687,12 @@ static void op_done(const char *error, void *arg)
 		}
 		/* (a small FAT16 volume can't be made a large one, say: its partition is larger by then, which does no harm) */
 		int short_of_it = op.at < op.n && op.step[op.at] == st_fs_fill && !*op.told;
-		snprintf(t, sizeof t, "%s\n\n%s", short_of_it ? _("The file system couldn't be made as large as its partition. What's on it "
-		         "is as it was. To use all of the partition, copy the files elsewhere and format it.")
+		int mounting = op.at && op.at == op.n - 1 && op.step[op.at] == st_mount && !*op.told;   /* (all's done but that) */
+		if (mounting)
+			op.mend = op.back = NULL;   /* (nothing's to be put back) */
+		snprintf(t, sizeof t, "%s\n\n%s", mounting ? _("The volume was resized, but it couldn't be mounted afterwards.") :
+		         short_of_it ? _("The file system couldn't be made as large as its partition. What's on it is as it was. To use all of the "
+		                         "partition, copy the files elsewhere and format it.")
 		         : _("The operation couldn't be completed."), error);
 		op_fail(t);
 		return;
@@ -1261,7 +1265,9 @@ static void resize_ok(void)
 		ui_close(dlg);
 		return;
 	}
-	Step mend = has_fs && !online && !strcmp(D.held, "vfat") ? st_repair : NULL;   /* (FAT made smaller is left marked as not checked) */
+	/* (FAT made smaller is left marked as not checked; NTFS of another size, to be checked by Windows, and until it's been the
+	   kernel doesn't mount it. ntfsresize looked through all of it first) */
+	Step mend = has_fs && !online && (!strcmp(D.held, "vfat") || !strcmp(D.held, "ntfs")) ? st_repair : NULL;
 	if (mend)
 		s[n++] = mend;
 	if (re && has_fs)
@@ -1448,8 +1454,8 @@ static void simple_done(const char *error, void *arg)
 	busy[0] = 0;
 	ud_refresh();
 	if (error) {
-		char t[700];
-		snprintf(t, sizeof t, "%s\n\n%.500s", _("The operation couldn't be completed."), error);
+		char t[960], why[560];
+		snprintf(t, sizeof t, "%s\n\n%s", _("The operation couldn't be completed."), gist(error, why, sizeof why));
 		ui_message(_("Disk Management"), t);
 	}
 }
@@ -1462,6 +1468,7 @@ static void cmd_mount(int on)
 	if (!on && refuse_system(b, _("Disk Management")))
 		return;
 	snprintf(busy, sizeof busy, on ? _("Mounting %s...") : _("Unmounting %s..."), dev_name(b));
+	plan_for(&P, b);   /* (what it is, for the answer) */
 	if ((on ? ud_mount : ud_unmount)(b->path, simple_done, NULL) != 0)
 		busy[0] = 0;
 	ui_redraw(win);

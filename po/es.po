@@ -13636,6 +13636,9 @@ msgstr "Desmonte primero %s: al eliminar esta unidad lógica cambian los número
 msgid "The file system couldn't be made as large as its partition. What's on it is as it was. To use all of the partition, copy the files elsewhere and format it."
 msgstr "No se pudo ampliar el sistema de archivos al tamaño de la partición. Su contenido sigue como estaba. Para usar toda la partición, copie los archivos a otro lugar y formatéela."
 
+msgid "The volume was resized, but it couldn't be mounted afterwards."
+msgstr "Se cambió el tamaño del volumen, pero no se pudo montar después."
+
 msgid "The files on this volume take up %llu MB. Choose a size larger than that."
 msgstr "Los archivos de este volumen ocupan %llu MB. Elija un tamaño mayor que ese."
 

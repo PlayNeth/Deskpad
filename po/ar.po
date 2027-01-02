@@ -13808,6 +13808,9 @@ msgstr "قم بإلغاء تحميل %s أولاً: حذف محرك الأقرا
 msgid "The file system couldn't be made as large as its partition. What's on it is as it was. To use all of the partition, copy the files elsewhere and format it."
 msgstr "تعذر تكبير نظام الملفات إلى حجم القسم. محتواه باقٍ كما كان. لاستخدام القسم بالكامل، انسخ الملفات إلى مكان آخر ثم قم بتهيئته."
 
+msgid "The volume was resized, but it couldn't be mounted afterwards."
+msgstr "تم تغيير حجم وحدة التخزين، لكن تعذر تحميلها بعد ذلك."
+
 msgid "The files on this volume take up %llu MB. Choose a size larger than that."
 msgstr "تشغل الملفات على وحدة التخزين هذه %llu MB. اختر حجمًا أكبر من ذلك."
 

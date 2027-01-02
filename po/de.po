@@ -13636,6 +13636,9 @@ msgstr "Hängen Sie zuerst %s aus: Wird dieses logische Laufwerk gelöscht, beko
 msgid "The file system couldn't be made as large as its partition. What's on it is as it was. To use all of the partition, copy the files elsewhere and format it."
 msgstr "Das Dateisystem konnte nicht so groß gemacht werden wie seine Partition. Sein Inhalt ist unverändert. Um die ganze Partition zu nutzen, kopieren Sie die Dateien an einen anderen Ort und formatieren Sie sie."
 
+msgid "The volume was resized, but it couldn't be mounted afterwards."
+msgstr "Die Größe des Volumes wurde geändert, aber es konnte danach nicht eingehängt werden."
+
 msgid "The files on this volume take up %llu MB. Choose a size larger than that."
 msgstr "Die Dateien auf diesem Volume belegen %llu MB. Wählen Sie eine Größe, die darüber liegt."
 

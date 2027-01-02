@@ -13593,6 +13593,9 @@ msgstr "請先卸載 %s：刪除此邏輯磁碟機會改變其後各磁碟機的
 msgid "The file system couldn't be made as large as its partition. What's on it is as it was. To use all of the partition, copy the files elsewhere and format it."
 msgstr "無法將檔案系統擴大到磁碟分割的大小。其中的內容沒有變更。若要使用整個磁碟分割，請先將檔案複製到別處，然後將它格式化。"
 
+msgid "The volume was resized, but it couldn't be mounted afterwards."
+msgstr "磁碟區的大小已調整，但之後無法裝載。"
+
 msgid "The files on this volume take up %llu MB. Choose a size larger than that."
 msgstr "此磁碟區上的檔案佔用 %llu MB。請選擇比這更大的大小。"
 

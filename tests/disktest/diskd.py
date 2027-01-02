@@ -142,6 +142,19 @@ def zero(f, at, n):
         f.write(bytes(n))
 
 
+def unchecked(img, off):
+    """whether an NTFS volume is marked to be checked by Windows (ntfsresize does that): the kernel doesn't mount it then"""
+    with open(img, "rb") as f:
+        f.seek(off)
+        b = f.read(512)
+        f.seek(off + int.from_bytes(b[48:56], "little") * (b[13] if b[13] < 129 else 1 << 256 - b[13]) * 512 + 3 * 1024)   # ($Volume)
+        r = f.read(1024)
+    at = int.from_bytes(r[20:22], "little")
+    while at < 1000 and (t := int.from_bytes(r[at:at + 4], "little")) not in (0x70, 0xFFFFFFFF):
+        at += int.from_bytes(r[at + 4:at + 8], "little") or 1024
+    return at < 1000 and t == 0x70 and bool(r[at + int.from_bytes(r[at + 20:at + 22], "little") + 10] & 1)
+
+
 def mkfs(f, typ, label):
     c = {"ext4": ["mke2fs", "-q", "-t", "ext4", "-F"], "vfat": ["mkfs.fat", "-I"], "exfat": ["mkfs.exfat"], "ntfs": ["mkntfs", "-q", "-F", "-f"],
          "btrfs": ["mkfs.btrfs", "-q", "-f"], "xfs": ["mkfs.xfs", "-q", "-f"]}[typ]
@@ -199,6 +212,9 @@ def main():
     if method == "Filesystem.Mount":
         if busy:
             error("already mounted")
+        if fs == "ntfs" and unchecked(img, off):
+            error(f"Error mounting /dev/{name} at /run/media/{name}: wrong fs type, bad option, bad superblock on /dev/{name}, missing codepage or helper "
+                  "program, or other error")
         d = f"{W}/mnt/{name}"
         os.makedirs(d, exist_ok=True)
         mounts[name] = d

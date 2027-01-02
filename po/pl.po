@@ -13679,6 +13679,9 @@ msgstr "Najpierw odinstaluj %s: usunięcie tego dysku logicznego zmienia numery 
 msgid "The file system couldn't be made as large as its partition. What's on it is as it was. To use all of the partition, copy the files elsewhere and format it."
 msgstr "Nie udało się powiększyć systemu plików do rozmiaru partycji. Jego zawartość pozostała bez zmian. Aby użyć całej partycji, skopiuj pliki w inne miejsce i sformatuj ją."
 
+msgid "The volume was resized, but it couldn't be mounted afterwards."
+msgstr "Rozmiar woluminu został zmieniony, ale nie udało się go potem zamontować."
+
 msgid "The files on this volume take up %llu MB. Choose a size larger than that."
 msgstr "Pliki na tym woluminie zajmują %llu MB. Wybierz rozmiar większy niż ten."
 

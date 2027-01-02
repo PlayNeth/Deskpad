@@ -13679,6 +13679,9 @@ msgstr "Сначала отключите %s: при удалении этого
 msgid "The file system couldn't be made as large as its partition. What's on it is as it was. To use all of the partition, copy the files elsewhere and format it."
 msgstr "Не удалось увеличить файловую систему до размера раздела. Её содержимое не изменилось. Чтобы использовать весь раздел, скопируйте файлы в другое место и отформатируйте его."
 
+msgid "The volume was resized, but it couldn't be mounted afterwards."
+msgstr "Размер тома изменён, но подключить его после этого не удалось."
+
 msgid "The files on this volume take up %llu MB. Choose a size larger than that."
 msgstr "Файлы на этом томе занимают %llu МБ. Выберите размер больше этого."
 

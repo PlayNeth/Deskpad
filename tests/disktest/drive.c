@@ -17,21 +17,32 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/statvfs.h>
 #include <unistd.h>
 
 static void heard(const char *title, const char *text);
 static void asked(const char *title, const char *text, const char *icon, const char *yes, const char *no,
                   void (*cb)(int yes, void *arg), void *arg);
 static void run(void);
+/* (a pretend UDisks' mounted volume is only a folder: an empty volume, not as full as the disk that's on) */
+static int room_of(const char *path, struct statvfs *v)
+{
+	int r = statvfs(path, v);
+	if (!r && strstr(path, "/mnt/pretend"))
+		v->f_bfree = v->f_bavail = v->f_blocks;
+	return r;
+}
 #define ui_message heard
 #define ui_confirm asked
 #define ui_run run
+#define statvfs(path, v) room_of(path, v)
 #define main disks_main
 #ifndef DISKS_MAIN
 #define DISKS_MAIN "../../apps/disks/main.c"
 #endif
 #include DISKS_MAIN
 #undef ui_run
+#undef statvfs
 #undef main
 
 static int working;   /* (a command's under way: "end" is owed) */

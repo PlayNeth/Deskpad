@@ -457,12 +457,12 @@ def reasons(w, d):
         out = w.do(f"resize {mb}")
         if not any(word in m for m in said(out)):
             problem(f"{what}: {said(out)}")
-        if part_at(d, MiB)[2] != size:
+        if part_at(d, MiB)[2] != size:   # (as it was)
             problem(f"{what}: it's {part_at(d, MiB)[2]} now")
 
     sh("rm", "-f", W + "/fail"), put("gap", "0"), put("mounts", "")
     os.truncate(d.img, 0), os.truncate(d.img, d.size)
-    sh("sfdisk", "-q", d.img, input=f"label: gpt\nstart=2048, size={60 * 2048}\n")
+    sh("sfdisk", "-q", d.img, input=f"label: gpt\nstart=2048, size={110 * 2048}\n")
     sh("python3", HERE + "/diskd.py", W)
     d.sync()
     for _ in range(50):   # (UDisks learns of it a little after)
@@ -476,6 +476,22 @@ def reasons(w, d):
     size = p[2]
     put_files(d, p, "ntfs")
     resized("an NTFS volume made too small", 1, "take up")
+    # mounted, and made smaller: it's mounted again after (ntfsresize leaves it marked to be checked, and the kernel won't have that)
+    trail.append(what := "a mounted NTFS volume made smaller")
+    w.do(f"at {d.dev} {MiB}")
+    out = w.do("mount") + w.do(f"at {d.dev} {MiB}") + w.do("resize 80")
+    size = part_at(d, MiB)[2]
+    if said(out) or size != 80 * MiB or next(r["mount"] for r in shown(w)[d.dev]["rows"] if r["off"] == MiB) == "-":
+        problem(f"{what}: {said(out)}, it's {size}, {shown(w)[d.dev]['rows']}")
+    w.do(f"at {d.dev} {MiB}"), w.do("unmount")
+    # one that's marked to be checked isn't mounted, and it's said what to do
+    trail.append(what := "an NTFS volume that Windows is to check, mounted")
+    ask(d, MiB, "Filesystem.Resize", str(78 * MiB))
+    w.do(f"at {d.dev} {MiB}")
+    out = w.do("mount")
+    if not any("Start Windows" in m for m in said(out)):
+        problem(f"{what}: {said(out)}")
+    ask(d, MiB, "Filesystem.Resize", "0")
     # where a file's clusters are makes no sense
     with open(d.img, "r+b") as f:
         f.seek(MiB)
