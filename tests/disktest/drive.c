@@ -56,6 +56,19 @@ static void out_text(const char *what, const char *text)
 	fflush(stdout);
 }
 
+/* the size's slider, were the disk a large one: at its end for the maximum alone, and the maximum when it's dragged there */
+static void slider(void)
+{
+	uint64_t max = sz_max;
+	sz_max = sz_min + 950000;
+	size_set(sz_max - 100), size_typed(d_size);
+	int near = d_slide->value;
+	d_slide->value = (int)d_slide->max, size_slid(d_slide);
+	if (near >= d_slide->max || strtoull(d_size->text, NULL, 10) != sz_max)
+		out_text("msg", "The slider can't be dragged to the maximum");
+	sz_max = max;
+}
+
 static char *read_line(void)
 {
 	static char b[1000];
@@ -208,7 +221,7 @@ static void command(void *arg)
 		} else if (!strcmp(a, "resize")) {
 			cmd_resize();
 			if (dlg)
-				printf("range %llu %llu\n", (unsigned long long)rs_min, (unsigned long long)rs_max), ui_set_text(d_size, b);
+				printf("range %llu %llu\n", (unsigned long long)rs_min, (unsigned long long)rs_max), slider(), ui_set_text(d_size, b);
 			ok();
 		} else if (!strcmp(a, "init")) {
 			cmd_init();

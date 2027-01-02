@@ -901,6 +901,8 @@ static void size_typed(Widget *w)
 	uint64_t mb = strtoull(w->text, NULL, 10);
 	mb = mb < sz_min ? sz_min : mb > sz_max ? sz_max : mb;
 	d_slide->value = sz_max > sz_min ? (int)((double)(mb - sz_min) / (double)(sz_max - sz_min) * SLIDE + 0.5) : SLIDE;
+	if (mb < sz_max && d_slide->value >= SLIDE)   /* (its end is the maximum alone: from just below it, it can be dragged there) */
+		d_slide->value = SLIDE - 1;
 	ui_redraw(w->win);
 }
 

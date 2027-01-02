@@ -17,12 +17,15 @@
 #include <X11/keysym.h>
 #include <ctype.h>
 #include <dirent.h>
+#include <fcntl.h>
 #include <limits.h>
 #include <signal.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/epoll.h>
+#include <sys/inotify.h>
 #include <sys/stat.h>
 #include <sys/statvfs.h>
 #include <sys/sysmacros.h>
@@ -336,6 +339,56 @@ static Vol *cur(void)
 	return list->value >= 0 && list->value < nvols ? &vols[list->value] : NULL;
 }
 
+/* ----- what's mounted, and what the disks have on them, changes while the window's open: it's read again then ----- */
+
+static int changes = -1, old_list;   /* (an epoll of the mount table and udev's notes; the list is to be read again, after the job) */
+
+static void reload(void)
+{
+	char dev[sizeof vols[0].dev] = "";
+	if (cur())
+		snprintf(dev, sizeof dev, "%s", cur()->dev);
+	vols_load();
+	const Vol *v = vol_by_dev(dev);   /* (the one chosen stays chosen; gone, none is: a menu that's open isn't for another) */
+	list->value = v ? (int)(v - vols) : -1;
+	refresh();
+}
+
+static void reload_soon(void *arg)
+{
+	(void)arg;
+	if (job)   /* (it goes by its volume's place in the list) */
+		old_list = 1;
+	else
+		reload();
+}
+
+static void changed(void *arg)
+{
+	struct epoll_event e;
+	char b[4096];
+	int *notes = arg;
+	while (read(*notes, b, sizeof b) > 0)
+		;
+	while (epoll_wait(changes, &e, 1, 0) > 0 && e.data.fd != *notes)   /* (asked about, the mount table is as it was again) */
+		;
+	ui_timer_cancel(reload_soon, NULL);
+	ui_timer(300, reload_soon, NULL);   /* (several come together) */
+}
+
+static void watch_changes(void)
+{
+	static int notes;
+	int table = open("/proc/self/mountinfo", O_RDONLY | O_CLOEXEC);
+	notes = inotify_init1(IN_NONBLOCK | IN_CLOEXEC);
+	changes = epoll_create1(EPOLL_CLOEXEC);
+	struct epoll_event t = {.events = EPOLLPRI, .data.fd = table}, n = {.events = EPOLLIN, .data.fd = notes};
+	if (inotify_add_watch(notes, "/run/udev/data", IN_CLOSE_WRITE | IN_MOVED_TO | IN_DELETE) >= 0)
+		epoll_ctl(changes, EPOLL_CTL_ADD, notes, &n);
+	epoll_ctl(changes, EPOLL_CTL_ADD, table, &t);
+	ui_watch(changes, changed, &notes);
+}
+
 /* "OK (3% fragmented)", "Needs optimization", as Optimize Drives says */
 static void state_text(const Vol *v, char *out, size_t n)
 {
@@ -402,7 +455,7 @@ static void fill_list(void)
 	ui_set_item_icons(list, icons, nvols);
 	for (int i = 0; i < nvols; i++)
 		free(items[i]);
-	list->value = sel >= 0 && sel < nvols ? sel : nvols ? 0 : -1;
+	list->value = sel < nvols ? sel : -1;
 }
 
 /* ---------- the strips ---------- */
@@ -537,7 +590,10 @@ static void op_done(int ok, const char *out, void *arg)
 	}
 	if (did == OP_ANALYZE) {
 		if (!v->have_map[after]) {
-			ui_message(_("Disk Defragmenter"), _("The volume couldn't be analyzed."));
+			char t[500];
+			size_t n = strcspn(out, "\n");   /* (why, when it says: it's gone, say) */
+			snprintf(t, sizeof t, "%s%s%.*s", _("The volume couldn't be analyzed."), n ? "\n\n" : "", (int)(n < 350 ? n : 350), out);
+			ui_message(_("Disk Defragmenter"), t);
 			refresh();
 			return;
 		}
@@ -824,6 +880,10 @@ static void sched_toggled(Widget *w)
 
 static void refresh(void)
 {
+	if (!job && old_list) {
+		old_list = 0;
+		ui_timer(1, reload_soon, NULL);
+	}
 	fill_list();
 	const Vol *v = cur();
 	int busy = job != NULL;
@@ -856,10 +916,8 @@ static void menu_chosen(UiWindow *uw, int id)
 		break;
 	case M_REPORT: report(); break;
 	case M_REFRESH:
-		if (!job) {
-			vols_load();
-			refresh();
-		}
+		if (!job)
+			reload();
 		break;
 	case M_EXIT: ui_quit(); break;
 	case M_ABOUT: {
@@ -1025,7 +1083,9 @@ int main(int argc, char **argv)
 	status->draw = draw_status;
 	layout(win);
 	ui_show(win);
+	watch_changes();
 	vols_load();
+	list->value = nvols ? 0 : -1;
 	for (int i = 0; argc > 1 && i < nvols; i++)   /* (a volume asked for: Explorer's drive Properties > Optimize) */
 		if (!strcmp(vols[i].mount, argv[1]) || !strcmp(vols[i].dev, argv[1]))
 			list->value = i;
